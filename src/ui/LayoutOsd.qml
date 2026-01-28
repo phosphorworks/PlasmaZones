@@ -38,8 +38,8 @@ Window {
     // Signals
     signal dismissed()
 
-    // Window configuration
-    flags: Qt.FramelessWindowHint | Qt.Tool | Qt.WindowStaysOnTopHint | Qt.BypassWindowManagerHint
+    // Window configuration - LayerShellQt handles overlay behavior on Wayland
+    flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
     color: "transparent"
 
     // Size based on preview
