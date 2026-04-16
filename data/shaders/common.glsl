@@ -12,6 +12,7 @@
 #define PLASMAZONES_COMMON_GLSL
 
 layout(std140, binding = 0) uniform ZoneUniforms {
+    // ── Base uniforms (PhosphorShell::BaseUniforms, 672 bytes) ───────
     mat4 qt_Matrix;
     float qt_Opacity;
     float iTime;            // wrapped lo part, always in [0, kShaderTimeWrap). Safe to use directly.
@@ -24,15 +25,17 @@ layout(std140, binding = 0) uniform ZoneUniforms {
     vec4 iDate;         // xyzw = year, month, day, seconds since midnight
     vec4 customParams[8];
     vec4 customColors[16];
+    vec2 iChannelResolution[4];
+    int iAudioSpectrumSize;  // number of bars; 0 = disabled
+    int iFlipBufferY;        // always 1; both OpenGL and Vulkan need Y-flip when sampling buffer textures
+    // std140: 8 bytes implicit padding here (int+int=8 → next vec2 array aligned to 16)
+    vec2 iTextureResolution[4]; // user texture sizes (bindings 7-10); std140 pads each vec2 to 16 bytes
+    float iTimeHi;       // integer wrap offset (changes once per kShaderTimeWrap seconds)
+    // ── Zone extension (after BaseUniforms) ──────────────────────────
     vec4 zoneRects[64];
     vec4 zoneFillColors[64];
     vec4 zoneBorderColors[64];
     vec4 zoneParams[64];
-    vec2 iChannelResolution[4];
-    int iAudioSpectrumSize;  // number of bars; 0 = disabled
-    int iFlipBufferY;        // Vestigial: always 1. Both OpenGL and Vulkan need Y-flip. Kept for UBO layout stability.
-    vec2 iTextureResolution[4]; // user texture sizes (bindings 7-10); std140 pads each vec2 to 16 bytes
-    float iTimeHi;       // integer wrap offset (changes once per kShaderTimeWrap seconds)
 };
 
 // Shader time-wrap period — must match kShaderTimeWrap in zoneshadercommon.h
