@@ -3,14 +3,17 @@
         "SPDX-FileCopyrightText: 2026 fuddlesworth",
         "SPDX-License-Identifier: GPL-3.0-or-later",
         "",
-        "Offscreen-QPA screen configuration for test_control_center_controller.",
+        "Offscreen-QPA screen configuration for test_windowdrag_drop_proxy.",
         "",
-        "ControlCenterController::screenOf falls back to the primary screen when it",
-        "cannot resolve one from the item. With a single output the resolved answer",
-        "and the fallback are the same pointer, so the resolution branch could be",
-        "deleted outright with the suite still green. A second output makes the two",
-        "distinguishable. The offscreen platform plugin accepts this file via",
-        "QT_QPA_PLATFORM=offscreen:configfile=<path>."
+        "The offscreen platform plugin gives an unnamed screen by default, and",
+        "PhosphorScreens::ScreenIdentity::identifierFor() then resolves it to the",
+        "empty string, which the drop-proxy registration refuses. Naming the",
+        "outputs here gives the fixture a real screen id to register against.",
+        "",
+        "The offscreen platform plugin accepts this file via",
+        "QT_QPA_PLATFORM=offscreen:configfile=<path>. Two sibling copies exist",
+        "for the shell tiers and describe their own reasons; this one is the",
+        "plasmazones copy."
     ],
     "screens": [
         {
