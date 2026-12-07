@@ -34,7 +34,7 @@ In step 6, you can also press `Meta+Shift+T`. It cycles the focused screen throu
 | Restore window size | `Meta+Alt+Escape` |
 | Snapping: snap window to zone 1–9 | `Meta+Ctrl+1` … `Meta+Ctrl+9` |
 | Previous / next layout | `Meta+Alt+[` / `Meta+Alt+]` |
-| Open layout picker | `Meta+Alt+Space` |
+| Open or close layout picker | `Meta+Alt+Space` |
 | Scrolling: consume / expel window | `Meta+Alt+I` / `Meta+Alt+Shift+I` |
 | Scrolling: cycle column width forward / back | `Meta+Alt+PgUp` / `Meta+Alt+PgDown` |
 | Scrolling: windowed fullscreen | `Meta+Alt+Shift+F` |

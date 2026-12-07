@@ -104,6 +104,7 @@ daemon died or was replaced.
 | f138-desktop-getters-activity | 1 | `getModeForScreenDesktop` and `getLayoutForScreenDesktop` report a mode toggle on the current activity, saved and for the session only |
 | f160-rule-after-daemon-move | 2, N | a monitor-scoped hide-title-bar rule applies right after a daemon move onto that monitor and lets go on the move back |
 | f161-move-to-screen-redesk | 2, N | with per-output desktops, a daemon move onto another monitor re-desks the window onto the desktop that monitor shows |
+| f181-picker-toggle | 1 | the layout picker shortcut toggles the picker: 10 fast presses alternate open and close, and a press after Escape opens it again |
 | f310-overflow-float-half | 1, S | an overflow window floated back into vs:1 is announced there, counted on vs:1 only, keeps its free frame, and Meta+F tiles it on vs:1 |
 | f345-caption-push | 1 | caption changes reach the registry (changed back while the daemon was down, first change to ""), and a Title rule follows retitles with no focus change |
 | f379-tile-move-rule-verdict | 2, S | noBorder follows each landing of a tile moved between two bsp monitors |
