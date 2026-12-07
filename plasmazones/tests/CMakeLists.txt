@@ -2316,6 +2316,13 @@ target_link_libraries(test_windowdrag_drop_proxy PRIVATE Qt6::Test Qt6::Core Qt6
                                                          PhosphorSnapEngine::PhosphorSnapEngine)
 add_test(NAME test_windowdrag_drop_proxy COMMAND test_windowdrag_drop_proxy)
 
+# The Overlay D-Bus highlight methods reach the overlay service, which owns the
+# slot state the overlay draws the highlight from (workspace#182). A highlight
+# set on the zone detector alone never shows.
+add_executable(test_overlay_control_highlight dbus/test_overlay_control_highlight.cpp)
+target_link_libraries(test_overlay_control_highlight PRIVATE Qt6::Test Qt6::Core plasmazones_core)
+add_test(NAME test_overlay_control_highlight COMMAND test_overlay_control_highlight)
+
 # Validation methods on D-Bus struct types - pins the accept/reject table
 # for validationError() so cross-field invariants (DragOutcome action range,
 # ApplySnap zoneId, TileRequestEntry tiled/floating size semantics, etc.)
