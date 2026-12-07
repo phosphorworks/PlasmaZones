@@ -41,6 +41,7 @@ f138-session-selector-drop f138-session-selector-drop.sh 1 F
 f138-desktop-getters-activity f138-desktop-getters-activity.sh 1 -
 f160-rule-after-daemon-move f160-rule-after-daemon-move.sh 2 N
 f161-move-to-screen-redesk f161-move-to-screen-redesk.sh 2 N
+f181-picker-toggle f181-picker-toggle.sh 1 -
 f310-overflow-float-half f310-overflow-float-half.sh 1 S
 f345-caption-push f345-caption-push.sh 1 -
 f379-tile-move-rule-verdict f379-tile-move-rule-verdict.sh 2 S

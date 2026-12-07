@@ -921,6 +921,13 @@ qt_add_executable(test_shell_cheatsheet_bridge
 target_link_libraries(test_shell_cheatsheet_bridge PRIVATE Qt6::Test Qt6::Core Qt6::Network plasmazones_core)
 add_test(NAME test_shell_cheatsheet_bridge COMMAND test_shell_cheatsheet_bridge)
 
+# The layout picker shortcut toggles the picker (workspace#181): the close half
+# of the handler (closeLayoutPickerOnPress), a second press, ten presses, and a
+# press after Escape through DragResolver::cancelSnap.
+add_executable(test_layout_picker_toggle daemon/test_layout_picker_toggle.cpp)
+target_link_libraries(test_layout_picker_toggle PRIVATE Qt6::Test Qt6::Core Qt6::Gui plasmazones_core)
+add_test(NAME test_layout_picker_toggle COMMAND test_layout_picker_toggle)
+
 # Shortcuts.Scrolling four-list parity (schema / registration / catalog /
 # D-Bus registry). Same ShortcutManager sources as the suite above, and it
 # drives a real ShortcutManager, so it needs a Settings instance and an
