@@ -75,7 +75,7 @@ The NixOS module is the recommended method.
 Add this line to your flake inputs:
 
 ```nix
-plasmazones.url = "github:phosphor-works/PlasmaZones";
+plasmazones.url = "github:phosphorworks/PlasmaZones";
 ```
 
 Import the module and enable it in your NixOS configuration:
@@ -97,7 +97,7 @@ Log out and log in again.
 ## Nix profile (without NixOS)
 
 ```bash
-nix profile install github:phosphor-works/PlasmaZones
+nix profile install github:phosphorworks/PlasmaZones
 ```
 
 > **Note:** This method pins the package to the nixpkgs of the flake. If the KWin of your system updates, the
@@ -124,5 +124,5 @@ release, and where Qt is the same version or newer. Thus the tarball is not a me
 
 - [Use](USAGE.md)
 - [Troubleshooting](TROUBLESHOOTING.md)
-- [phosphor-works/packaging](https://github.com/phosphor-works/packaging): the recipes and the release workflow that
+- [phosphorworks/packaging](https://github.com/phosphorworks/packaging): the recipes and the release workflow that
   build these packages

@@ -9,7 +9,7 @@
 # KWin (see nix/overlays.nix).
 #
 # Usage:
-#   inputs.plasmazones.url = "github:phosphor-works/PlasmaZones";
+#   inputs.plasmazones.url = "github:phosphorworks/PlasmaZones";
 #   { inputs, ... }: {
 #     imports = [ inputs.plasmazones.homeManagerModules.default ];
 #     programs.plasmazones.enable = true;

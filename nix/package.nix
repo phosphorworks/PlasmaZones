@@ -106,7 +106,7 @@ let
   phosphorLibsArchive = {
     name = "phosphor-libs-554beed7d44f2ca8defbdc6db3b48a6ab64a6705.tar.gz";
     path = fetchurl {
-      url = "https://github.com/phosphor-works/phosphor-libs/archive/554beed7d44f2ca8defbdc6db3b48a6ab64a6705.tar.gz";
+      url = "https://github.com/phosphorworks/phosphor-libs/archive/554beed7d44f2ca8defbdc6db3b48a6ab64a6705.tar.gz";
       # sha256 34f257c2c54bc017ebc3faf31152a58a023ae03f79598a7ede84e14630d24362
       hash = "sha256-NPJXwsVLwBfrw/rzEVKligI64D95WYp+3oThRjDSQ2I=";
     };
@@ -116,7 +116,7 @@ let
     {
       name = "phosphor-branding-0.3.1.tar.gz";
       path = fetchurl {
-        url = "https://github.com/phosphor-works/branding/releases/download/v0.3.1/phosphor-branding-0.3.1.tar.gz";
+        url = "https://github.com/phosphorworks/branding/releases/download/v0.3.1/phosphor-branding-0.3.1.tar.gz";
         # sha256 d6ec9261d4391148f5c21dfb02be410214d42ea675f1558a826042d63f495094
         hash = "sha256-1uySYdQ5EUj1wh37Ar5BAhTULqZ18VWKgmBC1j9JUJQ=";
       };
@@ -124,7 +124,7 @@ let
     {
       name = "phosphor-shader-packs-af9638df9dfcd0baf01a780b66fa25a85e90a5f4.tar.gz";
       path = fetchurl {
-        url = "https://github.com/phosphor-works/phosphor-shader-packs/archive/af9638df9dfcd0baf01a780b66fa25a85e90a5f4.tar.gz";
+        url = "https://github.com/phosphorworks/phosphor-shader-packs/archive/af9638df9dfcd0baf01a780b66fa25a85e90a5f4.tar.gz";
         # sha256 6ad7adfc7aa8e93a4339c50f8259590cd9a3aac5d0ec91d146a269116f005cdc
         hash = "sha256-atet/Hqo6TpDOcUPgllZDNmjqsXQ7JHRRqJpEW8AXNw=";
       };
@@ -132,7 +132,7 @@ let
     {
       name = "phosphor-components-47b847d226fc11bf6c7b244457b2b6cd46edb81b.tar.gz";
       path = fetchurl {
-        url = "https://github.com/phosphor-works/phosphor-components/archive/47b847d226fc11bf6c7b244457b2b6cd46edb81b.tar.gz";
+        url = "https://github.com/phosphorworks/phosphor-components/archive/47b847d226fc11bf6c7b244457b2b6cd46edb81b.tar.gz";
         # sha256 2891b412239f978a18e9f5dc89b644eb94d074bae336fc8ad52c8e988ea40ea2
         hash = "sha256-KJG0EiOfl4oY6fXcibZE65TQdLrjNvyK1SyOmI6kDqI=";
       };
@@ -140,7 +140,7 @@ let
     {
       name = "phosphor-engine-libs-62e52a3dfe659c7ecafd9cab9db4df8481b44468.tar.gz";
       path = fetchurl {
-        url = "https://github.com/phosphor-works/phosphor-engine-libs/archive/62e52a3dfe659c7ecafd9cab9db4df8481b44468.tar.gz";
+        url = "https://github.com/phosphorworks/phosphor-engine-libs/archive/62e52a3dfe659c7ecafd9cab9db4df8481b44468.tar.gz";
         # sha256 90f28e4490648c3f0f1a5ee7dc34580d3bf1af431d3bd8330abbdeac5d175a7f
         hash = "sha256-kPKORJBkjD8PGl7n3DRYDTvxr0MdO9gzCrverF0XWn8=";
       };
@@ -384,7 +384,7 @@ stdenv.mkDerivation (finalAttrs: {
       over D-Bus. The settings app (plasmazones-settings) and layout editor are
       standalone Qt applications.
     '';
-    homepage = "https://github.com/phosphor-works/PlasmaZones";
+    homepage = "https://github.com/phosphorworks/PlasmaZones";
     # GPL-3.0-or-later for the app, daemon, editor, settings and KCM;
     # LGPL-2.1-or-later for the bundled Phosphor component libraries.
     # MIT and BSL-1.0 for the bundled Luau runtime and jsoncons headers, which

@@ -14,7 +14,7 @@
 # and replaces any packaging/ that is already there. COPR's make_srpm method
 # runs with network access.
 
-PACKAGING_URL := https://github.com/phosphor-works/packaging
+PACKAGING_URL := https://github.com/phosphorworks/packaging
 SPEC := packaging/rpm/plasmazones.spec
 NAME := plasmazones
 

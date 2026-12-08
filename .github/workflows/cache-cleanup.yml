@@ -7,7 +7,7 @@
 # main's next run restores.
 # tools/trim-actions-caches.py deletes the closed pull requests', the gone
 # branches' and the replaced entries, so the room stays with the caches builds
-# read. The release builds run in phosphor-works/packaging, which keeps its own
+# read. The release builds run in phosphorworks/packaging, which keeps its own
 # caches and runs this same script over them.
 
 name: Cache cleanup

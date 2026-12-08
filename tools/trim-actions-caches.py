@@ -24,7 +24,7 @@ Without this, the store fills with entries nothing reads:
     on a ref, so the older ones are dead: an entry from an older image or an
     older base is one no restore key of a later run matches.
 
-Run by .github/workflows/cache-cleanup.yml here and in phosphor-works/packaging.
+Run by .github/workflows/cache-cleanup.yml here and in phosphorworks/packaging.
 Needs gh with GH_REPO set and a token allowed actions: write. --dry-run lists what would go and deletes nothing.
 """
 

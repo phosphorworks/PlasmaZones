@@ -3,7 +3,7 @@
 """Where the release recipes of PlasmaZones are, for the rules that read them.
 
 The Arch, Debian, RPM and OBS recipes are in plasmazones/ of the
-phosphor-works/packaging repository, not in this one. Three rules of
+phosphorworks/packaging repository, not in this one. Three rules of
 check-conventions.py read them: dep5 (debian/copyright declares the license of
 each file of this tree), dep-pins (the recipes repeat the pins of
 cmake/PlasmaZonesDependencies.cmake) and recipe-prose (the package
@@ -11,7 +11,7 @@ descriptions). The Nix recipe stays in this repository, beside its flake.
 
 The rules find the packaging checkout at PLASMAZONES_PACKAGING_DIR when it is
 set, and else at ../packaging beside this checkout, which is where the workspace
-clones it. CI checks out phosphor-works/packaging and sets the variable. When no
+clones it. CI checks out phosphorworks/packaging and sets the variable. When no
 checkout is there, a whole-tree run reports it as a finding, so a check that
 cannot read the recipes never passes. A pre-commit run prints a note and skips
 those rules, because a commit to this repository alone does not change the
@@ -26,7 +26,7 @@ import os
 import subprocess
 from pathlib import Path
 
-# The environment variable that names a checkout of phosphor-works/packaging.
+# The environment variable that names a checkout of phosphorworks/packaging.
 ENV = "PLASMAZONES_PACKAGING_DIR"
 # The directory of that repository that holds the PlasmaZones recipes.
 SUBDIR = "plasmazones"
@@ -48,7 +48,7 @@ def recipes_dir(repo: Path) -> Path | None:
 
 def missing_message(repo: Path) -> str:
     return (f"cannot find the PlasmaZones recipes at {checkout(repo) / SUBDIR}, so they were not "
-            f"checked. Clone https://github.com/phosphor-works/packaging beside this checkout, "
+            f"checked. Clone https://github.com/phosphorworks/packaging beside this checkout, "
             f"or set {ENV} to a checkout of it")
 
 

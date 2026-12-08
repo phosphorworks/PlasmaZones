@@ -78,7 +78,7 @@ PlasmaZones installs its embedded library copy under `lib/phosphor-works/plasmaz
 ## Releases and packaging
 
 - Arch, Debian, RPM and OBS recipes, `plasmazones-release.yml`, and `plasmazones-rebuild-watch.yml` live in
-  [phosphor-works/packaging](https://github.com/phosphor-works/packaging) (`plasmazones/` and `.github/workflows/`,
+  [phosphorworks/packaging](https://github.com/phosphorworks/packaging) (`plasmazones/` and `.github/workflows/`,
   checked out as `../packaging`).
 - Pushing a `v*` tag triggers `.github/workflows/release-dispatch.yml`, which runs the release workflow in `packaging`
   to build packages and publish the GitHub release.

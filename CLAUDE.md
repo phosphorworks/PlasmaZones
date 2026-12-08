@@ -31,7 +31,7 @@ phosphor-engine-libs (see Other repositories).
 
 The D-Bus interfaces live under `org.phosphor_works.*` (for example `org.phosphor_works.Placement.Snap`). User docs
 are at [phosphor-works.org/plasmazones](https://phosphor-works.org/plasmazones/), and issues are in
-[the PlasmaZones repository](https://github.com/phosphor-works/PlasmaZones/issues).
+[the PlasmaZones repository](https://github.com/phosphorworks/PlasmaZones/issues).
 
 ### Placement modes
 
@@ -142,10 +142,10 @@ PlasmaZones' own skills and agents come from the `plasmazones` plugin. Shared on
 
 | Repository | Sibling path | Role |
 | --- | --- | --- |
-| [phosphor-works/phosphor-libs](https://github.com/phosphor-works/phosphor-libs) | `../phosphor-libs` | Rendering, layer-shell, animation, config, screens, rules and IPC |
-| [phosphor-works/phosphor-engine-libs](https://github.com/phosphor-works/phosphor-engine-libs) | `../phosphor-engine-libs` | Placement engines, `EngineRuntime`, bundled data and `phosphor-pack-validate` |
-| [phosphor-works/phosphor-shader-packs](https://github.com/phosphor-works/phosphor-shader-packs) | `../phosphor-shader-packs` | Surface, animation, overlay and pointer shader packs and curves |
-| [phosphor-works/packaging](https://github.com/phosphor-works/packaging) | `../packaging` | Arch, Debian, RPM, OBS recipes, release and KWin rebuild-watch workflows |
+| [phosphorworks/phosphor-libs](https://github.com/phosphorworks/phosphor-libs) | `../phosphor-libs` | Rendering, layer-shell, animation, config, screens, rules and IPC |
+| [phosphorworks/phosphor-engine-libs](https://github.com/phosphorworks/phosphor-engine-libs) | `../phosphor-engine-libs` | Placement engines, `EngineRuntime`, bundled data and `phosphor-pack-validate` |
+| [phosphorworks/phosphor-shader-packs](https://github.com/phosphorworks/phosphor-shader-packs) | `../phosphor-shader-packs` | Surface, animation, overlay and pointer shader packs and curves |
+| [phosphorworks/packaging](https://github.com/phosphorworks/packaging) | `../packaging` | Arch, Debian, RPM, OBS recipes, release and KWin rebuild-watch workflows |
 
 Build against a local library checkout with `-DCPM_<repo>_SOURCE=<abs path>` and point standalone scripts at it with
 `PHOSPHOR_LIBS_DIR`, `PHOSPHOR_ENGINE_LIBS_DIR`, `PHOSPHOR_SHADER_PACKS_DIR` or `PLASMAZONES_PACKAGING_DIR`. See
