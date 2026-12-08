@@ -7,11 +7,11 @@ PlasmaZones puts windows in place on KDE Plasma 6 on Wayland. One daemon gives t
 zones that you draw, an algorithm tiles them, or they scroll along an endless strip. Each monitor uses its own mode.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/phosphor-works/branding/v0.1.0/svg/square/dark/plasmazones.svg" alt="PlasmaZones" width="96">
+  <img src="https://raw.githubusercontent.com/phosphorworks/branding/v0.1.0/svg/square/dark/plasmazones.svg" alt="PlasmaZones" width="96">
 </p>
 
-[![CI](https://github.com/phosphor-works/PlasmaZones/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/phosphor-works/PlasmaZones/actions/workflows/ci.yml)
-[![GitHub release](https://img.shields.io/github/v/release/phosphor-works/PlasmaZones)](https://github.com/phosphor-works/PlasmaZones/releases/latest)
+[![CI](https://github.com/phosphorworks/PlasmaZones/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/phosphorworks/PlasmaZones/actions/workflows/ci.yml)
+[![GitHub release](https://img.shields.io/github/v/release/phosphor-works/PlasmaZones)](https://github.com/phosphorworks/PlasmaZones/releases/latest)
 [![AUR](https://img.shields.io/aur/version/plasmazones-bin)](https://aur.archlinux.org/packages/plasmazones-bin)
 [![COPR](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fcopr.fedorainfracloud.org%2Fapi_3%2Fpackage%3Fownername%3Dfuddlesworth%26projectname%3DPlasmaZones%26packagename%3Dplasmazones%26with_latest_succeeded_build%3Dtrue&query=%24.builds.latest_succeeded.source_package.version&label=COPR&color=blue)](https://copr.fedorainfracloud.org/coprs/fuddlesworth/PlasmaZones/package/plasmazones/)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL%203.0-blue.svg)](LICENSES/GPL-3.0-or-later.txt)
@@ -122,7 +122,7 @@ other build options, see [Build and install](docs/BUILD.md) and the
 [Install page](https://phosphor-works.org/plasmazones/#install).
 
 The install includes the shader packs and animation curves of
-[phosphor-shader-packs](https://github.com/phosphor-works/phosphor-shader-packs), in `share/phosphor-works/shaders`
+[phosphor-shader-packs](https://github.com/phosphorworks/phosphor-shader-packs), in `share/phosphor-works/shaders`
 and `share/phosphor-works/curves`, where each app of the suite finds them. A distribution that packages them one time
 for all apps configures with `-DPLASMAZONES_INSTALL_SHADER_PACKS=OFF`.
 
@@ -130,14 +130,14 @@ for all apps configures with `-DPLASMAZONES_INSTALL_SHADER_PACKS=OFF`.
 
 - [phosphor-works.org/plasmazones](https://phosphor-works.org/plasmazones/) has the user documentation and screenshots.
 - [docs/README.md](docs/README.md) lists the pages in this repository: install, use, troubleshooting and the D-Bus API.
-- [Project Structure](https://github.com/phosphor-works/PlasmaZones/wiki/Project-Structure) on the wiki shows the
+- [Project Structure](https://github.com/phosphorworks/PlasmaZones/wiki/Project-Structure) on the wiki shows the
   directory tree and the data locations.
 - For questions, ideas or bug reports, [join the Discord](https://discord.gg/9CQzAptdJ5) or open a
-  [GitHub issue](https://github.com/phosphor-works/PlasmaZones/issues).
+  [GitHub issue](https://github.com/phosphorworks/PlasmaZones/issues).
 
 ## Contributing
 
-Report a bug in the [PlasmaZones issues](https://github.com/phosphor-works/PlasmaZones/issues), or ask on the
+Report a bug in the [PlasmaZones issues](https://github.com/phosphorworks/PlasmaZones/issues), or ask on the
 [Discord](https://discord.gg/9CQzAptdJ5). [CONTRIBUTING.md](CONTRIBUTING.md) tells how to propose a change, which
 licenses apply, and how to sign off your commits.
 [Build and install](docs/BUILD.md) tells how to build and test a change and how to update the translations.

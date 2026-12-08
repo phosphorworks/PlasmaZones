@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Find the shader packs and curves this checkout installs.
 
-The packs and curves live in phosphor-works/phosphor-shader-packs, at the
+The packs and curves live in phosphorworks/phosphor-shader-packs, at the
 commit cmake/PlasmaZonesDependencies.cmake pins. The checks that read them
 without a configured build (the JSON schema gate, the pack prose rule and the
 shared-param-text rule) find them here, the way tools/pinned_phosphor_libs.py

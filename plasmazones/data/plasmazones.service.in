@@ -3,7 +3,7 @@
 
 [Unit]
 Description=PlasmaZones Window Placement Daemon
-Documentation=https://github.com/phosphor-works/PlasmaZones
+Documentation=https://github.com/phosphorworks/PlasmaZones
 PartOf=graphical-session.target
 After=plasma-workspace.target plasma-kglobalaccel.service
 

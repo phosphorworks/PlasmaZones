@@ -378,7 +378,7 @@ plasmazones/data/translations/.qml-stubs/
 __pycache__/
 scratchpad/
 
-# The release recipes are in plasmazones/ of phosphor-works/packaging. The
+# The release recipes are in plasmazones/ of phosphorworks/packaging. The
 # release workflow and .copr/Makefile copy them to packaging/ in this tree, and
 # a Debian build keeps the pinned dependency archives at packaging/deps, so
 # nothing there is ever tracked.

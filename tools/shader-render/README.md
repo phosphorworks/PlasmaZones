@@ -12,7 +12,7 @@ needs a stable image of a built-in shader can use it.
 
 The tool does these steps:
 
-1. It loads `packs/overlay/<id>/metadata.json` of [phosphor-shader-packs](https://github.com/phosphor-works/phosphor-shader-packs)
+1. It loads `packs/overlay/<id>/metadata.json` of [phosphor-shader-packs](https://github.com/phosphorworks/phosphor-shader-packs)
    and the GLSL files of the shader, the same as the daemon. With `--pointer`, it loads a `packs/pointer/<id>/` pack
    instead. Then a synthetic pointer moves
    through the canvas, so the pointer uniform tail has values. With `--animation`, it loads a `packs/animation/<id>/`

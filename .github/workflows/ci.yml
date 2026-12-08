@@ -69,7 +69,7 @@ jobs:
     permissions:
       actions: write
       contents: read
-    uses: phosphor-works/workspace/.github/workflows/cpp-ci.yml@v9
+    uses: phosphorworks/workspace/.github/workflows/cpp-ci.yml@v10
     with:
       pin-file: cmake/PlasmaZonesDependencies.cmake
       # Run in the suite CI images of the packaging repository.
@@ -151,7 +151,7 @@ jobs:
           python-version: "3.x"
 
       # The dep5, dep-pins and recipe-prose rules read the release recipes in
-      # phosphor-works/packaging (tools/conventions_packaging.py). A change set
+      # phosphorworks/packaging (tools/conventions_packaging.py). A change set
       # has one branch name in each repository, so a pull request reads the
       # packaging branch of its own name when there is one, and main otherwise.
       - name: Pick the packaging branch
@@ -161,16 +161,16 @@ jobs:
         run: |
           set -euo pipefail
           ref=main
-          if [[ -n "${HEAD_REF:-}" ]] && git ls-remote --exit-code --heads https://github.com/phosphor-works/packaging "refs/heads/$HEAD_REF" >/dev/null; then
+          if [[ -n "${HEAD_REF:-}" ]] && git ls-remote --exit-code --heads https://github.com/phosphorworks/packaging "refs/heads/$HEAD_REF" >/dev/null; then
               ref="$HEAD_REF"
           fi
-          echo "Reading the recipes from phosphor-works/packaging at $ref"
+          echo "Reading the recipes from phosphorworks/packaging at $ref"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
 
       - name: Check out the recipes
         uses: actions/checkout@v7
         with:
-          repository: phosphor-works/packaging
+          repository: phosphorworks/packaging
           ref: ${{ steps.packaging-ref.outputs.ref }}
           path: .packaging
 
@@ -448,7 +448,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       # The pacman install file, hook and hook script come from the Arch
-      # recipe in phosphor-works/packaging: the packaging branch of this pull
+      # recipe in phosphorworks/packaging: the packaging branch of this pull
       # request's name when there is one (a change set), and main otherwise.
       - name: Pick the packaging branch
         id: packaging-ref
@@ -457,16 +457,16 @@ jobs:
         run: |
           set -euo pipefail
           ref=main
-          if [[ -n "${HEAD_REF:-}" ]] && git ls-remote --exit-code --heads https://github.com/phosphor-works/packaging "refs/heads/$HEAD_REF" >/dev/null; then
+          if [[ -n "${HEAD_REF:-}" ]] && git ls-remote --exit-code --heads https://github.com/phosphorworks/packaging "refs/heads/$HEAD_REF" >/dev/null; then
               ref="$HEAD_REF"
           fi
-          echo "Reading the Arch recipe from phosphor-works/packaging at $ref"
+          echo "Reading the Arch recipe from phosphorworks/packaging at $ref"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
 
       - name: Check out the Arch recipe
         uses: actions/checkout@v7
         with:
-          repository: phosphor-works/packaging
+          repository: phosphorworks/packaging
           ref: ${{ steps.packaging-ref.outputs.ref }}
           path: .packaging
           sparse-checkout: plasmazones/arch
@@ -557,7 +557,7 @@ jobs:
           pkgrel=1
           pkgdesc="PlasmaZones draft build for PR #__PR_NUMBER__ (__BRANCH__@__SHORT_SHA__)"
           arch=('x86_64')
-          url="https://github.com/phosphor-works/PlasmaZones"
+          url="https://github.com/phosphorworks/PlasmaZones"
           license=('GPL-3.0-or-later' 'LGPL-2.1-or-later')
           depends=(
               'qt6-base' 'qt6-declarative' 'qt6-shadertools' 'qt6-svg'
@@ -660,7 +660,7 @@ jobs:
           pkgrel=1
           pkgdesc="PlasmaZones draft build for PR #${{ steps.meta.outputs.pr_number }} (${BRANCH})"
           arch=('x86_64')
-          url="https://github.com/phosphor-works/PlasmaZones"
+          url="https://github.com/phosphorworks/PlasmaZones"
           license=('GPL-3.0-or-later' 'LGPL-2.1-or-later')
           depends=(
               'qt6-base' 'qt6-declarative' 'qt6-shadertools' 'qt6-svg'

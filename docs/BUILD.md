@@ -109,7 +109,7 @@ tells translators how to add a language.
 
 Every file that can hold a comment starts with an SPDX header. `REUSE.toml` licenses the other files, and
 `LICENSES/` holds the license texts. The Debian copyright file of the packages, `plasmazones/debian/copyright` in
-[phosphor-works/packaging](https://github.com/phosphor-works/packaging), declares the license and the holders of each
+[phosphorworks/packaging](https://github.com/phosphorworks/packaging), declares the license and the holders of each
 file. When you add a file with another license or another holder, change that file in a pull request to the
 packaging repository, on a branch with the same name as your PlasmaZones branch. The CI of each repository then
 checks your branch against the other one.
@@ -117,4 +117,4 @@ checks your branch against the other one.
 ## See also
 
 - [Install](INSTALL.md)
-- [The phosphor-works conventions](https://github.com/phosphor-works/workspace/blob/main/claude/conventions.md)
+- [The phosphor-works conventions](https://github.com/phosphorworks/workspace/blob/main/claude/conventions.md)

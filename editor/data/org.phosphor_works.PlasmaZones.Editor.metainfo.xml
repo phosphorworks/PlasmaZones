@@ -46,9 +46,9 @@
     <keyword>scrolling</keyword>
   </keywords>
 
-  <url type="homepage">https://github.com/phosphor-works/PlasmaZones</url>
-  <url type="bugtracker">https://github.com/phosphor-works/PlasmaZones/issues</url>
-  <url type="vcs-browser">https://github.com/phosphor-works/PlasmaZones</url>
+  <url type="homepage">https://github.com/phosphorworks/PlasmaZones</url>
+  <url type="bugtracker">https://github.com/phosphorworks/PlasmaZones/issues</url>
+  <url type="vcs-browser">https://github.com/phosphorworks/PlasmaZones</url>
 
   <developer id="org.phosphor_works">
     <name>Phosphor Works Team</name>
