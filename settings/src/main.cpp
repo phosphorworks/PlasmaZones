@@ -9,6 +9,7 @@
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include "config/configmigration.h"
 #include "app/compositionroot.h"
+#include "app/pagecheck.h"
 #include "settingslaunchcontroller.h"
 #include "version.h"
 #include "phosphor_i18n.h"
@@ -149,7 +150,18 @@ int main(int argc, char* argv[])
                                      PhosphorI18n::tr("Reveal a specific section on the page (deep link)"),
                                      QStringLiteral("anchor"));
     parser.addOption(sectionOption);
+    // For the test suite: load every QML file and show every page, then exit
+    // with 1 on a QML error or warning (app/pagecheck.h). Hidden from --help.
+    QCommandLineOption checkPagesOption(QStringLiteral("check-pages"),
+                                        QStringLiteral("Load every page, then exit with 1 on a QML warning."));
+    checkPagesOption.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOption(checkPagesOption);
     parser.process(app);
+
+    const bool checkPages = parser.isSet(checkPagesOption);
+    if (checkPages) {
+        PlasmaZones::PageCheck::install();
+    }
 
     const QString requestedPage = parser.isSet(pageOption) ? parser.value(pageOption) : QString();
     // --setting takes precedence over --section; either composes a
@@ -169,8 +181,9 @@ int main(int argc, char* argv[])
             << QStringLiteral("Ignoring --setting/--section anchor \"%1\": it requires --page.").arg(requestedAnchor);
     }
 
-    // Single-instance: if another instance is running, forward the request and exit
-    if (activateRunningInstance(requestedAddress)) {
+    // Single-instance: if another instance is running, forward the request and
+    // exit. The page check always runs in a process of its own.
+    if (!checkPages && activateRunningInstance(requestedAddress)) {
         return 0;
     }
 
@@ -234,7 +247,7 @@ int main(int argc, char* argv[])
     // Register D-Bus service so future launches can forward to us.
     // If registration fails, another instance registered between our
     // activateRunningInstance() check and now — retry forwarding and exit.
-    if (!launcher.registerDBusService()) {
+    if (!checkPages && !launcher.registerDBusService()) {
         qCWarning(PlasmaZones::lcCore) << "D-Bus service already owned; forwarding to running instance";
         if (activateRunningInstance(requestedAddress)) {
             return 0;
@@ -251,7 +264,9 @@ int main(int argc, char* argv[])
     // session without its keyboard shortcuts, so lift any such block now,
     // once this process is known to be the only instance and before any
     // recorder can take one.
-    PhosphorShortcuts::releaseStrandedGlobalShortcutBlock();
+    if (!checkPages) {
+        PhosphorShortcuts::releaseStrandedGlobalShortcutBlock();
+    }
 
     // The live DECORATION preview's SurfaceShaderItem stages need no
     // registration: they and the SurfaceDecoration.qml chain host ship in the
@@ -382,6 +397,10 @@ int main(int argc, char* argv[])
             const QUrl url(QStringLiteral("qrc") + qmlIt.filePath());
             warmComponents.push_back(std::make_unique<QQmlComponent>(&engine, url, QQmlComponent::Asynchronous));
         }
+    }
+
+    if (checkPages) {
+        return PlasmaZones::PageCheck::run(engine, root, warmComponents);
     }
 
     return app.exec();
