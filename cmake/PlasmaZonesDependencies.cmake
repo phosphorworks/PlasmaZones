@@ -52,6 +52,15 @@
 
 include_guard(GLOBAL)
 
+# The address that serves the phosphor-works repositories. Each pin of one of
+# them names its archive under this address. With -DPHOSPHOR_FORGE=<url>, a
+# build fetches from another address that serves the same archives, such as
+# the organization under a new name. The pin files of the pinned libraries
+# read the same variable. workspace/tools/sync writes the default.
+if(NOT PHOSPHOR_FORGE)
+    set(PHOSPHOR_FORGE "https://github.com/phosphorworks")
+endif()
+
 # ─── Pins ────────────────────────────────────────────────────────────────────
 # PLASMAZONES_DEPS lists them all, for the fetch script and for the dep-pins
 # rule.
@@ -61,7 +70,7 @@ set(PLASMAZONES_DEPS phosphor-libs phosphor-engine-libs phosphor-components bran
 # phosphorworks/phosphor-libs): its rendering, layer-shell, config, screen and
 # rule libraries. A commit, not a release, so VERSION is the commit hash.
 set(PLASMAZONES_DEP_phosphor-libs_VERSION "554beed7d44f2ca8defbdc6db3b48a6ab64a6705")
-set(PLASMAZONES_DEP_phosphor-libs_URL "https://github.com/phosphorworks/phosphor-libs/archive/554beed7d44f2ca8defbdc6db3b48a6ab64a6705.tar.gz")
+set(PLASMAZONES_DEP_phosphor-libs_URL "${PHOSPHOR_FORGE}/phosphor-libs/archive/554beed7d44f2ca8defbdc6db3b48a6ab64a6705.tar.gz")
 set(PLASMAZONES_DEP_phosphor-libs_FILE "phosphor-libs-554beed7d44f2ca8defbdc6db3b48a6ab64a6705.tar.gz")
 set(PLASMAZONES_DEP_phosphor-libs_SHA256 "34f257c2c54bc017ebc3faf31152a58a023ae03f79598a7ede84e14630d24362")
 
@@ -72,7 +81,7 @@ set(PLASMAZONES_DEP_phosphor-libs_SHA256 "34f257c2c54bc017ebc3faf31152a58a023ae0
 # it builds on this tree's phosphor-libs and its own pin is not used. A commit, so
 # VERSION is the commit hash.
 set(PLASMAZONES_DEP_phosphor-engine-libs_VERSION "62e52a3dfe659c7ecafd9cab9db4df8481b44468")
-set(PLASMAZONES_DEP_phosphor-engine-libs_URL "https://github.com/phosphorworks/phosphor-engine-libs/archive/62e52a3dfe659c7ecafd9cab9db4df8481b44468.tar.gz")
+set(PLASMAZONES_DEP_phosphor-engine-libs_URL "${PHOSPHOR_FORGE}/phosphor-engine-libs/archive/62e52a3dfe659c7ecafd9cab9db4df8481b44468.tar.gz")
 set(PLASMAZONES_DEP_phosphor-engine-libs_FILE "phosphor-engine-libs-62e52a3dfe659c7ecafd9cab9db4df8481b44468.tar.gz")
 set(PLASMAZONES_DEP_phosphor-engine-libs_SHA256 "90f28e4490648c3f0f1a5ee7dc34580d3bf1af431d3bd8330abbdeac5d175a7f")
 
@@ -83,7 +92,7 @@ set(PLASMAZONES_DEP_phosphor-engine-libs_SHA256 "90f28e4490648c3f0f1a5ee7dc34580
 # subproject after phosphor-libs, so it builds on this tree's phosphor-libs. A
 # commit, so VERSION is the commit hash.
 set(PLASMAZONES_DEP_phosphor-components_VERSION "47b847d226fc11bf6c7b244457b2b6cd46edb81b")
-set(PLASMAZONES_DEP_phosphor-components_URL "https://github.com/phosphorworks/phosphor-components/archive/47b847d226fc11bf6c7b244457b2b6cd46edb81b.tar.gz")
+set(PLASMAZONES_DEP_phosphor-components_URL "${PHOSPHOR_FORGE}/phosphor-components/archive/47b847d226fc11bf6c7b244457b2b6cd46edb81b.tar.gz")
 set(PLASMAZONES_DEP_phosphor-components_FILE "phosphor-components-47b847d226fc11bf6c7b244457b2b6cd46edb81b.tar.gz")
 set(PLASMAZONES_DEP_phosphor-components_SHA256 "2891b412239f978a18e9f5dc89b644eb94d074bae336fc8ad52c8e988ea40ea2")
 
@@ -91,7 +100,7 @@ set(PLASMAZONES_DEP_phosphor-components_SHA256 "2891b412239f978a18e9f5dc89b644eb
 # icons, installed from it with its cmake/PhosphorBranding.cmake. No app keeps
 # icon files of its own.
 set(PLASMAZONES_DEP_branding_VERSION "0.3.1")
-set(PLASMAZONES_DEP_branding_URL "https://github.com/phosphorworks/branding/releases/download/v0.3.1/phosphor-branding-0.3.1.tar.gz")
+set(PLASMAZONES_DEP_branding_URL "${PHOSPHOR_FORGE}/branding/releases/download/v0.3.1/phosphor-branding-0.3.1.tar.gz")
 set(PLASMAZONES_DEP_branding_FILE "phosphor-branding-0.3.1.tar.gz")
 set(PLASMAZONES_DEP_branding_SHA256 "d6ec9261d4391148f5c21dfb02be410214d42ea675f1558a826042d63f495094")
 
@@ -101,7 +110,7 @@ set(PLASMAZONES_DEP_branding_SHA256 "d6ec9261d4391148f5c21dfb02be410214d42ea675f
 # share, installed from it with its cmake/PhosphorShaderPacks.cmake. A commit,
 # so VERSION is the commit hash.
 set(PLASMAZONES_DEP_phosphor-shader-packs_VERSION "af9638df9dfcd0baf01a780b66fa25a85e90a5f4")
-set(PLASMAZONES_DEP_phosphor-shader-packs_URL "https://github.com/phosphorworks/phosphor-shader-packs/archive/af9638df9dfcd0baf01a780b66fa25a85e90a5f4.tar.gz")
+set(PLASMAZONES_DEP_phosphor-shader-packs_URL "${PHOSPHOR_FORGE}/phosphor-shader-packs/archive/af9638df9dfcd0baf01a780b66fa25a85e90a5f4.tar.gz")
 set(PLASMAZONES_DEP_phosphor-shader-packs_FILE "phosphor-shader-packs-af9638df9dfcd0baf01a780b66fa25a85e90a5f4.tar.gz")
 set(PLASMAZONES_DEP_phosphor-shader-packs_SHA256 "6ad7adfc7aa8e93a4339c50f8259590cd9a3aac5d0ec91d146a269116f005cdc")
 
@@ -185,6 +194,7 @@ if(CMAKE_SCRIPT_MODE_FILE)
     _plasmazones_extract("${_dir}/${PLASMAZONES_DEP_phosphor-libs_FILE}" "${_libs_tmp}" "${_libs_tmp}.stamp")
     execute_process(
         COMMAND "${CMAKE_COMMAND}" "-DPHOSPHOR_DEPS_FETCH=${_dir}"
+                "-DPHOSPHOR_FORGE=${PHOSPHOR_FORGE}"
                 -P "${_libs_tmp}/cmake/PhosphorDependencies.cmake"
         RESULT_VARIABLE _rc)
     file(REMOVE_RECURSE "${_libs_tmp}" "${_libs_tmp}.stamp")
@@ -327,7 +337,7 @@ macro(plasmazones_add_phosphor_libs)
         add_subdirectory("${phosphor-libs_SOURCE_DIR}" "${phosphor-libs_BINARY_DIR}")
     elseif(PHOSPHOR_LIBS_GIT_REF)
         CPMAddPackage(NAME phosphor-libs
-                      GIT_REPOSITORY "https://github.com/phosphorworks/phosphor-libs.git"
+                      GIT_REPOSITORY "${PHOSPHOR_FORGE}/phosphor-libs.git"
                       GIT_TAG "${PHOSPHOR_LIBS_GIT_REF}"
                       GIT_SHALLOW NO)
     else()

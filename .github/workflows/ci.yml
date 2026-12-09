@@ -224,7 +224,9 @@ jobs:
           set -euo pipefail
           pins=cmake/PlasmaZonesDependencies.cmake
           pin() { sed -n "s/^set(PLASMAZONES_DEP_phosphor-libs_$1 \"\(.*\)\")\$/\1/p" "$pins"; }
-          url=$(pin URL); sha=$(pin SHA256)
+          # The pin names its archive under the default of PHOSPHOR_FORGE.
+          forge=$(sed -n 's/^    set(PHOSPHOR_FORGE "\(.*\)")$/\1/p' "$pins")
+          url=$(pin URL); url=${url/'${PHOSPHOR_FORGE}'/$forge}; sha=$(pin SHA256)
           if [ -z "$url" ] || [ -z "$sha" ]; then
             echo "::error::no phosphor-libs URL or SHA256 pin found in $pins"
             exit 1
@@ -241,7 +243,9 @@ jobs:
           set -euo pipefail
           pins=cmake/PlasmaZonesDependencies.cmake
           pin() { sed -n "s/^set(PLASMAZONES_DEP_phosphor-engine-libs_$1 \"\(.*\)\")\$/\1/p" "$pins"; }
-          url=$(pin URL); sha=$(pin SHA256)
+          # The pin names its archive under the default of PHOSPHOR_FORGE.
+          forge=$(sed -n 's/^    set(PHOSPHOR_FORGE "\(.*\)")$/\1/p' "$pins")
+          url=$(pin URL); url=${url/'${PHOSPHOR_FORGE}'/$forge}; sha=$(pin SHA256)
           if [ -z "$url" ] || [ -z "$sha" ]; then
             echo "::error::no phosphor-engine-libs URL or SHA256 pin found in $pins"
             exit 1
