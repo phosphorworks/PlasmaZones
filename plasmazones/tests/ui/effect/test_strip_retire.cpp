@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The selection half of TilingHandler::retireStripScopedState
-// (kwin-effect/tilinghandler/stripretire.h, phosphor-works/workspace#26): the
+// (kwin-effect/tilinghandler/stripretire.h, phosphor-works-archive/workspace#26): the
 // recorded screen answers first, tiled membership only for a window with no
 // recorded screen, and the full-repaint fallback.
 

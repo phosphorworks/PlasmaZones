@@ -1530,7 +1530,7 @@ add_test(NAME test_pointer_shader_kwin_bake COMMAND test_pointer_shader_kwin_bak
 # generate time, so the later creation is fine).
 if(PLASMAZONES_USE_KDE_FRAMEWORKS AND PLASMAZONES_BUILD_KWIN_EFFECT)
     # The effect's compositor-free code, linked from its static library with a
-    # fake compositor (phosphor-works/workspace#26): the claim ledger's
+    # fake compositor (phosphor-works-archive/workspace#26): the claim ledger's
     # releases, and the strip retire's selection.
     add_executable(test_claim_ledger ui/effect/test_claim_ledger.cpp)
     target_link_libraries(test_claim_ledger PRIVATE Qt6::Test Qt6::Core plasmazones_effect_claims)

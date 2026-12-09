@@ -8,7 +8,7 @@
 // repaint. A template over the relocation's value type, because that type
 // (ScrollVisualPlacement) lives in a header that pulls in KWin's GL headers,
 // and this one must stay free of KWin so the unit tests can link it
-// (phosphor-works/workspace#26).
+// (phosphor-works-archive/workspace#26).
 
 #include "plasmazoneseffect/placementrecord.h"
 

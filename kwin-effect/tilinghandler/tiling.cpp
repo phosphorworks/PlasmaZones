@@ -79,7 +79,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
         return;
     }
 
-    // Seam diagnostics (phosphor-works/workspace#29). The
+    // Seam diagnostics (phosphor-works-archive/workspace#29). The
     // ARRIVAL of a batch is itself the evidence: the engine emits on change,
     // plus one forced emit per strip-context switch (m_forceEmitScreens, the
     // candidate-A fix), so if this line does NOT appear after a desktop switch

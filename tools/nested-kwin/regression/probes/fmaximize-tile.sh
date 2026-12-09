@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # fmaximize-tile: a user maximize of a tile on a tiling screen is the tile engine's maximize to
-# edges (phosphor-works/workspace#28). Runner: 1 output, no flags.
+# edges (phosphor-works-archive/workspace#28). Runner: 1 output, no flags.
 # Staging: Virtual-0 autotile:master-stack, three windows a, b and c. Staging gate: all three are
 #   tiled.
 # Asserts: after a user maximize of b, the effect claims the request and b is max=3 at the

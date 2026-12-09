@@ -180,7 +180,7 @@ inline MaximizeAction resolveMaximizeToEdgesAction(bool flagOnWire, bool inSet, 
 }
 
 /// Which engine a user's maximize request on a tiled window goes to
-/// (phosphor-works/workspace#28). Each placement mode has its own answer, and
+/// (phosphor-works-archive/workspace#28). Each placement mode has its own answer, and
 /// one mode's answer never gates another:
 ///
 /// | Screen    | Answer                                                       |
@@ -808,7 +808,7 @@ enum class Claim {
 /// by pointing them at releaseAllClaims without re-deriving their reasons.
 ///
 /// These other sites also release by hand, and each stays off the funnel for
-/// its own reason (phosphor-works/workspace#27):
+/// its own reason (phosphor-works-archive/workspace#27):
 ///
 ///  - The tile batch's Release arms (slotWindowsTileRequested, the windowed
 ///    fullscreen, column and monocle arms). They are not an exit: the batch

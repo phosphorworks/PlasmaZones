@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # fmaximize-snap: a user maximize of a snapped window on a snapping screen is KWin's maximize, and
-# the window keeps its zone under it (phosphor-works/workspace#28). Runner: 1 output, no flags.
+# the window keeps its zone under it (phosphor-works-archive/workspace#28). Runner: 1 output, no flags.
 # Staging: Virtual-0 COLS3, Snap Assist off, x (appid_gtk.py, app org.pz.snapmax) snapped into
 #   zone 1. Staging gate: x is in a zone.
 # Asserts: the effect declines the request, so KWin maximizes x (max=3 at the maximize area) and

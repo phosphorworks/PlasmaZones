@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # fstrip-epoch-seed: an effect that loads while the daemon already runs retires strip state on its
-# first desktop switch (phosphor-works/workspace#29). Runner: 1 output, no flags.
+# first desktop switch (phosphor-works-archive/workspace#29). Runner: 1 output, no flags.
 # Staging: two desktops, Virtual-0 scrolling, Snap Assist off, c1 and c2 open as columns on desktop
 #   1. The effect is unloaded and loaded again in the running compositor, so the daemon announced
 #   the screen's strip before this effect instance connected.

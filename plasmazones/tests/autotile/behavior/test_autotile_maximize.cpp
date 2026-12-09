@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Maximize to edges on a tiling screen (AutotileEngine::toggleMaximizeToEdges,
-// phosphor-works/workspace#28). The engine applies the maximize after the
+// phosphor-works-archive/workspace#28). The engine applies the maximize after the
 // algorithm has run, so every algorithm gets it: the window keeps its tile and
 // its place in the order, its own entry takes the screen's available area with
 // the maximizedToEdges flag, and the other entries keep their rects. Runs the

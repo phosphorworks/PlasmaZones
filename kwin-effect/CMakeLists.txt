@@ -244,7 +244,7 @@ set(plasmazones_effect_SRCS
 )
 
 # The effect code that needs no running compositor, in a static library the
-# unit tests link (phosphor-works/workspace#26): the claim ledgers' release
+# unit tests link (phosphor-works-archive/workspace#26): the claim ledgers' release
 # algorithms over a ClaimHost seam. It must not link KWin::kwin, so a KWin
 # include in it fails to compile here before it can reach a test. PIC because
 # it goes into the plugin, a shared module.
