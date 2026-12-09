@@ -210,6 +210,10 @@ set(plasmazones_settings_SRCS
     src/appstate/fileurl.cpp
     src/appstate/windowgeometry.h
     src/appstate/windowgeometry.cpp
+    # The accessible expanded state of the expandable rows, on the Qt
+    # versions that have it.
+    src/appstate/accessibleexpansion.h
+    src/appstate/accessibleexpansion.cpp
     src/pages/screenassignments.h
     src/pages/screenassignments.cpp
     src/pages/runningwindows.h
@@ -535,6 +539,9 @@ qt_add_qml_module(plasmazones-settings
         src/appstate/fileurl.cpp
         src/appstate/windowgeometry.h
         src/appstate/windowgeometry.cpp
+        # AccessibleExpansion, which the expandable rows declare.
+        src/appstate/accessibleexpansion.h
+        src/appstate/accessibleexpansion.cpp
     QML_FILES
         ${_pz_settings_qml}/Main.qml
         ${_pz_settings_qml}/dialogs/ConfirmDialogs.qml
