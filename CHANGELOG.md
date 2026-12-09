@@ -10,6 +10,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Rules page opens again on Qt 6.11**: on Qt 6.11, for example on Fedora 45 and Debian testing, Settings → Rules showed "This page could not be shown". The page used two accessibility states that only Qt 6.12 and later have. On Qt 6.12 and later, screen readers still get those states. ([#100](https://github.com/phosphorworks/PlasmaZones/issues/100))
+
 ## [3.6.0] - 2026-12-09
 
 ### Added

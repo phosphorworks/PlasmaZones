@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.phosphor.animation
+import org.plasmazones.settings
 
 /**
  * @brief The expandable list-row shell shared by RuleRow and the decoration
@@ -83,8 +84,6 @@ ItemDelegate {
             row.toggle();
         }
     }
-    Accessible.expandable: row.expandable
-    Accessible.expanded: row.expanded
     // A click on the header band toggles expansion. Toolbar buttons, switches
     // and other interactive controls consume their own clicks, so only a
     // click on a passive part of the header (labels, badges, empty space)
@@ -98,6 +97,17 @@ ItemDelegate {
         if (row.pressY > headerBottom)
             return;
         row.toggle();
+    }
+
+    // The expandable and expanded states for the accessibility tree. Qt 6.12
+    // added them as Accessible.expandable and Accessible.expanded, and a file
+    // that assigns those does not load on Qt 6.11, so this object sets them
+    // where this Qt has them. It is not an Item, so the header row that the
+    // default property feeds keeps it as a resource and does not lay it out.
+    AccessibleExpansion {
+        target: row
+        expandable: row.expandable
+        expanded: row.expanded
     }
 
     contentItem: ColumnLayout {
