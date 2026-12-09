@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Callable
 
 from conventions_packaging import LABEL as PACKAGING_LABEL
+from pinned_phosphor_libs import FORGE_USE, expand_forge
 
 PIN_FILE = "cmake/PlasmaZonesDependencies.cmake"
 # The library tree's own pin file, relative to that tree.
@@ -85,7 +86,7 @@ def read_pins(text: str, prefix: str = APP_PREFIX) -> tuple[dict[str, dict[str, 
     for dep, field, value in re.findall(
             rf'^set\({prefix}_([A-Za-z0-9_-]+?)_(VERSION|URL|FILE|SHA256) "([^"]*)"\)\s*$', text, re.M):
         if dep in fields:
-            fields[dep][field] = value
+            fields[dep][field] = expand_forge(text, value)
     for dep, got in fields.items():
         missing = [f for f in ("VERSION", "URL", "FILE", "SHA256") if f not in got]
         if missing:
@@ -93,6 +94,8 @@ def read_pins(text: str, prefix: str = APP_PREFIX) -> tuple[dict[str, dict[str, 
                             f"in the one-line `set({prefix}_{dep}_<FIELD> \"...\")` shape")
         elif not _HEX64.match(got["SHA256"]):
             problems.append(f"{dep}'s SHA256 pin is not 64 lowercase hex digits")
+        elif FORGE_USE in got["URL"]:
+            problems.append(f"{dep}'s URL pin names {FORGE_USE}, but the file gives it no default")
     return fields, problems
 
 

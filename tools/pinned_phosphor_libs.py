@@ -48,6 +48,22 @@ LIBS_DEP = "phosphor-libs"
 ENGINE_LIBS_DEP = "phosphor-engine-libs"
 
 
+# The default of PHOSPHOR_FORGE in a pin file: the address under which each pin
+# of a phosphor-works repository names its archive, as ${PHOSPHOR_FORGE}.
+_FORGE_DEFAULT = re.compile(r'^    set\(PHOSPHOR_FORGE "([^"]*)"\)\s*$', re.M)
+FORGE_USE = "${PHOSPHOR_FORGE}"
+
+
+def expand_forge(text: str, value: str) -> str:
+    """`value` from the pin file `text`, with ${PHOSPHOR_FORGE} replaced by its default there.
+
+    A pin file of an older commit names the address itself, and its values stay as
+    they are. A file that has no default keeps the variable in the value.
+    """
+    m = _FORGE_DEFAULT.search(text)
+    return value.replace(FORGE_USE, m.group(1)) if m else value
+
+
 class PinnedTreeError(RuntimeError):
     """The pinned tree could not be found, fetched or trusted."""
 
@@ -59,10 +75,12 @@ def read_pin(repo: Path, dep: str = LIBS_DEP) -> dict[str, str]:
     except OSError as e:
         raise PinnedTreeError(f"cannot read {PIN_FILE} ({e.strerror})") from e
     field = re.compile(rf'^set\(PLASMAZONES_DEP_{re.escape(dep)}_(VERSION|URL|FILE|SHA256) "([^"]*)"\)\s*$', re.M)
-    pin = dict(field.findall(text))
+    pin = {k: expand_forge(text, v) for k, v in field.findall(text)}
     missing = [f for f in ("VERSION", "URL", "FILE", "SHA256") if f not in pin]
     if missing:
         raise PinnedTreeError(f"{PIN_FILE} has no {dep} {', '.join(missing)} pin")
+    if FORGE_USE in pin["URL"]:
+        raise PinnedTreeError(f"{PIN_FILE} names {FORGE_USE} in the {dep} URL pin but gives it no default")
     return pin
 
 

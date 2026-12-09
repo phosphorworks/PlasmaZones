@@ -410,6 +410,12 @@ def _dep_pins_failures() -> list[str]:
     expect("a packaging recipe matching the pin", run(pin, good, in_packaging=True), None)
     expect("a packaging recipe with a stale hash",
            run(pin, good.replace(sha, "b" * 64), in_packaging=True), "packaging/plasmazones/recipe: ")
+    # A pin names its archive under the default of PHOSPHOR_FORGE, which the rule
+    # puts in before it compares the URL with the recipe's.
+    forge_block = '    set(PHOSPHOR_FORGE "https://example.invalid")\n'
+    forge_pin = pin.replace('"https://example.invalid/', '"${PHOSPHOR_FORGE}/')
+    expect("a recipe matching a pin under PHOSPHOR_FORGE", run(forge_block + forge_pin, good), None)
+    expect("a pin under PHOSPHOR_FORGE with no default", run(forge_pin, good), "gives it no default")
     sri = "sha256-" + base64.b64encode(bytes.fromhex(sha)).decode()
     expect("a .nix recipe carrying the hex and the matching SRI hash",
            run(pin, good + sri + "\n", recipes=("p.nix",), name="p.nix"), None)
