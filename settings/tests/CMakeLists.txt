@@ -1270,6 +1270,17 @@ target_link_libraries(test_menu_order PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::
 target_compile_definitions(test_menu_order PRIVATE "P_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
 add_test(NAME test_menu_order COMMAND test_menu_order)
 
+# The page check of the app: every QML file compiles and every page shows in
+# both modes with no QML warning, on the Qt of the CI job. A QML file that uses
+# a type or a property that this Qt does not have fails here, and only on that
+# Qt (PlasmaZones#100). The test name is not the name of its target, so the
+# sweep below does not reach it, and it gets the isolation here. The platform
+# is offscreen, so no window opens on the desktop of the user.
+add_test(NAME test_settings_page_check COMMAND plasmazones-settings --check-pages)
+set_tests_properties(test_settings_page_check PROPERTIES TIMEOUT 600)
+phosphor_apply_test_isolation(plasmazones-settings test_settings_page_check)
+phosphor_append_test_environment(test_settings_page_check "QT_QPA_PLATFORM=offscreen")
+
 # ─── ABOVE THIS LINE: ADD NEW TESTS ───
 # The isolation reads the TESTS of this folder, so a test registered below it
 # runs on the user's session bus and in the user's XDG folders. The root

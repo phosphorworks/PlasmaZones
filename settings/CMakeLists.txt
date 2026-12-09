@@ -87,6 +87,9 @@ set(plasmazones_settings_SRCS
     src/app/compositionroot_pages.cpp
     src/app/modulelabels.h
     src/app/modulelabels.cpp
+    # The page check that the test suite runs (--check-pages).
+    src/app/pagecheck.h
+    src/app/pagecheck.cpp
     # The session: load, save, defaults, the dirty tracking and the value
     # truth of each page, Reset and Discard of a page, and the prune of
     # removed desktops and activities.
