@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.phosphor.animation
+import org.plasmazones.settings
 import "../js/SearchAnchorHelpers.js" as SearchAnchors
 
 /**
@@ -379,8 +380,6 @@ Item {
                     return published;
                 return root.accessibleNameOf ? root.accessibleNameOf(modelData) : (root.idOf(modelData) || "");
             }
-            Accessible.expandable: delegateRoot._rowExpandable
-            Accessible.expanded: delegateRoot._rowExpandable && rowLoader.item.expanded === true
             // The row is keyboard-reachable and the keys that act on it are
             // not discoverable any other way, so they are announced with the
             // row. A row that cannot be moved says so instead, rather than
@@ -460,6 +459,16 @@ Item {
                 // destroyed.
                 if (column.items === snapshot && column.pendingFocusId === movedId)
                     column.pendingFocusId = "";
+            }
+
+            // The expandable and expanded states of the loaded row for the
+            // accessibility tree, where this Qt has them (see
+            // AccessibleExpansion: a file that assigns them directly does not
+            // load on Qt 6.11).
+            AccessibleExpansion {
+                target: delegateRoot
+                expandable: delegateRoot._rowExpandable
+                expanded: delegateRoot._rowExpandable && rowLoader.item.expanded === true
             }
 
             RowLayout {

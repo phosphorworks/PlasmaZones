@@ -1270,6 +1270,16 @@ target_link_libraries(test_menu_order PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::
 target_compile_definitions(test_menu_order PRIVATE "P_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
 add_test(NAME test_menu_order COMMAND test_menu_order)
 
+# AccessibleExpansion, which gives the expanded state of a row to the
+# accessibility tree where Qt has it, and loads with no warning where it does
+# not.
+add_executable(test_accessible_expansion
+    components/test_accessible_expansion.cpp
+    ${PROJECT_SOURCE_DIR}/settings/src/appstate/accessibleexpansion.cpp
+)
+target_link_libraries(test_accessible_expansion PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
+add_test(NAME test_accessible_expansion COMMAND test_accessible_expansion)
+
 # The page check of the app: every QML file compiles and every page shows in
 # both modes with no QML warning, on the Qt of the CI job. A QML file that uses
 # a type or a property that this Qt does not have fails here, and only on that
