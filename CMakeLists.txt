@@ -7,7 +7,7 @@
 # requires it, for phosphor-identity's target_sources(FILE_SET).
 cmake_minimum_required(VERSION 3.23)
 
-project(PlasmaZones VERSION 3.5.5 LANGUAGES C CXX)
+project(PlasmaZones VERSION 3.6.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

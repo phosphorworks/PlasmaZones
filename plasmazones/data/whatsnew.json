@@ -2,7 +2,7 @@
     "releases": [
         {
             "version": "3.6.0",
-            "date": "2026-12-06",
+            "date": "2026-12-09",
             "notes": [
                 {
                     "kind": "announcement",
@@ -17,6 +17,31 @@
                         "This release already moves the D-Bus names and the app IDs to org.phosphor_works. These names stay the same in 4.0, so scripts that you change for this release work with 4.0 too."
                     ]
                 }
+            ],
+            "highlights": [
+                "New: With dynamic workspaces on, each monitor keeps its own list of workspaces instead of sharing one set of virtual desktops",
+                "New: A named workspace stays in its monitor's list while it is empty, and it can have its own shortcuts",
+                "New: Nine workspace quick slots each have a shortcut that switches to a workspace and a shortcut that moves the active window there",
+                "New: The Open on workspace rule action sends a window to a named workspace when it opens",
+                "New: A window that goes fullscreen, that you maximize, or a borderless game can move to a workspace of its own",
+                "New: Layout switches can apply to this session only, so a layout that you select with a shortcut or the layout picker is not saved",
+                "New: The Keep window in place rule action puts a window back in its zone, tile or column when it moves or resizes itself",
+                "New: Binary Split, Dwindle and Spiral have options for the split direction and the split order",
+                "New: Single window shape holds a window that is tiled alone to at most 16:9 or 21:9 on a wide screen",
+                "New: Maximize on a tiling screen fills the screen, and the window keeps its place in the layout",
+                "Changed: The PlasmaZones service draws through Vulkan only, and the Rendering backend setting is removed",
+                "Changed: Settings and data files moved under phosphor-works, and the first start after updating moves your files there",
+                "Changed: The D-Bus names and app IDs start with org.phosphor_works, so scripts that call PlasmaZones need the new names",
+                "Changed: Tiling on a portrait monitor puts the first two windows one above the other",
+                "Changed: Maximized windows stay maximized while the PlasmaZones service restarts",
+                "Fixed: A second press of the layout picker shortcut closes the picker",
+                "Fixed: The service uses less GPU memory while no overlay shows, about 420 MiB in place of 725 MiB with five screens",
+                "Fixed: A moved window with a border no longer leaves a trail of lines behind it",
+                "Fixed: Rules of a virtual desktop or activity that is missing at start are kept",
+                "Fixed: Apps that start at login go to the monitor, zone or scrolling column where you put them",
+                "Fixed: Scrolling windows go back into the strip after a restart or sleep",
+                "Fixed: Autotiling and the KWin effect work on NixOS",
+                "Fixed: Installing PlasmaZones no longer deletes your saved animation presets"
             ]
         },
         {
