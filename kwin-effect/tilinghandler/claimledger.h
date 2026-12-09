@@ -9,7 +9,7 @@
 // stay where they live (TilingHandler and the effect); ClaimLedger is a view
 // of references to them, built per call. Every compositor read and write goes
 // through ClaimHost, which the plugin implements over KWin (claimhost_kwin.cpp)
-// and a unit test implements with a fake (phosphor-works/workspace#26).
+// and a unit test implements with a fake (phosphor-works-archive/workspace#26).
 
 #include "plasmazoneseffect/windowlayersnapshot.h"
 #include "tilinghandler/scrolldecisions.h"

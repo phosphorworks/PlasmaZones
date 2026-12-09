@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The claim ledger's release algorithms (kwin-effect/tilinghandler/claimledger.h)
-// driven through a fake compositor (phosphor-works/workspace#26): releaseAllClaims
+// driven through a fake compositor (phosphor-works-archive/workspace#26): releaseAllClaims
 // for every ClaimScope, the retain arms of both maximize releases, the
 // windowed-fullscreen release, the untrack funnel's monocle half and the
 // evacuation scrub.
