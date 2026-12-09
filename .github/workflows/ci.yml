@@ -11,7 +11,7 @@ name: CI
 
 on:
   push:
-    branches: [main, develop, v3, v3.1, v3.2, v3.3, v3.4]
+    branches: [main, v3.6]
     # Release tags too. The release workflow (plasmazones-release.yml of the
     # packaging repository, started by release-dispatch.yml) configures every
     # build with -DBUILD_TESTING=OFF and has no test job, so without this a
@@ -27,7 +27,7 @@ on:
     # that its `release` job needs.
     tags: ["v*"]
   pull_request:
-    branches: [main, v3, v3.1, v3.2, v3.3, v3.4]
+    branches: [main, v3.6]
     # `labeled` is for the draft-PKGBUILD job below, which runs on the
     # `build-draft` label. The other jobs skip a labeled event in their `if:`,
     # so a label starts no second build. `unlabeled` is not subscribed: it
