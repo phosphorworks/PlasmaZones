@@ -10,6 +10,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.6.0] - 2026-12-09
+
 ### Added
 
 - **Layout switches for this session only**: set Settings → General → Layout switches to This session only, and a layout that you select with a shortcut, the layout picker or the zone selector is not saved. A mode change with the mode toggle is not saved either. It applies until you log out or PlasmaZones restarts. Then each screen uses its saved assignment or the default layout again. Remember, the default, saves each switch as before. A layout that you assign in the settings app, or in a rule of the rules editor, is always saved and replaces the switch. ([workspace#138](https://git.phosphor-works.org/phosphor-works-archive/workspace/issues/138))
@@ -2846,7 +2848,8 @@ Initial packaged release. Wayland-only (X11 support removed). Requires KDE Plasm
 - Session restoration and rotation after login ([#66])
 - Window tracking: snap/restore behavior, zone clearing, startup timing, rotation zone ID matching, floating window exclusion
 
-[Unreleased]: https://git.phosphor-works.org/phosphor-works-archive/PlasmaZones/compare/v3.5.5...HEAD
+[Unreleased]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.0...HEAD
+[3.6.0]: https://github.com/phosphorworks/PlasmaZones/compare/v3.5.5...v3.6.0
 [3.5.5]: https://git.phosphor-works.org/phosphor-works-archive/PlasmaZones/compare/v3.5.4...v3.5.5
 [3.5.4]: https://git.phosphor-works.org/phosphor-works-archive/PlasmaZones/compare/v3.5.3...v3.5.4
 [3.5.3]: https://git.phosphor-works.org/phosphor-works-archive/PlasmaZones/compare/v3.5.2...v3.5.3
