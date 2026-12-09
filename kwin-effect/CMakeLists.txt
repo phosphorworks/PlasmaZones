@@ -38,7 +38,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Widgets dropped — no QWidget / QtWidgets usage in kwin-effect/.
 # Qml/Quick dropped — snap-assist capture renders windows into a GLFramebuffer
 # directly (KWin 6.7 removed the OffscreenQuickScene readback that needed them).
-find_package(Qt6 6.10 REQUIRED COMPONENTS Core Gui DBus Svg)
+find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui DBus Svg)
 set(QT_DEFAULT_MAJOR_VERSION 6)
 
 # Find KWin for effect development
