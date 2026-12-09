@@ -89,11 +89,11 @@ set(QT_QML_GENERATE_QMLLS_INI ON CACHE BOOL "Generate QML language server config
 # rather than a count written here, which drifts whenever a directory that
 # builds a QML module is added.
 
-# KDE/Qt requirements (Plasma 6.7 target: KF 6.26, Qt 6.10, KWin 6.7)
+# KDE/Qt requirements (Plasma 6.7 target: KF 6.26, Qt 6.11, KWin 6.7)
 # Plasma 6.8 is supported by the same source: the KWin effect adapts to either
 # version's paint API at compile time (kwin-effect/kwincompat.h), so these floors
 # stay at the oldest supported Plasma rather than the newest.
-set(QT_MIN_VERSION "6.10.0")
+set(QT_MIN_VERSION "6.11.0")
 set(KF_MIN_VERSION "6.26.0")
 
 find_package(ECM ${KF_MIN_VERSION} REQUIRED NO_MODULE)
@@ -206,7 +206,7 @@ endif()
 # dependency). PlasmaZones is Wayland-only, Plasma 6 dropped X11 as a
 # session target, and the layer-shell overlays we use have no X equivalent.
 find_package(Wayland 1.21 REQUIRED COMPONENTS Client)
-find_package(Qt6 6.10 REQUIRED COMPONENTS WaylandClient)
+find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS WaylandClient)
 if(NOT TARGET Qt6::WaylandClientPrivate)
     find_package(Qt6WaylandClientPrivate REQUIRED)
 endif()
