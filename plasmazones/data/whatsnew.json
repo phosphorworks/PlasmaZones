@@ -1,6 +1,21 @@
 {
     "releases": [
         {
+            "version": "3.6.1",
+            "date": "2026-12-10",
+            "highlights": [
+                "Fixed: The Rules page of the Settings app opens again on Qt 6.11 (#100)",
+                "Fixed: Window animations play in the correct direction when KWin is updated to 6.8.4 or later (#110)",
+                "Fixed: The scrolling strip shows the focused window when the window comes back from its own workspace (#105)",
+                "Fixed: A maximized window stays maximized while it moves to its own workspace (#105)",
+                "Fixed: Shader pack parameters in groups show in full, with their values and their lock and randomize buttons",
+                "Fixed: Pack descriptions, slider values and notes show in full in a narrow Settings window",
+                "Changed: Shader pack and parameter descriptions are shorter and easier to read",
+                "Changed: Pack names, descriptions and messages use American spelling, for example Color",
+                "Changed: PlasmaZones needs Qt 6.11 or newer"
+            ]
+        },
+        {
             "version": "3.6.0",
             "date": "2026-12-09",
             "notes": [
