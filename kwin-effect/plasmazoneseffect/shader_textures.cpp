@@ -377,7 +377,7 @@ PlasmaZonesEffect::compileOrLoadAnimationShader(const QString& effectId,
         // below splices it between the version directive and the rest of
         // the source.
         const QString offscreenOrientationDefine =
-            KWinCompat::OFFSCREEN_TEXCOORDS_TOP_DOWN ? PhosphorShaders::kwinTopDownTexcoordsDefine() : QString();
+            KWinCompat::offscreenTexcoordsTopDown() ? PhosphorShaders::kwinTopDownTexcoordsDefine() : QString();
         const QByteArray fragWithKwinDefine =
             injectKwinDefineAfterVersion(expanded, PhosphorShaders::ShaderStage::Fragment, offscreenOrientationDefine);
 

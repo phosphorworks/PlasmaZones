@@ -288,6 +288,32 @@ private Q_SLOTS:
         QVERIFY(report.contains(QStringLiteral("**Qt:**")));
         QVERIFY(report.contains(QStringLiteral("**OS:**")));
         QVERIFY(report.contains(QStringLiteral("**Kernel:**")));
+        QVERIFY(report.contains(QStringLiteral("**KWin:**")));
+    }
+
+    // The running and the build KWin, from the newest effect start line
+    // (PlasmaZones#110: an effect built against 6.8.3 running in 6.8.4).
+    void testKwinFromEffectStartLine_newestLineWins()
+    {
+        const QString journal = QStringLiteral(
+            "kwin_wayland[10]: Running in KWin \"6.8.3\" built against KWin 6.8.3 offscreen texcoords top-down: true\n"
+            "kwin_wayland[20]: unrelated line\n"
+            "Running in KWin \"6.8.4\" built against KWin 6.8.3 offscreen texcoords top-down: false\n");
+        QCOMPARE(SupportReport::kwinFromEffectStartLine(journal),
+                 QStringLiteral("6.8.4 (effect built against KWin 6.8.3, offscreen texcoords top-down: false)"));
+    }
+
+    void testKwinFromEffectStartLine_unknownBuildVersion()
+    {
+        QCOMPARE(SupportReport::kwinFromEffectStartLine(QStringLiteral(
+                     "Running in KWin \"6.8.4\" built against KWin  offscreen texcoords top-down: false")),
+                 QStringLiteral("6.8.4 (effect built against KWin unknown, offscreen texcoords top-down: false)"));
+    }
+
+    void testKwinFromEffectStartLine_noStartLine()
+    {
+        QVERIFY(SupportReport::kwinFromEffectStartLine(QString()).isEmpty());
+        QVERIFY(SupportReport::kwinFromEffectStartLine(QStringLiteral("kwin_wayland: something else")).isEmpty());
     }
 
     void testRedactHomePath_emptyInput()
