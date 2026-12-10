@@ -138,11 +138,11 @@ let
       };
     }
     {
-      name = "phosphor-engine-libs-a13234a416776c79ea87a0692839189edb68067e.tar.gz";
+      name = "phosphor-engine-libs-39f4625b4cc56649dbfb9b5a55416e4656b25700.tar.gz";
       path = fetchurl {
-        url = "https://github.com/phosphorworks/phosphor-engine-libs/archive/a13234a416776c79ea87a0692839189edb68067e.tar.gz";
-        # sha256 1608b132c10f07473c366f4c9fb4632717fe3a934a0b9a053d2ddc02810e7cd1
-        hash = "sha256-FgixMsEPB0c8Nm9Mn7RjJxf+OpNKC5oFPS3cAoEOfNE=";
+        url = "https://github.com/phosphorworks/phosphor-engine-libs/archive/39f4625b4cc56649dbfb9b5a55416e4656b25700.tar.gz";
+        # sha256 13211a94476f2a3adc7369281c959900d75c84cbd2e0d97bb6dd82200efaec42
+        hash = "sha256-EyEalEdvKjrcc2koHJWZANdchMvS4Nl7tt2CIA767EI=";
       };
     }
   ];
