@@ -13,6 +13,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - **PlasmaZones needs Qt 6.11 or newer**: the build stops with an error on Qt 6.10. Every distribution that PlasmaZones supports has Qt 6.11 or newer.
+- **Shorter shader parameter descriptions**: in Settings, the description under each shader parameter is one short sentence. It says what the parameter does, and its unit or the meaning of the ends of its range.
 
 ### Fixed
 
