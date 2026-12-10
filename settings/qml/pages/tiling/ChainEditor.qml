@@ -218,6 +218,9 @@ ColumnLayout {
     // ── Empty state ──────────────────────────────────────────────────────
     Label {
         Layout.fillWidth: true
+        // The inset of the add row's title, so the hint starts where it does.
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
         visible: !root.chain || root.chain.length === 0
         // Points at the add row only when the add row is there AND can
         // actually serve.
@@ -461,12 +464,9 @@ ColumnLayout {
             // SettingsRow lays its default children out in a plain Row
             // positioner, so Layout.* attached properties are inert here —
             // size explicitly or the button sits at implicit width. Clamped to
-            // the same 45% of the row that SettingsRow caps its control slot
-            // at: the Row neither clips nor shrinks its children, so a fixed
-            // 16 grid units overhangs the right margin on a narrow window.
-            // The cap is relative to SettingsRow's INNER layout, which is
-            // inset by largeSpacing on each side — measuring the outer width
-            // would still overhang by 0.45 * 2 * largeSpacing.
+            // 45% of the row, so the title and the description keep the rest
+            // on a narrow window. The cap is relative to SettingsRow's INNER
+            // layout, which is inset by largeSpacing on each side.
             width: Math.min(Kirigami.Units.gridUnit * 16, Math.max(0, (addPackRow.width - Kirigami.Units.largeSpacing * 2) * 0.45))
             enabled: addPackRow._addable.length > 0
             items: addPackRow._addable

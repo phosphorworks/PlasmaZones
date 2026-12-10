@@ -134,6 +134,9 @@ SettingsFlickable {
                 // Follows the body gate like the rows below.
                 Label {
                     Layout.fillWidth: true
+                    // The inset of the rows below, so the note starts where their titles do.
+                    Layout.leftMargin: Kirigami.Units.largeSpacing
+                    Layout.rightMargin: Kirigami.Units.largeSpacing
                     visible: enabled
                     text: i18n("Windows that use custom decoration shaders show those instead of this border.")
                     font.italic: true
@@ -258,6 +261,9 @@ SettingsFlickable {
                 // Follows the body gate like the rows below.
                 Label {
                     Layout.fillWidth: true
+                    // The inset of the rows below, so the note starts where their titles do.
+                    Layout.leftMargin: Kirigami.Units.largeSpacing
+                    Layout.rightMargin: Kirigami.Units.largeSpacing
                     visible: enabled
                     text: i18n("Windows that use custom decoration shaders show those instead of this opacity and tint.")
                     font.italic: true
@@ -409,7 +415,8 @@ SettingsFlickable {
                         tickMarkStepSize: 100
                         value: root.controller.values.focusFadeDuration
                         valueSuffix: " " + i18nc("milliseconds, unit appended to a slider value", "ms")
-                        labelWidth: Kirigami.Units.gridUnit * 4
+                        // The width of the value of "Idle after" below, so the two sliders end in one column.
+                        labelWidth: Kirigami.Units.gridUnit * 5
                         onMoved: value => {
                             root.controller.values.focusFadeDuration = Math.round(value);
                         }
@@ -486,6 +493,9 @@ SettingsFlickable {
                 // decoration shader pack.
                 Label {
                     Layout.fillWidth: true
+                    // The inset of the rows below, so the note starts where their titles do.
+                    Layout.leftMargin: Kirigami.Units.largeSpacing
+                    Layout.rightMargin: Kirigami.Units.largeSpacing
                     text: i18n("This applies to windows that use decoration shader packs with blur.")
                     font.italic: true
                     color: Kirigami.Theme.disabledTextColor
