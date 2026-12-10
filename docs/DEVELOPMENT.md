@@ -23,12 +23,15 @@ python3 tools/check-conventions.py --selftest
 | C++ | `PhosphorI18n::tr()` in place of `i18n()`, and `ConfigDefaults::` accessors in place of inline config paths |
 | QML | `.pragma library` in the first 128 bytes of a `.js` library (`js-pragma`) |
 | Text | The controlled-English writing rules on reachable user-facing text |
-| Packaging | The DEP-5 copyright file (`dep5`), recipe archive pins (`dep-pins`, in `tools/conventions_dep_pins.py`) and recipe text (`recipe-prose`) |
+| Packaging | The DEP-5 copyright file (`dep5`), the archive pins and the copy of them in `nix/package.nix` (`dep-pins`, in `tools/conventions_dep_pins.py`) and recipe text (`recipe-prose`) |
 | Shader packs | Consistent descriptions for chain-resolved shader parameters across packs (`tools/conventions_shared_text.py`) |
 
-- The `dep5`, `dep-pins` and `recipe-prose` rules read `plasmazones/` in the packaging repository from
+- The `dep5` and `recipe-prose` rules read `plasmazones/` in the packaging repository from
   `PLASMAZONES_PACKAGING_DIR`, else `../packaging`. A whole-tree run without either reports a finding. Pre-commit runs
   skip these rules, and CI checks out the packaging branch of the same name when one exists.
+- The release recipes in the packaging repository hold no copy of the archive pins. Its release workflow writes the
+  pins of the tree that it builds into them (`tools/recipe-pins.py` there), so a tag of `main` or of a release branch
+  ships with its own pins. The `.copr/Makefile` of this repository does the same for COPR.
 - The prose rules reach `plasmazones/data/**/*.json`, `whatsnew.json`, `tr()` and `i18n()`, settings schema
   descriptions, `.desktop` files, AppStream metadata, the Nix recipe, workflows, packaging recipes, shader pack and
   curve metadata (`pack-data-prose`), bundled layouts, scrolling templates and algorithms (`engine-data-prose`), and
@@ -52,8 +55,9 @@ PlasmaZones installs its embedded library copy under `lib/phosphor-works/plasmaz
 | `phosphor-shader-packs` | Pin move in `cmake/PlasmaZonesDependencies.cmake` | `PHOSPHOR_SHADER_PACKS_DIR=<checkout>` | `${PHOSPHOR_<FAMILY>_PACKS_DIR}`, `${PHOSPHOR_CURVES_DIR}` |
 
 - After a library or pack pull request merges, move its commit, URL, file name and SHA-256 together in
-  `cmake/PlasmaZonesDependencies.cmake` and update the same archive in every recipe that `dep-pins` checks
-  (`workspace/tools/change pin`). `dep-pins` also flags moved Luau or jsoncons archives and unreferenced archives.
+  `cmake/PlasmaZonesDependencies.cmake` and the same archive in `nix/package.nix` (`workspace/tools/change pin`). The
+  packaging repository needs no change. `dep-pins` flags a malformed pin, and a `nix/package.nix` that misses a pin,
+  a moved Luau or jsoncons archive or an archive that no pin names.
 - Scripts that inspect pinned trees without a build (`validate-json-schemas.py`, `dep-pins`, `pack-data-prose`,
   `engine-data-prose`) unpack archives into `.cache/` via `tools/pinned_phosphor_libs.py` and
   `tools/pinned_shader_packs.py` unless the matching `PHOSPHOR_*_DIR` environment variable is set.

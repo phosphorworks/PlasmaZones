@@ -101,8 +101,8 @@ let
   # fetchurl's flat hash is that same SHA-256, where fetchFromGitHub would hash
   # the unpacked tree. The SRI value is the hex digest in base64. The hex form
   # sits in the comment beside it because check-conventions.py's dep-pins rule
-  # reads it there, and fails when a URL or hex hash here stops matching the
-  # pin. Bump both forms together.
+  # reads it there, and fails when a URL, a hex hash or an SRI hash here stops
+  # matching the pin. Bump all three together.
   phosphorLibsArchive = {
     name = "phosphor-libs-00b17b576eea51b785d35376eae6d8cccca6e852.tar.gz";
     path = fetchurl {

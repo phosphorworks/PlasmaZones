@@ -745,7 +745,7 @@ def rule_dep5(files: list[str]) -> list[Violation]:
 # The recipes of the packaging repository
 # --------------------------------------------------------------------------
 #
-# dep5, dep-pins and recipe-prose read plasmazones/ of the packaging checkout, which
+# dep5 and recipe-prose read plasmazones/ of the packaging checkout, which
 # conventions_packaging.py finds. A run that cannot find it reports that as a finding,
 # so the rules never pass without reading the recipes. The pre-commit form is the
 # exception: a commit here does not change the recipes, so it prints one note and
@@ -973,11 +973,11 @@ def rule_engine_data_prose(files: list[str]) -> list[Violation]:
     return out
 
 
-# Rule: dep-pins — every packaging recipe that fetches the third-party archives
-# itself carries each pin from cmake/PlasmaZonesDependencies.cmake, and from the pinned
-# phosphor-libs tree's cmake/PhosphorDependencies.cmake, exactly: nix/package.nix here,
-# and the PKGBUILDs and the spec in the packaging repository. The data and the check
-# live in conventions_dep_pins.py.
+# Rule: dep-pins — each pin of cmake/PlasmaZonesDependencies.cmake, and of the pinned
+# phosphor-libs tree's cmake/PhosphorDependencies.cmake, is well formed, and
+# nix/package.nix carries each one exactly. The release recipes in the packaging
+# repository carry no pins: its release workflow writes them from the tree it builds.
+# The data and the check live in conventions_dep_pins.py.
 def rule_dep_pins(files: list[str]) -> list[Violation]:
     # `files` is unused for the reason rule_shared_param_text gives: the drift to catch
     # is a commit that bumps the pin file and leaves a recipe, whose file is then the
@@ -986,10 +986,7 @@ def rule_dep_pins(files: list[str]) -> list[Violation]:
     _add_script_dir_to_path()
     from conventions_dep_pins import dep_pin_problems
 
-    # Without the packaging checkout the Nix recipe of this tree is still checked,
-    # and the missing checkout is reported beside it.
-    root, missing = _recipes_root("dep-pins")
-    return missing + [Violation("dep-pins", p, 0, m) for p, m in dep_pin_problems(REPO, packaging=root)]
+    return [Violation("dep-pins", p, 0, m) for p, m in dep_pin_problems(REPO)]
 
 
 # --------------------------------------------------------------------------
@@ -1009,7 +1006,7 @@ RULES = {
     "dep5": (rule_dep5, "packaging/plasmazones/debian/copyright declares each file's real license and holders"),
     "js-pragma": (rule_js_pragma, f"QML .js libraries declare '.pragma library' in Qt's first {JS_PRAGMA_WINDOW} bytes"),
     "shared-param-text": (rule_shared_param_text, "a chain-resolved param's description matches on every pack"),
-    "dep-pins": (rule_dep_pins, "packaging recipes carry the archive pins from cmake/PlasmaZonesDependencies.cmake and the pinned phosphor-libs tree"),
+    "dep-pins": (rule_dep_pins, "the archive pins of cmake/PlasmaZonesDependencies.cmake and the pinned phosphor-libs tree are well formed, and nix/package.nix carries them"),
     "recipe-prose": (rule_recipe_prose, "the prose rule over the package descriptions of packaging/plasmazones/"),
 }
 
