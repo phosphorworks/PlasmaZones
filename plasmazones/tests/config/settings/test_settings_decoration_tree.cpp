@@ -112,7 +112,7 @@ private Q_SLOTS:
             QCOMPARE(card.enabledChain(), (QStringList{QStringLiteral("border"), QStringLiteral("shadow")}));
             const auto borderParams = card.effectiveParameters().value(QStringLiteral("border")).toMap();
             QVERIFY2(borderParams.value(QStringLiteral("useThemeNeutral")).toBool(),
-                     qPrintable(QStringLiteral("%1 border must derive a neutral theme colour").arg(path)));
+                     qPrintable(QStringLiteral("%1 border must derive a neutral theme color").arg(path)));
             QCOMPARE(borderParams.value(QStringLiteral("borderWidth")).toInt(), 1);
             const auto shadowParams = card.effectiveParameters().value(QStringLiteral("shadow")).toMap();
             QVERIFY2(shadowParams.value(QStringLiteral("useThemeTint")).toBool(),

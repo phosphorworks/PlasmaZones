@@ -492,7 +492,7 @@ inline QHash<QString, QString> settingPropertyConstants(QString* whyFailed)
     if (declared != constants.size()) {
         *whyFailed = QStringLiteral(
                          "scraped %1 of %2 SettingProperty constants — one is declared in a shape the "
-                         "scrape does not recognise, and every fetch through it would go unchecked")
+                         "scrape does not recognize, and every fetch through it would go unchecked")
                          .arg(constants.size())
                          .arg(declared);
         return {};

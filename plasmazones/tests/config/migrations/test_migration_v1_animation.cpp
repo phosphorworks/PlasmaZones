@@ -219,7 +219,7 @@ private Q_SLOTS:
         const QJsonObject root = readJsonConfig(ConfigDefaults::configFilePath());
         const QJsonObject animations = root.value(QStringLiteral("Animations")).toObject();
         QVERIFY2(animations.value(QStringLiteral("Profile")).isObject(),
-                 "Migration did not produce a Profile blob for a single-field v1 customisation");
+                 "Migration did not produce a Profile blob for a single-field v1 customization");
         const QJsonObject profile = animations.value(QStringLiteral("Profile")).toObject();
 
         // The only set field is duration; every other Profile field must

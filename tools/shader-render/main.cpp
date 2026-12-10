@@ -283,7 +283,7 @@ int main(int argc, char* argv[])
 
     QCommandLineOption pointerStillOpt(
         QStringLiteral("pointer-still"),
-        QStringLiteral("Hold the pointer still at the canvas centre instead of sweeping, to check "
+        QStringLiteral("Hold the pointer still at the canvas center instead of sweeping, to check "
                        "that a pack still has an axis with no motion to take one from."));
     parser.addOption(pointerStillOpt);
 
@@ -304,7 +304,7 @@ int main(int argc, char* argv[])
     QCommandLineOption pressAtOpt(
         QStringLiteral("press-at"),
         QStringLiteral("Seconds at which the button goes down, or negative for no click at all. The "
-                       "pointer passes through the canvas centre at this moment. Defaults to 0.4."),
+                       "pointer passes through the canvas center at this moment. Defaults to 0.4."),
         QStringLiteral("SECONDS"), QStringLiteral("0.4"));
     parser.addOption(pressAtOpt);
 
@@ -337,7 +337,7 @@ int main(int argc, char* argv[])
     QCommandLineOption pointerParamOpt(
         QStringLiteral("pointer-param"),
         QStringLiteral("A value for one parameter of the pointer pack, as ID=VALUE, over its declared default. "
-                       "Give the option again for each parameter. A colour takes #AARRGGBB."),
+                       "Give the option again for each parameter. A color takes #AARRGGBB."),
         QStringLiteral("ID=VALUE"));
     parser.addOption(pointerParamOpt);
 

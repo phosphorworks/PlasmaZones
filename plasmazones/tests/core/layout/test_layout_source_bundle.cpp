@@ -246,7 +246,7 @@ private Q_SLOTS:
 #else
         // In debug, Q_ASSERT_X aborts — can't test the release-fallback
         // path here. Skip rather than fail.
-        QSKIP("Q_ASSERT_X aborts in debug builds — duplicate-set release behaviour covered on release runs");
+        QSKIP("Q_ASSERT_X aborts in debug builds — duplicate-set release behavior covered on release runs");
 #endif
     }
 
@@ -327,7 +327,7 @@ private Q_SLOTS:
         QCOMPARE(layouts.size(), 1);
         QCOMPARE(layouts[0].id, QStringLiteral("ok1"));
 #else
-        QSKIP("Q_ASSERT_X aborts in debug builds — empty-name release behaviour covered on release runs");
+        QSKIP("Q_ASSERT_X aborts in debug builds — empty-name release behavior covered on release runs");
 #endif
     }
 
@@ -472,7 +472,7 @@ private Q_SLOTS:
         bundle.build(); // ignored
         QCOMPARE(bundle.composite(), compositeBefore);
 #else
-        QSKIP("Q_ASSERT_X aborts in debug builds — second-build release behaviour covered on release runs");
+        QSKIP("Q_ASSERT_X aborts in debug builds — second-build release behavior covered on release runs");
 #endif
     }
 

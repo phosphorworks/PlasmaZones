@@ -155,16 +155,16 @@ void PlasmaZonesEffect::callEndDrag(KWin::EffectWindow* window, const QString& w
                                                            tileSuspended, !screenId.isEmpty(),
                                                            m_tilingHandler->isScrollingScreen(screenId))) {
         case GestureEndDecisions::CancelReassert::Retile:
-            qCInfo(lcEffect) << "endDrag cancelled: re-tiling" << screenId << "for" << windowId;
+            qCInfo(lcEffect) << "endDrag canceled: re-tiling" << screenId << "for" << windowId;
             PhosphorProtocol::ClientHelpers::fireAndForget(this, PhosphorProtocol::Service::Interface::Tiling,
                                                            QStringLiteral("retile"), {screenId},
-                                                           QStringLiteral("retile - cancelled drag"));
+                                                           QStringLiteral("retile - canceled drag"));
             break;
         case GestureEndDecisions::CancelReassert::ReapplyWindow:
-            qCInfo(lcEffect) << "endDrag cancelled: re-emitting the strip rect of" << windowId;
+            qCInfo(lcEffect) << "endDrag canceled: re-emitting the strip rect of" << windowId;
             PhosphorProtocol::ClientHelpers::fireAndForget(this, PhosphorProtocol::Service::Interface::Scrolling,
                                                            QStringLiteral("reapplyWindowGeometry"), {windowId},
-                                                           QStringLiteral("reapplyWindowGeometry - cancelled drag"));
+                                                           QStringLiteral("reapplyWindowGeometry - canceled drag"));
             break;
         case GestureEndDecisions::CancelReassert::None:
             break;

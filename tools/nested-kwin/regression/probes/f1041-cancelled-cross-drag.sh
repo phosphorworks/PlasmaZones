@@ -42,7 +42,7 @@ case "$Z" in "{"*) ;; *) stage_fail "w did not snap" ;; esac
 read -r X _ WW _ _ <<< "$G"
 CX=$((${X%.*} + ${WW%.*} / 2))
 N=$(((BX + 80 - CX) / 32 + 1))
-[ "$N" -gt 0 ] || stage_fail "w's centre ($CX) is already past Virtual-1's left edge ($BX)"
+[ "$N" -gt 0 ] || stage_fail "w's center ($CX) is already past Virtual-1's left edge ($BX)"
 activate w
 emark
 dmark
@@ -64,7 +64,7 @@ echo "  ${END:-no endDrag line}"
     || stage_fail "KWin's move did not end reverted (no 'reverted= true' line)"
 [ "$(dlog "activateSnapDragIfNeeded: promoting [^ ]*$WU" | wc -l)" -ge 1 ] \
     || stage_fail "the snap drag was never promoted to an active one"
-echo "$END" | grep -q "cancelled= true" || stage_fail "endDrag did not arrive cancelled"
+echo "$END" | grep -q "cancelled= true" || stage_fail "endDrag did not arrive canceled"
 { [ -n "$ECX" ] && [ "$ECX" -ge "$BX" ]; } || stage_fail "the endDrag cursor (${ECX:-?}) is not over Virtual-1 (x >= $BX)"
 echo "  w $A"
 check "cross-screen release lines for w" "$(dlog "Cross-screen drag: releasing.*$WU.*" | wc -l)" -eq 0

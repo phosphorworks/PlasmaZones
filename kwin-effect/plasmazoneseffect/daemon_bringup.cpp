@@ -122,7 +122,7 @@ void PlasmaZonesEffect::slotDaemonReady()
                     qCCritical(lcEffect) << "Daemon REJECTED this effect's registration (daemon apiVersion"
                                          << result.apiVersion << ", effect" << PhosphorProtocol::Service::ApiVersion
                                          << "): a version below the daemon's minimum, a caller the daemon does not"
-                                         << "recognise as the compositor's process, or another bridge still"
+                                         << "recognize as the compositor's process, or another bridge still"
                                          << "registered on the bus.";
                     return;
                 }

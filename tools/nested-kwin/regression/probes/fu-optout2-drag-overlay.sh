@@ -57,7 +57,7 @@ check "w's output after the drop" "$(outof "$G")" = Virtual-0
 check "w's zone after the drop" "$(zoneof "$W")" = ""
 check "isWindowFloating w after the drop" "$(floating "$W")" = false
 read -r CX CY <<< "$(centre w)"
-check "w's centre x is where it was dropped (within 60 px)" "$(((CX - DX) * (CX - DX) <= 3600 ? 1 : 0))" -eq 1
-check "w's centre y is where it was dropped (within 60 px)" "$(((CY - DY) * (CY - DY) <= 3600 ? 1 : 0))" -eq 1
+check "w's center x is where it was dropped (within 60 px)" "$(((CX - DX) * (CX - DX) <= 3600 ? 1 : 0))" -eq 1
+check "w's center y is where it was dropped (within 60 px)" "$(((CY - DY) * (CY - DY) <= 3600 ? 1 : 0))" -eq 1
 check "B's mode for desktop 1 (the opt-out still reads as tiling)" "$(modeof Virtual-0 1)" = 1
 finish
