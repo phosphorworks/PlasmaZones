@@ -18,7 +18,14 @@
 // and the next step starts from the start frame again, so the mirror is
 // applied on each step. The release keeps moveResizeGeometry(), so the
 // symmetric frame is what the resize hold drains. Escape restores the start
-// frame.
+// frame. KWin 6.7 and 6.8 behave the same in each of these steps.
+//
+// Limit: KWin places each commit of a client during a resize by the gravity
+// of the dragged edge (XdgSurfaceWindow's configure gravity), which an effect
+// cannot set. A client that commits a size other than the one it was sent (a
+// terminal that sizes to whole character cells) keeps the edge that the user
+// did not drag, so it is off center during the drag by half the difference,
+// and the relayout moves it by that much at the release.
 
 #include "plasmazoneseffect.h"
 #include "tilinghandler/tilinghandler.h"
