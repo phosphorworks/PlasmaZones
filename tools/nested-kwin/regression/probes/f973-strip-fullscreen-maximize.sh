@@ -6,8 +6,15 @@
 # maximize of a strip tile alone. Runner: 1 output, flag X.
 # Staging: Virtual-0 scrolling with two Wayland tiles s1, s2 and one X11 tile x1.
 #   Step 1: a KWin script sets s2.fullScreen = true, then back to false.
-#   Step 2: a KWin script records every frame of s2 while it calls setMaximize(true, true); then
-#   setMaximize(false, false). Step 3: the same on x1.
+#   Step 2: s2 is activated, as a click on its maximize button activates it. A KWin script then
+#   records every frame of s2 while it calls setMaximize(true, true); then setMaximize(false, false).
+#   Step 3: the same on x1.
+#   The activation is part of the staging: a maximize of a column that is not the strip's active one
+#   is the engine's background maximize, which keeps the view on the active column (the window-addressed
+#   arm of ScrollEngine::toggleMaximizeToEdges takes no focus, and ScrollStrip::toggleMaximizeToEdgesAt
+#   reattaches the view only for the active column). Its column then rests partly off the output, so
+#   KWin's own maximize ack at the output origin is a frame off the final position by design, and the
+#   check below would count it.
 # Asserts: step 1 logs no "Asserting fullscreen area for strip tile" for s2 and s2 covers the
 #   output; steps 2 and 3 record no frame at the final maximized size anywhere but the final
 #   position; step 3 logs no "Countering external move of scroll-managed window" for x1.
@@ -72,6 +79,8 @@ sleep 2.5
 echo "  s2 after leaving fullscreen: $(frame s2 "$FS")"
 
 echo "== step 2: s2 setMaximize(true, true), frames recorded"
+activate s2 1.5
+[ "$(activecap)" = s2 ] || stage_fail "s2 is not the active window"
 N=$(record s2 'w.setMaximize(true, true);')
 [ "$N" != none ] || stage_fail "no frame change recorded for s2's maximize"
 check "step 2: s2 frames at the final size off the final position" "$N" -eq 0
@@ -80,6 +89,8 @@ on s2 'w[i].setMaximize(false, false);'
 sleep 2.5
 
 echo "== step 3: x1 (X11) setMaximize(true, true), frames recorded"
+activate x1 1.5
+[ "$(activecap)" = x1 ] || stage_fail "x1 is not the active window"
 emark
 N=$(record x1 'w.setMaximize(true, true);')
 [ "$N" != none ] || stage_fail "no frame change recorded for x1's maximize"
