@@ -413,11 +413,11 @@ void TilingHandler::fetchScrollEffectBehaviour()
                     // not happen, but a wrong axis is silent on screen — the strip
                     // just shears along the wrong component for the length of every
                     // leg — so bring-up is the one place it can be confirmed.
-                    qCInfo(lcEffect) << "Loaded scrolling effect behaviour: ffm=" << m_scrollFocusFollowsMouseScreens
+                    qCInfo(lcEffect) << "Loaded scrolling effect behavior: ffm=" << m_scrollFocusFollowsMouseScreens
                                      << "crop=" << m_scrollCropStraddlerScreens
                                      << "verticalAxis=" << m_scrollVerticalAxisScreens;
                 } else {
-                    qCDebug(lcEffect) << "Scrolling effect behaviour: query failed, daemon may not be running";
+                    qCDebug(lcEffect) << "Scrolling effect behavior: query failed, daemon may not be running";
                     if (m_scrollEffectBehaviourFetchRetriesLeft > 0) {
                         --m_scrollEffectBehaviourFetchRetriesLeft;
                         // Bail if the generation moved while the retry was

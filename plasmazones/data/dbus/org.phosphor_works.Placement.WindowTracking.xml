@@ -335,7 +335,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 <annotation name="org.gtk.GDBus.DocString" value="Screen the geometry belongs to."/>
             </arg>
             <arg name="sizeOnly" type="b">
-                <annotation name="org.gtk.GDBus.DocString" value="True to resize the window where it stands, keeping the position the compositor chooses (the drag-out unsnap keeps the top-left, a free-size restore at open keeps the centre)."/>
+                <annotation name="org.gtk.GDBus.DocString" value="True to resize the window where it stands, keeping the position the compositor chooses (the drag-out unsnap keeps the top-left, a free-size restore at open keeps the center)."/>
             </arg>
             <arg name="purpose" type="i">
                 <annotation name="org.gtk.GDBus.DocString" value="PlacementPurpose. 0 places the window a user action is about, so its maximize and fullscreen end. 1 re-states a placement it already has, so a maximized or fullscreen window keeps that state. Unknown values are read as 0."/>
@@ -506,7 +506,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
             <arg name="height" type="i" direction="in"/>
         </method>
         <method name="notifyWindowResized">
-            <annotation name="org.gtk.GDBus.DocString" value="Notify the daemon that a tiled window finished an interactive edge/border resize. The scrolling engine fits the column to the new size, or the autotile engine reflows neighbouring windows to fill the gap (GitHub #652). Fire-and-forget, since the resize is already committed in the compositor. The old/new frames are the window's geometry before and after the resize, supplied by the compositor plugin (the daemon's throttled frame shadow is unreliable as a baseline because it updates during the drag). Floating, untracked and snap-mode windows are ignored daemon-side, and the autotile engine also ignores a resize that carried the window's centre off its screen. Only the registered compositor bridge may call it, and any other caller is answered with AccessDenied."/>
+            <annotation name="org.gtk.GDBus.DocString" value="Notify the daemon that a tiled window finished an interactive edge/border resize. The scrolling engine fits the column to the new size, or the autotile engine reflows neighboring windows to fill the gap (GitHub #652). Fire-and-forget, since the resize is already committed in the compositor. The old/new frames are the window's geometry before and after the resize, supplied by the compositor plugin (the daemon's throttled frame shadow is unreliable as a baseline because it updates during the drag). Floating, untracked and snap-mode windows are ignored daemon-side, and the autotile engine also ignores a resize that carried the window's center off its screen. Only the registered compositor bridge may call it, and any other caller is answered with AccessDenied."/>
             <arg name="windowId" type="s" direction="in">
                 <annotation name="org.gtk.GDBus.DocString" value="Window identifier."/>
             </arg>

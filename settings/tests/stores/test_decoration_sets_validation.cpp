@@ -458,7 +458,7 @@ private Q_SLOTS:
         // Now WITH consent: the set is re-pointed at the new look.
         c.setChain(QStringLiteral("window.tiled"), QStringList{QStringLiteral("border")});
         QVERIFY2(sets->saveCurrentAsSet(QStringLiteral("Taken"), QStringLiteral("second"), true),
-                 "a confirmed overwrite must be honoured");
+                 "a confirmed overwrite must be honored");
         QCOMPARE(sets->availableSets().size(), 1);
         const QVariantMap updated = rowFor(sets, QStringLiteral("Taken"));
         QVERIFY(!updated.isEmpty());

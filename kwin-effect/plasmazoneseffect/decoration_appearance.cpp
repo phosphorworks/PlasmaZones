@@ -54,7 +54,7 @@ std::optional<QColor> resolveDefaultBorderColor(const QString& value, const QCol
         // garbage to the sentinel before it can be marshalled), so a hit
         // here means an out-of-spec peer — say so instead of rendering the
         // outcome indistinguishable from a deliberate theme-follow.
-        qCWarning(lcEffect) << "Discarding unparseable appearance colour" << value;
+        qCWarning(lcEffect) << "Discarding unparseable appearance color" << value;
         return std::nullopt;
     }
     return color;

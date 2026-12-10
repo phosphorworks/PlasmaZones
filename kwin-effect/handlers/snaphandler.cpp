@@ -427,7 +427,7 @@ void SnapHandler::handleCursorMoved(const QPointF& pos, const QString& screenId)
 
 void SnapHandler::callCancelSnap()
 {
-    qCInfo(lcEffect) << "Calling cancelSnap (drag cancelled by Escape or external event)";
+    qCInfo(lcEffect) << "Calling cancelSnap (drag canceled by Escape or external event)";
     PhosphorProtocol::ClientHelpers::sendOneWay(PhosphorProtocol::Service::Interface::WindowDrag,
                                                 QStringLiteral("cancelSnap"));
 }

@@ -196,7 +196,7 @@ private Q_SLOTS:
         manager.unregisterShortcuts();
         QVERIFY2(unregisters.isEmpty(),
                  qPrintable(QStringLiteral("teardown purged %1 persistent binding(s) from the backend, e.g. \"%2\" — "
-                                           "on KGlobalAccel this deletes the user's customised shortcut")
+                                           "on KGlobalAccel this deletes the user's customized shortcut")
                                 .arg(unregisters.size())
                                 .arg(unregisters.value(0))));
     }
