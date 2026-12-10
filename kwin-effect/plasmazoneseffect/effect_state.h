@@ -15,6 +15,7 @@
 #include "windowlayersnapshot.h"
 
 #include <PhosphorCompositor/DecorationDefaults.h> // WindowAppearanceScope
+#include <PhosphorEngine/CenteredResize.h>
 
 #include <QColor>
 #include <QHash>
@@ -393,6 +394,17 @@ struct ResizeHold
     QMetaObject::Connection ackWatch;
     QMetaObject::Connection commitWatch; ///< the client's commits, for one that keeps its size (F1096)
     quint64 generation = 0; ///< bumped per hold, read by the deadline timer
+    /// The span in which the strip centers the window's column after the
+    /// resize, from the daemon's answer to centeredResizeSpan. While it is
+    /// valid, each resize step moves the other edge of a one-edge drag by the
+    /// same distance (centered_resize.cpp). Invalid until the answer arrives,
+    /// and for a window that the strip does not center.
+    PhosphorEngine::CenteredResize::Span centeredSpan;
+    /// KWin's request at the start, which is the frame its resize steps start
+    /// from (Window::initialInteractiveMoveResizeGeometry, which an effect
+    /// cannot read). Unrounded, so the edge the user does not drag compares
+    /// equal to it on a fractional scale.
+    QRectF centeredStart;
 };
 
 /// A window's desktop or activity edit that waits for the move that caused it

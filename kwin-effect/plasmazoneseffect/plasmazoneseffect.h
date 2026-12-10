@@ -1653,6 +1653,12 @@ private:
     void armResizeAckWatch(KWin::EffectWindow* w);
     /// Settle a held move tail (MoveTailHold) once: its crossing, if any (F751), then the drop's held context edits.
     void drainMoveTail();
+    /// The symmetric resize of a column that the strip centers (centered_resize.cpp). At the start of an
+    /// interactive resize, ask the daemon for the span in which the strip centers @p w's column.
+    void requestCenteredResizeSpan(KWin::EffectWindow* w);
+    /// On each step of that resize, move the other edge of a one-edge drag by the same distance, so the
+    /// window is centered in the span during the drag at the size the client is sent.
+    void applyCenteredResizeStep(KWin::EffectWindow* w, const QRectF& stepped);
 
     // The client's answer to its strip column (window_connections.cpp). The strip batch records each column it
     // delivers through recordStripOffer; readColumnAnswer reads the answer (the report to the engine, then the

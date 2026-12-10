@@ -37,7 +37,8 @@ void PlasmaZonesEffect::wireUserMoveResizeHandlers(KWin::EffectWindow* w)
     // NOTE: windowFrameGeometryChanged / windowStepUserMovedResized are intentionally NOT
     // connected for drag tracking. They fire on every pixel of movement, which would flood
     // D-Bus. Cursor position updates are handled event-driven via slotMouseChanged →
-    // DragTracker::updateCursorPosition(), throttled to ~30Hz.
+    // DragTracker::updateCursorPosition(), throttled to ~30Hz. The step signal is connected
+    // below for the symmetric resize only, which sends nothing over D-Bus per step.
     connect(w, &KWin::EffectWindow::windowStartUserMovedResized, this, [this](KWin::EffectWindow* window) {
         // A placement leg still running when the user grabs the window ends
         // here, at the rect it is drawing: the window is under the pointer
@@ -74,6 +75,7 @@ void PlasmaZonesEffect::wireUserMoveResizeHandlers(KWin::EffectWindow* w)
             m_resizeHold.startGeometry = window->frameGeometry().toRect();
             m_resizeHold.context = m_contextHold.holds.value(window).heldAxes != 0 ? stampContextFields(window)
                                                                                    : liveContextFields(window);
+            requestCenteredResizeSpan(window);
         }
         // window.movement.move shader transition: KWin's interactive move is
         // its own animation system (Window::moveResize via pointer drag), but
@@ -190,6 +192,16 @@ void PlasmaZonesEffect::wireUserMoveResizeHandlers(KWin::EffectWindow* w)
             }
         }
     });
+    // The one step handler: a resize of a column that the strip centers moves
+    // both edges (centered_resize.cpp). It returns at once for every other
+    // move and resize, so the per-pixel cost is one comparison.
+    connect(w, &KWin::EffectWindow::windowStepUserMovedResized, this,
+            [this](KWin::EffectWindow* window, const KWin::RectF& geometry) {
+                if (window && m_resizeHold.window == window && m_resizeHold.centeredSpan.isValid()
+                    && !m_resizeHold.finished) {
+                    applyCenteredResizeStep(window, QRectF(geometry));
+                }
+            });
     connect(w, &KWin::EffectWindow::windowFinishUserMovedResized, this, [this](KWin::EffectWindow* window) {
         // Release a HELD move transition with a settle tail (interactive
         // resize starts no shader transition, see the start handler): the

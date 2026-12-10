@@ -12,11 +12,12 @@
 #   the bottom third takes the bottom edge only, dragging it 150 px up, and from the middle of the
 #   top third takes the top edge only, dragging it 100 px down.
 # Asserts: after each release and relayout, c1's extent on that axis is the extent the drag released
-#   it at (the start extent plus or minus the drag, within a few pixels for KWin's resize
-#   increments), and c1 is centered on that axis, so the dragged edge sits half the drag back from
-#   the release point.
-# A FAIL means: the release changed the extent the user dragged to. The doubling of #1158 made it
-#   twice the drag wider or narrower (#1478).
+#   it at, within a few pixels for KWin's resize increments, and c1 is centered on that axis. Along
+#   the strip the resize is symmetric (fresize-symmetric-live): the drag moves the other edge too,
+#   so the width is the start width plus twice the drag. Across the strip it is the start height
+#   less the drag, and the dragged edge sits half the drag back from the release point.
+# A FAIL means: the release changed the extent the user dragged to. The doubling at the release of
+#   #1158 made the height twice the drag shorter (#1478).
 set -u
 NEST="$1"
 LOG="$2"
@@ -53,7 +54,7 @@ leftdrag() {
     cframe
     echo "after a $1 px left-edge drag: c1 $(geo c1)"
     [ "$X $W" != "$x0 $w0" ] || stage_fail "the Meta+right drag did not resize c1 ($g0)"
-    check "c1's width against the released $((w0 + $1))" "$(within "$W" $((w0 + $1)) 8)" = yes
+    check "c1's width against the released $((w0 + 2 * $1))" "$(within "$W" $((w0 + 2 * $1)) 8)" = yes
     check "c1 centered on the output ($CENTRE)" "$(within $((X + W / 2)) "$CENTRE" 4)" = yes
 }
 leftdrag 200
