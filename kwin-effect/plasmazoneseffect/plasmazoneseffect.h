@@ -226,7 +226,7 @@ public:
     /// Pointer events delivered while this effect holds the mouse
     /// interception — which it does for exactly the span the pointer is over
     /// a compositor-drawn scrolling tab pill (the pointing-hand cursor is
-    /// only honoured under interception), plus the span of a left press that
+    /// only honored under interception), plus the span of a left press that
     /// started on a pill (held so the release pairs with the press for the
     /// effect, never for the window underneath). Motion keeps the pill hover
     /// tracking and releases the interception the moment the pointer leaves
@@ -304,7 +304,7 @@ protected:
     /// transition (guaranteed non-null with a cached shader by the caller's
     /// guard); @p ctx carries paintWindow's per-call paint arguments and the
     /// per-frame-pinned clock. See ShaderBranchOutcome for the control-flow
-    /// contract that keeps paintWindow's behaviour byte-equivalent.
+    /// contract that keeps paintWindow's behavior byte-equivalent.
     ShaderBranchOutcome paintShaderTransitionWindow(const PaintWindowContext& ctx, ShaderTransition* st);
 
 private Q_SLOTS:
@@ -573,7 +573,7 @@ private:
      * Exists to diagnose apps whose windows KWin mis-classifies: Steam and
      * other CEF/Electron clients report inconsistent window-type flags and
      * reparent surfaces mid-session, so the only reliable way to fix their
-     * tiling behaviour is to see every flag the filters consult. The dump
+     * tiling behavior is to see every flag the filters consult. The dump
      * lists each flag and the exact clause that rejected the window.
      */
     void logWindowDiagnostics(KWin::EffectWindow* w, const char* context) const;
@@ -614,7 +614,7 @@ private:
      * with it off the effect draws borders onto dialogs / popups. Rejects the
      * always-wrong surfaces (own overlay / editor, xdg-portal, plasma-shell,
      * special / desktop / dock / fullscreen / skipSwitcher / bare override-redirect, notification / OSD),
-     * honours the dedicated decoration-exclusion slice (Exclude ∪
+     * honors the dedicated decoration-exclusion slice (Exclude ∪
      * ExcludeDecorations via m_decorationExclusionEvaluator — blanket Exclude
      * still leaves an app undecorated, the scoped ExcludePlacement
      * deliberately does not), then applies the transient toggle and the
@@ -622,7 +622,7 @@ private:
      * size off), so a default config decorates exactly what it did before.
      *
      * The one surface family that escapes the always-wrong block is the
-     * plasma-shell kinds shellSurfaceKindFor() recognises: each answers YES
+     * plasma-shell kinds shellSurfaceKindFor() recognizes: each answers YES
      * before the app-window rejects run (every one of those rejects is written
      * about application windows and would reject a shell surface outright).
      * Their real gate is the decoration tree: the `shell` subtree is
@@ -697,7 +697,7 @@ private:
     static bool isPlasmaShellSurface(const QString& windowClass);
 
     /**
-     * @brief Recognise the daemon's own overlay surface AND the editor window
+     * @brief Recognize the daemon's own overlay surface AND the editor window
      *        by window class.
      *
      * The shouldHandleWindow filter rejects both as "own overlay/editor window
@@ -712,7 +712,7 @@ private:
     static bool isOwnOverlayClass(const QString& windowClass);
 
     /**
-     * @brief Recognise only the daemon's non-interactive passthrough overlay
+     * @brief Recognize only the daemon's non-interactive passthrough overlay
      *        surface ("plasmazonesd") by window class.
      *
      * The focus-follows-mouse stacking walks look THROUGH this surface to the
@@ -766,7 +766,7 @@ private:
      *
      * @param window Dragged window (QPointer-protected in the async reply)
      * @param windowId Window identifier
-     * @param cancelled True if the drag was cancelled (Escape / external)
+     * @param cancelled True if the drag was canceled (Escape / external)
      * @param effectFloatedThisDrag True when the effect floated the window
      *        optimistically at drag start (captured from
      *        m_dragActivation.floatedWindowIds BEFORE the dragStopped erase).
@@ -871,7 +871,7 @@ private:
     /// (`Tag::EffectVerdict`: OpenFullscreen / ScrollFactor). A separate
     /// evaluator, so a separate entry point: the verdict evaluator's terminal
     /// scope is `{Exclude}` only, which is what keeps an `ExcludeAnimations`
-    /// rule from cancelling a scroll multiplier or an open-fullscreen
+    /// rule from canceling a scroll multiplier or an open-fullscreen
     /// decision. Its per-window match cache is independent of the animation
     /// one and is invalidated alongside it (rule_invalidation.cpp).
     PhosphorRules::ResolvedActions resolveRuleVerdictActions(KWin::EffectWindow* w, const QString& windowId) const;
@@ -901,7 +901,7 @@ private:
     /// @p preTeardownScreenId: the window's screen resolved BEFORE
     /// onWindowClosed wiped the scroll tracking override — re-deriving here
     /// would fall back to position, and a parked scroll column's frame can
-    /// sit on a NEIGHBOUR output.
+    /// sit on a NEIGHBOR output.
     void notifyWindowClosed(KWin::EffectWindow* w, const QString& preTeardownScreenId);
     /// Returns false when the window is not a reportable activation target
     /// (null, own overlay, portal, plasmashell, structurally unmanageable) —
@@ -1008,7 +1008,7 @@ private:
     /// getWindowScreenId for a caller that has already resolved the window id.
     /// The engine-authoritative scroll override is keyed on the window id, so
     /// the plain overload has to look it up; a caller holding one (ruleQuery)
-    /// passes it here instead of paying the id-cache probe twice. Behaviour is
+    /// passes it here instead of paying the id-cache probe twice. Behavior is
     /// otherwise identical — the id is the ONLY thing the overloads differ on.
     QString getWindowScreenId(KWin::EffectWindow* w, const QString& windowId) const;
     /// getWindowScreenId, except that while a move KWin has been asked for is
@@ -1020,7 +1020,7 @@ private:
     /// this effect last reported activated.
     void reportActiveWindowScreen(KWin::EffectWindow* w, const QString& screenId = QString());
     /// The KWin output a window sits on by POSITION: KWin's screenAt for the
-    /// frame centre, which answers the output containing it or else the
+    /// frame center, which answers the output containing it or else the
     /// nearest one, so a frame partly off every output still resolves by where
     /// it is (KWin can pick the wrong one of two identical outputs for
     /// w->screen(), #724). w->screen() answers only when KWin has no output.
@@ -1129,7 +1129,7 @@ private:
     ///
     /// @p frameRect is the window's COMMITTED frame, always — never its
     /// expanded band and never a rect that already carries a translation. The
-    /// centring term is derived from the rect handed in, so a band centres by
+    /// centring term is derived from the rect handed in, so a band centers by
     /// the band's size and lands the answer half the decoration asymmetry away
     /// from the draw, and an already-relocated rect has its own relocation
     /// subtracted straight back out. Callers that move something OTHER than the
@@ -1140,7 +1140,7 @@ private:
     /// The centring is what makes it general. A tile whose size matches its
     /// column resolves to the plain strip-minus-park translation the stored
     /// delta used to be, so unconstrained windows are unaffected; a tile
-    /// smaller than its column is placed centred within it, which is where both
+    /// smaller than its column is placed centered within it, which is where both
     /// constrain paths already put it on screen, and one LARGER is clamped to
     /// the column's origin exactly as constrainTileGeometry clamps. Crucially
     /// the answer does not depend on the park having LANDED — see
@@ -1239,12 +1239,12 @@ private:
     // originOverride replaces the window's CURRENT frame as the animation's
     // departure rect. Normally the two are the same — a window animates from
     // where it is. The scrolling strip is the exception: its off-viewport
-    // columns are parked wherever is safe (never on a neighbouring output),
+    // columns are parked wherever is safe (never on a neighboring output),
     // which is not necessarily the edge the user scrolled them off, so the
     // park rect is the wrong place to animate from. The engine sends the
     // intended edge as TileRequestEntry::scrollEdge and the caller turns it
     // into this rect. Invalid (the default) keeps the current-frame
-    // behaviour.
+    // behavior.
     //
     // visualTargetOverride is the mirror, for motion that must LOOK like it
     // ends somewhere other than where the window is committed. The window
@@ -1288,7 +1288,7 @@ private:
     void notifyActiveWindowRawFirst(); ///< KWin's raw active window, else the stacking walk's (F523)
     /// The rect applyWindowGeometry will REQUEST of KWin for a tile request:
     /// X11/XWayland frames are constrained to the client's WM_SIZE_HINTS and
-    /// centred in the zone; everything else passes through unchanged. The
+    /// centered in the zone; everything else passes through unchanged. The
     /// scrolling batch path calls this to build animation origins and
     /// degenerate-leg comparisons against the predicted rect rather than the
     /// raw column rect (a fixed-size X11 game's column rect and committed
@@ -1340,7 +1340,7 @@ public:
         return m_compositorBridge.get();
     }
 
-    /// Neutralise a decorated window's present shader for one OUT-OF-BAND draw when
+    /// Neutralize a decorated window's present shader for one OUT-OF-BAND draw when
     /// its composite does not exist, and hand back the action that restores it.
     /// Empty when there is nothing to do. Defined in surface_gating.cpp, which
     /// carries the reasoning and the rest of the "a fold may not have run" logic.
@@ -1425,7 +1425,7 @@ private:
     // FocusFadeState moved to effect_state.h.
     QHash<QString, FocusFadeState> m_focusFade;
     // Live focus cross-fade duration (ms) for the uSurfaceFocused ramp (border
-    // colour mix + the focus-fade content pack). A STANDALONE decoration
+    // color mix + the focus-fade content pack). A STANDALONE decoration
     // setting ("focusFadeDuration", loaded in loadCachedSettings), deliberately
     // independent of the window animation system: the fade is a decoration
     // cross-fade, not a window animation, so disabling animations or retuning
@@ -1440,7 +1440,7 @@ private:
     // time-driven shader path (tryBeginShaderForEvent), the desktop switch (the
     // desktopChanged handler), the show-desktop peek (the showingDesktopChanged
     // handler) and the strip view spring (the tiling handler's ScrollingView
-    // path) — so each honours the same global → All → node resolution. Pass a windowless @p query (hasWindow() false) +
+    // path) — so each honors the same global → All → node resolution. Pass a windowless @p query (hasWindow() false) +
     // empty
     // @p windowId for events with no per-window rule scope (both desktop legs);
     // the Rule layer is then skipped and only the tree cascade applies.
@@ -1464,12 +1464,12 @@ private:
     // them advancing. Normal live-frame deltas remain below this ceiling.
     static constexpr qint64 kFocusFadeMaxStepMs = 50;
 
-    // Live system colours that a `BorderColorToken::Accent` sentinel in a
-    // border-colour rule resolves to. The sentinel tracks the system colour
+    // Live system colors that a `BorderColorToken::Accent` sentinel in a
+    // border-color rule resolves to. The sentinel tracks the system color
     // scheme per focus state: the focused (active) slot adopts the accent /
-    // highlight colour, the unfocused (inactive) slot adopts the inactive
-    // colour. Both are pushed from the daemon, which tracks the Plasma colour
-    // scheme; invalid until the first push (sentinel then yields no colour).
+    // highlight color, the unfocused (inactive) slot adopts the inactive
+    // color. Both are pushed from the daemon, which tracks the Plasma color
+    // scheme; invalid until the first push (sentinel then yields no color).
     // See resolveWindowAppearance.
     QColor m_borderAccentColor;
     QColor m_borderInactiveColor;
@@ -1477,8 +1477,8 @@ private:
     // Config defaults fill appearance slots that per-window rules leave unset.
     // Decoration slots use their scope; the floating layer uses float state
     // and screen mode. loadCachedSettings refreshes these on settingsChanged.
-    // Current daemons send concrete #AARRGGBB colours. An older daemon or a
-    // rule can supply "accent", resolved against the live colours above.
+    // Current daemons send concrete #AARRGGBB colors. An older daemon or a
+    // rule can supply "accent", resolved against the live colors above.
     // WindowAppearanceScope: "tiled" = snapped/autotiled, "normal" = Normal
     // non-transient, "all" = every window. Defaults match windowBorderScope().
     // WindowAppearanceDefault is declared in effect_state.h.
@@ -1644,7 +1644,7 @@ private:
     /// called once from the constructor.
     void setupDecorationManager();
 
-    // The neighbour-reflow report (GitHub #652): the frame before the resize and
+    // The neighbor-reflow report (GitHub #652): the frame before the resize and
     // the one it ended at.
     void notifyWindowResized(KWin::EffectWindow* w, const QRect& oldGeometry, const QRect& newGeometry);
     /// Settle a held resize (ResizeHold) once: the crossing, the waiting context edits, the reports.
@@ -1976,7 +1976,7 @@ private:
     /// render target still holds the PREVIOUS presented frame — the full
     /// composite, including windows painted ABOVE @p w — and blitting it
     /// feeds the finished scene back into the backdrop (visible as a
-    /// neighbour's padded-canvas edge re-blurred inside this window's
+    /// neighbor's padded-canvas edge re-blurred inside this window's
     /// frost).
     /// animatedFrame: where the animation is DRAWING the window this frame
     /// (WindowAnimator's current rect, or a morph transition's interpolated
@@ -1992,7 +1992,7 @@ private:
     /// After the blits the texture's alpha is stamped to 1 across its whole
     /// extent: the strip pass zeroes its capture's alpha as a coverage side
     /// channel, so a blit taken inside that walk arrives with alpha 0 under
-    /// scene-coloured texels. Packs may treat uBackdrop as opaque.
+    /// scene-colored texels. Packs may treat uBackdrop as opaque.
     void captureWindowBackdrop(const KWin::RenderTarget& renderTarget, const KWin::RenderViewport& viewport,
                                KWin::EffectWindow* w, const WindowDecoration& wb,
                                const KWin::Region& paintedDeviceRegion, const QRectF& animatedFrame = QRectF(),
@@ -2149,7 +2149,7 @@ private:
     /// consulted by shouldDecorateWindow, which is what makes the suppression
     /// share the teardown path every other decoration reject already uses.
     /// A window that is ITSELF fullscreen is rejected separately and earlier,
-    /// so this is about the window's NEIGHBOURS on the same monitor.
+    /// so this is about the window's NEIGHBORS on the same monitor.
     bool decorationSuppressedByFullscreen(KWin::EffectWindow* w) const;
 
     /// Repaint every decorated window whose chain reads the cursor. The ONLY thing that
@@ -2176,7 +2176,7 @@ private:
     /// over a window's surface path (window.tiled / window.snapped /
     /// window.floating) yields the DecorationProfile that drives the window's
     /// surface-pack chain and the per-pack parameters that style it (border
-    /// width / radius / colours are the pack's own params, not host fields).
+    /// width / radius / colors are the pack's own params, not host fields).
     /// Seeded in the constructor with a deliberately EMPTY, neutral baseline
     /// (seedDecorationTreeBaseline) — nothing is auto-inserted, because border
     /// and title-bar appearance resolve through resolveEffectiveWindowAppearance
@@ -2324,7 +2324,7 @@ private:
     /// disabled in kwinrc. Accepted edge: disabling a builtin in the Desktop Effects
     /// KCM WHILE the suppression holds it unloaded leaves its name recorded (the KCM
     /// apply is a no-op on the already-unloaded effect), so the eventual restore
-    /// re-loads it for the rest of the session. The next session honours kwinrc, which
+    /// re-loads it for the rest of the session. The next session honors kwinrc, which
     /// the suppression never writes, and querying kwinrc from the effect to close this
     /// would add a config dependency the plugin does not otherwise need.
     QStringList m_suppressedStockEffects;
@@ -2428,7 +2428,7 @@ private:
     /// not be fed a live spectrum. See the note in surface_audio.cpp.
     bool bindSurfaceAudio(KWin::GLShader* shader, int iAudioSpectrumSizeLoc, int uAudioSpectrumLoc, bool animating);
 
-    /// Resolve the DECORATION SURFACE PATH for @p windowId. A recognised
+    /// Resolve the DECORATION SURFACE PATH for @p windowId. A recognized
     /// plasma-shell surface resolves by KIND first, before any membership
     /// lookup (shellSurfaceKindFor: Panel → "shell.panel", AppletPopup →
     /// "shell.appletPopup") — that branch is what routes the foreign shell
@@ -2480,7 +2480,7 @@ private:
     void initExistingWindowsAndInput();
 
     /// Coalesce a full border sweep to the end of the event-loop turn. The
-    /// config-default appearance loaders (and the accent / inactive colour
+    /// config-default appearance loaders (and the accent / inactive color
     /// loaders) each land as a separate async settings reply; several arriving in
     /// one turn would otherwise each run a full updateAllDecorations(). Collapsing them
     /// to a single deferred sweep keeps the last-value result while doing the work
@@ -2524,7 +2524,7 @@ private:
     /// the cache that made it "snapped" was cleared). Drops the whole match cache,
     /// then re-reconciles every window's rule layer — keepAbove/keepBelow is
     /// event-driven, so the cache clear alone would leave it stale on both the
-    /// loss and re-seed edges. Appearance slots (opacity, tint, border colour)
+    /// loss and re-seed edges. Appearance slots (opacity, tint, border color)
     /// bake into the decoration at updateWindowDecoration time, so each caller
     /// pairs this with its own decoration path: daemon loss tears the
     /// decorations down (clearAllDecorations), the daemon-ready re-seeds
@@ -2630,7 +2630,7 @@ private:
     /// pointerAxis per wheel tick; the resolve rides the verdict evaluator's
     /// per-window cache (resolveRuleVerdictActions), so repeats are a hash
     /// lookup. The verdict evaluator — not the animation one — is what keeps
-    /// an ExcludeAnimations rule from cancelling the multiplier.
+    /// an ExcludeAnimations rule from canceling the multiplier.
     std::optional<qreal> ruleScrollFactorFor(KWin::EffectWindow* w) const;
 
     /// The window's OWN keep-above flag — the app/user-set state, with
@@ -2676,7 +2676,7 @@ private:
     // The two snap-assist toggles cached from independent D-Bus replies; the
     // handler is enabled on their AND (see loadCachedSettings). Both seed
     // false so the handler stays off until the replies land, matching the
-    // pre-split cold-start behaviour.
+    // pre-split cold-start behavior.
     bool m_snapAssistFeatureEnabled = false;
     bool m_snapAssistBehaviorEnabled = false;
     // Per-output motion clocks. One `CompositorClock` per `LogicalOutput`,
@@ -2699,7 +2699,7 @@ private:
     /// compares against this by IDENTITY rather than testing the pass viewport
     /// against the managed output's rect: the rect test silently assumes
     /// renderRect() is expressed in global logical coordinates, and if any pass
-    /// builds it output-local instead, the neighbouring output's viewport reads
+    /// builds it output-local instead, the neighboring output's viewport reads
     /// as (0,0,w,h), overlaps the managed output's rect, and the cull never
     /// fires. Comparing pointers cannot be wrong about which output is being
     /// painted. Null only OUTSIDE any prePaintScreen→postPaintScreen bracket
@@ -2876,15 +2876,15 @@ private:
     /// window id. Stored as the column's strip POSITION and SIZE
     /// (ScrollVisualPlacement), not as a precomputed delta from the committed
     /// rect. The translation is derived per read by scrollVisualTranslationFor,
-    /// which centres the window's committed frame inside the stored column —
+    /// which centers the window's committed frame inside the stored column —
     /// the committed frame is not always the column rect, because a client can
-    /// renegotiate its size and the X11 constrain-and-centre pass offsets a
+    /// renegotiate its size and the X11 constrain-and-center pass offsets a
     /// fixed-size client within it, and deriving the centring at read time is
     /// what keeps such a window drawn where it was actually committed rather
     /// than at the column's corner. The committed rect is the park below the
     /// union of all outputs — the only rect that cannot stray onto a
-    /// neighbouring monitor — so the paint path applies that translation and
-    /// then adds the view offset, which keeps the column travelling with the
+    /// neighboring monitor — so the paint path applies that translation and
+    /// then adds the view offset, which keeps the column traveling with the
     /// rest of the strip instead of vanishing the moment it leaves the
     /// viewport. Absent for every window drawn at its committed rect, which is
     /// almost all of them.
@@ -2896,7 +2896,7 @@ private:
     /// the removers each document which half covers them.
     /// Note the drawn position is a function of TWO things: this entry, and the
     /// window's committed frame RECT — its position AND its size, since the
-    /// resolver centres by the committed size. The contract above covers the
+    /// resolver centers by the committed size. The contract above covers the
     /// entry half. The committed half is NOT paired: a mover that changes the
     /// commit while the entry is unchanged (the X11 counter-assert, the
     /// windowed-fullscreen ack re-commit, and any size-only renegotiation)
@@ -3001,7 +3001,7 @@ private:
     /// windows. The feature holds keep-below on every flagged window because
     /// KWin's belongsToLayer() promotes an active fullscreen window to the
     /// ActiveLayer — and KEEPS it there while the active window sits on a
-    /// different output — stacking the tile above its strip neighbours and
+    /// different output — stacking the tile above its strip neighbors and
     /// the daemon's overlay surfaces; keep-below is the one input that layer
     /// resolve consults before the fullscreen promotion. Written by
     /// TilingHandler::applyWindowedFullscreenLayerDemotion (snapshot-once) and
@@ -3013,7 +3013,7 @@ private:
     /// Last minimum size reported to the daemon per managed window. KWin exposes Window::minSize with no change
     /// signal, so the batch consumer polls it per applied entry and re-reports through Tiling.windowMinSizeUpdated
     /// when it moved: clients that set their size hints after mapping (Wine games pin theirs to the configured
-    /// resolution once up) otherwise leave the engine modelling a column the clamped real frame can never match.
+    /// resolution once up) otherwise leave the engine modeling a column the clamped real frame can never match.
     /// Seeded at announce (rolled back on a failed BATCH announce; the single-window error arm relies on the
     /// re-announce re-seeding instead). Dropped on close and the deleted backstop, written by
     /// TilingHandler::reportMinSizeIfChanged (the batch poll and the centring pass), and cleared wholesale on
@@ -3040,7 +3040,7 @@ private:
     /// TilingHandler::isKWinMoveOfStripTile, as the strip's rect; by
     /// TilingHandler::reportStripCommit, for its recorded park; and by the
     /// offered-column centring, which leaves an out-of-view column's seat to
-    /// the counter-assert. A plain Wayland strip tile is centred within
+    /// the counter-assert. A plain Wayland strip tile is centered within
     /// m_scrollOfferedColumn; m_tileTargetZones holds no strip entry.
     /// Dropped on close, the deleted backstop, float cleanup
     /// (both channels), the untrack funnel (cleanupAutotileTracking), the
@@ -3207,7 +3207,7 @@ private:
 
     // Full-screen desktop transitions: the virtual-desktop switch and the
     // show-desktop peek, which share the same path. By-value + `this` ctor,
-    // same ownership shape as m_shaderManager; must be initialised AFTER it in
+    // same ownership shape as m_shaderManager; must be initialized AFTER it in
     // the ctor init list to match declaration order.
     DesktopTransitionManager m_desktopTransition;
 
@@ -3259,12 +3259,12 @@ private:
     /// pre-call and compare against the post-call snapshot to detect
     /// case (a).
     ///
-    /// @p progressCurve is the event's resolved timing curve, and is honoured
+    /// @p progressCurve is the event's resolved timing curve, and is honored
     /// ONLY on the time-driven path (@p durationMs > 0), where paintWindow eases
     /// the linear progress through it. On the animator-driven path
     /// (@p durationMs == 0) it is dropped with a warning: that leg reads its
     /// progress from the WindowAnimator, whose own profile already carries the
-    /// curve, so honouring it here would double-ease.
+    /// curve, so honoring it here would double-ease.
     ///
     /// @p animateMinimized opts a MINIMIZED window into the install. Only the
     /// going-to-minimized leg of window.appearance.minimize passes true: it is
@@ -3702,7 +3702,7 @@ private:
     // matches the per-key defaults in ConfigDefaults.
     bool m_animationExcludeTransientWindows = false;
     // Notification / OSD surfaces — excluded by default (see
-    // ConfigDefaults::animationExcludeNotificationsAndOsd()). Initialised
+    // ConfigDefaults::animationExcludeNotificationsAndOsd()). Initialized
     // to the exclude default rather than the permissive value above so
     // a pre-D-Bus window event doesn't flash a shader on a notification.
     bool m_animationExcludeNotificationsAndOsd = true;
@@ -3711,7 +3711,7 @@ private:
 
     // Decoration window filtering — gates the border / decoration pass,
     // populated over D-Bus from the `Decorations.WindowFiltering` config group
-    // (loadCachedSettings). Initialised to the config defaults so a pre-D-Bus
+    // (loadCachedSettings). Initialized to the config defaults so a pre-D-Bus
     // decoration pass matches the prior behavior: transients were already never
     // decorated (exclude-transient on), and no size threshold was ever applied
     // (min-size 0). The rule-driven exclusion gate binds the dedicated
@@ -3829,7 +3829,7 @@ private:
     /// ConfigDefaults::scrollingTabIndicator{Active,Inactive,Urgent}Color(),
     /// all empty by default. An EMPTY setting stores an INVALID QColor here,
     /// which is the follow-the-theme sentinel: the painter picks its own
-    /// fallback rather than a wrong concrete colour.
+    /// fallback rather than a wrong concrete color.
     QColor m_cachedTabIndicatorActiveColor;
     QColor m_cachedTabIndicatorInactiveColor;
     QColor m_cachedTabIndicatorUrgentColor;

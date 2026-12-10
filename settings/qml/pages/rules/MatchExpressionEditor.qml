@@ -89,7 +89,7 @@ ColumnLayout {
     /// adding a condition would hand them an empty field picker. Held here
     /// rather than inline on the buttons because all four add-paths gate on it
     /// — both Add condition buttons and both Add group buttons — and a guard
-    /// that only some of them honour is worse than no guard. A group you can
+    /// that only some of them honor is worse than no guard. A group you can
     /// never put a condition into is no more useful than an empty picker.
     readonly property bool _canAddCondition: matchEditor.matchFieldOptions ? matchEditor.matchFieldOptions.length > 0 : false
 

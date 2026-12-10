@@ -230,7 +230,7 @@ void TestRuleModel::sectionDerivation()
 
     // A rule matching only the screen's shape (no monitor named) describes a
     // screen, so it files under Monitor & Layout like an orientation rule,
-    // and a rule matching only the colour scheme names no screen and does
+    // and a rule matching only the color scheme names no screen and does
     // not. The screen-scoped set is derived from the field table, so this
     // fails if a screen-shape field drops out of the derivation.
     for (const Field shapeField : {Field::ScreenWidth, Field::ScreenHeight, Field::ScreenAspectRatio}) {
@@ -586,7 +586,7 @@ void TestRuleModel::setOpacityRendersValidValuesAndGuardsRejectPaths()
     // values render as a percentage; null/undefined Value renders as
     // bare "Opacity"; bool / out-of-range values render as
     // "Opacity (invalid)". Without this guard the label would lie about
-    // a behaviour the runtime won't honour.
+    // a behavior the runtime won't honor.
     const auto buildRule = [](std::function<void(RuleAction&)> tweakAction) {
         Rule rule;
         rule.id = QUuid::createUuid();
@@ -1196,7 +1196,7 @@ void TestRuleModel::animationOverridesSummariseWithTheirEvent()
 {
     // The three per-event animation overrides key their slot on the event, so
     // one rule legitimately carries two of each; without the event in the
-    // label the two summarise identically. The event resolver is the lookup
+    // label the two summarize identically. The event resolver is the lookup
     // The composition root wires from the animations page; here it is a stub
     // that maps the path to a fixed word so the prefix is observable.
     Rule rule;

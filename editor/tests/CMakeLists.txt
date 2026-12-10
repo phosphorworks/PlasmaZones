@@ -19,7 +19,7 @@ include_directories(${PROJECT_SOURCE_DIR}/editor/src)
 # the contract that undoing a delete returns the zone to its original height
 # rather than to the top. Beside those, the manager's fixed-zone and input
 # edges: a resync of fixed zones is no edit, non-finite input is refused,
-# switching custom colours on sets only that property, the geometry snapshot
+# switching custom colors on sets only that property, the geometry snapshot
 # the fill and divider undo replay (pixels back verbatim, the relative copy
 # re-derived against the current reference, and a cancel's restore left
 # unclamped and unmarked), and the clipboard's round trip of a fixed zone.

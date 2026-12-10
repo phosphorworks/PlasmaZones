@@ -6,7 +6,7 @@
  * @brief Direct unit tests for ScreenModeRouter — the single source of truth
  *        for "which engine owns screen X".
  *
- * The router's behaviour is exercised indirectly through the daemon, WTA,
+ * The router's behavior is exercised indirectly through the daemon, WTA,
  * and VS swapper test suites, but it's the single point of failure for
  * mode dispatch — every window-lifecycle and resnap path funnels through
  * it. These tests pin the contract directly:

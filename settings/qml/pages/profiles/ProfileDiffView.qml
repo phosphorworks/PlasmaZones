@@ -19,12 +19,12 @@ import "../../js/ProfileDiffTree.js" as DiffTree
  * Overrides" instead of every row restating (and eliding) the whole breadcrumb.
  *
  * The connector geometry is ported from `MatchExpressionView`, which renders
- * the rule preview's tree, so the two read as one visualisation: one Canvas per
+ * the rule preview's tree, so the two read as one visualization: one Canvas per
  * row strokes the ancestor verticals, and the immediate-parent column also
  * strokes an L-stub into the row's content edge.
  *
  * A leaf carries a sequence of `LABEL value-pill` pairs — FROM / TO for a
- * changed setting, CHANGE for a rule. A value that parses as a colour gets a
+ * changed setting, CHANGE for a rule. A value that parses as a color gets a
  * swatch inside its pill, the way ActionListView renders `color`-kind params.
  */
 ColumnLayout {
@@ -33,7 +33,7 @@ ColumnLayout {
     /// `[{ segments: [...], entries: [{ caption, value, emphasis, detail }] }]`.
     /// `segments` is the path to the leaf; a row carrying a plain `label`
     /// instead (the rules section, whose entries have no hierarchy) is treated
-    /// as a single-segment path. `emphasis` is an optional colour for the pill
+    /// as a single-segment path. `emphasis` is an optional color for the pill
     /// text (a rule's added / removed state); `detail` is optional long-form
     /// text shown on the pill's tooltip.
     required property var rows
@@ -60,7 +60,7 @@ ColumnLayout {
     readonly property real captionColumnWidth: Kirigami.Units.gridUnit * 4
     readonly property real valueColumnWidth: Kirigami.Units.gridUnit * 10
 
-    /// Tree visualisation constants — kept in lockstep with MatchExpressionView's
+    /// Tree visualization constants — kept in lockstep with MatchExpressionView's
     /// and ActionListView's equivalents so all three trees look like one.
     readonly property real _indentStep: Kirigami.Units.gridUnit * 1.5
     readonly property color _guideColor: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
@@ -72,7 +72,7 @@ ColumnLayout {
     /// Canvas knows which ancestor columns are still open below it.
     readonly property var _nodes: DiffTree.buildRows(root.rows)
 
-    /// True when @p value is a hex colour a swatch can render.
+    /// True when @p value is a hex color a swatch can render.
     function isColorValue(value) {
         return typeof value === "string" && /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(value);
     }
@@ -182,8 +182,8 @@ ColumnLayout {
                     target: contentRow
                 }
 
-                // onPaint samples the theme-derived guide colour. Every
-                // PlatformTheme colour shares the one `colorsChanged` notify
+                // onPaint samples the theme-derived guide color. Every
+                // PlatformTheme color shares the one `colorsChanged` notify
                 // signal, so this one handler repaints on any palette change.
                 Connections {
                     function onColorsChanged() {
@@ -304,8 +304,8 @@ ColumnLayout {
                                     anchors.rightMargin: Kirigami.Units.smallSpacing
                                     spacing: Kirigami.Units.smallSpacing
 
-                                    // Swatch for a colour-valued setting, matching
-                                    // how the rule preview renders colour params.
+                                    // Swatch for a color-valued setting, matching
+                                    // how the rule preview renders color params.
                                     Rectangle {
                                         visible: root.isColorValue(pairRow.modelData.value)
                                         Layout.alignment: Qt.AlignVCenter

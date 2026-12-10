@@ -11,7 +11,7 @@
  * concerns the PACK-versus-PARAMETERS distinction rather than shader overrides
  * in general.
  *
- * Pinned behaviour:
+ * Pinned behavior:
  *   - setShaderParametersOnPaths leaves `effectId` exactly as stored: engaged
  *     where the path owns a pack, unengaged where it inherits one, and
  *     engaged-EMPTY where the path holds the explicit "no shader" sentinel
@@ -311,7 +311,7 @@ private Q_SLOTS:
     // ── the group readers ────────────────────────────────────────────
 
     /// The group accessor must agree with the per-path one it replaced. It
-    /// exists for cost, not for behaviour, so the behaviour has to match.
+    /// exists for cost, not for behavior, so the behavior has to match.
     ///
     /// The group here is DISJOINT, so a sum and a union give the same number
     /// and this slot cannot tell them apart. The overlapping case is the slot
@@ -358,7 +358,7 @@ private Q_SLOTS:
         // QCOMPARE leaves their order unspecified, and the clear MUTATES: with
         // it evaluated first the read sees an already-pruned tree and returns
         // 0, so the assertion fails on its own side effect rather than on the
-        // behaviour.
+        // behavior.
         const int counted = c.shaderOverrideDescendantCountForPaths(overlapping);
         QCOMPARE(counted, 1);
         QCOMPARE(c.clearShaderOverrideDescendantsOnPaths(overlapping), counted);

@@ -250,7 +250,7 @@ private Q_SLOTS:
         // and reports "no difference" — NOT "everything", which is what the
         // name suggests and what a caller forgetting to branch on scope.kind
         // would assume. Every current caller pre-branches, so this pins the
-        // degenerate contract the header documents rather than a behaviour
+        // degenerate contract the header documents rather than a behavior
         // anyone should rely on.
         const AnimationPageScope whole = animationPageScope(QStringLiteral("animations-presets"));
         QCOMPARE(whole.kind, AnimationPageScope::WholeTree);

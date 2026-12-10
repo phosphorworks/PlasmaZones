@@ -251,7 +251,7 @@ protected:
     }
 
     /// Locate the first leaf with `field == @p field` AND `op == @p op`, and
-    /// return its `value` as a string. Generalises @ref matchLeafValue (which
+    /// return its `value` as a string. Generalizes @ref matchLeafValue (which
     /// is hard-wired to `equals` for the assignment / disable rules) to the
     /// animation-rule case where the matcher is `contains`.
     QString matchLeafValueByOp(const QJsonObject& rule, const QString& field, const QString& op)

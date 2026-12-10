@@ -10,7 +10,7 @@ import org.kde.kirigami as Kirigami
 /**
  * @brief Chip-row editor for a preset fraction vocabulary
  *
- * Shows each preset stop as a removable chip labelled in percent, with a
+ * Shows each preset stop as a removable chip labeled in percent, with a
  * percent spin and an add button to append new stops. Clicking a chip's
  * label edits it in place (Enter or focus-out commits, Escape cancels). Stateless view over
  * @ref values: every edit is emitted whole through @ref edited and the chips
@@ -178,7 +178,7 @@ ColumnLayout {
                         id: editField
 
                         // Surfacing the dedupe refusal UP FRONT, matching the
-                        // Add button's grey-with-tooltip convention: a commit
+                        // Add button's gray-with-tooltip convention: a commit
                         // of a size another stop already holds is dropped, and
                         // before this the drop was silent — the field closed
                         // and the typed value simply vanished.
@@ -298,10 +298,10 @@ ColumnLayout {
                 to: chipEditor.maxPercent
                 value: 50
                 editable: true
-                // Greyed rather than disabled when the list is full, matching
+                // Grayed rather than disabled when the list is full, matching
                 // the Add button's documented convention beside it (a
                 // disabled control receives no hover for the explanatory
-                // tooltip, and a half-greyed pair read as broken).
+                // tooltip, and a half-grayed pair read as broken).
                 opacity: chipEditor.full ? 0.5 : 1
                 textFromValue: (value, locale) => i18nc("@info preset percentage", "%1%", value)
                 // Locale-aware, the twin of TemplatePropertyPanel's width
@@ -335,7 +335,7 @@ ColumnLayout {
 
                 icon.name: "list-add"
                 // Kept ENABLED when refusing (full list, duplicate size),
-                // greyed instead: a disabled control receives no hover, so
+                // grayed instead: a disabled control receives no hover, so
                 // the tooltips explaining the refusal could never show (the
                 // GroupSortBar precedent). The click no-ops in those states.
                 opacity: (chipEditor.full || duplicate) ? 0.5 : 1

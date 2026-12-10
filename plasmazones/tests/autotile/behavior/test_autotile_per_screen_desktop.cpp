@@ -106,7 +106,7 @@ private Q_SLOTS:
 
         engine.setCurrentDesktopForScreen(kS1, 5);
         engine.setAutotileScreens({kS1});
-        (void)engine.tilingStateForScreen(kS1); // materialise the desktop-5 state
+        (void)engine.tilingStateForScreen(kS1); // materialize the desktop-5 state
 
         engine.setCurrentDesktopForScreen(kS1, 3); // swap back
         engine.setAutotileScreens({kS1});

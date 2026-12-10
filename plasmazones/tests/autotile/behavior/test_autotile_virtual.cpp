@@ -12,7 +12,7 @@
  * - Per-screen autotile overrides resolved correctly for virtual screen IDs
  * - Override cascade: virtual-screen-specific -> global fallback
  *
- * ScreenManager's own virtual-screen surface (setVirtualScreenConfig signalling,
+ * ScreenManager's own virtual-screen surface (setVirtualScreenConfig signaling,
  * virtualScreenIdsFor resolution) is NOT tested here — it involves no engine and
  * lives with the library, in libs/phosphor-screens/tests/.
  */

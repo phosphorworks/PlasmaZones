@@ -327,7 +327,7 @@ private Q_SLOTS:
     }
 };
 
-// QTEST_MAIN, not GUILESS: the Settings ctor applies the system colour
+// QTEST_MAIN, not GUILESS: the Settings ctor applies the system color
 // scheme through QGuiApplication::palette(), which needs a Gui application
 // (the offscreen QPA the test env installs keeps it headless).
 QTEST_MAIN(TestUnifiedLayoutControllerScrolling)

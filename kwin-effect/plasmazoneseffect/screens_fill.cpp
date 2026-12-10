@@ -3,7 +3,7 @@
 
 // The screen of a window that fills a split output. KWin sizes a maximized or
 // fullscreen window to the whole physical output on every axis it fills, so
-// its frame centre is the output's centre there and names the same virtual
+// its frame center is the output's center there and names the same virtual
 // screen for every such window: a window maximized anywhere else crossed into
 // that one and back on the restore. Its screen is the one it belongs to
 // instead. A window maximized on one axis only is read at its frame on the

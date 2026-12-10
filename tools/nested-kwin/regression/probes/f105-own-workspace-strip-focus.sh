@@ -12,8 +12,8 @@
 # Asserts: after s2 comes back, KWin's active window is s2, the strip's active column holds s2, and
 #   s2's frame is inside the output.
 # A FAIL means: the compositor's focus report for s2 came before s2 was back in the strip and was
-#   dropped, so the strip kept the neighbour that took the focus when s2 left, and the view
-#   scrolled to that neighbour.
+#   dropped, so the strip kept the neighbor that took the focus when s2 left, and the view
+#   scrolled to that neighbor.
 set -u
 NEST="$1"
 LOG="$2"

@@ -18,7 +18,7 @@ using PlasmaZones::StripSelectorHit;
 namespace {
 
 // Three uniform cards, 200 wide, 100 tall, 20 apart: [0,200] [220,420]
-// [440,640], all at y 0..100. Inflate 10 into each neighbour.
+// [440,640], all at y 0..100. Inflate 10 into each neighbor.
 QVector<QRectF> threeCards()
 {
     return {QRectF(0, 0, 200, 100), QRectF(220, 0, 200, 100), QRectF(440, 0, 200, 100)};
@@ -54,7 +54,7 @@ private Q_SLOTS:
         // LEFT half, and must still mean "join at tile index 0".
         //
         // Deliberately in the card's bottom-left corner rather than on its
-        // centre line. The half split reads x under the transpose and y
+        // center line. The half split reads x under the transpose and y
         // without it, so a probe at y = 50 (this card's exact midline, which
         // the `<=` awards to the top half) answers half 0 under BOTH readings
         // and discriminates nothing. At y = 70 the un-transposed reading calls
@@ -104,7 +104,7 @@ private Q_SLOTS:
     void interiorGapHits()
     {
         const QVector<bool> tabbed{false, false, false};
-        // Dead centre of the first spacing strip (x 210) → boundary 1.
+        // Dead center of the first spacing strip (x 210) → boundary 1.
         StripSelectorHit hit = classifyStripSelectorPoint(threeCards(), tabbed, QPointF(210, 50), kInflate);
         QCOMPARE(hit.gapIndex, 1);
         QVERIFY(hit.columnIndex < 0);
@@ -215,10 +215,10 @@ private Q_SLOTS:
         const QVector<bool> tabbed{false, false, false};
         StripSelectorHit hit = classifyStripSelectorPoint(cards, tabbed, QPointF(320, 50), kInflate);
         // A full miss, not merely "not card 1": both interior boundaries lose
-        // their un-laid-out neighbour, the outer bands cover only the
+        // their un-laid-out neighbor, the outer bands cover only the
         // laid-out ends, and no card body contains the point.
         QVERIFY(!hit.isValid());
-        // The laid-out neighbours still answer their own bodies.
+        // The laid-out neighbors still answer their own bodies.
         hit = classifyStripSelectorPoint(cards, tabbed, QPointF(100, 20), kInflate);
         QCOMPARE(hit.columnIndex, 0);
         QCOMPARE(hit.half, 0);

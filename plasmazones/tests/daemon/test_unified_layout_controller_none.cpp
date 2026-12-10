@@ -169,7 +169,7 @@ private Q_SLOTS:
         // matches the shipped scrolling None precedent, and it is SILENT by
         // design — but nothing asserted it, so a skip arm added to the
         // matched-index path (the shape the two unmatched arms already use)
-        // would change keyboard behaviour with no test failing.
+        // would change keyboard behavior with no test failing.
         QScopedPointer<PhosphorZones::LayoutRegistry> mgr(createManager());
         Settings settings(nullptr);
         auto* alpha = createTestLayout(QStringLiteral("Alpha"));

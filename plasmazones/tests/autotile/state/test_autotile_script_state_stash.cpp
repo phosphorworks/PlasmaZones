@@ -231,7 +231,7 @@ private Q_SLOTS:
         QVERIFY(seedBag(engine, screen, sampleBag()));
 
         engine.setAutotileScreens({});
-        // Stands in for seedAutotileOrderForScreen: materialises the state while
+        // Stands in for seedAutotileOrderForScreen: materializes the state while
         // the resolver still resolves this screen to the global algorithm.
         engine.tilingStateForScreen(screen);
         engine.applyPerScreenConfig(screen, algorithmOverride(QStringLiteral("bsp")));

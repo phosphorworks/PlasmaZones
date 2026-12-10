@@ -95,7 +95,7 @@ struct CachedShader
     // the contract (e.g. growing the customParams budget) can't silently
     // desync this cache from the translation + upload sites in
     // shader_transitions.cpp. The default-initialiser sets every entry to -1;
-    // std::array's value-initialisation doesn't, so wrap the construction.
+    // std::array's value-initialization doesn't, so wrap the construction.
     std::array<int, PhosphorAnimationShaders::AnimationShaderContract::kMaxCustomParams> customParamsLoc = []() {
         std::array<int, PhosphorAnimationShaders::AnimationShaderContract::kMaxCustomParams> a;
         a.fill(-1);
@@ -265,7 +265,7 @@ struct ShaderTransition
     /// surface quad; > 0 means it emits an NxN grid of `WindowQuad` cells
     /// over the window's destination rect so a custom vertex shader has
     /// interior vertices to displace — the `flow` window-move effect lags
-    /// trailing grid rows behind the leading edge. Only honoured when
+    /// trailing grid rows behind the leading edge. Only honored when
     /// `surfaceExtent` is also true.
     int gridSubdivisions = 0;
     /// Per-leg frame counter. Bumped each paintWindow tick where this
@@ -431,7 +431,7 @@ struct ShaderTransition
     /// decoration `foldedOpacity` on the raw capture path, which draws at
     /// setOpacity(1.0) and bakes nothing. Self-cross-fades ignore this field:
     /// their push mirrors iWindowOpacity, preserving their historical
-    /// behaviour exactly.
+    /// behavior exactly.
     float oldSnapshotOpacity = 1.0f;
     /// The Revealed mode of Animations.FocusedMode. Set only by
     /// playFocusRaise, on a window.focus leg for a window raised over
@@ -600,29 +600,29 @@ struct ShaderTransition
 /// translation covers both without depending on which path a window took —
 /// and the resolver reproduces the old translation exactly whenever the
 /// commit did land, which is what preserves PR #906's pixel-verified X11
-/// behaviour.
+/// behavior.
 struct ScrollVisualPlacement
 {
     /// The column's top-left ON THE STRIP (the batch's visualPos), in the
     /// same absolute space the view offset is later added in.
     QPoint stripPos;
     /// The column rect this tile was handed. Only the size is read: it is
-    /// what a smaller committed frame is centred within.
+    /// what a smaller committed frame is centered within.
     QSize columnSize;
-    /// Does the COMMIT path centre a smaller frame inside that column?
+    /// Does the COMMIT path center a smaller frame inside that column?
     ///
     /// The resolver has to draw the window where it was actually committed, so
     /// this records what the commit did rather than what the column is. Two
     /// commit-side centrings exist and they cover different populations. An
-    /// X11 tile is pre-centred by constrainTileGeometry (window_geometry_apply.cpp) on
+    /// X11 tile is pre-centered by constrainTileGeometry (window_geometry_apply.cpp) on
     /// every apply, with no declared-rect exemption, so it stays true there. A
-    /// Wayland tile is centred only by the size-continuity pass and the
+    /// Wayland tile is centered only by the size-continuity pass and the
     /// reactive pass in window_connections.cpp, and both are keyed on
     /// m_scrollOfferedColumn, whose entry is dropped for the three
     /// declared-rect states (maximized to edges, monocle, windowed fullscreen).
     ///
     /// For a declared rect the column IS the raw work area, so there is
-    /// nothing to centre within. A client that accepts it resolves both
+    /// nothing to center within. A client that accepts it resolves both
     /// offsets to zero anyway; one that refuses and commits smaller is left at
     /// the column origin by the commit path, and centring it in the draw put
     /// the pixels in the middle of the screen while input landed at the origin.
@@ -642,12 +642,12 @@ struct ScrollVisualPlacement
 /// First-frame suppression bookkeeping for a window that is about to be
 /// repositioned on open (snap-restore or autotile).
 ///
-/// KWin places a new window at its centred placement geometry and
+/// KWin places a new window at its centered placement geometry and
 /// composites it there BEFORE the effect's `windowAdded` handler can move
 /// it into a zone / tile — `windowAdded` is the earliest hook an effect
 /// gets, and it fires post-placement. The effect's `moveResize` is an
 /// asynchronous Wayland configure, so without suppression the window
-/// visibly flashes at screen centre for the 1-N frames the configure
+/// visibly flashes at screen center for the 1-N frames the configure
 /// takes to round-trip (longer for the autotile / async-resolve D-Bus
 /// paths). While a `RestoreSuppression` entry exists for a window,
 /// `paintWindow` draws nothing for it — the window is invisible until it

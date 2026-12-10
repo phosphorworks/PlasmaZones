@@ -47,7 +47,7 @@ namespace {
 /// (SurfaceMultipassState::foldedFocus), so it must not drag the far more expensive
 /// whole-chain invalidation along on every focus change. The rule-resolved border
 /// appearance has no field either, for the opposite reason: in the layer-backed model it is
-/// folded into packParamValues by param id, so a border recolour already moves
+/// folded into packParamValues by param id, so a border recolor already moves
 /// packParamValues below and needs no separate one.
 ///
 /// Opacity and tint sit with the border, NOT with focus, and the distinction is easy to
@@ -181,7 +181,7 @@ void PlasmaZonesEffect::deferDecorationTeardownWhileAnimated(const QString& wind
     // NO RETRY BUDGET, deliberately, and worth stating because the loop is
     // self-re-arming: each tick removes the id, calls updateWindowDecoration, and
     // that re-enters here and arms again, so a window whose EffectWindowVisibleRef is
-    // never dropped polls for as long as it is held. That is the correct behaviour —
+    // never dropped polls for as long as it is held. That is the correct behavior —
     // the ref IS the signal that something is still animating, and capping it would
     // tear down a decoration mid-animation, which is the defect the deferral exists
     // to prevent. The cost per tick is one findWindowById walk, and no in-tree path
@@ -359,7 +359,7 @@ void PlasmaZonesEffect::updateWindowDecoration(const QString& windowId, KWin::Ef
     // applet popups up front (the shell carve-out — see the header doc), then
     // rejects the always-wrong surfaces (desktop, OSDs, notifications,
     // portal / other plasma-shell, other docks,
-    // our own overlays) and honours the user Exclude rules, but the
+    // our own overlays) and honors the user Exclude rules, but the
     // transient family and a minimum-size threshold are user-tunable via the
     // Decorations.WindowFiltering settings (m_decorationExcludeTransientWindows /
     // m_decorationMinWindow{Width,Height}). Defaults preserve the prior
@@ -447,7 +447,7 @@ void PlasmaZonesEffect::updateWindowDecoration(const QString& windowId, KWin::Ef
     // replacing the config value) and nowhere else. Custom chains dim
     // through their own pack params (frost/glass contentOpacity); a chain
     // without one, a vetoed/off layer, or an undecorated window does not
-    // honour the rule — the user's packs (or their transparent theme) own
+    // honor the rule — the user's packs (or their transparent theme) own
     // the window's alpha.
     std::optional<ResolvedWindowAppearance> appearance;
     bool showBorder = false;
@@ -573,9 +573,9 @@ void PlasmaZonesEffect::updateWindowDecoration(const QString& windowId, KWin::Ef
         // routed by id through the same translateSurfaceParams path every
         // other pack's overrides take — no positional slot layout is assumed
         // anywhere. width / radius fall back to the shared DecorationDefaults
-        // when only "show border" is set; an omitted colour falls back to the
+        // when only "show border" is set; an omitted color falls back to the
         // live system accent (matching the useSystemAccent default), which is
-        // forced off because the colours arrive here already accent-resolved.
+        // forced off because the colors arrive here already accent-resolved.
         // inactiveColor mirrors active when unset. The shader picks active vs
         // inactive by uSurfaceFocused. This branch runs ONLY in easy mode
         // (userPacks empty), where the resolved appearance owns the plain
@@ -596,16 +596,16 @@ void PlasmaZonesEffect::updateWindowDecoration(const QString& windowId, KWin::Ef
                             appearance->borderWidth.value_or(PhosphorCompositor::DecorationDefaults::BorderWidth));
         borderParams.insert(QStringLiteral("cornerRadius"),
                             appearance->borderRadius.value_or(PhosphorCompositor::DecorationDefaults::BorderRadius));
-        // Pin EVERY host-consumed border colour flag, not just
+        // Pin EVERY host-consumed border color flag, not just
         // useSystemAccent: the resolver checks useWindowAccent and then
         // useThemeNeutral ahead of it and falls back to the PACK'S declared
         // default when the caller supplies no override. Pack metadata is an
         // installable boundary, so a third-party "border" pack shipping
         // useThemeNeutral default true would otherwise silently discard the
-        // accent-resolved colours here. The useWindowAccent pin matters
+        // accent-resolved colors here. The useWindowAccent pin matters
         // under the shell's desktop style, where this host's
-        // SurfaceThemeColors (below) carries the window's identity colour:
-        // easy mode's resolved colours win over it as well.
+        // SurfaceThemeColors (below) carries the window's identity color:
+        // easy mode's resolved colors win over it as well.
         borderParams.insert(QStringLiteral("useSystemAccent"), false);
         borderParams.insert(QStringLiteral("useThemeNeutral"), false);
         borderParams.insert(QStringLiteral("useWindowAccent"), false);
@@ -619,7 +619,7 @@ void PlasmaZonesEffect::updateWindowDecoration(const QString& windowId, KWin::Ef
         // pack's own declared parameters, routed by id like the border above.
         // Every slot is config default with the per-window rule winning:
         // opacity = the SetOpacity rule when one matches, else the config
-        // value; tint strength/colour are the rule-resolved slots with the
+        // value; tint strength/color are the rule-resolved slots with the
         // config default filled in (the fallbacks here are the pack's own
         // defaults, hit only when the layer was rule-forced on for an
         // out-of-scope window). Folding SetOpacity here makes the layer the
@@ -654,10 +654,10 @@ void PlasmaZonesEffect::updateWindowDecoration(const QString& windowId, KWin::Ef
     // Only used to keep the diagnostic below off the vacuous case; the VALUE
     // is deliberately true there, for the reason just given.
     bool sawDrawingPack = false;
-    // Theme colours for the pack flag resolver (below). Accent / inactive come
-    // from the daemon-plumbed border colours (same source the plain-border layer
+    // Theme colors for the pack flag resolver (below). Accent / inactive come
+    // from the daemon-plumbed border colors (same source the plain-border layer
     // uses); background / foreground come from the compositor's palette, which
-    // tracks the active colour scheme. Built once for the whole chain.
+    // tracks the active color scheme. Built once for the whole chain.
     // ApplicationPaletteChange schedules a coalesced sweep even when the
     // daemon's accent settings are pinned.
     const QPalette pal = QGuiApplication::palette();
@@ -715,7 +715,7 @@ void PlasmaZonesEffect::updateWindowDecoration(const QString& windowId, KWin::Ef
         needsBackdrop = needsBackdrop || eff.needsBackdrop;
         chainInteriorOpaque = chainInteriorOpaque && eff.interiorOpaque;
         sawDrawingPack = true;
-        // Honour the pack's declared identity/theme colour flags via the shared resolver, so
+        // Honor the pack's declared identity/theme color flags via the shared resolver, so
         // window decorations resolve them identically to the daemon overlay path.
         PhosphorSurfaceShaders::resolveThemeParamColors(eff, packOverrides, themeColors);
         // The chain's silhouette, injected unconditionally: resolveSurfaceParamValues
@@ -749,7 +749,7 @@ void PlasmaZonesEffect::updateWindowDecoration(const QString& windowId, KWin::Ef
     wb.chainInteriorOpaque = chainInteriorOpaque;
     // Gated on a pack having actually contributed. The VALUE is deliberately
     // true for a chain whose packs are all registry-unknown (see where it is
-    // initialised); it is only the LOG that is uninformative there, because it
+    // initialized); it is only the LOG that is uninformative there, because it
     // would name a chain that declared nothing.
     if (chainInteriorOpaque && sawDrawingPack) {
         // interiorOpaque comes verbatim from installable pack metadata (an

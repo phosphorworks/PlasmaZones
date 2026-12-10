@@ -452,7 +452,7 @@ private Q_SLOTS:
         QVERIFY(m_snapEngine->isFloating(w2)); // reopened floating, not snapped
         // The record is re-recorded under the LIVE windowId (w2) so the window's
         // float-back survives logout/login — KWin assigns a new uuid at login, so the
-        // record matched by appId FIFO, and consuming it (the old behaviour) lost the
+        // record matched by appId FIFO, and consuming it (the old behavior) lost the
         // float-back, leaving a later float with no recorded free position. The stale
         // recorded-uuid entry (w1) is rebound, not left as a duplicate.
         QVERIFY(m_wta->service()->placementStore().contains(w2));

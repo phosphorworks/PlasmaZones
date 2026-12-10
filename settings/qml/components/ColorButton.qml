@@ -12,7 +12,7 @@ Rectangle {
 
     property int buttonSize: Kirigami.Units.gridUnit * 2
     /// What a screen reader reads as the swatch's description. Overridable so
-    /// a host whose swatch previews a DERIVED colour (the theme-fallback
+    /// a host whose swatch previews a DERIVED color (the theme-fallback
     /// control while following the scheme) can announce the state instead of
     /// a hex the user never picked.
     property string accessibleDescription: i18n("Current color: %1", root.color.toString())
@@ -78,7 +78,7 @@ Rectangle {
 
         // onPaint samples disabledTextColor and backgroundColor, so a light/dark
         // switch while the swatch is visible would otherwise leave the
-        // checkerboard in the old palette. Every PlatformTheme colour shares the
+        // checkerboard in the old palette. Every PlatformTheme color shares the
         // one `colorsChanged` notify signal, so this covers both reads.
         Connections {
             function onColorsChanged() {

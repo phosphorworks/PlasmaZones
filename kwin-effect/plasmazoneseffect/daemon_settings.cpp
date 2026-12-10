@@ -89,15 +89,15 @@ void PlasmaZonesEffect::loadCachedSettings()
             m_cachedMinWindowHeight = qBound(0, i, 2000);
         }
     });
-    // System colours for window-border rules: the zone highlight / inactive
-    // colours track the Plasma colour scheme (the daemon's getters resolve
+    // System colors for window-border rules: the zone highlight / inactive
+    // colors track the Plasma color scheme (the daemon's getters resolve
     // their theme-fallback keys against the live palette and marshal concrete
-    // colours), and they are what a border-colour `accent` sentinel resolves
+    // colors), and they are what a border-color `accent` sentinel resolves
     // to in updateWindowDecoration — highlight for the focused
     // (active) slot, inactive for the unfocused (inactive) slot, mirroring the
-    // distinct active/inactive system border colours the per-mode appearance
+    // distinct active/inactive system border colors the per-mode appearance
     // settings used before they folded into rules. Both are re-fetched on every
-    // settingsChanged, so an accent / colour-scheme change repaints accent-
+    // settingsChanged, so an accent / color-scheme change repaints accent-
     // following borders without a relog.
     // Both reject an invalid parse: these keys exist on every daemon
     // vintage, so the guard is against a malformed or half-answered reply
@@ -121,7 +121,7 @@ void PlasmaZonesEffect::loadCachedSettings()
     // Config-backed window appearance default. Each key updates one slot of
     // m_windowAppearanceDefault; a change re-sweeps every window so the default
     // border / hidden title bar / opacity tint / keep-floating-above layer
-    // reapplies live (mirroring the accent / inactive colour loaders above).
+    // reapplies live (mirroring the accent / inactive color loaders above).
     // Re-fetched on every settingsChanged, so a Window Appearance page edit
     // takes effect without a relog. Guarded on an actual value change to avoid
     // a redundant full border rebuild per fetch.
@@ -303,12 +303,12 @@ void PlasmaZonesEffect::loadCachedSettings()
             scheduleBorderSweep();
         }
     });
-    // Empty-reply guard — see windowBorderScope above. An empty colour maps to
+    // Empty-reply guard — see windowBorderScope above. An empty color maps to
     // nullopt in decoration_appearance, so a valid-empty skew reply would drop
-    // the configured colour outright and sweep every border to do it.
+    // the configured color outright and sweep every border to do it.
     //
     // Trade-off note: because the daemon pre-resolves the theme-fallback
-    // sentinel, these slots cache a CONCRETE colour updated by their own
+    // sentinel, these slots cache a CONCRETE color updated by their own
     // reply, independent of the highlightColor/inactiveColor replies above.
     // The pre-v6 "accent" token self-healed from the accent reply alone; now
     // a lost reply in one burst leaves this slot one theme switch behind
@@ -443,7 +443,7 @@ void PlasmaZonesEffect::loadCachedSettings()
     });
     // Snap assist is gated by TWO user toggles ANDed together, mirroring the
     // daemon (drop.cpp) and the overlay (overlayadaptor.cpp): the master
-    // feature switch and the per-drag behaviour toggle. Caching only the
+    // feature switch and the per-drag behavior toggle. Caching only the
     // latter made the effect's own continuation path (showContinuationIfNeeded)
     // run its two D-Bus round trips plus the GPU thumbnail captures with the
     // master OFF, only for the overlay to drop the result. The two replies
@@ -627,7 +627,7 @@ void PlasmaZonesEffect::loadCachedSettings()
         // local 500ms cap silently clamped a 2000ms user setting down
         // to 500ms, making shader transitions like matrix run far
         // faster than the daemon path's identical setting (the daemon
-        // honours the full 2000ms range via the same constants).
+        // honors the full 2000ms range via the same constants).
         // &ok gate like every sibling int loader: an older daemon's valid-empty
         // reply for an unknown key coerces to 0 and would clamp to the minimum
         // instead of leaving the seeded default alone.
@@ -825,7 +825,7 @@ void PlasmaZonesEffect::loadCachedSettings()
     loadShaderRegistryFromDbus();
     // Unified Rule store — pull in every rule carrying an effect-consumed
     // (Tag::Effect) action, which covers the OverrideAnimation* actions AND
-    // the window-appearance ones (border colour, hide-title-bar,
+    // the window-appearance ones (border color, hide-title-bar,
     // opacity/tint). The subscription below refreshes whenever the daemon
     // broadcasts `rulesChanged`, so an edit in the settings UI lands without
     // restarting the effect.
@@ -1053,7 +1053,7 @@ void PlasmaZonesEffect::loadCachedSettings()
     });
 
     // The compositor-drawn tab indicators' PAINT settings (style, gaps,
-    // radius, three colours) and the six label-font keys they share with the
+    // radius, three colors) and the six label-font keys they share with the
     // QML overlays live in daemon_settings_scrolltabs.cpp, one loader block
     // behind one function.
     loadScrollTabIndicatorSettings();

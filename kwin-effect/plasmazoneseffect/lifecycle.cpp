@@ -171,7 +171,7 @@ PlasmaZonesEffect::PlasmaZonesEffect()
     initExistingWindowsAndInput();
 
     // Palette-derived pack parameters are cached per window, so a scheme
-    // change must refresh them even when the daemon's accent colours are pinned.
+    // change must refresh them even when the daemon's accent colors are pinned.
     if (auto* app = QCoreApplication::instance()) {
         app->installEventFilter(this);
     }
@@ -267,7 +267,7 @@ void PlasmaZonesEffect::syncStockEffectSuppression()
     // Suppression groups — each KWin stock effect is owed unloading exactly
     // while OUR pack owns the event it animates (discussion #816: with both
     // running, two effects animate the same surface concurrently — stutter,
-    // ghost trails, or a cancelled stock leg). The minimize/maximize stock
+    // ghost trails, or a canceled stock leg). The minimize/maximize stock
     // effects honor no grab role (unlike the open/close builtins, which the
     // WindowAddedGrabRole / WindowClosedGrabRole path already handles
     // per-window), so unloading is the only suppression that works — the same
@@ -576,7 +576,7 @@ PlasmaZonesEffect::~PlasmaZonesEffect()
     //
     // What still matters is the part that was never about the global: each entry's
     // `visibleRef` dtor dereferences its stored EffectWindow* (`unrefVisible`), and
-    // there is no way to neutralise an EffectWindowVisibleRef without touching the
+    // there is no way to neutralize an EffectWindowVisibleRef without touching the
     // window. That relies on KWin destroying effects before it destroys windows,
     // which is the same lifetime assumption KWin's own Magic Lamp / Squash effects
     // make: both hold visible refs in member containers destroyed at effect

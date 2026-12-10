@@ -24,7 +24,7 @@ namespace PlasmaZones {
  * @brief The D-Bus binding of ZoneQueryService: org.phosphor_works.Placement.ZoneDetection
  *
  * Every method and signal here is one the interface XML names, with the
- * signature it pins; each method's behaviour is documented on the
+ * signature it pins; each method's behavior is documented on the
  * ZoneQueryService method of the same name. Nothing here is compositor-only,
  * so the binding only forwards and relays zoneDetected.
  */

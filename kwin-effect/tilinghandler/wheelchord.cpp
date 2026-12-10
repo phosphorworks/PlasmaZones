@@ -18,7 +18,7 @@
 #include "handlers/dragtracker.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "compositor/effectlogging.h"
-// The tab wheel below walks the indicator model to find the neighbouring tab.
+// The tab wheel below walks the indicator model to find the neighboring tab.
 #include "compositor/scrolltabindicatorpainter.h"
 
 #include <PhosphorProtocol/ClientHelpers.h>
@@ -200,7 +200,7 @@ bool TilingHandler::handleWheelChord(qreal delta, qint32 deltaV120, Qt::Orientat
     }
     // Accumulate to a whole notch before acting, which is the threshold
     // KWin's axis-shortcut path applied for us before the matching moved
-    // here. A discrete wheel notch normalises to exactly 1.0 and so still
+    // here. A discrete wheel notch normalizes to exactly 1.0 and so still
     // fires on its first event; a touchpad or high-resolution wheel spends
     // several fractional events per step instead of one verb each.
     // Spend the WHOLE accumulated magnitude, not one notch of it: a fast
@@ -303,7 +303,7 @@ bool TilingHandler::handleTabWheel(const QPointF& pos, qreal delta, qint32 delta
     // not configurable either. The gesture is off whenever the indicator is,
     // since scrollTabPillAt answers empty with nothing painted.
     //
-    // It also does not honour m_wheelFocusInverted: that setting is scoped
+    // It also does not honor m_wheelFocusInverted: that setting is scoped
     // to the strip's column-focus chord, and a tab run reads as a list rather
     // than as a strip, so inheriting the strip's inversion would be a guess.
     if (mods != Qt::NoModifier || buttons != Qt::NoButton) {
@@ -365,10 +365,10 @@ bool TilingHandler::handleTabWheel(const QPointF& pos, qreal delta, qint32 delta
         return false;
     }
     // Anchor the walk on the tab the COLUMN is showing, NEVER on the pill
-    // under the cursor. Activating a tab recolours the pills but does not
+    // under the cursor. Activating a tab recolors the pills but does not
     // reorder them, so the cursor keeps naming the same pill for the whole
     // gesture; anchoring there would resolve every event to that one pill's
-    // neighbour and the wheel would move a single tab and then stick.
+    // neighbor and the wheel would move a single tab and then stick.
     //
     // The gesture's own last target wins while it is still in this run,
     // because the model's `active` flag only catches up once the daemon

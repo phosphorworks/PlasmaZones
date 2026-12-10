@@ -259,7 +259,7 @@ void TestZoneUniformExtension::write_shrinkingZones_zerosVacatedSlots()
     // Populate all slots, then shrink to a smaller set. The vacated tail
     // (slots [small, MaxZones)) must be zeroed on the next updateFromZones.
     // Without this, stale data from the previous update would render as
-    // ghost zones — the test is a guard against an "optimisation" that
+    // ghost zones — the test is a guard against an "optimization" that
     // iterates only zones.size() instead of MaxZones.
     ZoneUniformExtension ext;
     QVector<ZoneData> full;
@@ -300,7 +300,7 @@ void TestZoneUniformExtension::write_shrinkingZones_zerosVacatedSlots()
 void TestZoneUniformExtension::write_nonZeroOffset_writesAtRequestedOffset()
 {
     // The UBO writer calls write(buf, offset = sizeof(BaseUniforms)) so the
-    // extension region lands after the base struct. Ensure write() honours
+    // extension region lands after the base struct. Ensure write() honors
     // offset — a refactor to memcpy(buf, ...) instead of memcpy(buf+offset,
     // ...) would break the UBO layout silently.
     ZoneUniformExtension ext;
@@ -589,7 +589,7 @@ void TestZoneUniformExtension::layout_matchesGlslUboDeclaration()
         members.append({m.captured(1), m.captured(2), m.captured(3).isEmpty() ? 0 : m.captured(3).toInt()});
     }
 
-    // The parse must be TOTAL. A declaration the regex does not recognise is
+    // The parse must be TOTAL. A declaration the regex does not recognize is
     // otherwise dropped SILENTLY, and a dropped member still occupies std140
     // space, so the head walk and the size compare both stay green while every
     // pack reads shifted bytes. Three shapes do this: a declaration wrapped
@@ -834,7 +834,7 @@ void TestZoneUniformExtension::scaleHelpers_matchTheirDocumentedGuards()
 
     // zoneFillHue's epsilon: zoneFillColors[i].rgb is premultiplied, so
     // un-premultiplying a fully transparent fill is 0/0. The guard is what keeps
-    // a NaN out of the fragment colour.
+    // a NaN out of the fragment color.
     QVERIFY2(compact.contains(QStringLiteral("returnfillColor.a>1e-3?fillColor.rgb/fillColor.a:vec3(1.0)")),
              "zoneFillHue() must guard the un-premultiply against a zero alpha");
 }

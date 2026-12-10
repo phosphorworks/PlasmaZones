@@ -14,7 +14,7 @@
 
 // The compositor-drawn scrolling tab indicators' PAINT settings: the loaders
 // that mirror the daemon's Scrolling.TabIndicator style / gaps / radius /
-// colours and its five own font keys into the effect's cached members, the
+// colors and its five own font keys into the effect's cached members, the
 // change funnel that rebuilds the pills when any of them moves, and the
 // label-font builder. Split from daemon_settings.cpp, which hosts
 // loadCachedSettings and the other loaders; loadCachedSettings calls
@@ -113,11 +113,11 @@ void PlasmaZonesEffect::loadScrollTabIndicatorSettings()
         }
     });
 
-    // Tab colours are theme-fallback keys: the daemon marshals them as the raw
+    // Tab colors are theme-fallback keys: the daemon marshals them as the raw
     // stored string, and EMPTY means "follow the theme". An empty reply must
     // therefore land as an INVALID QColor (the painter's own sentinel), NOT be
-    // rejected like a malformed one — otherwise clearing a colour on the
-    // settings page would leave the old concrete colour painted until relog.
+    // rejected like a malformed one — otherwise clearing a color on the
+    // settings page would leave the old concrete color painted until relog.
     // A non-empty string that QColor cannot parse IS malformed and is dropped.
     // The slot is captured as a POINTER, not as the reference parameter by
     // reference: the inner callback outlives this lambda's invocation (it

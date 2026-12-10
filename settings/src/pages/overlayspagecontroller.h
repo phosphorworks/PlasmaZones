@@ -251,7 +251,7 @@ Q_SIGNALS:
 
     /// Emitted whenever the assignment tree mutates (any setter, a D-Bus
     /// write, a global reload — forwarded from
-    /// `ISettings::overlayShaderTreeChanged`) and when the layout catalogue
+    /// `ISettings::overlayShaderTreeChanged`) and when the layout catalog
     /// changes (add / remove / rename). Cards and the browser's "Used in:"
     /// chips re-resolve on this tick.
     ///

@@ -114,7 +114,7 @@ public:
     /// live on every call. Install-once: when that state changes,
     /// the parent calls `RuleModel::refreshLabels()` on the model to re-emit
     /// the label roles — re-installing the lookups would just churn the
-    /// closures without changing behaviour.
+    /// closures without changing behavior.
     ///
     /// All lookups (screen, activity, zone, virtualDesktop, workspace,
     /// snappingLayout, tilingAlgorithm, shaderEffect, animationEvent,
@@ -144,7 +144,7 @@ public:
     void setShaderEffectLookup(RuleModel::LabelLookup fn);
     /// Animation profile path ("window.open") → event display name resolver
     /// for the per-event animation overrides (OverrideAnimationShader /
-    /// Timing / Curve), so a rule overriding two events summarises them
+    /// Timing / Curve), so a rule overriding two events summarizes them
     /// distinctly. RuleLookups wires this from the animations page
     /// controller's event taxonomy.
     void setAnimationEventLookup(RuleModel::LabelLookup fn);
@@ -172,7 +172,7 @@ public:
     /// zoneMatchOptionsChanged only when it differs, and `{}` clears it before
     /// the captured registry is destroyed.
     void setZoneMatchOptionsProvider(std::function<QVariantList()> provider);
-    /// Install the colour-scheme token ("light" / "dark") monitorOverview
+    /// Install the color-scheme token ("light" / "dark") monitorOverview
     /// stamps on each screen's query, read live per call. Unset stamps an
     /// empty token.
     void setColorSchemeProvider(std::function<QString()> provider);
@@ -243,7 +243,7 @@ public:
 
     /// Discard staged edits and re-fetch from the daemon. The fetch is async,
     /// so this returns immediately — the model is repopulated when the reply
-    /// arrives (signalled by `rulesLoaded()`). The dirty +
+    /// arrives (signaled by `rulesLoaded()`). The dirty +
     /// `daemonChangedWhileDirty` bits are cleared in the reply handler only
     /// if the re-fetch succeeded; if the daemon is unreachable the staged
     /// edits are left in place (there is nothing authoritative to reload
@@ -314,9 +314,9 @@ public:
     /// confirms.
     Q_INVOKABLE QVariantMap newEmptyRule(const QString& subject) const;
 
-    /// Catalogue of pre-fab rule templates surfaced as quick-starts in the
+    /// Catalog of pre-fab rule templates surfaced as quick-starts in the
     /// AddRuleSheet. Each entry is `{ id, label, description, icon }`.
-    /// Use `newRuleFromTemplate(id)` to materialise the rule.
+    /// Use `newRuleFromTemplate(id)` to materialize the rule.
     Q_INVOKABLE QVariantList ruleTemplates() const;
 
     /// Build a fully-seeded rule for @p templateId (one of the ids returned
@@ -333,7 +333,7 @@ public:
     /// Replace the rule with the matching id from its JSON map. Returns false
     /// on a malformed map or an unknown id. An in-place edit leaves the rule's
     /// row position unchanged, so a same-section edit does NOT renormalize and an
-    /// explicit `priority` edit in the Advanced editor is honoured verbatim. An
+    /// explicit `priority` edit in the Advanced editor is honored verbatim. An
     /// edit that reclassifies the rule's section re-syncs the global list-order
     /// priorities (see the AppliedSectionChanged path).
     Q_INVOKABLE bool updateRuleFromJson(const QVariantMap& ruleJson);
@@ -395,7 +395,7 @@ public:
     ///
     /// Every tile describes what the STAGED rules do to that screen in its
     /// current state: each rule's whole match is evaluated against a query
-    /// built from the screen's shape, the colour-scheme provider, and the
+    /// built from the screen's shape, the color-scheme provider, and the
     /// matching @p screenStates entry (`ScreenAssignments::screenStates`:
     /// `screenId`, `virtualDesktop`, `activity`, `tiledWindowCount`). The
     /// layout and lock come from the daemon's own slot resolvers

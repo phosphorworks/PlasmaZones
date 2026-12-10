@@ -23,7 +23,7 @@
  *     keying independent of declaration order).
  *
  * Split out of `test_animations_page_controller.cpp`, which owns the
- * controller's own behaviour. These slots need `P_SOURCE_DIR` to read the
+ * controller's own behavior. These slots need `P_SOURCE_DIR` to read the
  * source tree; that is what makes them a separate concern rather than a
  * separate file for size alone.
  */
@@ -313,7 +313,7 @@ private Q_SLOTS:
         QVERIFY2(offFlat.contains(anyResetRe), "the OFF arm no longer closes the timing editor at all");
         // Brace optional: `if (…) { root._editingTiming = false; }` is the same
         // thing, and failing it would accuse the code of not gating when it does.
-        // Only a DIRECT reset is recognised. A helper that clears the flag
+        // Only a DIRECT reset is recognized. A helper that clears the flag
         // indirectly is out of scope for a textual scrape and would read as
         // "no reset at all".
         static const QRegularExpression gatedResetRe(
@@ -512,7 +512,7 @@ private Q_SLOTS:
 
     /// _effectTypeKey must bucket a pack by CATALOG order, not by the order
     /// its metadata happens to list its classes. Reading `appliesTo[0]` made
-    /// two behaviourally identical hybrids badge and sort into different
+    /// two behaviorally identical hybrids badge and sort into different
     /// buckets, and it was the last consumer anywhere that observed the
     /// declaration order — AnimationShaderEffect::operator== now compares
     /// appliesTo as a set on the strength of that. A regression here would

@@ -134,7 +134,7 @@ endforeach()
 # such CMAKE SOURCE PROPERTY, so the two files are inconsistent. The inconsistency stays,
 # deliberately and in this direction. The property's whole effect is visible in the
 # generated qmldir, which lists ThemeHelpers.js and not ColorUtils.js, and nothing imports
-# either through the module URI. Levelling it either way would change what qmllint and
+# either through the module URI. Leveling it either way would change what qmllint and
 # qmlls read, and no gate in this repo runs them, so there is nothing that would catch a
 # regression from the change.
 set_source_files_properties(${_pz_editor_qml}/ColorUtils.js PROPERTIES

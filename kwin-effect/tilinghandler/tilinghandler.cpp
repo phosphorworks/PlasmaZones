@@ -37,7 +37,7 @@ TilingHandler::TilingHandler(PlasmaZonesEffect* effect, QObject* parent)
     : QObject(parent)
     , m_effect(effect)
 {
-    // Colour-scheme and system-font changes re-resolve the compositor-drawn
+    // Color-scheme and system-font changes re-resolve the compositor-drawn
     // tab pills' theme (see eventFilter). qGuiApp outlives this handler, and
     // Qt drops the filter when the filtering object is destroyed, so no
     // explicit removal is needed.
@@ -111,7 +111,7 @@ void TilingHandler::handleCursorMoved(const QPointF& pos, const QString& screenI
     // clears in setFocusFollowsMouse(false) and clearPerSessionDaemonState.
     // ffmOffEverywhere(), not the global flags alone: the scrolling half's
     // authority is the daemon's resolved per-screen set, so a
-    // SetScrollFocusFollowsMouse rule that turns the behaviour ON for one
+    // SetScrollFocusFollowsMouse rule that turns the behavior ON for one
     // monitor while the global setting is off must not be bailed out from
     // here — that bail sat upstream of the per-screen read below and made the
     // rule a one-way switch (off yes, on never).
@@ -153,7 +153,7 @@ void TilingHandler::handleCursorMoved(const QPointF& pos, const QString& screenI
     // managed screen of the other mode still relies on.
     // The scrolling arm reads the daemon's RESOLVED per-screen set rather
     // than the global flag: a SetScrollFocusFollowsMouse context rule can
-    // turn the behaviour on for one monitor and off for another, and the
+    // turn the behavior on for one monitor and off for another, and the
     // daemon has already folded `rule ?? config` into membership. The
     // non-scrolling arm keeps the global flag — that half has no per-screen
     // rule (snapping and tiling share the one setting).
@@ -292,7 +292,7 @@ void TilingHandler::handleCursorMoved(const QPointF& pos, const QString& screenI
         // Only focus windows on autotile screens, and only on the screen the
         // cursor is actually on. Membership alone is not enough: a scrolling
         // window's engine-tracked screen (the answer getWindowScreenId gives
-        // it) can be a neighbouring managed output while its frame overhangs
+        // it) can be a neighboring managed output while its frame overhangs
         // into this one, so a hit on the overhang would activate a window that
         // is clipped invisible over there.
         if (m_effect->getWindowScreenId(w) != screenId) {
@@ -373,8 +373,8 @@ QString TilingHandler::scrollStripScreenFor(const QString& windowId) const
     // between the two ends up a tiled member with no recorded screen. This
     // function needs both, so it answered "unknown" — which is fail-open for
     // every caller: the paint clip and the input filter treat an invalid rect
-    // as "not a straddler", so a centred column's overhang rendered on, and
-    // took clicks on, the neighbouring output.
+    // as "not a straddler", so a centered column's overhang rendered on, and
+    // took clicks on, the neighboring output.
     const QString tiledScreen = m_effect->m_placement.screenFor(windowId, PlacementMode::Tiled);
     if (tiledScreen.isEmpty()) {
         return QString();
@@ -386,9 +386,9 @@ QString TilingHandler::scrollStripScreenFor(const QString& windowId) const
     //     on a screen it has left until the next tile mark moves it.
     //   - m_notifiedWindowScreens is a single value per window so it cannot be
     //     ambiguous, but several of its writers store a POSITION-derived
-    //     screen (the outputChanged frame-centre resolve, the virtual-screen
-    //     re-resolve). A centred column straddling the screen edge can have
-    //     its centre on the neighbouring output, so those can stamp a screen
+    //     screen (the outputChanged frame-center resolve, the virtual-screen
+    //     re-resolve). A centered column straddling the screen edge can have
+    //     its center on the neighboring output, so those can stamp a screen
     //     that runs no strip at all.
     // Taking whichever answer survives the scrolling-set test uses each map's
     // strength: a stale bucket or a positional stamp names a screen that is
@@ -401,7 +401,7 @@ QString TilingHandler::scrollStripScreenFor(const QString& windowId) const
     // The RAW set, deliberately, NOT the isScrollingScreen intersection. Both
     // consumers want the conservative answer: the paint clip / input filter,
     // and getWindowScreenId's engine-authoritative screen override (a parked
-    // column lies below every output and resolves to the nearest, possibly a neighbour). The union and
+    // column lies below every output and resolves to the nearest, possibly a neighbor). The union and
     // the scrolling set arrive on independent signals, so intersecting made a
     // screen leaving scrolling lose clip AND override together for the frames
     // between them. The intersection belongs on the rule and verb consumers.
@@ -782,7 +782,7 @@ void TilingHandler::cleanupAutotileTracking(const QString& windowId, ScrollDecis
     m_unfloatRetryAttempts.remove(windowId);
     m_pendingFreshWindows.remove(windowId);
     m_deferredWindowRoutes.remove(windowId);
-    // The tab-colour verdict dies with the window. The tab rebuilds evict a window that stops being a tab, but a
+    // The tab-color verdict dies with the window. The tab rebuilds evict a window that stops being a tab, but a
     // close or untrack must evict too, and this is the one untrack funnel every caller passes.
     dropScrollTabColorsForWindow(windowId);
     // The announce stamp dies with the tracking, and that erasure is what makes a late error reply for a CLOSED
@@ -951,7 +951,7 @@ void TilingHandler::handleDragToFloat(KWin::EffectWindow* w, const QString& wind
                 // doesn't "jump away" from the grab point when it shrinks.
                 QRectF currentFrame = w->frameGeometry();
                 // Guarded like every other KWin::effects read in this file.
-                // The re-centre is a nicety, so losing it on a teardown-time
+                // The re-center is a nicety, so losing it on a teardown-time
                 // call is strictly better than dereferencing a null handler:
                 // without the cursor the window keeps its current origin and
                 // only its size is restored, which is what the non-immediate
@@ -1051,7 +1051,7 @@ void TilingHandler::drainDeadSessionState()
     // bit agree) or released by it (no flag). Restoring both here made every
     // maximized window restore and maximize again across a daemon restart.
     setScrollingScreens({}, /*announceFlipped=*/false);
-    // The resolved per-screen scroll behaviour belongs to the dead session
+    // The resolved per-screen scroll behavior belongs to the dead session
     // too, and bring-up clears it rather than trusting the teardown to have:
     // a surviving crop set keeps blocksDirectScanout forcing composition
     // session-wide, and a surviving focus-follows-mouse set answers for
@@ -1203,7 +1203,7 @@ void TilingHandler::clearPerSessionDaemonState()
     // Whether the daemon has reportCommittedSize is a fact about ONE daemon
     // session: the new one may be newer than the one that lacked it (F215).
     resetCommittedSizeReportLatch();
-    // The announced-epoch memo is per-session for the same reason as its neighbours: it records what a
+    // The announced-epoch memo is per-session for the same reason as its neighbors: it records what a
     // PARTICULAR daemon said. Symmetry and bookkeeping, not a repair: the epoch is a seeded-at-zero hash of the
     // context key, so a restarted daemon announces the SAME value for the same strip and a retained entry would
     // compare equal rather than firing a spurious retire. Cleared because every other daemon-published map here
@@ -1211,7 +1211,7 @@ void TilingHandler::clearPerSessionDaemonState()
     // compare against a memo from a session that is gone.
     m_stripEpochByScreen.clear();
     m_stripScreenRectAtBatch.clear(); // goes with the commanded rects above (F815)
-    // The tab-indicator model, colour verdicts and paint overrides describe
+    // The tab-indicator model, color verdicts and paint overrides describe
     // the dead session's strips. Without this drain the painter could keep
     // blitting pills for columns the new daemon never laid out: the replay
     // only names screens that still have a strip, and the "[]" retraction is
@@ -1242,7 +1242,7 @@ void TilingHandler::clearPerSessionDaemonState()
     // swallows the first cursor move that lands within the resume radius.
     m_ffmSuppressPending = false;
     // Centering state is per-retile transient: the restarted daemon has no
-    // memory of these zones, and a stale centred stamp equal to the first
+    // memory of these zones, and a stale centered stamp equal to the first
     // post-restart tile request would trip the skipMoveResize short-circuit
     // against a freshly-restored decoration, leaving a title-bar-height gap
     // because the geometry is never re-asserted.

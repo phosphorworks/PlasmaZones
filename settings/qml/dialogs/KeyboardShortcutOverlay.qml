@@ -212,7 +212,7 @@ Rectangle {
     Behavior on opacity {
         // Kirigami.Units.longDuration ≈ 250ms on the default profile;
         // scales with the user's animation-speed preference (and
-        // honours "reduce motion" by going to 0). Was a hardcoded
+        // honors "reduce motion" by going to 0). Was a hardcoded
         // 200ms that ignored both.
         PhosphorMotionAnimation {
             profile: root.shown ? "widget.fadeIn" : "widget.fadeOut"

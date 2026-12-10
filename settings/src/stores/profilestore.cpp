@@ -36,7 +36,7 @@ namespace {
 // Profiles first shipped in the same release as config schema v5, so no
 // older stamp can name a profile-shaped file this store knows how to read.
 constexpr int kProfOldestReadableVersion = 5;
-// Frozen v5 spellings of the zone-colour groups, used only by the pre-v6
+// Frozen v5 spellings of the zone-color groups, used only by the pre-v6
 // child-delta refusal below (the same migration-freeze exemption the
 // configmigration_v*.cpp constants carry).
 constexpr QLatin1String kProfV5ColorsGroup{"Snapping.Zones.Colors"};
@@ -142,7 +142,7 @@ bool ProfileStore::readProfileFile(const QString& path, Record* out) const
     // schema v5, so v5 is the floor) is migrated forward in memory instead,
     // and the migrated record is simply served — the file itself is
     // rewritten on the profile's next save. Two contracts a future step must
-    // honour on this path, on top of being a pure config→config transform:
+    // honor on this path, on top of being a pure config→config transform:
     // the delta is stored FLAT (dot-path group names as top-level keys, the
     // Store export shape) while the migration helpers walk NESTED objects
     // (the config.json shape), so it is translated around the chain below;
@@ -174,12 +174,12 @@ bool ProfileStore::readProfileFile(const QString& path, Record* out) const
 
         QJsonObject flat = root.value(kProfConfigKey).toObject();
 
-        // A pre-v6 CHILD delta touching the v5 zone-colour surface cannot be
-        // migrated faithfully in isolation: whether its colour values were
+        // A pre-v6 CHILD delta touching the v5 zone-color surface cannot be
+        // migrated faithfully in isolation: whether its color values were
         // palette snapshots or deliberate picks depends on the UseSystem
         // state resolved through its parents, which this per-file path does
-        // not see. Drop ONLY the ambiguous colour entries and keep the
-        // profile — the child then inherits its parent's colours, the
+        // not see. Drop ONLY the ambiguous color entries and keep the
+        // profile — the child then inherits its parent's colors, the
         // closest defensible reading — rather than refusing the whole file,
         // which would silently re-root its own children onto the wrong
         // resolution baseline. Root profiles diff against the defaults
@@ -394,7 +394,7 @@ namespace {
 //   * on capture, diffConfig skips them, so a saved delta never holds one;
 //   * on read, readProfileFile strips them from the stored delta, so a
 //     hand-placed or imported file cannot smuggle one in, and an export
-//     (which re-serialises the read record) never re-emits one;
+//     (which re-serializes the read record) never re-emits one;
 //   * on resolve, resolveConfig strips them from the returned blob. NOT
 //     inside overlayConfig: the resolve seed comes from defaultConfig(), which
 //     carries EVERY declared key including these at their defaults, so a skip
@@ -524,7 +524,7 @@ QJsonObject ProfileStore::resolveConfig(const QUuid& id, const QHash<QUuid, Reco
 bool ProfileStore::rulesSemanticallyEqual(const PhosphorRules::Rule& a, const PhosphorRules::Rule& b)
 {
     // Rule::operator== compares every field including the list-order-derived
-    // `priority`, which renormalizePriorities re-stamps. Neutralise priority so
+    // `priority`, which renormalizePriorities re-stamps. Neutralize priority so
     // two rules that differ only by re-stamped priority read as equal (id /
     // managed already match by construction of the caller).
     PhosphorRules::Rule normalized = a;
@@ -1304,7 +1304,7 @@ bool ProfileStore::exportProfile(const QString& id, const QString& destLocalPath
     // migrated forward in memory by loadAll, and exporting the stale bytes
     // would hand out a file that stops being importable the moment a future
     // build raises the version floor. readProfileFile stripped every
-    // machine-scoped key from the record's delta, so re-serialising keeps the
+    // machine-scoped key from the record's delta, so re-serializing keeps the
     // export free of them even for a hand-placed file that carried one.
     // An unparseable id or an unresolvable profiles folder finds no record
     // either. The toast matters: the Profiles page shows no failure banner of

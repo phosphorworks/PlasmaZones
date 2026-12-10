@@ -505,7 +505,7 @@ private Q_SLOTS:
     {
         // "Float restore is screen-local by doctrine" — the phrase is
         // test_window_placement_store's, and the resolver used to contradict it
-        // with a cross-screen fallback that re-centred another monitor's rect
+        // with a cross-screen fallback that re-centered another monitor's rect
         // onto the asking screen. That relocated a window the user had put
         // here, off a rect that only ever guessed: a window which has never
         // floated on this screen has no remembered spot here to return to.
@@ -626,7 +626,7 @@ private Q_SLOTS:
         QVERIFY(rec.has_value());
         // NOTE: the snap key here pins the UNWIRED-resolver fallback only —
         // owningModeEngineId defaults to snap without a daemon-wired
-        // ModeEngineIdResolver. The wired behaviour (the slot keyed on the
+        // ModeEngineIdResolver. The wired behavior (the slot keyed on the
         // close screen's owning engine) is pinned by the sibling test below.
         const PhosphorEngine::EngineSlot slot = rec->slotFor(PhosphorEngine::WindowPlacement::snapEngineId());
         QCOMPARE(slot.state, QString(PhosphorEngine::WindowPlacement::stateFloating()));
@@ -682,7 +682,7 @@ private Q_SLOTS:
 
     void testRecordFloatingClose_synthSlotKeyedOnOwningModeEngine()
     {
-        // The wired-resolver behaviour the daemon relies on: the synthesized
+        // The wired-resolver behavior the daemon relies on: the synthesized
         // float slot must land under the CLOSE SCREEN's owning engine, and a
         // record carrying only FOREIGN slots must still gain it — the tiling
         // reopen accepts read strictly their own slot, so a snap-keyed (or

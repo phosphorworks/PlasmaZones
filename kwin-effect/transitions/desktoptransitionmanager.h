@@ -50,7 +50,7 @@ class PlasmaZonesEffect;
 /// the effect resolves the `desktop.switch` / `desktop.peek` shader from the
 /// shader profile tree and calls begin() / beginPeek(). With no shader assigned
 /// begin() returns immediately, while beginPeek() still reaps any live peek leg
-/// (see its empty-id contract below). Either way KWin's normal behaviour
+/// (see its empty-id contract below). Either way KWin's normal behavior
 /// proceeds. When a transition does start the manager forces a full-screen paint
 /// via the mask and routes paintScreen through paintOutput(), which draws the
 /// blend instead of the live scene until progress reaches 1.
@@ -218,7 +218,7 @@ private:
         // defaults merged with the profile's overrides). Same value for every
         // output in one begin(); copied per-output for the paint upload.
         std::array<QVector4D, PhosphorAnimationShaders::AnimationShaderContract::kMaxCustomParams> customParams{};
-        // Resolved color params packed into customColors[] slots as normalised
+        // Resolved color params packed into customColors[] slots as normalized
         // rgba, in declaration order — the color pool the per-window path also
         // uploads (see shader_transitions.cpp). A `"type":"color"` pack param's
         // `p_<name>` define resolves to `customColors[N]`, so without this a
@@ -288,7 +288,7 @@ private:
         int iSwitchDeltaLoc = -1;
         // customParams[slot] / customColors[slot] uniform locations (-1 when the
         // shader omits the slot — the GLSL compiler prunes unreferenced ones).
-        // Filled with -1 rather than left value-initialised: `{}` would default
+        // Filled with -1 rather than left value-initialized: `{}` would default
         // every slot to 0, which is a VALID location, so an early-out between the
         // cache emplace and the location loop would hand out slot 0 for every
         // pruned uniform. The scalar members above default to -1 for the same
@@ -308,7 +308,7 @@ private:
     ///
     /// @p outputTarget and @p outputViewport are the ON-SCREEN target this
     /// capture will ultimately be blended into. They supply the capture's device
-    /// size, internal format and colour space, so the blend is a pass-through
+    /// size, internal format and color space, so the blend is a pass-through
     /// rather than a conversion. See TransitionPass::captureFormatFor.
     std::unique_ptr<KWin::GLTexture> captureDesktop(KWin::VirtualDesktop* desktop, KWin::LogicalOutput* screen,
                                                     const KWin::RenderTarget& outputTarget,
@@ -321,7 +321,7 @@ private:
     /// scene composite is the correct, reliable source. Returns null on failure.
     ///
     /// @p outputTarget / @p outputViewport as for captureDesktop: both captures
-    /// must land in the same size, format and colour space.
+    /// must land in the same size, format and color space.
     std::unique_ptr<KWin::GLTexture> captureLiveScene(int mask, KWin::LogicalOutput* screen,
                                                       const KWin::RenderTarget& outputTarget,
                                                       const KWin::RenderViewport& outputViewport);
@@ -376,7 +376,7 @@ private:
     /// (installed + desktop-contract via shaderEffectAppliesToEventPath against
     /// @p eventPath) and fills @p proto's effectId, parameter pools, start time,
     /// clamped duration and curve. Returns false when the transition must not
-    /// run (the caller bails and KWin's native behaviour proceeds).
+    /// run (the caller bails and KWin's native behavior proceeds).
     bool prepareTransitionPrototype(const QString& effectId, const QVariantMap& params, const QString& eventPath,
                                     int durationMs, std::shared_ptr<const PhosphorAnimation::Curve> progressCurve,
                                     OutputTransition* proto);

@@ -8,7 +8,7 @@
  *
  * Neither main() nor a running Daemon can be stood up in a unit test (both
  * need a Wayland compositor, KWin on the bus and kglobalacceld), so, like
- * test_connect_sweep_ordering, this pins a textual ORDER, not a behaviour. It
+ * test_connect_sweep_ordering, this pins a textual ORDER, not a behavior. It
  * is brittle against renaming the calls it looks for, and fails loudly when
  * one of them is not found rather than passing on a missing match.
  *

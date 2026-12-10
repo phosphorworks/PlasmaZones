@@ -3,10 +3,10 @@
 
 /**
  * @file test_rule_adaptor.cpp
- * @brief Behaviour of RuleService, behind the org.phosphor_works.Placement.Rules surface.
+ * @brief Behavior of RuleService, behind the org.phosphor_works.Placement.Rules surface.
  *
  * The contract-sync test covers the XML's SHAPE only. What it cannot check is
- * whether the slots honour their DocStrings, and RuleService is the service
+ * whether the slots honor their DocStrings, and RuleService is the service
  * where that gap costs the most: every refusal it makes is a refusal to
  * OVERWRITE the persisted rule set, so a guard that silently stops working
  * loses user data rather than a feature. This file pins:

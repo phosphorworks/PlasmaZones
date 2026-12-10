@@ -279,7 +279,7 @@ void TilingHandler::slotWindowMaximizedStateChanged(KWin::EffectWindow* w, bool 
     // the windowed-fullscreen exit follows. The float dispatch below is what
     // makes the daemon agree the window is no longer monocle-maximized; with
     // the gate closed it never goes out, and dropping the membership anyway
-    // left the effect having forgotten while the daemon still modelled the
+    // left the effect having forgotten while the daemon still modeled the
     // window as tiled, with nothing to re-drive it. Kept, the membership keeps
     // the mismatch legible to the paths that DO drain the set (the fullscreen
     // exit, the untrack funnel, restoreAllMonocleMaximized). None of those
@@ -305,7 +305,7 @@ void TilingHandler::slotWindowMaximizedStateChanged(KWin::EffectWindow* w, bool 
 
 void TilingHandler::revokeDragStartMonocleRestore(KWin::EffectWindow* w)
 {
-    // A cancelled move is put back as it started, KWin re-applying its
+    // A canceled move is put back as it started, KWin re-applying its
     // maximize, so the drag-start float is revoked, and with it the restore
     // that float's claim release recorded as owed (applyFloatCleanup, retained
     // under the move). Left, reconcileMaximizeAfterGesture would pay it at this
@@ -331,7 +331,7 @@ void TilingHandler::settleMonocleUnmaximizeAfterGesture(KWin::EffectWindow* w, b
         return;
     }
     if (kw->requestedMaximizeMode() == KWin::MaximizeFull) {
-        // A cancelled move gets its maximize back from KWin (the cancel
+        // A canceled move gets its maximize back from KWin (the cancel
         // re-applies the mode the move started with, on the output it started
         // on), and the claim stands. A maximize on ANOTHER output is the
         // user's: an electric-edge maximize at the drop. The claim goes bare
@@ -439,7 +439,7 @@ void TilingHandler::slotWindowFullScreenChanged(KWin::EffectWindow* w)
         // commit would be wrong the moment an X11 path did reach it — for a
         // size-constrained client KWin clamps the size on moveResize without
         // re-centring, which for a parked column cancels the relocation back
-        // to the pre-fix behaviour.
+        // to the pre-fix behavior.
         {
             const auto restoreGate = m_effect->geometryApplyScope();
             // Validity gate on the STORED rect, not on the constrained result:
@@ -823,7 +823,7 @@ void TilingHandler::slotWindowFullScreenChanged(KWin::EffectWindow* w)
     // still defers the open (its startup queue) is refused that way too. On an
     // autotile screen there is no arm at all: that engine has no slot memory
     // to float into, and the residual paint guard covers the hold while the
-    // neighbours stay put.
+    // neighbors stay put.
     const bool trackedHere = m_notifiedWindows.contains(windowId) || m_savedNotifiedForDesktopReturn.contains(windowId);
     const QString notifiedScreen =
         m_notifiedWindows.contains(windowId) ? m_notifiedWindowScreens.value(windowId) : m_effect->getWindowScreenId(w);

@@ -164,8 +164,8 @@ daemon died or was replaced.
 | f1011-monocle-arrival-unmaximize-wayland / -x11 | 2 / 2 X | a column-maximized arrival un-maximized on a Monocle monitor stays there, floating |
 | f1012-disable-rule-renumber | 1 | minted disable-rule names follow a desktop removal; user-renamed rules keep their names |
 | f1013-superseded-restore-ack | 2 | a stale ack of a superseded restore is not read as a user un-maximize; both Monocle members stay maximized |
-| f1014-escape-monocle-drag | 1, F | an Escape-cancelled Monocle drag goes back into the stack, maximized and not floating |
-| f1015-cancelled-drag-retile-monocle / -bsp / -scroll | 1, F | a cancelled engine drag retiles (or reapplies the strip rect) once and restores the tiled look; drops and pre-floated windows do not |
+| f1014-escape-monocle-drag | 1, F | an Escape-canceled Monocle drag goes back into the stack, maximized and not floating |
+| f1015-cancelled-drag-retile-monocle / -bsp / -scroll | 1, F | a canceled engine drag retiles (or reapplies the strip rect) once and restores the tiled look; drops and pre-floated windows do not |
 | f1017-parked-snap-gates-disabled / -control | 2 | a parked snap zone is not re-seated into a context disabled while away; the control re-seats it |
 | f1018-carry-not-user-snap | 1 | a KWin desktop carry does not count as the user's last-used zone |
 | f1022-new-desktop-move | 1 | a desktop created and entered in one KWin call is in range at once |
@@ -180,7 +180,7 @@ daemon died or was replaced.
 | f1048-bus-float-context | 1 | the bus setWindowFloating refuses a hidden-desktop window and a disabled context |
 | f1056-stale-ack-move | 1 | a configure superseded by a same-size move is re-issued |
 | f1057-vmax-split-move | 1, F | a vertically maximized window moved across a split monitor reports the half it is on |
-| f1058-cancelled-suspended-tile | 2, F | a keyboard-cancelled drag of a tile suspended over a snapping monitor is retiled |
+| f1058-cancelled-suspended-tile | 2, F | a keyboard-canceled drag of a tile suspended over a snapping monitor is retiled |
 | f1060-restatement-keeps-maximize | 1 | a free-spot restatement keeps a maximize made at open |
 | f1064-axis-fullscreen-restore-rect | 1 | axis maximize and fullscreen record the restore rect |
 | f1071-grab-released-daemon-gone | 1, F | the drag grab is released when the daemon stops mid-drag |
@@ -211,7 +211,7 @@ daemon died or was replaced.
 | f1149-overlapping-settle-reports | 4 | with two settle reports in flight, the second one's park drop waits for its own verdict |
 | f1151-touch-forgets-claim | 2 | a touch after a Readopt that left a granted place forgets the Monocle claim, and the next batch does not take it back |
 | f1151-scroll-visit-back-to-zone | 1 | a window on every desktop, snapped on a snapping desktop, goes back into its zone after a visit to a scrolling desktop |
-| f1153-cropped-straddler-move | 2, S | regression row: KWin's Move to Screen of a scrolling column cropped at its output's edge still hands it to the neighbour's strip under the tracked-output test |
+| f1153-cropped-straddler-move | 2, S | regression row: KWin's Move to Screen of a scrolling column cropped at its output's edge still hands it to the neighbor's strip under the tracked-output test |
 | f1154-straddle-peek | 1, S | a column parked on the memory of an earlier, wider answer while it straddles the screen edge peeks again once its window takes the park, after output scale 1.25 narrows the column below that memory |
 | f1155-compositor-only-gate | 1 | the compositor-only D-Bus methods admit the KWin effect across a daemon restart, which keeps the strip as it was, and refuse another caller with AccessDenied |
 | f1156-cross-floor | 1, S | a Wayland window that makes itself taller than its share of a two-tile column keeps that height and the tile under it gives way; one too tall to fit beside that tile floats and the tile takes the column back |
@@ -235,7 +235,7 @@ daemon died or was replaced.
 | funtiled-nudge-snap / -supersede / -minimized / -tile / -scroll / -fixed | 1, US | a Wayland client that ignores a configure without a tiled state, as winewayland.drv does, fills its zone, tile or column. The KWin tile of the nudge goes after a newer command, a minimized window gets the nudge when it shows, and a fixed-size client gets no nudge (#1378) |
 | fdrag-float-keeps-size | 1, FS | with column width and window height on "Window decides", a resized floating window drag-inserted into the strip with the trigger held is a column at its size on both axes (the drop indicator, the popup drop and the adopted arm are not staged) |
 | fsplash-sibling-size-scroll / -tile / -snap | 1, S | a splash under the minimum window size that closes before its app's main window opens does not hand the main window its frame: on scrolling and tiling it is a column or a tile, on snapping it opens at its own size |
-| fresize-centred-edge | 1, FS | under Center focused column Always, two Meta+right drags of a lone column's left edge each keep the width the drag released and centre the column; with Center short columns on, a drag of its bottom edge up and one of its top edge down each keep the height the drag released and centre it across (#1478) |
+| fresize-centred-edge | 1, FS | under Center focused column Always, two Meta+right drags of a lone column's left edge each keep the width the drag released and center the column; with Center short columns on, a drag of its bottom edge up and one of its top edge down each keep the height the drag released and center it across (#1478) |
 | fresize-then-width-verbs | 1, FS | after a Meta+right drag widens one of two columns and pushes the other part way past the edge, equalize puts the widened one back at the even split and brings the other back inside the output; the scrolling reset doing the same is the control |
 | fmaximize-tile | 1 | a user maximize of a tile on a tiling screen is the tile engine's maximize to edges: the tile fills the maximize area, the other tiles stay, the maximize survives a retile, and the restore puts it back at a tile (workspace#28) |
 | fmaximize-snap | 1 | regression row: a user maximize of a snapped window is KWin's maximize, the window keeps its zone while maximized, and the restore puts it back at the zone rect (workspace#28) |

@@ -86,7 +86,7 @@ QtObject {
 
         var item = findZoneItemById(zoneIdToSplit, zonesRepeater);
         if (!item) {
-            // No item to animate (the repeater may not have realised it yet).
+            // No item to animate (the repeater may not have realized it yet).
             // The split itself must still happen.
             controller.splitZone(zoneIdToSplit, horizontal);
             return;
@@ -157,7 +157,7 @@ QtObject {
         var oldGeom = oldGeometries[zoneIdToSplit];
         // Geometry unchanged means this is still the PRE-split delegate: the
         // rebuild has not run yet, so there is nothing to animate from here.
-        // Defer rather than give up, which lands on the old behaviour (a frame
+        // Defer rather than give up, which lands on the old behavior (a frame
         // at the new size, then the animation) instead of losing it entirely.
         if (Math.abs(target.x - oldGeom.x) <= 1 && Math.abs(target.y - oldGeom.y) <= 1 && Math.abs(target.width - oldGeom.width) <= 1 && Math.abs(target.height - oldGeom.height) <= 1) {
             Qt.callLater(function () {

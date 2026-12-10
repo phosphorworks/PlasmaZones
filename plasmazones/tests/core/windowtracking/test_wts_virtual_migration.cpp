@@ -129,7 +129,7 @@ private Q_SLOTS:
     // =====================================================================
 
     // The happy path: with a real (headless) ScreenManager, each window is
-    // routed to the virtual sub-screen its ZONE's centre falls in, not
+    // routed to the virtual sub-screen its ZONE's center falls in, not
     // blanket-assigned to the first one. The layout's zone 0 sits in the left
     // third and zone 2 in the right third, so a 50/50 split must separate
     // them — a migration that ignored geometry would put both on vs:0.
@@ -401,7 +401,7 @@ private Q_SLOTS:
     // physical monitor lands wholly on the new sub-screen.
     //
     // The WTS does NOT detect the crossing — the daemon does, from the
-    // window's centre, and calls assignWindowToZone with the new (zone,
+    // window's center, and calls assignWindowToZone with the new (zone,
     // screen) pair. What is pinned here is that the service's own state
     // moves as one: the screen value, the zone list, and the reverse map all
     // follow, with nothing left pointing at vs:0.
@@ -420,7 +420,7 @@ private Q_SLOTS:
         QCOMPARE(m_service->screenForWindow(windowId), vs0);
         QVERIFY(m_service->isWindowSnapped(windowId));
 
-        // The daemon detects the crossing from the window's centre and
+        // The daemon detects the crossing from the window's center and
         // re-assigns; this is that call.
         m_service->assignWindowToZone(windowId, m_zoneIds[1], vs1, 1);
 
@@ -814,7 +814,7 @@ private Q_SLOTS:
     void migrateToVirtual_zonelessFloatingRecordFollowsItsRect()
     {
         SplitFixture split;
-        const QRect spot(2500, 200, 800, 600); // centred in the right half
+        const QRect spot(2500, 200, 800, 600); // centered in the right half
         PhosphorEngine::WindowPlacement rec;
         rec.windowId = QStringLiteral("kate|floated");
         rec.appId = QStringLiteral("kate");

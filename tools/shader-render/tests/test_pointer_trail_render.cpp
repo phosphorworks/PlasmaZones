@@ -48,9 +48,9 @@ public:
     std::vector<QImage> frames;
 };
 
-/// The light that the trail adds over the renderer's clear colour (#31363b):
+/// The light that the trail adds over the renderer's clear color (#31363b):
 /// the sum over all pixels of how far each channel is from it. The packs draw
-/// in different colours, so every channel counts.
+/// in different colors, so every channel counts.
 double trailEnergy(const QImage& frame)
 {
     constexpr int kClear[3] = {0x31, 0x36, 0x3b};
@@ -157,7 +157,7 @@ private Q_SLOTS:
         opts.pointer.enabled = true;
         opts.pointer.headingDegrees = 0.0;
         opts.pointer.speedPxPerSec = 700.0;
-        // No click: the sweep starts at the centre at 0 s.
+        // No click: the sweep starts at the center at 0 s.
         opts.pointer.pressAt = -1.0;
         opts.pointer.releaseAt = -1.0;
         opts.pointer.cursorSprite = false;

@@ -7,7 +7,7 @@
 // TilingHandler::applyScrollEffectBehaviour so its three-way contract is unit
 // testable (tests/compositor-common/test_scroll_behaviour_parse.cpp):
 // the map crosses D-Bus from another process, and every key of it decides
-// compositor behaviour, so the parse failing SILENTLY on screen is exactly
+// compositor behavior, so the parse failing SILENTLY on screen is exactly
 // what the tests exist to prevent. Header-only plain Qt types, no KWin — the
 // test_strip_motion_sampler shape.
 
@@ -33,7 +33,7 @@ namespace PlasmaZones::ScrollBehaviourParse {
 ///  - MALFORMED (present but not convertible to a string list): DISENGAGED
 ///    optional, plus a warning line in @p warnings — the caller decides per
 ///    key whether empty or keep-current is the safe fallback (the axis keeps
-///    its membership; the two behaviour toggles fall to empty).
+///    its membership; the two behavior toggles fall to empty).
 ///  - VALID: the de-duplicated set, with empty ids dropped (each adds
 ///    a warning — no window resolves to one, and they only defeat the
 ///    caller's change gate).

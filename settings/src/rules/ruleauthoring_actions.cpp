@@ -84,10 +84,10 @@ QString windowSubcategory(const QString& sub)
 ///
 /// The window side is a single `Window` bucket subdivided by what the action
 /// drives — Placement, Scrolling, Appearance, Animation, Behavior, and the two
-/// indicator colour families. Three descriptor categories straddle the two
+/// indicator color families. Three descriptor categories straddle the two
 /// sides and carry per-type dispatch for it: `layoutEngine` (the per-app Open*
 /// actions are window-domain), `tabIndicator` and `dropIndicator` (their
-/// per-window colours are window-domain while the rest of each family is
+/// per-window colors are window-domain while the rest of each family is
 /// context-domain). A bucket takes its divider side from a single item, so a
 /// bucket may never mix domains.
 ///
@@ -144,7 +144,7 @@ PickerCategory actionCategory(const QString& type, const QString& cat)
         return {PhosphorI18n::tr("Engine"), kOrderEngine};
     }
     if (cat == QLatin1String("tabIndicator")) {
-        // The three per-window tab colours go to the WINDOW bucket, not the
+        // The three per-window tab colors go to the WINDOW bucket, not the
         // context-domain Scrolling one: CategoryMenuButton takes a top-level
         // bucket's context/window group from the first item to create it in
         // sorted order, and draws the divider from that single group. A
@@ -156,7 +156,7 @@ PickerCategory actionCategory(const QString& type, const QString& cat)
         // better as one idea, but it is not worth silently corrupting the
         // divider for the context scroll knobs that share the bucket. The
         // family is still one hop from its twin: Scrolling/Tab indicator holds
-        // the context properties, Window/Tab indicator the per-window colours.
+        // the context properties, Window/Tab indicator the per-window colors.
         if (type == ActionType::TabColorActive || type == ActionType::TabColorInactive
             || type == ActionType::TabColorUrgent) {
             return {windowSubcategory(PhosphorI18n::tr("Tab indicator")), kOrderWindowTabIndicator};
@@ -170,7 +170,7 @@ PickerCategory actionCategory(const QString& type, const QString& cat)
     }
     if (cat == QLatin1String("dropIndicator")) {
         // Same domain split as tabIndicator directly above, and for the same
-        // divider reason: the two per-window colours go to the Window bucket,
+        // divider reason: the two per-window colors go to the Window bucket,
         // the context properties nest under Scrolling.
         if (type == ActionType::DropIndicatorColor || type == ActionType::DropIndicatorBorderColor) {
             return {windowSubcategory(PhosphorI18n::tr("Drop indicator")), kOrderWindowDropIndicator};
@@ -187,7 +187,7 @@ PickerCategory actionCategory(const QString& type, const QString& cat)
     }
     // The border/title-bar family joins the opacity and tint knobs: both are
     // per-window looks, and splitting them left the user guessing which of two
-    // adjacent top-level buckets held a given colour.
+    // adjacent top-level buckets held a given color.
     if (cat == QLatin1String("appearance") || cat == QLatin1String("borderAppearance")) {
         return {windowSubcategory(PhosphorI18n::tr("Appearance")), kOrderWindowAppearance};
     }
@@ -318,7 +318,7 @@ QString actionTypeLabelImpl(const QString& type)
     }
     // Tab indicator. The labels that could be confused with the tabbed-column
     // actions above say "tab indicator" in full; the ones with no ambiguous
-    // counterpart (gap between tabs, corner radius, the three tab colours) say
+    // counterpart (gap between tabs, corner radius, the three tab colors) say
     // just "tab". The tabbed-column actions change how a column BEHAVES rather
     // than how its indicator is drawn.
     if (type == ActionType::SetTabIndicatorEnabled) {
@@ -361,7 +361,7 @@ QString actionTypeLabelImpl(const QString& type)
         return PhosphorI18n::tr("Set the urgent tab color");
     }
     // Tab label font. "Tab label" rather than "tab indicator" so these read as
-    // the TEXT properties they are, next to the geometry and colour actions
+    // the TEXT properties they are, next to the geometry and color actions
     // above that shape the pill itself. There is no size action: the label is
     // auto-fitted to the pill's thickness.
     if (type == ActionType::SetTabIndicatorFontFamily) {
@@ -408,8 +408,8 @@ QString actionTypeLabelImpl(const QString& type)
     if (type == ActionType::SetDropIndicatorBorderRadius) {
         return PhosphorI18n::tr("Set the drop indicator corner radius");
     }
-    // The two per-window colours say "when dragging this window" rather than
-    // "this window's", unlike the tab colours: a tab colour paints ON the
+    // The two per-window colors say "when dragging this window" rather than
+    // "this window's", unlike the tab colors: a tab color paints ON the
     // matched window, while these paint a slot elsewhere on screen BECAUSE
     // that window is the one being dragged.
     if (type == ActionType::DropIndicatorColor) {
@@ -666,7 +666,7 @@ QString boolActionStateLabel(const QString& type, bool on)
         // but the phrase still names the outcome for symmetry with the family.
         return on ? PhosphorI18n::tr("Open maximized") : PhosphorI18n::tr("Open at the default width");
     }
-    // The scrolling behaviour toggles. Each off phrase names the OUTCOME, the
+    // The scrolling behavior toggles. Each off phrase names the OUTCOME, the
     // same discipline the tab-indicator family follows: these override a
     // config value, so switching one off is an instruction rather than an
     // absence.
@@ -766,7 +766,7 @@ QVariantList actionTypes()
 #ifndef PLASMAZONES_USE_KDE_FRAMEWORKS
         // A build without dynamic workspaces compiles the feature out, so a
         // new workspace route could never fire. A rule that already carries
-        // one still loads and summarises; it just cannot be authored here.
+        // one still loads and summarizes; it just cannot be authored here.
         if (type == ActionType::RouteToWorkspace) {
             continue;
         }
@@ -783,7 +783,7 @@ QVariantList actionTypes()
     // alphabetically by label and derives its bucket order from the smallest
     // categoryOrder in each bucket, so nothing downstream can observe a
     // within-category order chosen here. ActionDescriptor::displayOrder is
-    // deliberately not consulted: honouring it would take a change in the
+    // deliberately not consulted: honoring it would take a change in the
     // picker, not another comparator leg here.
     std::sort(entries.begin(), entries.end(), [](const TypeEntry& a, const TypeEntry& b) {
         if (a.categoryOrder != b.categoryOrder) {

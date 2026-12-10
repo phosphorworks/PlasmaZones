@@ -113,7 +113,7 @@ RowLayout {
     // own `presetsChanged`, which the bridge relays from the registry
     // (ShaderPresetBridge's ctor) and which therefore also fires for an edit made in
     // another process or a text editor. A row-local duplicate could only ever be the
-    // narrower of the two, and its doc promised a contract nothing honoured.
+    // narrower of the two, and its doc promised a contract nothing honored.
 
     /// Emitted when the user deleted the selected preset. The host should drop the
     /// reference and leave the VALUES alone — deleting a preset says nothing about
@@ -199,7 +199,7 @@ RowLayout {
     }
 
     /// Numbers arrive as doubles from JSON and as ints from C++, so an exact
-    /// compare would mark an untouched parameter modified. Colours and other
+    /// compare would mark an untouched parameter modified. Colors and other
     /// strings compare as strings.
     function _sameValue(a, b) {
         if (typeof a === "number" && typeof b === "number")

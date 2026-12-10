@@ -81,10 +81,10 @@ KWin::GLShader* PlasmaZonesEffect::surfacePresentShader()
         // window-rule opacity — whose ModulationConstant push silently no-ops
         // on this custom program.
         "uniform float uOpacity;\n\n"
-        // Colour management. Installing our own shader via OffscreenEffect::
+        // Color management. Installing our own shader via OffscreenEffect::
         // setShader REPLACES KWin's present shader, which carries
         // ShaderTrait::TransformColorspace and converts the redirected window's
-        // sRGB content into the output's colour space (offscreeneffect.cpp does
+        // sRGB content into the output's color space (offscreeneffect.cpp does
         // exactly this). Dropping that conversion wrote sRGB values verbatim into
         // the compositor's blending space, so on an HDR output every decorated
         // window rendered dim and desaturated — persistently, not just during an
@@ -92,7 +92,7 @@ KWin::GLShader* PlasmaZonesEffect::surfacePresentShader()
         //
         // KWin's GLShader::preprocess resolves `#include "…"` against its own
         // `:/opengl/` resource for EVERY source it compiles, custom ones included,
-        // so we can pull in its colour-management GLSL rather than reimplement it.
+        // so we can pull in its color-management GLSL rather than reimplement it.
         // The uniforms it declares are what GLShader::setColorspaceUniforms fills.
         //
         // Stage order mirrors KWin's base.frag exactly: encoding → nits, apply the
@@ -181,7 +181,7 @@ void PlasmaZonesEffect::reconcileDecorationShader(const QString& windowId, KWin:
     // The presence of a WindowDecoration entry IS the "wants border" gate now:
     // updateWindowDecoration only inserts one for a member window whose resolved
     // profile declares a non-empty pack chain (border appearance moved into the
-    // pack's own params, so there is no host width/colour to test here).
+    // pack's own params, so there is no host width/color to test here).
     const bool wantsBorder = (it != m_windowDecorations.end());
 
     // An in-flight animation transition owns the shader slot — the transition's
@@ -211,7 +211,7 @@ void PlasmaZonesEffect::reconcileDecorationShader(const QString& windowId, KWin:
             // Through releaseDecorationGl, the single owner of this teardown, rather than
             // hand-rolling setShader(nullptr)+unredirect here. That buys two things on
             // this path: it damages what the dead decoration was covering (this branch
-            // used to leave the stale decorated frame on screen), and it honours the
+            // used to leave the stale decorated frame on screen), and it honors the
             // live-transition guard, which the hand-rolled version stole the slot from.
             // It does NOT buy a current context. The only non-latching way
             // surfacePresentShader() returns null is makeOpenGLContextCurrent() having
@@ -541,7 +541,7 @@ bool PlasmaZonesEffect::drawWindowImpl(const KWin::RenderTarget& renderTarget, c
         // for the same reason: that resolver re-derives on a miss and re-inserts
         // into both id maps, and the reverse map holds a raw EffectWindow*, so a
         // miss taken for a dying window would re-populate exactly what the close
-        // path's scrub just cleared. Behaviour is identical on every path that
+        // path's scrub just cleared. Behavior is identical on every path that
         // reaches here — a window with a decoration entry necessarily had its id
         // derived when that entry was made, and slotWindowClosed deliberately
         // KEEPS the mapping for a window riding a close animation, which is the
@@ -636,7 +636,7 @@ bool PlasmaZonesEffect::drawWindowImpl(const KWin::RenderTarget& renderTarget, c
                 if (m_surfacePresentFinalLoc >= 0) {
                     present->setUniform(m_surfacePresentFinalLoc, unit);
                 }
-                // NOTE: the colour-management uniforms are deliberately NOT pushed
+                // NOTE: the color-management uniforms are deliberately NOT pushed
                 // here. Our present shader replaces KWin's, so it must do the
                 // sRGB → output conversion itself (see kPresentFragment), but the
                 // UNIFORMS for it come free: OffscreenData::paint calls
@@ -676,7 +676,7 @@ bool PlasmaZonesEffect::drawWindowImpl(const KWin::RenderTarget& renderTarget, c
     // only the raw unit binding needs re-asserting.
     // Skipped during our own offscreen capture: the fold's nested drawWindow
     // re-enters here with m_capturingSnapshot set, and binding the composite to a
-    // sampler unit THEN would bind the FBO's own colour attachment as a texture
+    // sampler unit THEN would bind the FBO's own color attachment as a texture
     // (compositeTex[finalSlot] is the render target for an even-length chain) — a
     // feedback-loop configuration. Inert today only because the capture runs under
     // KWin's default shader, which samples unit 0 alone.

@@ -13,7 +13,7 @@ import org.plasmazones.settings
  * Now a thin consumer of the generic ReorderableColumn: it supplies the rule
  * items, the id/reorderable accessors, the "rule:" deep-link anchor prefix, and
  * a RuleRow as the row content, and commits a drag/keyboard move by resolving
- * the drop neighbour and calling `controller.moveRule`. All the drag mechanics
+ * the drop neighbor and calling `controller.moveRule`. All the drag mechanics
  * (grip column, variable-height drop cascade, height cache, Alt+Up/Down) live
  * in ReorderableColumn, shared with the decoration ChainEditor.
  *

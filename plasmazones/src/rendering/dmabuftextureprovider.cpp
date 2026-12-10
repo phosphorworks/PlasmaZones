@@ -567,7 +567,7 @@ QString DmabufTextureProvider::insert(const QString& compositorHandle, const Dma
         return QString();
     }
     const QString key = ThumbnailUrl::normaliseHandle(compositorHandle);
-    // Same key discipline as the pixel provider: an empty-after-normalise or
+    // Same key discipline as the pixel provider: an empty-after-normalize or
     // '/'-bearing handle would be stored under a key requestTexture's
     // `id.section('/', 0, 0)` parse can never reconstruct. Refuse it so the
     // producer sees accepted=false instead of latching an unservable entry.

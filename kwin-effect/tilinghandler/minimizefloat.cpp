@@ -491,7 +491,7 @@ void TilingHandler::slotWindowMinimizedChanged(KWin::EffectWindow* w)
         // there for the whole animation and then visibly hops it into the
         // tile. Unfloating at the edge lets the tile decision land while the
         // restore is still starting, so the window goes straight to its tile
-        // (trading a cancelled restore animation for the correct position).
+        // (trading a canceled restore animation for the correct position).
         SnapHandler* snap = m_effect->snapHandler();
         const int snapBudgetUsed = snap ? snap->unfloatRetryBudgetUsed(windowId) : 0;
         if (snap && snap->removeMinimizeFloated(windowId)) {

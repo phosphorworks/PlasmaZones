@@ -139,7 +139,7 @@ find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS
 # Silence Qt 6.6+ deprecation warnings on qt_add_qml_module: opt into
 # the new default for resource-prefix derivation (QTP0001) and the new
 # default for QML module dependency resolution (QTP0004). These are
-# the NEW behaviours we already rely on across phosphor-* and src/
+# the NEW behaviors we already rely on across phosphor-* and src/
 # qt_add_qml_module calls.
 qt_policy(SET QTP0001 NEW)
 qt_policy(SET QTP0004 NEW)

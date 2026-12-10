@@ -73,7 +73,7 @@ Item {
     signal triggersModified(var triggers)
 
     //* Scan a modifier bitmask + mouse button bit into a "A + B" label,
-    //* honouring acceptMode. Returns emptyText when nothing is set — the two
+    //* honoring acceptMode. Returns emptyText when nothing is set — the two
     //* callers only differ in what an empty capture reads as.
     function _scanText(modifier, mouseButton, emptyText) {
         var parts = [];

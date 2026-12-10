@@ -6,7 +6,7 @@
  * @brief Unit tests for the v4 → v5 schema migration (config → config).
  *
  * The v4 schema stored per-mode (separate Snapping vs Tiling) window appearance
- * (borders, title bars, colours) and gap settings in config.json, plus per-screen
+ * (borders, title bars, colors) and gap settings in config.json, plus per-screen
  * gap subsets under PerScreen/{Snapping,Autotile}/<screen>. v5 UNIFIES these:
  *   - the two per-mode appearance value sets collapse into ONE top-level
  *     "Windows" config group,
@@ -166,7 +166,7 @@ private Q_SLOTS:
         QCOMPARE(after.value(QStringLiteral("_version")).toInt(), PlasmaZones::ConfigSchemaVersion);
     }
 
-    // ─── Customised border width + inner gap → unified config groups ───────
+    // ─── Customized border width + inner gap → unified config groups ───────
 
     void testCustomBorderWidthAndInnerGap_collapsedToConfig()
     {
@@ -228,7 +228,7 @@ private Q_SLOTS:
         QCOMPARE(windowsGroup().value(ConfigKeys::hideTitleBarsKey()).toBool(), true);
     }
 
-    // ─── Colours ──────────────────────────────────────────────────────────
+    // ─── Colors ──────────────────────────────────────────────────────────
 
     void testColors_useSystemFalse_carriesHex()
     {
@@ -255,9 +255,9 @@ private Q_SLOTS:
         seedEmptyRules();
 
         QJsonObject cfg = baseV4Config();
-        // useSystem=true is the v4 default (accent), so the colours contribute
+        // useSystem=true is the v4 default (accent), so the colors contribute
         // nothing; a differing border width keeps a Windows group so we assert the
-        // ABSENCE of any colour key rather than the absence of the group.
+        // ABSENCE of any color key rather than the absence of the group.
         setNested(cfg, {QStringLiteral("Snapping"), QStringLiteral("Appearance"), QStringLiteral("Colors")},
                   {{QStringLiteral("UseSystem"), true},
                    {QStringLiteral("Active"), QStringLiteral("#ffff0000")},

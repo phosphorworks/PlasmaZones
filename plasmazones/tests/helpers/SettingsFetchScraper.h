@@ -523,7 +523,7 @@ inline QHash<QString, QString> settingPropertyConstants(QString* whyFailed)
 /// local variable first, which is the shape that defeated the previous version of this file.
 ///
 /// The one thing that is exempt is PLUMBING: a call that forwards a key it was itself
-/// handed. That is recognised by POSITION (the call lies inside the brace-matched body of a
+/// handed. That is recognized by POSITION (the call lies inside the brace-matched body of a
 /// fetcher) and not by the NAME of the argument, which is not a property of plumbing at all.
 ///
 /// @p unaccounted receives every call site that is neither. The caller asserts it is empty:
@@ -699,7 +699,7 @@ inline QStringList keysFetchedByEffect(QString* whyFailed, QStringList* unaccoun
     const QRegularExpression callRe(
         QStringLiteral("(?<![A-Za-z0-9_])(?:%1)\\s*\\(").arg(fetcherNames.join(QLatin1Char('|'))));
     // A SIGNATURE, not a call: a declaration or definition of a fetcher, whose argument list
-    // is a PARAMETER list. Recognised by keyParamsOf, which anchors each top-level argument
+    // is a PARAMETER list. Recognized by keyParamsOf, which anchors each top-level argument
     // and so only fires on an argument that IS `QString ident` — never on a call whose lambda
     // body merely mentions the type.
     //
@@ -908,7 +908,7 @@ inline QStringList keysFetchedByEditor(QString* whyFailed, QStringList* unaccoun
     });
     const QRegularExpression callRe(
         QStringLiteral("(?<![A-Za-z0-9_])(?:%1)\\s*\\(").arg(fetcherNames.join(QLatin1Char('|'))));
-    // A declaration, recognised by PARAMETER SHAPE — see the note in keysFetchedByEffect.
+    // A declaration, recognized by PARAMETER SHAPE — see the note in keysFetchedByEffect.
     // Searching the argument text for `QStringList` was even worse here than the effect's
     // version: it made the most natural way anyone would write an inline batch fetch,
     // querySettingsBatch(QStringList{QStringLiteral("a"), QStringLiteral("b")}), read as the

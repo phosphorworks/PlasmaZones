@@ -105,7 +105,7 @@ QVariantList AnimationPresetLibrary::userPresets() const
         // therefore an override file — valid ones are already skipped
         // by the `knownPathSet.contains(name)` check above, leaving
         // only orphans (paths from a previous taxonomy that this build
-        // no longer recognises). Without this check, an orphan override
+        // no longer recognizes). Without this check, an orphan override
         // file would leak into the preset list as a fake preset named
         // after the obsolete event path.
         if (info.completeBaseName().contains(QLatin1Char('.')))
@@ -211,7 +211,7 @@ bool AnimationPresetLibrary::removeUserPreset(const QString& name)
             // The knownPathSet check alone is not the whole guard, and
             // userPresets() carries this second half for the same reason: an
             // ORPHAN override (a path from a taxonomy this build no longer
-            // recognises) is not in knownPathSet, so it would fall through and
+            // recognizes) is not in knownPathSet, so it would fall through and
             // be deleted on a name match. A preset name never contains a dot,
             // so a dotted stem is an override file whatever the taxonomy says.
             if (info.completeBaseName().contains(QLatin1Char('.')))

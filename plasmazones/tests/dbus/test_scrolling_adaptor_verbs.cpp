@@ -32,7 +32,7 @@
  *     here can see — its windowId argument is FORWARDED rather than dropped.
  *     The engine's parameter is defaulted, so an adaptor that swallowed the
  *     id would compile and silently revert to acting on whichever column
- *     happens to be active, which is the behaviour the wire argument exists
+ *     happens to be active, which is the behavior the wire argument exists
  *     to replace.
  *  5. setWindowFullscreenFloat is a reconciliation call with neither the
  *     ownership nor the per-context gate, its bool carries the engine's own
@@ -405,7 +405,7 @@ private Q_SLOTS:
         //
         // ScrollEngine::toggleMaximizeColumn defaults that argument, so an
         // adaptor that dropped it would compile and silently revert to the
-        // screen-scoped v5 behaviour — acting on whichever column happens to
+        // screen-scoped v5 behavior — acting on whichever column happens to
         // be active rather than the one holding the named window, which is
         // exactly the defect the wire argument was added to fix. Every other
         // call in this file passes an empty id, so nothing else here can tell

@@ -52,7 +52,7 @@ struct PointerDriveOptions
 
     /// Direction of travel, degrees clockwise from screen right (canvas y runs
     /// down, so 90 is downward). The path is a straight line through the canvas
-    /// centre along this heading, so comparing a pack at two headings is a
+    /// center along this heading, so comparing a pack at two headings is a
     /// one-flag change. That comparison is how a pack that claims to key off the
     /// direction of travel is checked: render it at 0 and at 135, and the lit
     /// pixels must differ materially rather than merely rotating a symmetric
@@ -62,7 +62,7 @@ struct PointerDriveOptions
     /// Travel speed along that line, logical px per second.
     double speedPxPerSec = 900.0;
 
-    /// Hold the pointer still at the canvas centre instead of sweeping, which is
+    /// Hold the pointer still at the canvas center instead of sweeping, which is
     /// how a pack is checked with no recent motion for it to read. A pack that
     /// derives anything from the stroke takes its fallback path here, and a
     /// hold-driven pack can be exercised without the pointer drifting.
@@ -84,7 +84,7 @@ struct PointerDriveOptions
 
     /// Seconds at which the button goes down, and comes back up. A negative
     /// `releaseAt` leaves the button DOWN for the rest of the render, which is
-    /// how a hold-reading pack's window behaviour is exercised. A negative
+    /// how a hold-reading pack's window behavior is exercised. A negative
     /// `pressAt` means no click at all.
     double pressAt = 0.4;
     double releaseAt = 0.55;

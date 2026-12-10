@@ -61,7 +61,7 @@ inline void setGroupAtSegments(QJsonObject& root, const QStringList& segments, c
     if (segments.isEmpty()) {
         return;
     }
-    // Materialise the chain of ancestor objects top-down so each can be
+    // Materialize the chain of ancestor objects top-down so each can be
     // rewritten bottom-up with its mutated child (QJsonObject is a value type;
     // value() returns copies, so we must reassign back up the chain).
     QList<QJsonObject> chain;
@@ -150,7 +150,7 @@ inline void moveGroupAtPath(QJsonObject& root, const QString& fromDotPath, const
 /// changed. Each caller still loads the store for itself — this is a DRY
 /// extraction, not a perf one.
 ///
-/// Not serialised against a RUNNING daemon that already holds the rule set in
+/// Not serialized against a RUNNING daemon that already holds the rule set in
 /// memory: `ensureJsonConfig` runs once at process startup, so launching the
 /// settings app beside a live daemon can rewrite rules.json underneath it. The
 /// exposure is the same one `pruneRetiredProviderDefaultRule` has always had,

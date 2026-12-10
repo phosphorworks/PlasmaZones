@@ -12,7 +12,7 @@
  * The C++ implementation is `Spring::evaluate()` in
  * `libs/phosphor-animation/src/spring.cpp`. Note the time-domain
  * difference: this JS treats `t` as REAL SECONDS (Date.now()-driven
- * preview timer), whereas the C++ side treats `t` as a normalised
+ * preview timer), whereas the C++ side treats `t` as a normalized
  * [0,1] progress that it scales onto seconds via `settleTime()`. The
  * step-response math (the body of `evaluate` below) is identical for a
  * given `(omega, zeta)`; only the parameterisation of `t` differs.
@@ -108,7 +108,7 @@ function isSettled(t, stiffness, dampingRatio, epsilon) {
  *                          c₁ = (ζ + √(ζ²-1)) / (2√(ζ²-1))
  *
  * `epsilon` is the settling band and defaults to 0.005 — the same band
- * C++ Spring uses (SettleBand in spring.cpp). It IS honoured: this used to
+ * C++ Spring uses (SettleBand in spring.cpp). It IS honored: this used to
  * hardcode 0.02 and discard the argument, so after the C++ band was tightened
  * the tuner told the user "~408ms" for a spring that actually ran 552ms, and
  * clipped the preview canvas short of the real ring-out.

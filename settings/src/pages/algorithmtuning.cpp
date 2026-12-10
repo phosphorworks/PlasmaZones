@@ -25,7 +25,7 @@ namespace PlasmaZones {
 namespace {
 // Custom-param def schema field names — the wire contract between
 // PhosphorTiles::TilingAlgorithm::customParamDefList() and this
-// controller. Centralised here so a typo in one branch can't silently
+// controller. Centralized here so a typo in one branch can't silently
 // fall through to the default-value path (which would look like a
 // "saved value didn't stick" UI bug at runtime).
 namespace ParamDefKeys {
@@ -109,7 +109,7 @@ QVariantList AlgorithmTuning::customParamsForAlgorithm(const QString& algorithmI
                         const qreal minVal = paramMap.value(ParamDefKeys::MinValue).toDouble();
                         const qreal maxVal = paramMap.value(ParamDefKeys::MaxValue).toDouble();
                         // An inverted range (min > max) from a malformed
-                        // (e.g. user-authored Luau) schema is undefined behaviour
+                        // (e.g. user-authored Luau) schema is undefined behavior
                         // for std::clamp; skip the clamp rather than invoke UB.
                         paramMap[ParamDefKeys::Value] = (minVal <= maxVal) ? std::clamp(num, minVal, maxVal) : num;
                     }
@@ -259,7 +259,7 @@ QVariantMap AlgorithmTuning::algorithmSettingsFor(const QString& algorithmId) co
     // case the seeded default is kept rather than collapsing to 0 (mirrors
     // customParamsForAlgorithm's `ok` guard). Clamp each saved value in the
     // double domain BEFORE narrowing to int — a hand-edited out-of-int-range
-    // value would otherwise hit undefined behaviour in the double→int cast. The
+    // value would otherwise hit undefined behavior in the double→int cast. The
     // seeded defaults are already in range, so clamping only the saved value is
     // sufficient.
     const QVariantMap entry = m_settings->autotilePerAlgorithmSettings().value(algorithmId).toMap();

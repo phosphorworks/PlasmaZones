@@ -13,7 +13,7 @@ import PlasmaZones
  * directly. Every pointer preview reaches this file through it: the browser's
  * detail pane (PointerPreviewPane) frames a PackPreview, and the Pointer
  * page's chain rows host one bare through PackEditorBody, so a pack composes
- * the same stage in the catalogue and in the row that uses it.
+ * the same stage in the catalog and in the row that uses it.
  *
  * ## The canvas contract
  *
@@ -115,7 +115,7 @@ Item {
     /// the slowest point of the lap so a click ring is not smeared by the
     /// motion around it.
     ///
-    /// NOT the centre crossing at 0.5, which is where this used to sit: on a
+    /// NOT the center crossing at 0.5, which is where this used to sit: on a
     /// figure eight both axes reach their peak rate together at the crossing,
     /// so it is the FASTEST point of the whole lap (about 324 px/s, the figure
     /// kPreviewPeakSpeedPxPerSecond is derived from) rather than the slowest.
@@ -162,7 +162,7 @@ Item {
         width: PreviewCanvas.size.width
         height: PreviewCanvas.size.height
 
-        // Mandatory, not an optimisation. The shader item below is a render
+        // Mandatory, not an optimization. The shader item below is a render
         // node that ignores the scissor Qt sets for a clip and derives its
         // viewport from its own size and mapped origin, so without a layer a
         // scaled host would get a full-size pass drawn at a scaled position,
@@ -175,7 +175,7 @@ Item {
         layer.smooth: true
 
         // The desktop the cursor moves over. A trail or a halo reads completely
-        // differently over a photograph than over flat grey, so the preview judges
+        // differently over a photograph than over flat gray, so the preview judges
         // a pack against the ground it will actually paint on.
         Image {
             anchors.fill: parent
@@ -217,7 +217,7 @@ Item {
                 ctx.lineTo(w * 0.52, h * 0.63);
                 ctx.lineTo(w, h * 0.6);
                 ctx.closePath();
-                // Intentionally not theme colours: this stands in for the
+                // Intentionally not theme colors: this stands in for the
                 // cursor sprite, which is white-on-black whatever the theme.
                 ctx.fillStyle = "white";
                 ctx.fill();

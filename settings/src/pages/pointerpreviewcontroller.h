@@ -110,7 +110,7 @@ public:
 
     /// Absolute path to the user's current desktop wallpaper, or empty when it
     /// cannot be resolved. The preview draws it as the ground so a trail or a
-    /// halo is judged over a desktop rather than flat grey, which is the same
+    /// halo is judged over a desktop rather than flat gray, which is the same
     /// stand-in the other three previews use.
     Q_INVOKABLE QString wallpaperPath() const;
 
@@ -149,7 +149,7 @@ private:
         qint64 nowMs = 0;
         bool pressed = false;
         /// Where the last tick left the simulated pointer, in device px, so a
-        /// tick can fill in the path it travelled rather than teleporting.
+        /// tick can fill in the path it traveled rather than teleporting.
         QPointF lastDevicePos;
         bool hasLastDevicePos = false;
         /// The scale lastDevicePos was measured in, so a move to an output

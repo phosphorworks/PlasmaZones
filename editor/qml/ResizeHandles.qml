@@ -21,7 +21,7 @@ Item {
     property var snapIndicator: null
     // How many of the eight handles currently have the cursor over them or are
     // being dragged. A count rather than a shared boolean: the handles' -4
-    // margin hit areas overlap, so sliding from one handle to its neighbour can
+    // margin hit areas overlap, so sliding from one handle to its neighbor can
     // deliver the old handle's onExited after the new one's onEntered, and a
     // boolean latches false there while the cursor is still over a handle.
     property int activeHandleCount: 0

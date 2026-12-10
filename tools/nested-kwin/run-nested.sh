@@ -48,7 +48,7 @@
 #   . "$XDG_RUNTIME_DIR/pz-nested/env.sh"
 # then start the daemon with daemon.sh, and inspect with dump-windows.sh
 # and capture-output.py. Set PZ_NESTED_BUILD to use a configure dir other
-# than build/ (a path relative to the repository; daemon.sh honours the same
+# than build/ (a path relative to the repository; daemon.sh honors the same
 # variable via env.sh).
 #
 # The session serves the bundled data (layouts, algorithms, templates and the
@@ -661,10 +661,10 @@ export QT_FORCE_STDERR_LOGGING=1
 # display, answers queries with the host's screens, and outlives the nested bus
 # when it dies. They accumulate across runs, compete for the bus name, and
 # eventually make daemon.sh lose the race, at which point a run silently tests
-# the host session. That failure reads exactly like a behaviour change.
+# the host session. That failure reads exactly like a behavior change.
 #
 # Shadowing the service file ahead of the system one turns activation from a
-# hazard into the correct behaviour: the name resolves to the build-tree daemon
+# hazard into the correct behavior: the name resolves to the build-tree daemon
 # started inside this session. dbus-daemon takes the FIRST match while scanning
 # XDG_DATA_DIRS in order, so prepending the shadow leaves every other service
 # (kglobalaccel, the portals) resolving from /usr/share as before.

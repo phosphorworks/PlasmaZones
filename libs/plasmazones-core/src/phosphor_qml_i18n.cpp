@@ -16,7 +16,7 @@ QString PhosphorLocalizedContext::substituteArgs(QString text, const QVariant& a
     // own value are never re-substituted (a layout named "%2" must come
     // out verbatim). Sequential QString::replace passes would substitute
     // markers injected by earlier substitutions. %N with no matching
-    // argument stays literal, matching the previous behaviour.
+    // argument stays literal, matching the previous behavior.
     QStringList args;
     if (a1.isValid())
         args << a1.toString();

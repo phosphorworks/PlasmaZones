@@ -111,7 +111,7 @@ private Q_SLOTS:
         // once (parseZoneData and updateHoveredHighlightOnly each do
         // `version = ++m_dataVersion`), and a full reparse of an unchanged list
         // reproduces the same geometry, so every one of them is satisfied by the
-        // behaviour this test exists to rule out. The spies are the discriminator:
+        // behavior this test exists to rule out. The spies are the discriminator:
         // a reparse goes through setZones, which announces itself.
         QSignalSpy zonesSpy(&item, &PhosphorZoneRendering::ZoneShaderItem::zonesChanged);
         QSignalSpy countSpy(&item, &PhosphorZoneRendering::ZoneShaderItem::zoneCountChanged);
@@ -219,7 +219,7 @@ private Q_SLOTS:
     {
         PhosphorZoneRendering::ZoneShaderItem item;
 
-        // The default colour comes from ConfigDefaults::highlightFallbackColor(),
+        // The default color comes from ConfigDefaults::highlightFallbackColor(),
         // which is the same expression the constructor passes to setCustomColor1.
         // So this pins the WIRING and not the VALUE: a hardcoded literal default
         // would fail it, a wrong ConfigDefaults value would not. The epsilon
@@ -309,7 +309,7 @@ private Q_SLOTS:
         QCOMPARE(item.halfFloatBuffers(), true);
 
         // COVERAGE LIMIT: this pins the item-side property contract only. The
-        // behaviour the flag exists for — ensureBufferTarget choosing RGBA8
+        // behavior the flag exists for — ensureBufferTarget choosing RGBA8
         // over RGBA16F and rebuilding the buffer targets on a flip — lives on
         // the render node behind a live scene graph, reachable only through
         // the opt-in GPU harness (PLASMAZONES_GPU_TESTS=1).
@@ -753,7 +753,7 @@ private Q_SLOTS:
         // Some pixels must be non-transparent (the glyphs were painted in).
         bool anyOpaque = false;
         for (const PhosphorRendering::ZoneLabelTile& tile : labels.tiles) {
-            // Sample the centre of each tile's destination region.
+            // Sample the center of each tile's destination region.
             const QPoint c = tile.dest + QPoint(tile.image.width() / 2, tile.image.height() / 2);
             if (qAlpha(composited.pixel(c)) > 0) {
                 anyOpaque = true;

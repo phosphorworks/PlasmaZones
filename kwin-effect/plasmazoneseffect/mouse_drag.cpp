@@ -165,7 +165,7 @@ void PlasmaZonesEffect::applyStaggeredOrImmediate(int count, const std::function
 {
     // Convert the D-Bus-sourced int to the typed enum at this boundary;
     // the library API only accepts SequenceMode. Unknown ints fall back
-    // to AllAtOnce — same behaviour as Profile::fromJson.
+    // to AllAtOnce — same behavior as Profile::fromJson.
     //
     // forceImmediate overrides the user's choice rather than being folded into
     // it: the caller is not expressing a preference, it is stating that this

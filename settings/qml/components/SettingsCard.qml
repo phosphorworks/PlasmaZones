@@ -131,7 +131,7 @@ Item {
     /// `gateBodyOnToggle` is set. A card that opts out of toggle-gating keeps
     /// its body at full opacity, because its controls stay clickable. Kept
     /// high enough that muted content stays legible — the disabled palette
-    /// already greys the text, so a low opacity on top compounds into an
+    /// already grays the text, so a low opacity on top compounds into an
     /// unreadable wash. Note SettingsRows and SettingsSeparators hide themselves
     /// when disabled (their `visible:` binding leads with `enabled`), so a
     /// row-only body collapses
@@ -177,7 +177,7 @@ Item {
             expandAnim.start();
         }
     }
-    // Honour `collapsed: true` (or `initiallyCollapsed: true`) at construction
+    // Honor `collapsed: true` (or `initiallyCollapsed: true`) at construction
     // time. The `onCollapsedChanged` handler above only fires on subsequent
     // changes — instantiating `SettingsCard { collapsible: true;
     // collapsed: true }` would otherwise leave the contentClip
@@ -428,7 +428,7 @@ Item {
                     Label {
                         visible: root.headerTrailingText.length > 0
                         text: root.headerTrailingText
-                        // Theme colour, not an opacity fade: matches the
+                        // Theme color, not an opacity fade: matches the
                         // muted-text conversion applied across the animations
                         // pages, and stays legible on tinted card backgrounds.
                         color: Kirigami.Theme.disabledTextColor
@@ -488,7 +488,7 @@ Item {
             // changed while the card was shut.
             // `gateBodyOnToggle` gates the dim as well as the `enabled:` below.
             // Without it here, a card that opted out still rendered its body
-            // greyed while every control in it stayed clickable, which reads as
+            // grayed while every control in it stayed clickable, which reads as
             // "this is disabled" about controls that work.
             opacity: (root.showToggle && root.gateBodyOnToggle && !root.toggleChecked ? root.disabledContentOpacity : 1) * root._expandProgress
             // Clipping a shut card to nothing still leaves its controls in the

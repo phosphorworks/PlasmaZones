@@ -1800,10 +1800,10 @@ public:
     // tab-indicator block above records, with a live interface consumer
     // (overlayservice's scrolldropindicator reads enabled). Member-backed and
     // ConfigDefaults-seeded like that block. Simplification relative to
-    // production: the colour setters store whatever they are handed instead
+    // production: the color setters store whatever they are handed instead
     // of translating an invalid QColor into the follow-the-theme sentinel —
     // a stub has no palette to resolve against, so tests drive concrete
-    // colours.
+    // colors.
     bool scrollingDropIndicatorEnabled() const override
     {
         return m_scrollingDropIndicatorEnabled;
@@ -2146,7 +2146,7 @@ public:
     /// prunes the tree through a JSON round trip and then STRIPS every
     /// override field equal to the ConfigDefaults seed, re-injecting that seed
     /// on read. Neither half is replicated here, so a stub-backed test must
-    /// not assert edit-back-to-seed behaviour: production would clear the
+    /// not assert edit-back-to-seed behavior: production would clear the
     /// override and this keeps it. No decoration test depends on that today.
     /// The overlay tree next door IS faithful, because eleven slots stand on
     /// its persistence boundary.
@@ -2202,7 +2202,7 @@ public:
         //
         // Note the sanitizer round-trips parameters through QJsonObject, so a
         // parameter that is not JSON-representable is dropped and an int comes
-        // back as a qlonglong. That is production behaviour, not stub
+        // back as a qlonglong. That is production behavior, not stub
         // weirdness, but it will surprise a future slot that stores a
         // non-scalar parameter and compares it back.
         const OverlayShaderTree sanitized = sanitizeThroughSchema(value);
@@ -2238,7 +2238,7 @@ public:
     // daemon arms its idle ladder off decorationPauseWhenIdleChanged /
     // decorationIdleTimeoutSecChanged, so a stub that could never emit them would make
     // the whole idle relay untestable — and a setter that silently drops the value
-    // breaks the get-after-set contract every other settable here honours.
+    // breaks the get-after-set contract every other settable here honors.
     bool decorationAnimateFocusedOnly() const override
     {
         return m_decorationAnimateFocusedOnly;
@@ -3101,7 +3101,7 @@ private:
     bool m_scrollingTabIndicatorFontUnderline = ConfigDefaults::scrollingTabIndicatorFontUnderline();
     bool m_scrollingTabIndicatorFontStrikeout = ConfigDefaults::scrollingTabIndicatorFontStrikeout();
     bool m_scrollingDropIndicatorEnabled = ConfigDefaults::scrollingDropIndicatorEnabled();
-    // The FALLBACK colour, matching what the defaulted interface getter (and
+    // The FALLBACK color, matching what the defaulted interface getter (and
     // production with no palette) resolves to for the empty stored string.
     QColor m_scrollingDropIndicatorColor = ConfigDefaults::scrollingDropIndicatorFallbackColor();
     QColor m_scrollingDropIndicatorBorderColor = ConfigDefaults::scrollingDropIndicatorFallbackColor();

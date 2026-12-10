@@ -203,7 +203,7 @@ ExpandableRowDelegate {
     // raises for live-state edits), and a row that has never been interacted
     // with has no reason to carry four popups through that.
 
-    /// Materialise @p loader's item if it is not there yet, run @p setup on it, and
+    /// Materialize @p loader's item if it is not there yet, run @p setup on it, and
     /// open it. Loader.item is null until the component is instantiated, so every
     /// caller would otherwise repeat the same three lines.
     function _openDialog(loader, setup) {

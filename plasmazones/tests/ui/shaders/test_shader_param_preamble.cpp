@@ -7,8 +7,8 @@
 // lets shader authors read parameters by name instead of hand-decoding a
 // customParams[N].xyzw lane. Auto-slotting must match the lane the runtime
 // uploads to, so these tests pin the declaration-order numbering, the
-// independent scalar/color/image pools, explicit-slot honouring, and the
-// skip-don't-break behaviour for bad input.
+// independent scalar/color/image pools, explicit-slot honoring, and the
+// skip-don't-break behavior for bad input.
 //
 // The rest are the splices every compile path shares: versionDirectiveEnd and
 // spliceAfterVersion with the lineDirective re-anchor they emit, the
@@ -85,7 +85,7 @@ private Q_SLOTS:
         QVERIFY2(out.contains(QStringLiteral("#define p_mask uTexture1")), qPrintable(out));
     }
 
-    // An explicit slot is honoured verbatim (the zone path carries them today).
+    // An explicit slot is honored verbatim (the zone path carries them today).
     void testExplicitSlotHonoured()
     {
         const QString out = PhosphorShaders::buildParamPreamble({scalar(QStringLiteral("opacity"), 8)});
@@ -246,7 +246,7 @@ private Q_SLOTS:
     // The block selects the compositor branch. Every #extension sits inside
     // the desktop-only guard, because one after KWin's ES precision lines is
     // rejected by Mesa and NVIDIA while glslang accepts it. This pins the
-    // block's exact text. The validators' link step is the behavioural
+    // block's exact text. The validators' link step is the behavioral
     // check, and it would fail every bundled pack without the guard.
     void testKwinDefineBlockShape()
     {
@@ -494,7 +494,7 @@ private Q_SLOTS:
     //
     // A pack's `metadata.json` NAMES files that get compiled and run on the
     // GPU or sampled as a texture, and `QDir::filePath` (what the parser used
-    // to use) returns an ABSOLUTE argument unchanged and never normalises
+    // to use) returns an ABSOLUTE argument unchanged and never normalizes
     // `..`. These slots pin the containment guard on every declared-path site.
     // Driven through `parsePackMetadata`, the public seam the offline
     // validator also uses, so they exercise the same parser the live registry

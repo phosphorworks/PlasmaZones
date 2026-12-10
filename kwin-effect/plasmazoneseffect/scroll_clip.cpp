@@ -156,12 +156,12 @@ QPoint PlasmaZonesEffect::scrollVisualTranslationFor(const ScrollVisualPlacement
 {
     // ALWAYS pass the window's FRAME here, never its expanded band and never a
     // rect that already carries a translation. The centring term below is
-    // derived from the rect it is handed, so handing it a band centres by the
+    // derived from the rect it is handed, so handing it a band centers by the
     // band's size and lands the answer half the decoration asymmetry away from
     // where the window is drawn. Consumers that move a band apply the returned
     // translation to the band; they resolve on the frame.
     //
-    // Centred by the tile's OWN size within the column it was handed, which is
+    // Centered by the tile's OWN size within the column it was handed, which is
     // where both constrain paths put a smaller frame on screen (the X11
     // pre-pass does it explicitly; KWin does it for a Wayland client that
     // renegotiated). Clamped at zero to match constrainTileGeometry
@@ -256,7 +256,7 @@ bool PlasmaZonesEffect::scrollParkedOffscreen(KWin::EffectWindow* w, const QStri
     //
     // The band is what gets tested, but the strip placement is always resolved
     // against the FRAME (see below), so a size-constrained frame still lands
-    // centred inside its column rather than at the column's corner.
+    // centered inside its column rather than at the column's corner.
     const QRectF frame = w->frameGeometry();
     QRectF visual = w->expandedGeometry();
     if (visual.isEmpty()) {
@@ -268,7 +268,7 @@ bool PlasmaZonesEffect::scrollParkedOffscreen(KWin::EffectWindow* w, const QStri
         // for a window we cannot actually locate — and the reap consumer
         // would release its surface state on that answer. The frame is checked
         // too because it is what the placement resolves against; a zero-size
-        // frame would centre the window by the whole column. Fail open like
+        // frame would center the window by the whole column. Fail open like
         // every other unknown in this predicate.
         return false;
     }
@@ -289,7 +289,7 @@ bool PlasmaZonesEffect::scrollParkedOffscreen(KWin::EffectWindow* w, const QStri
                                    visual.right() - frame.right(), visual.bottom() - frame.bottom());
     }
     // Resolved against the COMMITTED frame and applied to the band. Resolving
-    // against the band would centre by the band's size, which differs from the
+    // against the band would center by the band's size, which differs from the
     // frame's by the decoration margins and is asymmetric on the vertical axis
     // for a bottom-heavy shadow. Resolving against the ANIMATOR's rect would be
     // worse still: the resolver subtracts the rect it is handed, so the

@@ -65,7 +65,7 @@ constexpr QLatin1StringView kKindTiming{"timing"};
 
 /// True if @p source carries the minimum fields a non-discarded legacy
 /// AnimationAppRule must have (non-empty classPattern + eventPath, and a
-/// recognised `kind`). Mirrors the legacy rule-level loader's
+/// recognized `kind`). Mirrors the legacy rule-level loader's
 /// drop-on-malformed contract: this is the predicate the caller uses to
 /// filter the stash BEFORE assigning priorities, so dropped entries don't
 /// leave gaps in the priority sequence the way they would if we filtered
@@ -226,7 +226,7 @@ PhosphorRules::Rule buildAnimationAppRule(const QJsonObject& source, int i, int 
 /// rule and the user's rule will coexist as two distinct entries with
 /// semantically-equivalent matches — the store dedups on id, not on
 /// match-leaf identity. Acceptable: both rules resolve to Excluded for
-/// the same window, so the user-visible behaviour is correct, just
+/// the same window, so the user-visible behavior is correct, just
 /// slightly redundant; the picker shows two entries the user can
 /// reconcile manually.
 inline const QUuid& exclusionMigrationNamespace()
@@ -367,8 +367,8 @@ void appendAnimationRulesFromStash(QList<PhosphorRules::Rule>& rules, const QJso
 /// schema split them by intent (one matched against desktopFileName, one
 /// against windowClass) but the daemon's runtime bridge always folded BOTH
 /// against the resolved `appId` using the segment-aware `AppIdMatches`
-/// operator. Preserve that bridge-flavoured semantics here so the migration
-/// is behaviour-preserving: each surviving pattern, from either list, becomes
+/// operator. Preserve that bridge-flavored semantics here so the migration
+/// is behavior-preserving: each surviving pattern, from either list, becomes
 /// one `AppId AppIdMatches <pattern>` matcher with a terminal `Exclude`
 /// action. Empty / whitespace-only patterns are dropped, mirroring the
 /// runtime bridge's `pattern.trimmed().isEmpty()` skip.
@@ -487,7 +487,7 @@ QUuid steamDefaultRuleId()
 /// rather than wrong.
 ///
 /// The action is `ExcludePlacement`, not the blanket `Exclude`: a toast has no
-/// business being placed, but stripping its decorations too, and cancelling its
+/// business being placed, but stripping its decorations too, and canceling its
 /// animation overrides, was never the point. `Exclude` was the only exclusion action that existed when
 /// this rule was written; the scoped one landed later.
 ///
@@ -588,7 +588,7 @@ void appendSteamDefaultRule(QList<PhosphorRules::Rule>& rules)
 /// rules with `DesktopFile Contains <pattern>` / `WindowClass Contains
 /// <pattern>` leaves — the same match semantics the legacy effect-side
 /// helper produced for the animation pipeline, so the effect's
-/// shouldAnimateWindow gate stays behaviour-preserving for an upgrading
+/// shouldAnimateWindow gate stays behavior-preserving for an upgrading
 /// user. The Application/WindowClass split mirrors the legacy lists'
 /// match-field distinction (unlike the snapping-side migration above,
 /// which folded both into AppId rules because the daemon's runtime
@@ -676,7 +676,7 @@ void appendAnimationExclusionRulesFromStash(QList<PhosphorRules::Rule>& rules, c
 /// settings screen-picker use), so this stays a pure JSON transform with no
 /// coupling to live screen state. A legacy connector-name value ("DP-1") simply
 /// won't resolve at runtime and the route is skipped (the snap falls back to the
-/// opening screen) — no worse than the old behaviour, which dropped the pin
+/// opening screen) — no worse than the old behavior, which dropped the pin
 /// entirely. The deterministic rule id folds in the target screen alongside the
 /// pattern and zone so a crash-and-retry conversion stays byte-identical.
 ///

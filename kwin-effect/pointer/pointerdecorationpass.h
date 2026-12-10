@@ -456,7 +456,7 @@ private:
     /// RenderViewport's device coordinate space, with BOTTOM-UP texcoords
     /// (see the class note on texcoord orientation). The caller must already
     /// have uploaded viewport.projectionMatrix() as the bound shader's MVP.
-    /// @p deviceSize is the canvas the texcoords are normalised against and
+    /// @p deviceSize is the canvas the texcoords are normalized against and
     /// MUST be the size pushed as iResolution, since a pack reconstructs
     /// canvas px as uv * iResolution.
     static void drawDamageQuad(const KWin::RenderViewport& viewport, const QRectF& deviceRect, const QSize& deviceSize);

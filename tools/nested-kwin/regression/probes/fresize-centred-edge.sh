@@ -2,18 +2,18 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# fresize-centred-edge: a user resize of one edge of a scrolling column that the strip keeps centred
-# keeps the size it was released at, and the strip centres it, along the strip and across it.
+# fresize-centred-edge: a user resize of one edge of a scrolling column that the strip keeps centered
+# keeps the size it was released at, and the strip centers it, along the strip and across it.
 # Runner: 1 output, flags FS.
 # Staging: Virtual-0 scrolling, scrollingCenterFocusedColumn 1 (Always). c1 opens as the lone column,
-#   centred. KWin's Meta+right resize from the middle of the window's left third takes the left edge
+#   centered. KWin's Meta+right resize from the middle of the window's left third takes the left edge
 #   only, and drags it 200 px towards the screen's left edge, then a second time 100 px from where
 #   the first left it. Then scrollingCenterShortColumns on, and the same resize from the middle of
 #   the bottom third takes the bottom edge only, dragging it 150 px up, and from the middle of the
 #   top third takes the top edge only, dragging it 100 px down.
 # Asserts: after each release and relayout, c1's extent on that axis is the extent the drag released
 #   it at (the start extent plus or minus the drag, within a few pixels for KWin's resize
-#   increments), and c1 is centred on that axis, so the dragged edge sits half the drag back from
+#   increments), and c1 is centered on that axis, so the dragged edge sits half the drag back from
 #   the release point.
 # A FAIL means: the release changed the extent the user dragged to. The doubling of #1158 made it
 #   twice the drag wider or narrower (#1478).
@@ -57,10 +57,10 @@ leftdrag() {
     check "c1 centered on the output ($CENTRE)" "$(within $((X + W / 2)) "$CENTRE" 4)" = yes
 }
 leftdrag 200
-# A second drag from the frame the first left: the re-centre after it must not undo the first.
+# A second drag from the frame the first left: the re-center after it must not undo the first.
 leftdrag 100
 
-# Across the strip, with short columns centred.
+# Across the strip, with short columns centered.
 gsetting_ok scrollingCenterShortColumns "<true>"
 sleep 2
 cframe

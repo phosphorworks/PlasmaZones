@@ -290,7 +290,7 @@ private Q_SLOTS:
         QVERIFY2(!engine.resolveFallbackUnfloatGeometry(QStringLiteral("app|w"), QStringLiteral("DP-1")).found,
                  "predicate false suppresses over a setting that is on");
 
-        // Cleared predicate → the setting decides again (historical behaviour).
+        // Cleared predicate → the setting decides again (historical behavior).
         engine.setUnfloatFallbackPredicate({});
         QVERIFY(engine.resolveFallbackUnfloatGeometry(QStringLiteral("app|w"), QStringLiteral("DP-1")).found);
     }

@@ -63,11 +63,11 @@ QVariantMap WindowGeometry::load()
         h = qMax(minHeight, h);
     }
 
-    // Check if the centre of the saved window is on any screen. Hoisted OUT of
+    // Check if the center of the saved window is on any screen. Hoisted OUT of
     // the size block: a file carrying a position but no size (a truncated write,
     // a hand edit) took no containment test at all, so a coordinate on a monitor
     // that is now gone was restored verbatim and the window opened off-screen.
-    // With w and h at 0 the centre is just the saved corner, which is the right
+    // With w and h at 0 the center is just the saved corner, which is the right
     // question to ask when there is no size to offset by.
     if (hasPosition && !virtualGeo.isEmpty() && !virtualGeo.contains(QPoint(x + w / 2, y + h / 2))) {
         hasPosition = false; // off-screen, let WM place it
@@ -79,7 +79,7 @@ QVariantMap WindowGeometry::load()
     geo[ConfigDefaults::settingsAppWindowYKey()] = y;
     // Derived, not persisted: the four keys above are QSettings entries this
     // function reads back, but "hasPosition" is this function's own verdict on
-    // them (both coordinates present AND the centre still on a screen). It is a
+    // them (both coordinates present AND the center still on a screen). It is a
     // plain map key for QML, deliberately not a ConfigDefaults accessor —
     // nothing ever writes it to a config file.
     geo[QStringLiteral("hasPosition")] = hasPosition;

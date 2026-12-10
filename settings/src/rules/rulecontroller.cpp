@@ -328,7 +328,7 @@ void RuleController::fetchAndLoad(bool fromRevert)
         RuleSet set;
         bool jsonOk = true;
         if (json.isEmpty()) {
-            // An empty payload is NOT an empty rule set. getAllRules serialises
+            // An empty payload is NOT an empty rule set. getAllRules serializes
             // a RuleSet, and even a set with no rules comes back as a JSON
             // object carrying `_version` and an empty `rules` array — so an
             // empty string means the daemon could not produce its store at all.
@@ -370,7 +370,7 @@ void RuleController::fetchAndLoad(bool fromRevert)
         // Do NOT emit rulesLoaded here — we did not actually load anything,
         // and downstream observers treat rulesLoaded as "the controller's
         // model now matches the daemon's authoritative set" which would be
-        // false after this guard. Tests that synchronise on rulesLoaded
+        // false after this guard. Tests that synchronize on rulesLoaded
         // would otherwise read isDirty() before the explicit revert's
         // reply lands.
         if (!fromRevert && m_dirty) {
@@ -523,7 +523,7 @@ void RuleController::renormalizePriorities()
     // when a rule is added (addRuleFromJson). An in-place edit
     // (updateRuleFromJson) never reorders the list, so it does not call this:
     // the Advanced editor exposes `priority` directly and an explicit edit there
-    // is honoured verbatim until the next reorder. Only the priority changes —
+    // is honored verbatim until the next reorder. Only the priority changes —
     // push through setPriorities() so the model emits a single
     // dataChanged(PriorityRole) instead of a full reset.
     const QList<Rule>& rules = m_model.rules();
@@ -531,7 +531,7 @@ void RuleController::renormalizePriorities()
     QList<int> priorities;
     priorities.resize(n);
     // Spaced by kStep so a manual Advanced-editor priority edit has room to land
-    // between two neighbours before the next reorder renumbers. Start from the
+    // between two neighbors before the next reorder renumbers. Start from the
     // top (highest priority = first row) and step down.
     constexpr int kStep = 16;
     int userCount = 0;

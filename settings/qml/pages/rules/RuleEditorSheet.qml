@@ -45,7 +45,7 @@ Kirigami.Dialog {
     /// (the staged rule never reaches the controller).
     property var _workingRule: ({})
     /// JSON snapshot taken at `openFor` time so the close paths can detect
-    /// whether the user has made any edits. Compared by serialised string
+    /// whether the user has made any edits. Compared by serialized string
     /// equality — the working rule is plain JSON, so this is deterministic
     /// and order-stable (parsed from / written to the same `JSON.parse`
     /// output, so key order is preserved).
@@ -65,7 +65,7 @@ Kirigami.Dialog {
         // Deep clone so Cancel can't leak mutations back to the model.
         const cloned = JSON.parse(JSON.stringify(ruleJson));
         sheet._workingRule = cloned;
-        // Stash the post-clone string so a re-serialise of the working rule
+        // Stash the post-clone string so a re-serialize of the working rule
         // can be string-compared without worrying about key-order drift —
         // both sides go through the same JSON.stringify call shape.
         sheet._initialSnapshot = JSON.stringify(cloned);
@@ -73,7 +73,7 @@ Kirigami.Dialog {
     }
 
     /// Route every close request (Cancel button, Esc shortcut) through this
-    /// gate so the dirty check is honoured uniformly. A clean working rule
+    /// gate so the dirty check is honored uniformly. A clean working rule
     /// closes immediately; a dirty one opens the shared confirm dialog, and
     /// only its "Discard" path closes the dialog.
     ///

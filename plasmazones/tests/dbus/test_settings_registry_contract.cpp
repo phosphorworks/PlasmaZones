@@ -25,7 +25,7 @@
  * and extracts every key each one fetches, in each of the shapes the effect writes them
  * (see keysFetchedByEffect below). A new setting, in a new file, is therefore checked
  * automatically, with no list to forget — and a fetch written in a shape the scrape does
- * NOT recognise fails the test loudly rather than vanishing from it, which would have
+ * NOT recognize fails the test loudly rather than vanishing from it, which would have
  * been the same silent hole all over again.
  *
  * That last property is the one to defend. This scrape has twice been written in a way
@@ -126,7 +126,7 @@ private Q_SLOTS:
         QVERIFY2(!fetched.isEmpty(), qPrintable(why));
 
         // Every fetch call site must be either a key we scraped or a known non-fetch. A
-        // fetch written in a shape this test does not recognise would otherwise be
+        // fetch written in a shape this test does not recognize would otherwise be
         // invisible to it, and the test would pass green while the key it fetches went
         // unregistered — the exact failure this file prevents.
         QVERIFY2(unaccounted.isEmpty(),
@@ -378,7 +378,7 @@ private Q_SLOTS:
             // REGISTRATION only, not the validator — setSetting's equality
             // guard returns true before the setter is entered for a same-value
             // write. Registry presence is the failure this test is named after,
-            // and validator behaviour has its own coverage in
+            // and validator behavior has its own coverage in
             // test_scrolling_settings.
             if (!m_adaptor->setSetting(name, QDBusVariant(viaBus))) {
                 unwritable.append(name);
@@ -390,7 +390,7 @@ private Q_SLOTS:
             //
             // PERTURB FIRST. Every property here holds its schema default
             // under the isolated config, and this family is full of keys that
-            // SHARE one — the three tab colours are all empty, the two tab
+            // SHARE one — the three tab colors are all empty, the two tab
             // bools are both false, the two step percentages are both 10. A
             // transposition inside any of those sets is invisible against
             // defaults, so write something distinct through the property,
@@ -426,12 +426,12 @@ private Q_SLOTS:
                 break;
             }
             case QMetaType::QColor:
-                // A colour no default resolves to, with a non-opaque alpha so
+                // A color no default resolves to, with a non-opaque alpha so
                 // an alpha-dropping comparison (QColor::name() omits it, the
                 // bus carries #AARRGGBB) fails loudly here.
                 //
                 // What this arm does NOT establish: the restore below writes
-                // the RESOLVED colour back through the QColor setter, which
+                // the RESOLVED color back through the QColor setter, which
                 // PINS the raw key. Property iteration is metaobject
                 // declaration order and both QColor properties are declared
                 // before both Raw ones, so by the time the loop reaches
@@ -442,7 +442,7 @@ private Q_SLOTS:
                 // them is invisible HERE. That swap is caught instead by
                 // everyRawSetterWritesItsOwnKey in
                 // test_settings_system_palette_tracking.cpp, which writes valid
-                // colours the validator preserves.
+                // colors the validator preserves.
                 perturbed = QVariant::fromValue(QColor(0x12, 0x34, 0x56, 0x80));
                 break;
             default:
@@ -456,8 +456,8 @@ private Q_SLOTS:
             }
             const QVariant direct = prop.read(m_settings);
             const QVariant perturbedViaBus = m_adaptor->getSetting(name).variant();
-            // A colour key crosses the bus as its #AARRGGBB spelling, so the
-            // comparison is between COLOURS, not between a colour and a string
+            // A color key crosses the bus as its #AARRGGBB spelling, so the
+            // comparison is between COLORS, not between a color and a string
             // (QColor's own toString drops the alpha and would never match).
             const bool agrees = direct.metaType().id() == QMetaType::QColor
                 ? QColor(perturbedViaBus.toString()) == direct.value<QColor>()

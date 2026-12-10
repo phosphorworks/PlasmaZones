@@ -280,7 +280,7 @@ KWin::GLTexture* PlasmaZonesEffect::transparentFallbackTexture()
     // channels to eight.
     // A classic default-block sampler with no bind reads unit 0
     // — live window content — instead of the contract's documented
-    // transparent black; this fallback makes the documented behaviour real.
+    // transparent black; this fallback makes the documented behavior real.
     // Lazily created on a paint path (GL context current); freed with the
     // effect. Mirrors the daemon's dummy-channel fallback in ShaderNodeRhi.
     if (!m_transparentFallbackTex) {

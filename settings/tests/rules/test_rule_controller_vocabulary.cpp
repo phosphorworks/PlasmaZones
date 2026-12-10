@@ -164,7 +164,7 @@ void TestRuleControllerVocabulary::templateCatalogueCarriesUiFields()
 {
     RuleController controller;
 
-    // The catalogue surfaced to the AddRuleSheet — every template entry
+    // The catalog surfaced to the AddRuleSheet — every template entry
     // must carry the four UI fields the QML grid binds against. A missing
     // field would render a tile with a blank label or no icon.
     const QVariantList templates = controller.ruleTemplates();
@@ -183,12 +183,12 @@ void TestRuleControllerVocabulary::templateCatalogueCarriesUiFields()
         QVERIFY2(!icon.isEmpty(), id.constData());
         // No two tiles may share an icon. Three of them once shared the
         // generic edit-delete-remove red X, which made that whole block of the
-        // grid read as one card repeated — the reason the catalogue was culled.
+        // grid read as one card repeated — the reason the catalog was culled.
         QVERIFY2(!seenIcons.contains(icon), qPrintable(QString::fromUtf8(id) + QLatin1String(" reuses icon ") + icon));
         seenIcons.insert(icon);
-        // Every catalogued id must actually materialise. `newRuleFromTemplate`
+        // Every cataloged id must actually materialize. `newRuleFromTemplate`
         // returns an empty map for an unknown id, so a tile added to the
-        // catalogue without its matching branch below would render, be
+        // catalog without its matching branch below would render, be
         // clickable, and hand the sheet nothing.
         QVERIFY2(!controller.newRuleFromTemplate(t.value(QStringLiteral("id")).toString()).isEmpty(), id.constData());
         // A tile with no name renders as a blank row in the Rules page once
@@ -202,11 +202,11 @@ void TestRuleControllerVocabulary::templateCatalogueCarriesUiFields()
 
     // The reverse direction: a `newRuleFromTemplate` branch left behind by the
     // cull, with no tile to reach it, is dead code nothing else would catch.
-    // Checked by pinning the count — the loop above proves catalogue → branch,
+    // Checked by pinning the count — the loop above proves catalog → branch,
     // so an equal count proves the two sets match.
     QCOMPARE(templates.size(), 8);
 
-    // The five templates the cull removed must not materialise. Without this a
+    // The five templates the cull removed must not materialize. Without this a
     // resurrected branch would be reachable by anything that still remembers
     // the old id (a stored rule draft, a stale QML binding).
     for (const QString& retired :
@@ -219,7 +219,7 @@ void TestRuleControllerVocabulary::templateCatalogueCarriesUiFields()
 // The context-domain templates (monitor / desktop / orientation keyed):
 // each seeds the match leaf and action shape the rule editor's contract
 // expects. Split per family so the first failing template hides only its
-// own siblings, not the whole catalogue.
+// own siblings, not the whole catalog.
 void TestRuleControllerVocabulary::templatesProduceSeededRules_context()
 {
     RuleController controller;
@@ -431,7 +431,7 @@ void TestRuleControllerVocabulary::defaultPayloadForSeedsParams()
     // defaultDisplay=100 with scale=0.01, so the seeded wire value is
     // 1.0 (100% — no visible change). A future change to the descriptor's
     // defaultDisplay would automatically flow through here. The earlier
-    // seed-at-`min`=0 behaviour was a bug: a SetOpacity rule was savable
+    // seed-at-`min`=0 behavior was a bug: a SetOpacity rule was savable
     // immediately at 0% (invisible window) before the user adjusted.
     const QVariantMap opacityPayload = controller.defaultPayloadFor(QStringLiteral("setOpacity"));
     QCOMPARE(opacityPayload.value(QStringLiteral("type")).toString(), QStringLiteral("setOpacity"));
@@ -462,8 +462,8 @@ void TestRuleControllerVocabulary::defaultPayloadForSeedsParams()
 
     // SetBorderColorActive / SetBorderColorInactive each carry a single
     // `color`-kind param keyed `value`, seeded with the accent sentinel so a
-    // fresh border-colour rule follows the system accent until the user picks a
-    // concrete colour.
+    // fresh border-color rule follows the system accent until the user picks a
+    // concrete color.
     const QVariantMap borderColorActivePayload = controller.defaultPayloadFor(QStringLiteral("setBorderColorActive"));
     QCOMPARE(borderColorActivePayload.value(QStringLiteral("type")).toString(), QStringLiteral("setBorderColorActive"));
     QCOMPARE(borderColorActivePayload.value(QStringLiteral("value")).toString(), QStringLiteral("accent"));
@@ -563,7 +563,7 @@ void TestRuleControllerVocabulary::zoneNameListParsesAndFormatsRoundTrip()
     // Unterminated quote — the likeliest real input, because the user is
     // mid-typing in a free-text field. The parser leaves `inQuotes` true to
     // end of string, so the separators are swallowed and the remainder is one
-    // token. Pinned so that behaviour cannot drift silently.
+    // token. Pinned so that behavior cannot drift silently.
     QCOMPARE(controller.parseZoneNameList(QStringLiteral("\"Left, Right")), QStringList{QStringLiteral("Left, Right")});
     // A lone quote opens an empty token, which is blank and therefore dropped.
     QCOMPARE(controller.parseZoneNameList(QStringLiteral("\"")), QStringList{});

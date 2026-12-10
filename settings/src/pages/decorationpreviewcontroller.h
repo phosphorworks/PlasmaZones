@@ -66,7 +66,7 @@ class DecorationPreviewController : public QObject
     Q_PROPERTY(bool audioVisualizerEnabled READ audioVisualizerEnabled NOTIFY audioVisualizerEnabledChanged)
 
     /// Bumped whenever something a composed preview depends on, but does not
-    /// pass as an argument, has changed: the theme colours previewChain
+    /// pass as an argument, has changed: the theme colors previewChain
     /// resolves against, and the registry it looks packs up in.
     ///
     /// A COUNTER rather than a bare signal, because the QML bindings are over
@@ -84,8 +84,8 @@ class DecorationPreviewController : public QObject
     /// changed texture path re-reads on its own.
     ///
     /// SEPARATE from previewRevision even though both ride effectsChanged, because
-    /// previewRevision also bumps on a palette or colour change and this must not:
-    /// a re-bake of every stage in the chain is real work and a colour change needs
+    /// previewRevision also bumps on a palette or color change and this must not:
+    /// a re-bake of every stage in the chain is real work and a color change needs
     /// none of it. The daemon's twin has the same shape for the same reason.
     ///
     /// It exists at all because recomposing the chain does NOT cover an in-place
@@ -101,12 +101,12 @@ public:
     /// One-stage chain for @p packId under @p friendlyParams, in the shape
     /// SurfaceDecoration.qml's `decorationChain` expects. Empty list when the
     /// pack is unknown or carries no valid fragment shader, which leaves the
-    /// host inert and the card undecorated — the same degraded behaviour the
+    /// host inert and the card undecorated — the same degraded behavior the
     /// daemon shows for an unresolvable pack.
     ///
-    /// Theme-derived colours are resolved here exactly as the daemon resolves
+    /// Theme-derived colors are resolved here exactly as the daemon resolves
     /// them, so a pack using useThemeNeutral / useSystemAccent / useThemeTint
-    /// previews in the user's actual colours rather than its raw defaults.
+    /// previews in the user's actual colors rather than its raw defaults.
     Q_INVOKABLE QVariantList previewChain(const QString& packId, const QVariantMap& friendlyParams) const;
 
     /// The pack's outer-margin request in logical px, already clamped to
@@ -124,7 +124,7 @@ public:
     /// Absolute path to the user's current desktop wallpaper, or empty when it
     /// cannot be resolved. The preview draws it behind the stand-in card so a
     /// pack is judged against the surface it will actually sit on: a border or
-    /// glow reads completely differently over a photograph than over flat grey,
+    /// glow reads completely differently over a photograph than over flat gray,
     /// and the whole glass / blur family is about what shows THROUGH.
     Q_INVOKABLE QString wallpaperPath() const;
 
@@ -159,7 +159,7 @@ public:
         return m_decorationReloadGeneration;
     }
 
-    /// Watches the application for a colour-scheme change, which moves the
+    /// Watches the application for a color-scheme change, which moves the
     /// palette every composed preview resolves against. Never consumes.
     bool eventFilter(QObject* watched, QEvent* event) override;
 

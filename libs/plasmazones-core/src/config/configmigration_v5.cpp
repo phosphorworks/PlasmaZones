@@ -49,7 +49,7 @@ namespace PlasmaZones {
 // ── v4 → v5: per-mode appearance + gaps → unified config groups ─────────────
 //
 // The v4 schema stored per-mode (separate Snapping vs Tiling) window
-// appearance (borders, title bars, colours) and gap settings in config.json
+// appearance (borders, title bars, colors) and gap settings in config.json
 // PLUS per-screen gap subsets. v5 unifies the per-mode global values into two
 // config groups that apply to both modes: "Windows" (appearance) and "Gaps".
 // migrateV4ToV5 collapses the two per-mode value sets into one and writes the
@@ -171,7 +171,7 @@ void stashBoolIfDiffers(const QJsonObject& grp, QLatin1String key, bool def, QJs
     }
 }
 
-// Read a stored colour value (written by JsonBackend as a "#AARRGGBB" string)
+// Read a stored color value (written by JsonBackend as a "#AARRGGBB" string)
 // and, when valid, insert the normalized #AARRGGBB hex into @p out.
 void stashColor(const QJsonObject& colors, QLatin1String key, QJsonObject& out, QLatin1String field)
 {
@@ -187,8 +187,8 @@ void stashColor(const QJsonObject& colors, QLatin1String key, QJsonObject& out, 
 
 // Read one global mode's ("Snapping" or "Tiling") appearance + gap values into
 // a field-keyed object, keeping ONLY the fields that DIFFER from the v4 compile
-// default (an absent field means "still at default"). Colours are read only
-// when the user turned the system-accent colours OFF (the v4 default is
+// default (an absent field means "still at default"). Colors are read only
+// when the user turned the system-accent colors OFF (the v4 default is
 // accent-on, which equals the v5 "accent" config default, so it contributes
 // nothing).
 QJsonObject buildModeStash(const QJsonObject& root, QLatin1String mode)
@@ -296,7 +296,7 @@ std::optional<QJsonValue> collapseV4PerScreenGap(const QJsonValue& snap, const Q
 // Fold the v4 per-screen gap subsets (PerScreen/Snapping + PerScreen/Autotile)
 // into the unified per-screen autotile gap keys, stripping the consumed gap keys
 // from each side. The Autotile category keeps its non-gap keys (algorithm/
-// behaviour) and gains the collapsed gap dimensions; the Snapping category keeps
+// behavior) and gains the collapsed gap dimensions; the Snapping category keeps
 // any non-gap per-screen keys (only its gap keys are removed). A collapsed value
 // equal to the default is not written (and any pre-existing default-valued gap
 // key is removed) so the store's differ-from-default contract holds. Categories /
@@ -374,7 +374,7 @@ void ConfigMigration::migrateV4ToV5(QJsonObject& root)
     }
 
     // ── Collapse the two per-mode value sets into one ──────────────────────
-    // v4 stored appearance (borders / title bars / colours) and gaps
+    // v4 stored appearance (borders / title bars / colors) and gaps
     // SEPARATELY for Snapping and Tiling. v5 unifies them into the "Windows"
     // and "Gaps" config groups that apply to BOTH modes. buildModeStash returns
     // only the fields that DIFFER from the v4 compile default, so a present

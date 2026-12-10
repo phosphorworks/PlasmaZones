@@ -317,7 +317,7 @@ void PlasmaZonesEffect::grabbedKeyboardEvent(QKeyEvent* e)
         // always-on re-insert) it cancels the drag-insert preview, clears the
         // drop indicator, stops the edge-scroll timer, and drops the reorder
         // and toggle latches — that last part is what stops the very next tick
-        // re-arming the preview Escape just cancelled.
+        // re-arming the preview Escape just canceled.
         qCInfo(lcEffect) << "Drag escape: placement dismissed, drag continues";
         m_snapHandler->callCancelSnap();
     }

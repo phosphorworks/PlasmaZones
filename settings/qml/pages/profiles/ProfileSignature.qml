@@ -9,10 +9,10 @@ import org.kde.kirigami as Kirigami
  *
  * Renders the hex digest ProfileStore hands back as `signature` (a hash of the
  * profile's fully-resolved config + rules) as a small symmetric pattern chip:
- * a 5x5 grid mirrored about its vertical centre, inked cells drawn in the
- * theme's highlight colour and the rest left as a faint wash of the same
- * colour. Deliberately monochrome — the mark takes its colour from the active
- * colour scheme so it never fights the palette, and profiles are told apart by
+ * a 5x5 grid mirrored about its vertical center, inked cells drawn in the
+ * theme's highlight color and the rest left as a faint wash of the same
+ * color. Deliberately monochrome — the mark takes its color from the active
+ * color scheme so it never fights the palette, and profiles are told apart by
  * pattern alone.
  *
  * Two profiles that resolve to the same settings draw the same mark; any change
@@ -24,7 +24,7 @@ Item {
     /// Hex digest from ProfileStore::availableProfiles()'s `signature` field.
     property string signature: ""
 
-    /// 5 columns mirrored about the centre, so only the left three carry
+    /// 5 columns mirrored about the center, so only the left three carry
     /// information (3 x 5 = 15 bits of pattern).
     readonly property int _gridSize: 5
     readonly property int _halfColumns: 3

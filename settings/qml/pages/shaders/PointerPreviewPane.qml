@@ -13,7 +13,7 @@ import Phosphor.Components as Components
  * Fourth sibling of the zone/overlay pane (inline in
  * ShaderBrowserDetailDialog), DecorationPreviewPane and AnimationPreviewPane.
  * The stage itself is PointerPreviewCanvas, shared with the Pointer page's
- * layer cards so a pack cannot look like one thing in the catalogue and
+ * layer cards so a pack cannot look like one thing in the catalog and
  * another on the page that uses it. This file adds the frame, the compile
  * cover, the pause control and the notices.
  */
@@ -43,7 +43,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Kirigami.Units.smallSpacing
-            // The same slot colour the other panes frame their previews with,
+            // The same slot color the other panes frame their previews with,
             // so a pack looks the same in all of them and the wallpaper
             // arriving is the only thing that changes.
             color: Kirigami.Theme.alternateBackgroundColor
@@ -89,7 +89,7 @@ Item {
             }
 
             // Covers the stage while the shader is still compiling, and stays
-            // up when it failed. Opaque and slot-coloured — the item
+            // up when it failed. Opaque and slot-colored — the item
             // underneath has to keep rendering to compile at all.
             Components.ShaderPreviewPlaceholder {
                 anchors.fill: parent
@@ -127,7 +127,7 @@ Item {
         }
 
         // The same notice strip the Pointer page's chain rows show under
-        // their preview, so the catalogue and the page agree on what a pack
+        // their preview, so the catalog and the page agree on what a pack
         // needs.
         PointerPackNotices {
             Layout.fillWidth: true

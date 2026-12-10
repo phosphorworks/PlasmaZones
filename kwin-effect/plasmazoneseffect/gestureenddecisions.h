@@ -70,7 +70,7 @@ inline Crossing classify(const QString& before, const QString& after)
     return Crossing::Output;
 }
 
-/// The neighbour-reflow report (#652) describes a resize on the screen it
+/// The neighbor-reflow report (#652) describes a resize on the screen it
 /// started on, so a resize that ended on another screen sends none: the
 /// window no longer belongs to the tiles it would reflow.
 inline bool reportsResize(Crossing crossing)
@@ -81,7 +81,7 @@ inline bool reportsResize(Crossing crossing)
 /// A frame change that kept the window's top-left (within a pixel) and
 /// changed only its size: a client resizing itself, or acking a size its
 /// placement did not ask for. It moves nothing, so it crosses no screen
-/// (F248). A frame that also moved is judged by its centre as before.
+/// (F248). A frame that also moved is judged by its center as before.
 inline bool isSizeOnlyChange(const QRectF& before, const QRectF& after)
 {
     return (before.topLeft() - after.topLeft()).manhattanLength() <= 1.0 && before.size() != after.size();
@@ -176,14 +176,14 @@ inline constexpr DragCrossingSettle settleDragCrossing(DropAnswer answer, bool t
     return DragCrossingSettle::RunBody;
 }
 
-/// How a cancelled engine drag's tile is put back (F1015).
+/// How a canceled engine drag's tile is put back (F1015).
 enum class CancelReassert {
     None,
     Retile, ///< Tiling.retile for the tile's screen: the autotile engine re-emits every tile there
     ReapplyWindow, ///< Scrolling.reapplyWindowGeometry: the strip emits on change, so the window's own re-emit
 };
 
-/// A cancelled drag of a tile the effect floated at the drag's start (Float
+/// A canceled drag of a tile the effect floated at the drag's start (Float
 /// mode: handleDragToFloat shed its tiled marks, centring target and claims)
 /// leaves the daemon still tiling it, and KWin puts it back as it started,
 /// which for a maximized tile is the maximize area rather than its gap-inset
@@ -191,7 +191,7 @@ enum class CancelReassert {
 /// tile, whose batch re-applies all of it. A tile a snapping screen suspended
 /// mid-drag (suspendTileForSnapDrag) shed the same marks, and the daemon's
 /// cancel re-emits nothing for it either (F1058). Nothing for a drop that was
-/// not cancelled, a window whose tile state the drag left alone (it was
+/// not canceled, a window whose tile state the drag left alone (it was
 /// floating already, or Reorder mode kept it tiled on its screen), or one the
 /// effect does not track.
 inline constexpr CancelReassert cancelledDragReassert(bool cancelled, bool floatedAtDragStart, bool suspendedForSnap,

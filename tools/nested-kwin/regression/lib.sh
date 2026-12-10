@@ -374,7 +374,7 @@ xdisplay() {
     return 1
 }
 # cpid CAPTION -> the pid of the test client showing CAPTION, gated on its command line naming a
-# script under clients/ so a pid KWin reports for anything else is never signalled
+# script under clients/ so a pid KWin reports for anything else is never signaled
 cpid() {
     local p
     p=$(wprop "$1" 'w.pid')
@@ -435,7 +435,7 @@ touchdrag() {
         path "$cx" "$cy" $((cx + $2)) $((cy + $3)) 10 30 wait 300 up left wait 50 keyup 125
     sleep 1.5
 }
-# altdrag CAPTION X Y: a Meta+left drag of CAPTION from its centre to (X, Y) with the snap trigger
+# altdrag CAPTION X Y: a Meta+left drag of CAPTION from its center to (X, Y) with the snap trigger
 # (Alt, the default) pressed once the move is under way, dropped there
 altdrag() {
     local g x y w h cx cy
@@ -761,7 +761,7 @@ frames() {
 }
 # wstat CAPTION ID -> "<geo> floating=B zone='ZONE'": KWin's view and the daemon's of one window
 wstat() { echo "$(geo "$1") floating=$(floating "$2") zone='$(zoneof "$2")'"; }
-# centre CAPTION -> "X Y", the centre of the window's frame
+# center CAPTION -> "X Y", the center of the window's frame
 centre() { geo "$1" | awk '{ print int($1 + $3 / 2), int($2 + $4 / 2) }'; }
 # place CAPTION X Y: move the window to (X, Y) at its size, then settle 1 s
 place() {

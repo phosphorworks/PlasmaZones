@@ -109,11 +109,11 @@ QtObject {
     /// scalars (numbers, bools, strings, colors), so a key-wise `!==` is the
     /// whole comparison; there is no nested structure to recurse into.
     ///
-    /// Strict `!==` means two spellings of the same COLOUR compare unequal — a
+    /// Strict `!==` means two spellings of the same COLOR compare unequal — a
     /// pack's schema default is typically `#RRGGBB` while the picker persists
     /// `#AARRGGBB`. That direction is safe: the comparison degrades to "not
     /// equal", and every caller treats not-equal as "write", which is the
-    /// conservative arm. Do not add normalisation without re-checking who
+    /// conservative arm. Do not add normalization without re-checking who
     /// depends on the strictness.
     function _sameParamValues(a, b) {
         const left = a || {};

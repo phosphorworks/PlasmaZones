@@ -18,7 +18,7 @@
 #   tile             ig fills its 631x884 tile.
 #   scroll           ig is as wide as ob's column.
 #   fixed            fx keeps its fixed size, and the effect nudged nothing.
-# A FAIL means: the nudge did not run in that mode (tile: the autotile centring pass had centred ig
+# A FAIL means: the nudge did not run in that mode (tile: the autotile centring pass had centered ig
 #   first), it left the KWin tile in place after a newer command (supersede), or it ran for a client
 #   that cannot take the size (fixed).
 set -u

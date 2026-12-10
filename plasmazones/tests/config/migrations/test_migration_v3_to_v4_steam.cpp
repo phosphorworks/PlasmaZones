@@ -395,7 +395,7 @@ private Q_SLOTS:
 
     /// The SECOND reclaimed generation. A config converted after the
     /// `Contains "steam"` narrowing but before the fixed-size arm carries the
-    /// toasts-only shape, which `isRetiredSteamRuleShape` must also recognise
+    /// toasts-only shape, which `isRetiredSteamRuleShape` must also recognize
     /// — otherwise every existing 3.4.x user keeps a rule that lets Steam's
     /// game-launch dialog place as though it were an ordinary window, forever,
     /// because the seeder only ever runs on the rebuild path.

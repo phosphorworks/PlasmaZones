@@ -174,7 +174,7 @@ private Q_SLOTS:
         QVERIFY2(src.contains(QStringLiteral("source: root._zoneWallpaperUrl")),
                  "nothing binds the zone pane's backdrop image to the resolved wallpaper");
         // The backdrop is for EVERY pack. Gating it on the pack's useWallpaper
-        // flag would restore the old behaviour for all but a handful of packs,
+        // flag would restore the old behavior for all but a handful of packs,
         // since that flag means "this shader SAMPLES the wallpaper", which is a
         // different feed entirely (livePreviewPane._wallpaperTex).
         //

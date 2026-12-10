@@ -5,7 +5,7 @@
 # f811-autotile-drag-return: a plain drag that leaves an autotile monitor and comes back is seen
 # coming back, and the drop there floats the window. Runner: 2 outputs, flag F.
 # Staging: Virtual-0 snapping (COLS3), Virtual-1 autotile:bsp with t1 and t2 tiled, zone selector
-#   and Snap Assist off, the autotile drag behaviour at its Float default. t1 is Meta-dragged (no
+#   and Snap Assist off, the autotile drag behavior at its Float default. t1 is Meta-dragged (no
 #   activation trigger) onto Virtual-0, back onto Virtual-1, and dropped there.
 # Asserts: the effect logs the policy flip back to EngineOwnedScreen on Virtual-1 for t1, the drop
 #   is an endDrag ApplyFloat on Virtual-1, t1 ends on Virtual-1 at its pre-autotile size, and the

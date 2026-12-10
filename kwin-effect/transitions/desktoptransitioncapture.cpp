@@ -84,7 +84,7 @@ std::unique_ptr<KWin::GLTexture> DesktopTransitionManager::captureDesktop(KWin::
     // own raw capture and clears it unconditionally on the way out, so holding it
     // across this loop would have it silently cleared by the first folded window.
     {
-        // Capture in the OUTPUT's colour space, not the sRGB default. The window
+        // Capture in the OUTPUT's color space, not the sRGB default. The window
         // content is converted into whatever space this target declares, and the
         // blend later writes those values verbatim into KWin's output target — so
         // declaring sRGB here while the compositor blends in a wide-gamut float
@@ -223,7 +223,7 @@ std::unique_ptr<KWin::GLTexture> DesktopTransitionManager::captureLiveScene(int 
 
     const ShaderInternal::ScopedGlState glStateGuard;
 
-    // Same size / format / colour space as the outgoing capture — see
+    // Same size / format / color space as the outgoing capture — see
     // captureDesktop. The two textures are blended against each other and then
     // written into the output target, so all three must agree.
     std::unique_ptr<KWin::GLTexture> tex =
@@ -304,7 +304,7 @@ DesktopTransitionManager::capturePeekWindowsScene(KWin::GLTexture* bareDesktop, 
     // Instead the windows scene is reconstructed in two layers:
     //   1. the bare desktop — wallpaper, docks, panels — blitted from the
     //      already-captured TO texture (raster copy: same size, format and
-    //      colour space by construction), or re-rendered via the live scene
+    //      color space by construction), or re-rendered via the live scene
     //      when no blit is possible;
     //   2. every show-desktop-hidden window composited back on top through the
     //      direct per-window path, exactly how captureDesktop reconstructs the
@@ -321,7 +321,7 @@ DesktopTransitionManager::capturePeekWindowsScene(KWin::GLTexture* bareDesktop, 
 
     const ShaderInternal::ScopedGlState glStateGuard;
 
-    // Same size / format / colour space as the other two captures — see
+    // Same size / format / color space as the other two captures — see
     // captureDesktop for why all three must agree and why the size comes from
     // the output viewport rather than being re-derived.
     std::unique_ptr<KWin::GLTexture> tex =
@@ -344,7 +344,7 @@ DesktopTransitionManager::capturePeekWindowsScene(KWin::GLTexture* bareDesktop, 
 
         // Layer 1: the bare desktop. Prefer a straight framebuffer blit from
         // the caller's TO capture — a raster copy has no orientation or
-        // colour-space semantics to get wrong and skips a second full scene
+        // color-space semantics to get wrong and skips a second full scene
         // render. Fall back to re-rendering the live scene (identical output)
         // when there is no source texture or the hardware cannot blit.
         //

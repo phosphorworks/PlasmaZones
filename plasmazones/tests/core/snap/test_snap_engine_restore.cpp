@@ -682,7 +682,7 @@ private Q_SLOTS:
         SnapEngine engine(m_layoutManager, m_wts, nullptr, nullptr, nullptr);
         engine.setEngineSettings(m_settings);
         m_wts->setSnapState(engine.snapState());
-        // No restore-position predicate — historical behaviour.
+        // No restore-position predicate — historical behavior.
 
         PhosphorEngine::WindowPlacement rec;
         rec.windowId = QStringLiteral("app|orig");

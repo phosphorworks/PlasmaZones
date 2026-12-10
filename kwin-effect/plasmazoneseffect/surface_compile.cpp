@@ -124,7 +124,7 @@ void PlasmaZonesEffect::ensureSurfaceRegistryPaths()
     // first-wins on an id collision — so registering that order verbatim let
     // /usr/share claim a bundled id before the user dir could, and a user pack
     // overriding a bundled one ("border", "shadow") was silently shadowed in
-    // the compositor while the daemon honoured it. Every sibling that feeds a
+    // the compositor while the daemon honored it. Every sibling that feeds a
     // pack registry reverses for exactly this reason (shader_warmup.cpp,
     // animationbootstrap.cpp, compositionroot.cpp, ShaderRegistry).
     QStringList paths;
@@ -263,7 +263,7 @@ CompiledSurfacePack* PlasmaZonesEffect::compiledPack(const QString& packId,
     }
     // Named-param preamble (`#define p_<id> ...`) for pack-declared parameters.
     // Every pack routes its knobs through these — the built-in "border" pack
-    // included, whose width/radius/colours are its own declared params seeded
+    // included, whose width/radius/colors are its own declared params seeded
     // from the resolved appearance.
     expanded = PhosphorShaders::spliceAfterVersion(expanded,
                                                    PhosphorSurfaceShaders::SurfaceShaderRegistry::paramPreamble(eff));
@@ -451,7 +451,7 @@ CompiledSurfacePack* PlasmaZonesEffect::compiledPack(const QString& packId,
     static const std::array<const char*, PhosphorShaders::Bindings::kChannelResolutionSlots> kIChannelResNames = {
         {"iChannelResolution[0]", "iChannelResolution[1]", "iChannelResolution[2]", "iChannelResolution[3]"}};
     // Pinned like kIChannelNames above. The array is SIZED by the constant, so a
-    // bump would compile and leave the extra entries value-initialised to
+    // bump would compile and leave the extra entries value-initialized to
     // nullptr, and uniformLocation(nullptr) is undefined rather than a miss.
     static_assert(PhosphorShaders::Bindings::kChannelResolutionSlots == 4,
                   "kIChannelResNames literal must grow with kChannelResolutionSlots");
@@ -464,7 +464,7 @@ CompiledSurfacePack* PlasmaZonesEffect::compiledPack(const QString& packId,
 
     // Pack-declared parameters: cache the customParams/customColors element
     // locations and resolve the slot VALUES. float/int/bool params land in
-    // customParams[N], colours in customColors[N] (the generated p_<id> preamble
+    // customParams[N], colors in customColors[N] (the generated p_<id> preamble
     // maps p_<id> to the right lane). The override source is the resolved
     // DecorationProfile's parameters[packId] merged over the pack's declared
     // defaults via translateSurfaceParams; baked once at first compile (the cache

@@ -590,8 +590,8 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
     // Seam diagnostics (phosphor-works-archive/workspace#29). The zero
     // point for the other lcStripDiag sites: everything they report is read as
     // "how long after the switch, if ever". Deliberately a separate connection
-    // rather than folded into a neighbouring lambda, so removing the
-    // instrumentation is a whole-block delete with no behaviour attached to it.
+    // rather than folded into a neighboring lambda, so removing the
+    // instrumentation is a whole-block delete with no behavior attached to it.
     //
     // Registered AFTER the desktopChanged handlers above, and Qt delivers
     // direct connections in registration order, so this line printing first is
@@ -787,7 +787,7 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
                     }
                     return;
                 }
-                // Honour the global animations master toggle, exactly as the two
+                // Honor the global animations master toggle, exactly as the two
                 // per-window shader paths do (beginShaderTransition /
                 // tryBeginShaderForEvent). `animationsEnabled` drives
                 // m_windowAnimator->setEnabled(); a user who turns all animations
@@ -832,14 +832,14 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
     // leg on false). One node drives both legs over the same endpoints; the
     // show leg reverses the blend rather than swapping the captures, so an
     // asymmetric pack retraces its own motion (see paintOutput). An empty
-    // resolve is a no-op, so KWin's default show-desktop behaviour proceeds
+    // resolve is a no-op, so KWin's default show-desktop behavior proceeds
     // untouched.
     // While a pack IS assigned, KWin's windowaperture / eyeonscreen script
     // effects are unloaded (syncStockEffectSuppression) — they ignore
     // the fullscreen claim, and left loaded they would leak their transforms
     // into the peek captures.
     connect(KWin::effects, &KWin::EffectsHandler::showingDesktopChanged, this, [this](bool showing) {
-        // Honour the global animations master toggle, exactly as the
+        // Honor the global animations master toggle, exactly as the
         // desktop-switch handler above does — folded into the resolve so the
         // empty-id call below still happens.
         QString effectId;
@@ -933,7 +933,7 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
             //
             // Its own make-current, not one borrowed from the endShaderTransition above:
             // this destroys GLTextures and GLFramebuffers, we are off the paint cycle, and
-            // the day that neighbour grows an early return this would silently become
+            // the day that neighbor grows an early return this would silently become
             // glDelete* against no context. The window is gone, so the transition guard
             // releaseSurfaceState applies has nothing left to protect — erase directly.
             if (m_surfaceMultipass.contains(cachedId)) {

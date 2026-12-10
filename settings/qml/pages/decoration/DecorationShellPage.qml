@@ -9,7 +9,7 @@ import QtQuick
 // Unlike the window surfaces, these belong to a shell rather than to a
 // managed window. The `shell.panel` and `shell.appletPopup` cards are
 // plasmashell's own surfaces. The `shell` subtree is baseline-isolated
-// (it never inherits the global default chain), none of these surfaces honours
+// (it never inherits the global default chain), none of these surfaces honors
 // the plain border / opacity settings or the window rules, and there is no
 // separate enable toggle — a pack chain engaged here is the whole decoration
 // and the whole opt-in. "All Shell Surfaces" (path "shell") is the category

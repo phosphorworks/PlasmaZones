@@ -273,7 +273,7 @@ public:
     void setShaderEffectLabelLookup(LabelLookup fn);
     /// Resolver for the `event` param the three per-event animation overrides
     /// (OverrideAnimationShader / Timing / Curve) carry (profile paths like
-    /// "window.open"), so a rule overriding two events does not summarise as
+    /// "window.open"), so a rule overriding two events does not summarize as
     /// two identical entries. Sourced from the animations page controller's
     /// event taxonomy.
     void setAnimationEventLabelLookup(LabelLookup fn);

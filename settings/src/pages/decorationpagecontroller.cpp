@@ -204,7 +204,7 @@ DecorationPageController::DecorationPageController(PhosphorSurfaceShaders::Surfa
                 &DecorationPageController::shaderEffectsChanged);
     }
     // Both families feed the same browser and the same set of cards, so a
-    // rescan on either registry has to re-fire the one catalogue signal.
+    // rescan on either registry has to re-fire the one catalog signal.
     if (m_pointerRegistry) {
         connect(m_pointerRegistry, &PhosphorPointerShaders::PointerShaderRegistry::effectsChanged, this,
                 &DecorationPageController::shaderEffectsChanged);
@@ -493,14 +493,14 @@ void DecorationPageController::setChain(const QString& path, const QStringList& 
     // and opacity+tint layers wholesale in the kwin effect, so a pack newly
     // added to the chain that provides one of those looks (providesBorder /
     // providesOpacityTint metadata) gets its shared contract params seeded
-    // from the matching setting — the user's border keeps its size and colour
+    // from the matching setting — the user's border keeps its size and color
     // (and their fade its strength and tint) when they trade the plain layer
     // for a pack. Seeds only while the matching plain layer is on (otherwise
     // there is no look to carry), only ids the pack declares (border-rgb has
-    // no colour slots, border-double no borderWidth), clamped to the pack's
+    // no color slots, border-double no borderWidth), clamped to the pack's
     // declared bounds, and never over an existing value. The empty
     // follow-the-theme sentinel — the shipped default — is seeded from the
-    // RESOLVED zone colours it follows, so the colour half of the carry-over
+    // RESOLVED zone colors it follows, so the color half of the carry-over
     // promise above holds in the default configuration too.
     // Never for the baseline-isolated shell subtree: those surfaces take no
     // plain border / opacity-tint layer at all (chain-only by contract, see
@@ -543,7 +543,7 @@ void DecorationPageController::setChain(const QString& path, const QStringList& 
                     if (p.id != id)
                         continue;
                     QVariant v = value;
-                    // Clamp NUMERIC params only — a colour string also
+                    // Clamp NUMERIC params only — a color string also
                     // canConvert<double>() (to 0.0), so gate on the declared
                     // type, not on convertibility.
                     const bool numeric = p.type == QLatin1String("int") || p.type == QLatin1String("float");
@@ -565,12 +565,12 @@ void DecorationPageController::setChain(const QString& path, const QStringList& 
             if (seedBorder) {
                 seedParam(QStringLiteral("borderWidth"), m_settings->windowBorderWidth());
                 seedParam(QStringLiteral("cornerRadius"), m_settings->windowBorderRadius());
-                // Colours ride as their #AARRGGBB strings — the runtime
+                // Colors ride as their #AARRGGBB strings — the runtime
                 // converts to QColor and JSON persistence round-trips them
                 // untouched. The empty sentinel resolves through the same
                 // ISettings getters the D-Bus adaptor uses (active/tint →
                 // zone highlight, inactive → zone inactive), so the seeded
-                // pack shows the colour the user was actually looking at.
+                // pack shows the color the user was actually looking at.
                 const QString active = m_settings->windowBorderColorActive();
                 seedParam(QStringLiteral("activeColor"),
                           QColor(active).isValid() ? active : m_settings->highlightColor().name(QColor::HexArgb));
@@ -620,7 +620,7 @@ void DecorationPageController::setChainLayerEnabled(const QString& path, const Q
     QStringList disabled = profile.disabledPacks ? *profile.disabledPacks : tree.resolve(path).effectiveDisabledPacks();
     // Filter an inherited seed to this path's effective chain, mirroring
     // setChain's prune: an inherited disabled entry for a pack not in the
-    // chain would otherwise be materialised into the direct override and
+    // chain would otherwise be materialized into the direct override and
     // resurrect a long-forgotten toggle if that pack ever re-enters.
     if (!profile.disabledPacks) {
         const QStringList chain = tree.resolve(path).effectiveChain();
@@ -742,7 +742,7 @@ bool DecorationPageController::clearOverride(const QString& path)
     // undone on the very next read and
     // the card's toggle snaps straight back ON — the surface could not be
     // turned off at all. Persist the explicit empty chain the overlay's master
-    // gate honours instead, which IS what OFF means for a seeded surface:
+    // gate honors instead, which IS what OFF means for a seeded surface:
     // undecorated. Nothing to inherit is lost, since the seed was the only
     // thing this path was getting. The whole override goes, parameters
     // included, exactly as it does on an unseeded path — OFF is a clear, not a

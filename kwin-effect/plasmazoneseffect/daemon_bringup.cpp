@@ -116,7 +116,7 @@ void PlasmaZonesEffect::slotDaemonReady()
                     // REJECTED covers every refused registration. This caller
                     // always sends a non-empty compositorName, so the reachable
                     // causes are a version below the daemon's minimum, a caller
-                    // the daemon does not recognise as the compositor's own
+                    // the daemon does not recognize as the compositor's own
                     // process (#1155), or another bridge still registered on
                     // the bus. Name all three rather than guess.
                     qCCritical(lcEffect) << "Daemon REJECTED this effect's registration (daemon apiVersion"
@@ -311,7 +311,7 @@ void PlasmaZonesEffect::continueDaemonReadySetup()
     // screen exemption. Pre-filtering through getActiveWindow() (plain
     // shouldHandleWindow) rejected a genuinely fullscreen active window and
     // fell through to the topmost OTHER window in the stacking walk, so the
-    // re-seed reported the NEIGHBOUR as active — the exact wrong-target
+    // re-seed reported the NEIGHBOR as active — the exact wrong-target
     // failure the exemption exists for (the toggle pressed over a
     // fullscreen Proton game landing on the terminal beside it), and no
     // further windowActivated fires while the game keeps focus. The raw

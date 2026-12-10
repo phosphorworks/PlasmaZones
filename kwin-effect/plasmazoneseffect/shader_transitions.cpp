@@ -133,7 +133,7 @@ namespace {
 /// Translate a metadata / params wrap-mode string to the GL enum the
 /// kwin-effect applies at bind time. Exact, case-sensitive matches on the
 /// schema's vocabulary, the same comparison the surface and pointer compile
-/// paths make and the daemon's ShaderNodeRhi normalisation applies, so a
+/// paths make and the daemon's ShaderNodeRhi normalization applies, so a
 /// runtime override the preview clamps cannot repeat here. Empty and
 /// unrecognised values fall through to `GL_CLAMP_TO_EDGE`.
 inline GLenum wrapStringToEnum(const QString& wrap)
@@ -162,7 +162,7 @@ bool PlasmaZonesEffect::beginShaderTransition(KWin::EffectWindow* window,
     // ALREADY carries the curve, so applying one here would double-ease. The
     // pairing is unrepresentable in the transition (progressCurve is stored only
     // under durationMs > 0, and types.h documents the null-on-that-path invariant
-    // as fact), so normalise it away in release instead of letting a caller's
+    // as fact), so normalize it away in release instead of letting a caller's
     // curve vanish silently. Assert in debug so the miswiring surfaces at once.
     Q_ASSERT(durationMs > 0 || !progressCurve);
     if (durationMs <= 0 && progressCurve) {
@@ -272,7 +272,7 @@ bool PlasmaZonesEffect::beginShaderTransition(KWin::EffectWindow* window,
     // current is not free, and the busiest caller by far is a superseded drag geometry
     // update that turns around at one of the guards above without touching GL at all.
     //
-    // The result is honoured, as the surface, pointer and present compile paths honour
+    // The result is honored, as the surface, pointer and present compile paths honor
     // theirs: compiling with no current context would cache a failed-compile sentinel
     // and leave the pack dead until the next hot-reload, where refusing here costs this
     // one event's animation and the next trigger retries.
@@ -405,7 +405,7 @@ bool PlasmaZonesEffect::beginShaderTransition(KWin::EffectWindow* window,
     // and the transition drives a full-screen-repaint runaway until the 4 s
     // safety teardown. So clamp drag < 1, keep the stiffnesses non-negative,
     // then cap moveFactor to the product bound below.
-    // Materialised once here and reused for the slot translation below.
+    // Materialized once here and reused for the slot translation below.
     const QVariantMap params = profile.effectiveParameters();
     {
         auto readParam = [&](const char* name, qreal& out, qreal lo, qreal hi) {
@@ -421,7 +421,7 @@ bool PlasmaZonesEffect::beginShaderTransition(KWin::EffectWindow* window,
 
         // Enforce K*t^2*moveFactor < 2*(1+drag) so the lattice always settles.
         // K is the effective spring constant: grip nodes use gripStiffness
-        // directly (single DOF), while the free-sheet neighbour springs can
+        // directly (single DOF), while the free-sheet neighbor springs can
         // reach ~2x sheetStiffness at the highest lattice mode, so take
         // max(gripStiffness, 2*sheetStiffness). Cap moveFactor to 80% of the
         // bound for margin; the shipped KWin default preset (k=0.15,
@@ -440,7 +440,7 @@ bool PlasmaZonesEffect::beginShaderTransition(KWin::EffectWindow* window,
     // Translate the friendly parameter map (e.g. {"direction": 1,
     // "parallax": 0.2}) to slot keys, then pack each
     // `customParams<N>_<x|y|z|w>` set into a vec4 we can blast in one
-    // setUniform call per slot. Translation honours the metadata
+    // setUniform call per slot. Translation honors the metadata
     // declaration order — same allocation the daemon's
     // SurfaceAnimator::runLeg path uses, so a single ShaderProfile
     // produces identical visuals on either runtime.
@@ -856,7 +856,7 @@ bool PlasmaZonesEffect::beginShaderTransition(KWin::EffectWindow* window,
     // for the bounded layer-repaint correctness inside that frame.
     //
     // If `screen()` returns null (transient/popup at install time, monitor
-    // unplug mid-attach), the surface-extent contract cannot be honoured
+    // unplug mid-attach), the surface-extent contract cannot be honored
     // with a frame-sized fallback: paint_pipeline.cpp's apply() and the
     // anchor-uniform feed already rely on the same `output` and would also
     // degrade. Fall back to a full repaint so the shader's first paint is
@@ -866,7 +866,7 @@ bool PlasmaZonesEffect::beginShaderTransition(KWin::EffectWindow* window,
         if (const auto* output = window->screen()) {
             repaintRect = output->geometry();
         } else {
-            // No screen — surface-extent contract cannot be honoured with a
+            // No screen — surface-extent contract cannot be honored with a
             // frame-sized fallback (paint_pipeline.cpp's apply() and the
             // anchor-uniform feed both depend on the same output). The
             // unconditional `effects->addRepaintFull()` immediately below
@@ -920,7 +920,7 @@ void PlasmaZonesEffect::endShaderTransition(KWin::EffectWindow* window)
     // one output-level repaint once teardown is complete.
     // Guard against teardown on a window that's already been destroyed
     // (windowDeleted may have raced our timer). setShader / unredirect on a
-    // deleted EffectWindow is undefined behaviour in KWin's offscreen-effect
+    // deleted EffectWindow is undefined behavior in KWin's offscreen-effect
     // pipeline; just drop our bookkeeping. The windowDeleted handler at the
     // KWin::effects connection erases m_shaderManager.m_shaderTransitions for the same
     // window, so this is a defence-in-depth against ordering races.

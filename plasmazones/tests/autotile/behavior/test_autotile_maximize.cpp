@@ -97,7 +97,7 @@ private Q_SLOTS:
     }
 
     // The maximized window takes the available area with the flag. Its
-    // neighbours keep the rects the algorithm gave them, and the order is
+    // neighbors keep the rects the algorithm gave them, and the order is
     // unchanged.
     void toggle_maximizesOneWindowAndKeepsTheOthers()
     {

@@ -34,7 +34,7 @@ permissions:
   contents: read
   pull-requests: read
 
-# One pass at a time, queued rather than cancelled: a pass waiting behind
+# One pass at a time, queued rather than canceled: a pass waiting behind
 # another reads the listing afresh when it starts.
 concurrency:
   group: cache-cleanup

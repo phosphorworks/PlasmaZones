@@ -13,7 +13,7 @@ import org.phosphor.animation
  * Renders one effect as a fixed-width card: name + badges row, two-line
  * description, and a small footer chip showing parameter count and a
  * usage count. Clicking the card emits `showDetails(effect)`. Previews
- * are the detail dialog's job; the card is a text catalogue entry.
+ * are the detail dialog's job; the card is a text catalog entry.
  *
  * Pack-agnostic: drives the animation, overlay and decoration shader
  * browsers. The host passes a `bridge` property exposing
@@ -147,7 +147,7 @@ ItemDelegate {
                 }
 
                 // Capability badge — a small rounded chip showing which event
-                // class this shader targets, labelled from ShaderBrowserPage's
+                // class this shader targets, labeled from ShaderBrowserPage's
                 // typeCatalog (the six classes: geometry, drag motion,
                 // appearance, desktop, scrolling strip, tab switch). Hidden for universal
                 // shaders so the grid only calls out the ones that behave

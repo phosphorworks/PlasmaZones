@@ -274,14 +274,14 @@ PhosphorRules::WindowQuery PlasmaZonesEffect::ruleQuery(KWin::EffectWindow* w, c
                                   m_tilingHandler->activeLayoutForScreen(screenId));
     // Stamp the screen shape (orientation, size, aspect ratio) from the resolved
     // screen id. ruleQueryFor leaves the fields to us whenever it is handed an
-    // id: its own derivation is centre-based, which answers for the wrong
+    // id: its own derivation is center-based, which answers for the wrong
     // monitor for a scroll strip's windows parked off-screen beside their
     // column. The id is authoritative for those — it comes from the engine's
     // own per-window screen override. A virtual id stamps its own share of the
     // output, as the daemon does, and stays unknown when its definition is
     // gone. An id that resolves to no output (a screen that just disconnected)
-    // falls back to the centre-derived answer. An empty id needs nothing here:
-    // ruleQueryFor took its centre branch for exactly that case.
+    // falls back to the center-derived answer. An empty id needs nothing here:
+    // ruleQueryFor took its center branch for exactly that case.
     if (!screenId.isEmpty()) {
         if (const KWin::LogicalOutput* output = outputForScreenId(screenId)) {
             stampScreenShape(query, screenPixelSize(screenId, output));
@@ -333,7 +333,7 @@ bool PlasmaZonesEffect::windowOwnKeepAbove(KWin::EffectWindow* w) const
     // The window's OWN keep-above flag — the app/user-set state, excluding
     // rule-written values. The keep-above overlay gates (shouldHandleWindow /
     // shouldDecorateWindow / isTileableWindow) exist to reject external
-    // overlay tools (Spectacle, colour pickers) that set keep-above on
+    // overlay tools (Spectacle, color pickers) that set keep-above on
     // themselves; a window raised by a SetWindowLayer rule must NOT be
     // misclassified as one of those, or the headline "floating windows above
     // tiled windows" rule would silently strip the matched window's
@@ -412,7 +412,7 @@ PhosphorRules::ResolvedActions PlasmaZonesEffect::resolveRuleVerdictActions(KWin
     // effect-VERDICT evaluator instead. The two caches are keyed the same way
     // but live on different evaluators, so a hit in one says nothing about the
     // other — which is the point: the verdict walk must not stop at an
-    // ExcludeAnimations action the appearance walk correctly honours.
+    // ExcludeAnimations action the appearance walk correctly honors.
     const PhosphorRules::RuleEvaluator& evaluator = m_shaderManager.effectVerdictRuleEvaluator();
     if (windowId.isEmpty()) {
         return {};
@@ -468,9 +468,9 @@ bool PlasmaZonesEffect::isStructurallyUnmanageableWindowType(KWin::EffectWindow*
     // window. Its fullscreen state is the effect's own doing and it stays a
     // managed strip tile — dropping it here would stop activation reporting
     // and tile routing for exactly the window the strip still lays out.
-    // Note this also flips two focus-follows-mouse behaviours on purpose (a
+    // Note this also flips two focus-follows-mouse behaviors on purpose (a
     // flagged column is hovered-to-focus like any column, and it no longer
-    // pauses FFM as the active window — both the niri behaviour), and it
+    // pauses FFM as the active window — both the niri behavior), and it
     // makes Exclude-family rules scoped `WHEN IsFullscreen` newly observable
     // for flagged columns (previously the structural reject here fired
     // first).
@@ -896,13 +896,13 @@ bool PlasmaZonesEffect::shouldDecorateWindow(KWin::EffectWindow* w,
     //
     // PLASMA-SHELL SURFACES are the one family that is NOT structural here.
     // shellSurfaceKindFor classifies them by KWin window type + owning class,
-    // and each recognised kind is admitted below instead of taking
+    // and each recognized kind is admitted below instead of taking
     // the blanket isPlasmaShellSurface reject the rest of this file uses. That
     // predicate stays the verdict for every plasma-shell surface OUTSIDE the
     // two admitted kinds (the desktop, notifications, the OSD, krunner), so an
     // unrecognised kind still falls through to the structural rejects.
     //
-    // Each recognised kind answers YES here: the actual opt-in lives in the
+    // Each recognized kind answers YES here: the actual opt-in lives in the
     // decoration tree, whose `shell` subtree is baseline-isolated (see
     // decorationPathIsBaselineIsolated), so an unconfigured shell surface resolves an
     // EMPTY chain and updateWindowDecoration's decorate gate undecorates it.
@@ -940,7 +940,7 @@ bool PlasmaZonesEffect::shouldDecorateWindow(KWin::EffectWindow* w,
         return false;
     }
 
-    // Keep-above overlays (Spectacle, colour pickers, screen rulers) — same
+    // Keep-above overlays (Spectacle, color pickers, screen rulers) — same
     // rejection shouldHandleWindow applies, preserved so upgrading doesn't
     // start bordering these lingering utility windows. Consults the window's
     // OWN flag (see windowOwnKeepAbove) so a SetWindowLayer-raised window

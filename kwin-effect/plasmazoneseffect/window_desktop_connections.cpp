@@ -77,7 +77,7 @@ void PlasmaZonesEffect::wireContextChangeHandlers(KWin::EffectWindow* w)
             return;
         }
         // Held while the window is being resized: KWin re-desks a window whose
-        // centre crosses outputs mid-resize under per-output desktops, and the
+        // center crosses outputs mid-resize under per-output desktops, and the
         // window's screen is settled only when the resize ends. The drain runs
         // this edit then, after the crossing notice (F665).
         if (m_resizeHold.window == window) {
@@ -178,7 +178,7 @@ void PlasmaZonesEffect::applyWindowContextEdit(KWin::EffectWindow* window, const
     const bool managed = tiling->isManagedScreen(screenId);
     // A window that became present on every desktop is in view now, whatever
     // the edge: an open's continuation is drained, any other snap park is
-    // cancelled, since the window never moved (F295).
+    // canceled, since the window never moved (F295).
     if (edge.becameEverywhere) {
         m_snapHandler->settleDesktopArrivalOnEverywhere(windowId, window);
     }

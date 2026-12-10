@@ -7,11 +7,11 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 /**
- * @brief A small rounded badge for row metadata, in the two flavours the
+ * @brief A small rounded badge for row metadata, in the two flavors the
  *        settings lists use.
  *
  * Neutral (the default) reads as passive metadata: a coverage chip, a count.
- * `highlighted` reads as state, in the highlight colour: the sets list's
+ * `highlighted` reads as state, in the highlight color: the sets list's
  * "Active" pill. Same split, and the same recipe, as the badge cluster on the
  * Rules list's RuleRow.
  *

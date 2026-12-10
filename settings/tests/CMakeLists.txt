@@ -1225,7 +1225,7 @@ foreach(_pz_module IN LISTS PLASMAZONES_SETTINGS_MODULES)
 endforeach()
 add_test(NAME test_search_index COMMAND test_search_index)
 
-# Search-catalogue advanced-only flags vs the QML that declares the tier. Reads
+# Search-catalog advanced-only flags vs the QML that declares the tier. Reads
 # both trees as TEXT (no Qt Quick engine, no page construction), so it needs
 # only the source dir — see the file comment for why the flag has to be
 # mirrored at all.

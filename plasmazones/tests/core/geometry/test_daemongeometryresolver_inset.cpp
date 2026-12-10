@@ -3,9 +3,9 @@
 
 // Pins DaemonGeometryResolver::snapBorderInset() == 0 in ALL cases.
 //
-// The KWin effect's border shader recolours the window's OWN outermost band
+// The KWin effect's border shader recolors the window's OWN outermost band
 // (INSIDE the frame), for decorated and borderless windows alike, so the border
-// never extends past the frame edge into the neighbour. A snapped window
+// never extends past the frame edge into the neighbor. A snapped window
 // therefore fills its zone exactly and needs NO inset — any visible separation
 // between tiles must come from a zone gap/padding setting, not a border-width
 // inset (which previously assumed the border was drawn OUTSIDE the frame and
@@ -32,7 +32,7 @@ private Q_SLOTS:
 
     void withSettings_stillZero()
     {
-        // The border shader recolours the window's OWN outermost band INSIDE the
+        // The border shader recolors the window's OWN outermost band INSIDE the
         // frame (window border/title-bar appearance is now resolved through the
         // window rules, not a per-mode ConfigDefaults), so a snapped window fills
         // its zone exactly and needs no inset — snapBorderInset() is 0 regardless.

@@ -100,7 +100,7 @@ ids
 P1U=$(uuid p1)
 [ -n "$P1U" ] || stage_fail "p1 never mapped"
 P1="org.pz.plain|$P1U"
-# column CAPTION -> LEFT, MIDDLE or RIGHT third of the output, by the window's centre
+# column CAPTION -> LEFT, MIDDLE or RIGHT third of the output, by the window's center
 column() {
     local x w c
     read -r x _ w _ _ <<< "$(geo "$1")"

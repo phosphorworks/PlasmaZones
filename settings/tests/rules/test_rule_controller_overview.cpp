@@ -315,7 +315,7 @@ void TestRuleControllerOverview::monitorOverviewClassifiesScrollingWithoutLayout
     // layout in its action payload, produces an EMPTY `layoutName` on the
     // overview tile. The pre-Pass-3 inline `== "autotile"` / `== "snapping"`
     // classifier silently coerced Scrolling rules into the "no engine pin
-    // → prefer snapping layout" fallback, mis-labelling the tile with the
+    // → prefer snapping layout" fallback, mis-labeling the tile with the
     // leftover layout. A regression to that shape is caught here.
     RuleController controller;
 
@@ -504,7 +504,7 @@ void TestRuleControllerOverview::monitorOverviewIgnoresNonMonitorAxisDisableRule
 
     // DP-B: a single disable action whose match pairs the screen leaf with a
     // second context leaf — contextAxisFor is not Monitor, so the gate
-    // rejects it (the daemon does not honour it as a monitor disable).
+    // rejects it (the daemon does not honor it as a monitor disable).
     {
         QVariantMap modeRule = controller.newEmptyRule(QStringLiteral("monitor"));
         QVariantMap match = modeRule.value(QStringLiteral("match")).toMap();
@@ -1225,7 +1225,7 @@ void TestRuleControllerOverview::curveLabelResolverBridgesQmlNaming()
     // Re-install the working resolver first: the empty-resolver step above
     // already left the summary at the raw value, so clearing straight from there
     // asserted a no-op transition and stayed green even when the clear did
-    // nothing at all. Going labelled → raw is the transition the contract is
+    // nothing at all. Going labeled → raw is the transition the contract is
     // about.
     controller.setCurveLabelResolver(resolver);
     QCOMPARE(summary(), QStringLiteral("Curve: Standard (Cubic)"));

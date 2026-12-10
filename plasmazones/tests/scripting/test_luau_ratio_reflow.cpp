@@ -133,7 +133,7 @@ private Q_SLOTS:
         QVERIFY(state.splitRatio() > 0.5);
     }
 
-    // ── zen: centred column, 2x compensation ────────────────────────────────────
+    // ── zen: centered column, 2x compensation ────────────────────────────────────
 
     void zen_edge_appliesDoubleDelta()
     {
@@ -148,7 +148,7 @@ private Q_SLOTS:
         const QRect col = z[0];
         QVERIFY(col.width() > 0);
 
-        // Drag a window's right edge 60px out. The column is centre-anchored, so
+        // Drag a window's right edge 60px out. The column is center-anchored, so
         // the column width must change by 2*60 for the edge to land where released.
         ResizeEvent ev;
         ev.index = 0;

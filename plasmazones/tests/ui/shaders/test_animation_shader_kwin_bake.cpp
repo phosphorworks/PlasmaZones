@@ -22,7 +22,7 @@
 // function the compositor's injector, the offline validator and this test all
 // build the compositor branch through (the KWin define block and the
 // varying-location strip). The runtime's per-window path also splices KWin's
-// colour-management block, which includes a KWin resource this test cannot
+// color-management block, which includes a KWin resource this test cannot
 // resolve, so this test splices an identity stand-in for it. After it comes
 // the reveal mask of the Revealed Focused mode (plasmazoneseffect/revealmask.h),
 // the same text the effect splices, so every pack is compiled with the mask.

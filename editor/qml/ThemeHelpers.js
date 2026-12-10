@@ -24,15 +24,15 @@ var toolbarAlpha = 0.90; // TopBar, ControlBar — lighter, chrome-level
 // for the screen's device pixel ratio, so call sites use it as-is.
 var focusBorderWidth = 2;
 
-// Border width for a surface whose outline carries a status accent colour, such
+// Border width for a surface whose outline carries a status accent color, such
 // as a notification banner. Same units as focusBorderWidth, different meaning:
 // this one is always on, and it is not about keyboard focus.
 var accentBorderWidth = 2;
 
-// Alpha levels for the theme-derived zone highlight/inactive colour defaults.
-// A zone with no custom colours shows the theme colour at these alphas, and
+// Alpha levels for the theme-derived zone highlight/inactive color defaults.
+// A zone with no custom colors shows the theme color at these alphas, and
 // the editor seeds new zones with the same values, so every surface needing
-// one of these defaults reads it from here. The base colour comes from the
+// one of these defaults reads it from here. The base color comes from the
 // call site: this is a .pragma library and cannot reach Kirigami.Theme itself.
 var zoneHighlightAlpha = 0.5;
 var zoneInactiveAlpha = 0.25;

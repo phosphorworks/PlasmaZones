@@ -110,7 +110,7 @@ QString fractionSummary(const QJsonValue& raw, double floor, double ceiling, con
     return pct < 0 ? invalid : format.arg(pct);
 }
 
-/// True when @p value has one of the hex colour shapes the descriptor
+/// True when @p value has one of the hex color shapes the descriptor
 /// validators admit (#RGB / #RRGGBB / #AARRGGBB). Mirrors the lib's
 /// hasHexColor so a summary never echoes a value the runtime discards.
 bool isHexColorShape(const QString& value)
@@ -184,7 +184,7 @@ bool valueParamInRange(const QString& type, double wire)
 /// The integer payload of @p type's @p key param, or nullopt when the staged
 /// payload is not a JSON number inside the descriptor's declared range. The
 /// editor can hold an action whose validator has not run yet, so a bool, a
-/// string, or an out-of-range number is reachable here; the fraction, colour and
+/// string, or an out-of-range number is reachable here; the fraction, color and
 /// enum families all reject those already, and this is the integer twin of that
 /// discipline, so a pixel summary never claims a size the runtime discards.
 std::optional<int> intParam(const QString& type, QLatin1StringView key, const QJsonValue& raw)
@@ -458,8 +458,8 @@ QString actionLabel(const RuleAction& action, const RuleModel::LabelLookup& snap
     }
     if (action.type == ActionType::SetOpacity) {
         // Mirror EVERY reject path (the action validator and the runtime
-        // resolver) so the label never claims a behaviour the runtime won't
-        // honour: null/undefined → label-only, a non-number (a bool, or a
+        // resolver) so the label never claims a behavior the runtime won't
+        // honor: null/undefined → label-only, a non-number (a bool, or a
         // string the validator refuses even when it spells a number) or an
         // out-of-range value → "Opacity (invalid)".
         return fractionSummary(action.params.value(PhosphorEngineRules::ActionParam::Value), 0.0, 1.0,
@@ -468,7 +468,7 @@ QString actionLabel(const RuleAction& action, const RuleModel::LabelLookup& snap
     }
     // The three per-event animation overrides key their slot on the event, so
     // one rule legitimately carries several of each; the event label leads so
-    // two of them never summarise identically. An empty event (only a staged,
+    // two of them never summarize identically. An empty event (only a staged,
     // not-yet-saved editor row: the validators refuse it at load) falls back to
     // the event-less wording.
     const auto animationEvent = [&]() -> QString {
@@ -544,7 +544,7 @@ QString actionLabel(const RuleAction& action, const RuleModel::LabelLookup& snap
     if (action.type == ActionType::OverrideOverlayShader) {
         // Node-shaped like the animation shader label above: the layout the
         // rule overrides leads when there is one, so two overrides in one rule
-        // never summarise identically, and the global-default node keeps the
+        // never summarize identically, and the global-default node keeps the
         // node-less wording every existing rule already reads as. The node
         // resolves through the snapping-layout lookup because it IS a layout
         // uuid keyed into the same layouts model; a deleted layout falls back
@@ -630,8 +630,8 @@ QString actionLabel(const RuleAction& action, const RuleModel::LabelLookup& snap
         if (action.type == ActionType::SetBorderColorActive || action.type == ActionType::SetBorderColorInactive) {
             // Accent shows as a word, hex upper-cased, anything else
             // "(invalid)": this family validates with hasHexColorOrAccent, so
-            // those are the only two payloads the runtime honours. Upper-casing
-            // whatever was staged made it the one colour renderer that echoed a
+            // those are the only two payloads the runtime honors. Upper-casing
+            // whatever was staged made it the one color renderer that echoed a
             // value the runtime drops.
             const QString value = raw.toString();
             const QString shown = value == PhosphorEngineRules::BorderColorToken::Accent ? PhosphorI18n::tr("Accent")
@@ -654,7 +654,7 @@ QString actionLabel(const RuleAction& action, const RuleModel::LabelLookup& snap
                                    PhosphorI18n::tr("Tint strength (invalid)"), PhosphorI18n::tr("Tint strength: %1%"));
         }
         if (action.type == ActionType::SetTintColor) {
-            // Same accent-or-hex vocabulary as the two border colours above,
+            // Same accent-or-hex vocabulary as the two border colors above,
             // and the same hasHexColorOrAccent validator behind it.
             const QString value = raw.toString();
             const QString shown = value == PhosphorEngineRules::BorderColorToken::Accent ? PhosphorI18n::tr("Accent")
@@ -897,9 +897,9 @@ QString actionLabel(const RuleAction& action, const RuleModel::LabelLookup& snap
             // (hasHexColor, not hasHexColorOrAccent: only the border/tint
             // family has an accent resolver) — reads "(invalid)", mirroring
             // the SetOpacity / SetWindowLayer reject treatment so the summary
-            // never claims a colour the runtime discards. The per-window trio
+            // never claims a color the runtime discards. The per-window trio
             // says "this window" so a mixed list cannot confuse a context
-            // recolour with a per-app one.
+            // recolor with a per-app one.
             const QString value = raw.toString();
             const QString shown = isHexColorShape(value) ? value.toUpper() : PhosphorI18n::tr("(invalid)");
             if (action.type == ActionType::SetTabIndicatorActiveColor) {
@@ -920,9 +920,9 @@ QString actionLabel(const RuleAction& action, const RuleModel::LabelLookup& snap
             return PhosphorI18n::tr("This window's urgent tab: %1").arg(shown);
         }
         // ── drop indicator ──
-        // Same treatment as the tab family: numerics carry their unit, colours
+        // Same treatment as the tab family: numerics carry their unit, colors
         // upper-case a valid hex and read "(invalid)" otherwise so the summary
-        // never claims a colour the runtime discards.
+        // never claims a color the runtime discards.
         if (action.type == ActionType::SetDropIndicatorOpacity) {
             return fractionSummary(raw, PhosphorEngineRules::MinDropIndicatorOpacity,
                                    PhosphorEngineRules::MaxDropIndicatorOpacity,
@@ -954,7 +954,7 @@ QString actionLabel(const RuleAction& action, const RuleModel::LabelLookup& snap
             // The per-window pair says "when dragging this window", matching
             // its authoring label: these paint a slot elsewhere on screen
             // because this window is the one in hand, rather than painting on
-            // the window itself the way the tab colours do.
+            // the window itself the way the tab colors do.
             if (action.type == ActionType::DropIndicatorColor) {
                 return PhosphorI18n::tr("Drop indicator fill when dragging this window: %1").arg(shown);
             }
@@ -996,10 +996,10 @@ QString actionLabel(const RuleAction& action, const RuleModel::LabelLookup& snap
             // applies.
             return PhosphorI18n::tr("Scroll speed: %1%").arg(qRound(factor * 100.0));
         }
-        // ── overlay-appearance overrides (colours upper-cased hex; opacities
+        // ── overlay-appearance overrides (colors upper-cased hex; opacities
         //    are [0,1] on the wire, shown as a percent to match the editor).
-        //    Same staged-payload reject treatment as the tab colours above
-        //    and the SetOpacity / SetTintStrength guards: a non-hex colour or
+        //    Same staged-payload reject treatment as the tab colors above
+        //    and the SetOpacity / SetTintStrength guards: a non-hex color or
         //    an out-of-shape opacity reads "(invalid)" instead of echoing a
         //    value the runtime discards. ──
         if (action.type == ActionType::SetOverlayHighlightColor) {

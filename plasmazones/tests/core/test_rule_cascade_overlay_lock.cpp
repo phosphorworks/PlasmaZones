@@ -8,14 +8,14 @@
  *
  * Split out of test_rule_cascade_context.cpp at the overlay banner when that
  * file passed the 1150-line ceiling. Covers the overlay shader / style
- * per-slot composition, the overlay APPEARANCE colour and opacity overrides,
+ * per-slot composition, the overlay APPEARANCE color and opacity overrides,
  * context locks (resolution, slot-conflict, and composition with an
  * assignment), the OSD and drag-selector overrides (resolution, structural
  * field exclusions and the single-slot priority contest, shared driver), the
  * per-mode gap routing through the
  * context `Mode` field, the window-field negation-polarity guard that keeps
  * `none{AppId == x}` rules off windowless context queries, the
- * per-monitor-beats-per-mode specificity order, the colour-scheme cache-key
+ * per-monitor-beats-per-mode specificity order, the color-scheme cache-key
  * fold across every cached resolver, the slot-carrying admit gate that keeps a
  * terminal Exclude from dropping unrelated context overrides, and the
  * tiling-param payload type gates.
@@ -225,7 +225,7 @@ private Q_SLOTS:
         QCOMPARE(r3.shaderParams.value(QStringLiteral("intensity")).toDouble(), 0.5);
     }
 
-    // ─── Context overlay-APPEARANCE resolution (SetOverlay* colours / opacities
+    // ─── Context overlay-APPEARANCE resolution (SetOverlay* colors / opacities
     //     / border dimensions / zone-number visibility) ────────────────────────
     // The appearance actions layer over the global Snapping.Zones.* config: each
     // fills its own optional on ContextOverlayOverride, and an unmatched context
@@ -470,7 +470,7 @@ private Q_SLOTS:
 
     // ─── ColorScheme match field — provider stamping + key self-heal ──────
     // A context rule matching Field::ColorScheme resolves against the
-    // registry's colour-scheme provider, and a provider FLIP re-resolves
+    // registry's color-scheme provider, and a provider FLIP re-resolves
     // through the cache-key fold (no rule-set revision bump involved) —
     // the exact contract that makes day/night rules live.
 

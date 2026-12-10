@@ -1083,7 +1083,7 @@ private Q_SLOTS:
         QVERIFY2(wta->applyOpenScreenRouting(w, QStringLiteral("DP-1")),
                  "a matched route+snap rule must report the directive as matched");
 
-        // The route is honoured even though the Placement slot rode along:
+        // The route is honored even though the Placement slot rode along:
         // reaching this call at all means the snap did not happen.
         QCOMPARE(outputSpy.count(), 1);
         QCOMPARE(outputSpy.at(0).at(1).toString(), QStringLiteral("DP-2"));
@@ -1722,7 +1722,7 @@ private Q_SLOTS:
         });
 
         // Snap channel. The window spawned on DP-2, the workspace owner, while
-        // the RouteToScreen names DP-1: honouring the screen route would move
+        // the RouteToScreen names DP-1: honoring the screen route would move
         // the window off the monitor its workspace lives on.
         const QString snapWindow = QStringLiteral("wsroute|snap");
         wta->setFrameGeometry(snapWindow, 2020, 100, 800, 600);

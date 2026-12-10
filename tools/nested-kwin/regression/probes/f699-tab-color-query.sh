@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# f699-tab-color-query: a tab's rule colours follow its window's keep-above and maximize state.
+# f699-tab-color-query: a tab's rule colors follow its window's keep-above and maximize state.
 # Runner: 1 output, no flags.
 # Staging: one output scrolling (default template). t1 and t2 open; t1's column consumes t2 and
 #   turns tabbed. Two rules on t2: keepAbove true -> tabColorActive #ff0000, isMaximized true ->
@@ -10,7 +10,7 @@
 #   Tiling.scrollTabColors is queried for t2 after each edge.
 # Asserts: the query answers an empty map at first, {activeColor #ff0000} with keep-above, an
 #   empty map again, {inactiveColor #00ff00} while maximized, and an empty map after.
-# A FAIL means: the query answered from a title-keyed memo, so it kept the colours of t2's first
+# A FAIL means: the query answered from a title-keyed memo, so it kept the colors of t2's first
 #   query whatever the window's state.
 set -u
 NEST="$1"

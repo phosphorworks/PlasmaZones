@@ -162,7 +162,7 @@ public:
     /// snap commit, so a later float toggle restores the original position.
     void ensurePreSnapGeometryStored(KWin::EffectWindow* w, const QString& windowId,
                                      const QRectF& preCapturedGeometry = QRectF(), bool overwrite = false);
-    /// Send the one-way cancelSnap D-Bus call (drag cancelled by Escape or an
+    /// Send the one-way cancelSnap D-Bus call (drag canceled by Escape or an
     /// external event). The daemon discards the in-flight snap.
     void callCancelSnap();
 
@@ -340,7 +340,7 @@ public:
 
     /// A parked window that became present on every desktop is in view now.
     /// An open's continuation still owes the window its placement and is
-    /// drained. Any other park is cancelled: the window never moved, so it
+    /// drained. Any other park is canceled: the window never moved, so it
     /// owes no re-apply, and leaving the park would let the next unrelated
     /// desktop switch spend it (F295, F415).
     void settleDesktopArrivalOnEverywhere(const QString& windowId, KWin::EffectWindow* window)

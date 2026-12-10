@@ -19,7 +19,7 @@ import org.kde.kirigami as Kirigami
  *     no Settings of its own — so each page persists however it likes (the
  *     library pages persist per view mode).
  *   - `sortItemAvailable`: optional per-sort-option enablement. A `false` entry
- *     greys that option, suppresses its hover highlight, shows
+ *     grays that option, suppresses its hover highlight, shows
  *     `disabledSortTooltip`, and makes selecting it a no-op (the library pages
  *     use this for "Priority", which needs an order set on the Priority page).
  *
@@ -38,7 +38,7 @@ RowLayout {
     property int sortByIndex: 0
     property bool sortAscending: true
     // Optional `[bool]` parallel to `sortModel`. A missing or `true` entry means
-    // available; `false` greys + disables that sort option. Empty = all available.
+    // available; `false` grays + disables that sort option. Empty = all available.
     property var sortItemAvailable: []
     property string disabledSortTooltip: ""
 
@@ -114,7 +114,7 @@ RowLayout {
                 return;
 
             // Unavailable option — swallow the selection and revert the visible
-            // value rather than applying a sort the host can't honour yet.
+            // value rather than applying a sort the host can't honor yet.
             if (!root._sortAvailable(index)) {
                 currentIndex = root.sortByIndex;
                 return;
@@ -125,7 +125,7 @@ RowLayout {
         }
 
         // Keep unavailable delegates ENABLED — a disabled delegate receives no
-        // hover events, so the explanatory tooltip would never show. Grey it,
+        // hover events, so the explanatory tooltip would never show. Gray it,
         // suppress the hover highlight, and let onActivated swallow the pick.
         delegate: ItemDelegate {
             required property int index

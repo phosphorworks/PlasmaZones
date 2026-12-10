@@ -35,7 +35,7 @@ Kirigami.Dialog {
     required property var controller
     /// The page controller, threaded into the editor body so the
     /// picker-kind params (screen / activity / layout) populate from real
-    /// catalogues instead of showing raw ids.
+    /// catalogs instead of showing raw ids.
     required property var appSettings
     property int currentStep: 0
     /// The freshly-stamped rule the picker handed off — set on `chosen` in
@@ -69,7 +69,7 @@ Kirigami.Dialog {
     function _onChosen(kind, id, ruleJson) {
         // Picker emits → stage the rule and advance. Stash the chosen
         // template/subject id so a debug log can trace which starting
-        // point produced an issue, but we don't gate behaviour on it.
+        // point produced an issue, but we don't gate behavior on it.
         root._workingRule = ruleJson;
         // Snapshot the picker payload directly (vs. reading
         // `editorBody.workingRule` via Qt.callLater) — the previous
@@ -165,7 +165,7 @@ Kirigami.Dialog {
     closePolicy: Popup.NoAutoClose
     showCloseButton: false
     onOpened: {
-        // Reset state on every open so a previously-cancelled wizard doesn't
+        // Reset state on every open so a previously-canceled wizard doesn't
         // carry stale picker selection / draft rule into the next session.
         root.currentStep = 0;
         root._workingRule = ({});

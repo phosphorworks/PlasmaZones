@@ -200,7 +200,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
         /// time as a ScrollVisualPlacement (this position plus the column
         /// size); the paint path derives its own translation from that per
         /// read, centring the committed frame inside the column rather than
-        /// substituting for it — which would erase the X11 constrain-and-centre
+        /// substituting for it — which would erase the X11 constrain-and-center
         /// offset. See scrollVisualTranslationFor.
         QPoint visualPos;
         bool hasVisualPos = false;
@@ -822,7 +822,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
         bool movingForward = netAlong > 0;
         if (netAlong == 0) {
             // No staying column moved (all-leaving or all-arriving batch,
-            // or the stays' deltas cancelled exactly).
+            // or the stays' deltas canceled exactly).
             // The scrollEdge is authoritative there: a column LEAVES by the
             // edge the content moves toward, and ARRIVES from the edge it
             // once left by (content moving away from it).
@@ -1228,7 +1228,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
             }
             // No crossing detection during this apply: its moveResize emits frameGeometryChanged
             // synchronously, and after a VS swap/rotate the per-frame detector would read a false
-            // crossing off stale m_virtualScreenDefs and hand the window to the neighbour's engine.
+            // crossing off stale m_virtualScreenDefs and hand the window to the neighbor's engine.
             // A heartbeat view tick's applies log at debug (F100). Save/restore (nesting-safe).
             const auto applyScope = m_effect->geometryApplyScope();
             const bool prevQuiet =
@@ -1300,7 +1300,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
             // commit, and none of them were observable — which is a problem
             // for any window whose real frame diverges from the column rect
             // (a Wayland client with an aspect or minimum-size constraint
-            // commits centred inside its column, and constrainTileGeometry
+            // commits centered inside its column, and constrainTileGeometry
             // predicts nothing for it: it returns early for non-X11).
             if (!snap.scrollEdge.isEmpty() || snap.hasVisualPos || snap.viewDelta != 0) {
                 qCDebug(lcEffect) << "  scroll entry:" << snap.windowId << "edge=" << snap.scrollEdge
@@ -1491,7 +1491,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
             // Seat the tile this hold's exit must land on. KWin captured the
             // restore rect when fullscreen began and the bailed apply moves
             // nothing, so the exit returned the window to its PRE-hold tile
-            // while the engine held this one (a neighbour opened or closed
+            // while the engine held this one (a neighbor opened or closed
             // during the hold). Autotile only: the strip's exit re-emits.
             if (fullscreenBailSkippedCommit && kwcForBail && !isScrollingScreen(snap.screenId)) {
                 kwcForBail->setFullscreenGeometryRestore(KWin::RectF(snap.geometry));
@@ -1501,7 +1501,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
             // compares the client's commit against what was really asked for.
             //
             // Set for every Wayland strip entry after the size-continuity pass,
-            // so a carried size is recorded centred, as it was sent. The record
+            // so a carried size is recorded centered, as it was sent. The record
             // keeps it only for a column maximized to the edges or placed
             // outside its output, the two the counter-assert guards on Wayland.
             // Null when this entry took no committing path.
@@ -1511,7 +1511,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                 // precomputed translation from the batch's park rect. The paint
                 // path derives the translation per read, centring the window's
                 // committed frame inside the stored column, which preserves the
-                // offset applyWindowGeometry's X11 constrain-and-centre pass
+                // offset applyWindowGeometry's X11 constrain-and-center pass
                 // puts between the park rect and the committed frame. An
                 // earlier form subtracted the committed frame from the strip
                 // position up front and erased that offset, drawing a
@@ -1552,22 +1552,22 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                         QPoint(static_cast<int>(qBound(-kMaxDelta, qint64(snap.visualPos.x()), kMaxDelta)),
                                static_cast<int>(qBound(-kMaxDelta, qint64(snap.visualPos.y()), kMaxDelta)));
                     // The column rect this tile was handed. The resolver reads
-                    // only its size, to centre a differently-sized commit
+                    // only its size, to center a differently-sized commit
                     // within it.
                     placement.columnSize = snap.geometry.size();
                     // Mirrors the commit path, which is the only thing this may
                     // be derived from. The three declared-rect states are
                     // exactly the set the size-continuity guard below excludes
                     // and the set whose m_scrollOfferedColumn entry is dropped,
-                    // so for a Wayland client nothing centres a smaller commit
+                    // so for a Wayland client nothing centers a smaller commit
                     // and the window sits at the column origin. A declared rect
                     // is the raw work area besides, so a client that accepts it
                     // resolves zero offsets either way.
                     //
                     // The Wayland term is NOT redundant. applyWindowGeometry
-                    // pre-centres every X11 tile through constrainTileGeometry
+                    // pre-centers every X11 tile through constrainTileGeometry
                     // with no declared-rect exemption, so an X11 client with
-                    // size hints IS committed centred inside a maximized column
+                    // size hints IS committed centered inside a maximized column
                     // and the draw has to follow it there. Dropping that term
                     // trades this bug for its mirror image on X11.
                     placement.centreInColumn = !(snap.isMaximizedToEdges || snap.isMonocle || snap.isWindowedFullscreen)
@@ -1985,7 +1985,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                 // avoids KWin's configure re-anchor (see applyWindowGeometry).
                 //
                 // So stop re-asking. Once a client has answered for a given
-                // column SIZE, offer the size it actually holds, centred in the
+                // column SIZE, offer the size it actually holds, centered in the
                 // column. That is a pure move, which it cannot renegotiate, so
                 // the size stops drifting. The offer only changes when the
                 // COLUMN changes.
@@ -2000,12 +2000,12 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                 //
                 // A MAXIMIZED-TO-EDGES column is exempt, alongside monocle and
                 // windowed fullscreen and for the same reason: in all three the
-                // rect is DECLARED state, and honouring the client's own
+                // rect is DECLARED state, and honoring the client's own
                 // smaller answer instead defeats the state outright. The
                 // mechanism above exists to stop a size renegotiation that is
                 // only a few pixels wide; here the gap is the whole difference
                 // between the raw work area and whatever the client prefers, so
-                // "offer the size it actually holds, centred" commits a
+                // "offer the size it actually holds, centered" commits a
                 // maximized window at its pre-maximize size in the middle of
                 // the screen.
                 //
@@ -2038,7 +2038,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                     const bool columnUnchanged =
                         offeredIt != m_effect->m_scrollOfferedColumn.constEnd() && offeredIt->rect.size() == columnSize;
                     // The whole rect is captured: the commit-time correction
-                    // below needs the column's position to centre within it.
+                    // below needs the column's position to center within it.
                     //
                     // CAPTURED here, RECORDED after the commit decision further
                     // down. The entry means "this client has been offered this
@@ -2061,8 +2061,8 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                     // terms and the table documents why they are excluded.
                     // Never while a resize configure is unacked: the committed
                     // size is then the one the client is being moved OFF, and
-                    // offering it centred would let the pending size land
-                    // overhanging the neighbour column.
+                    // offering it centered would let the pending size land
+                    // overhanging the neighbor column.
                     KWin::Window* kwCarry = snap.window->window();
                     const bool resizeInFlight =
                         kwCarry && QRectF(kwCarry->moveResizeGeometry()).toRect().size() != committedSize;
@@ -2092,7 +2092,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                     if (committedIsAnswer && !resizeInFlight
                         && ScrollDecisions::mayCarryCommittedSize(/*declaredRect=*/false, columnUnchanged,
                                                                   committedSize, columnSize)) {
-                        // Centred the same way the paint resolver centres
+                        // Centered the same way the paint resolver centers
                         // (scrollVisualTranslationFor), so the drawn and
                         // committed positions agree: same toRect() rounding on
                         // the size, and the same clamp at zero. The clamp is inert
@@ -2102,7 +2102,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                         //
                         // isEmpty rather than isValid: QSize::isValid() admits
                         // 0x0, and a degenerate mid-unmap commit would then
-                        // centre the window by the whole column.
+                        // center the window by the whole column.
                         geo = QRect(geo.x() + qMax(0, columnSize.width() - committedSize.width()) / 2,
                                     geo.y() + qMax(0, columnSize.height() - committedSize.height()) / 2,
                                     committedSize.width(), committedSize.height());
@@ -2117,7 +2117,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                 // read only by the guard above: the reactive centring pass in
                 // window_connections.cpp reads it on every frame-geometry
                 // change with no declared-rect exclusion of its own, so a
-                // stale entry there centres the window inside a column it no
+                // stale entry there centers the window inside a column it no
                 // longer occupies. Windowed fullscreen removes the entry on
                 // enter for exactly this reason, but nothing removed it for a
                 // column that is merely maximized to edges. A monocle entry
@@ -2136,7 +2136,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                 //
                 // The rect is `geo` after the size-continuity pass: the column
                 // rect for a maximized column, which the pass excludes, and the
-                // carried size centred in its column where the pass carried one.
+                // carried size centered in its column where the pass carried one.
                 if (isScrollingScreen(snap.screenId) && !snap.isWindowedFullscreen && snap.window->isWaylandClient()) {
                     scrollDeliveredRect = geo;
                 }
@@ -2144,13 +2144,13 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                 // For Wayland windows being retiled to the same zone, skip the
                 // moveResize if the window was previously centered in this zone.
                 // This prevents the flicker of a jump back to the zone origin and
-                // a re-centre by slotWindowFrameGeometryChanged, and avoids
+                // a re-center by slotWindowFrameGeometryChanged, and avoids
                 // flooding the client with configures (freezes Ghostty).
                 //
                 // The skip is deliberately CONTAINMENT, not fill: an entry only
                 // exists for a window the centring pass placed undersized in
                 // exactly this zone, so "still inside the zone" means "still
-                // sitting where we centred it" for the population the skip was
+                // sitting where we centered it" for the population the skip was
                 // built for. What makes that reading safe is that the entry can
                 // no longer be stamped from a stale frame: the reactive pass
                 // refuses to run inside the apply bracket and while a resize
@@ -2166,9 +2166,9 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                     const auto frameIt = m_centeredWaylandFrames.constFind(snap.windowId);
                     if (prevIt != m_centeredWaylandZones.end() && prevIt.value() == geo
                         && frameIt != m_centeredWaylandFrames.constEnd()) {
-                        // Still EXACTLY where the pass centred it (a 1px
+                        // Still EXACTLY where the pass centered it (a 1px
                         // tolerance covers fractional-scale snap). Containment
-                        // alone let any in-zone change nothing re-centres (a
+                        // alone let any in-zone change nothing re-centers (a
                         // client self-resize, a KWin or script move) latch.
                         const QRectF actual = snap.window->frameGeometry();
                         const QRectF& was = *frameIt;
@@ -2265,7 +2265,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                     //    edge while the commit still goes to the park. Both
                     //    are off-screen, so the step between them when the
                     //    animation finishes is never visible. Accepted cost:
-                    //    the animation's swept bounds touch the neighbouring
+                    //    the animation's swept bounds touch the neighboring
                     //    output's coordinate range, so that output takes
                     //    full transformed repaints for the slide's duration
                     //    even though the cull draws nothing there (the
@@ -2282,11 +2282,11 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                         tileDropOrigin.isValid() ? tileDropOrigin : QRectF(snap.window->frameGeometry());
                     // The rect applyWindowGeometry will actually COMMIT for
                     // this request. For an X11 client with size hints that is
-                    // the constrained frame centred in the column, NOT the
+                    // the constrained frame centered in the column, NOT the
                     // column rect — and every origin/target below that means
                     // "the committed rect" must be built from it, or a
                     // fixed-size game gets a real animation leg from the
-                    // full-column rect to its centred frame on every batch
+                    // full-column rect to its centered frame on every batch
                     // (drawn anchored at the column's top-left, the top of
                     // the screen) instead of the degenerate leg these
                     // branches intend. Identical to `geo` for everything
@@ -2316,7 +2316,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                     // a vertical one. Folding the two vertical tokens into an
                     // else would anchor them past the RIGHT screen edge and
                     // slide every vertical park sideways across the
-                    // neighbouring output.
+                    // neighboring output.
                     //
                     // QRect::right()/bottom() are x+width-1 and y+height-1,
                     // so +1 sits one past the edge. screenRect must stay a
@@ -2348,7 +2348,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                         // every carried window is placed outright. This
                         // covers arriving-from-park entries too: they simply
                         // appear at the edge and the next ticks carry them
-                        // in, which is the niri behaviour.
+                        // in, which is the niri behavior.
                         originOverride = QRectF(committedGeo);
                     } else if (snap.viewDelta != 0 && startedViewScreens.contains(snap.screenId)) {
                         // Carried by the view: the strip's own spring moves
@@ -2570,7 +2570,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                         // answer (and for the same reason) as the hasVisualPos
                         // branch above. It is also what makes the pair
                         // symmetric: the outgoing tab teleports away, so a
-                        // travelling arrival had nothing to travel from.
+                        // traveling arrival had nothing to travel from.
                         const QRect screenRect = stripScreenRect(snap.screenId);
                         if (!screenRect.isValid()) {
                             // No resolvable output (disconnect race): both
@@ -2648,7 +2648,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                     // animated leg from the live on-screen frame down to the
                     // park row. An ORIGIN override does not redeem the leg
                     // (its destination is still the park), so it is cleared
-                    // rather than honoured.
+                    // rather than honored.
                     if (!skipScrollAnimation && !visualTargetOverride.isValid() && rectAtScrollPark(committedGeo)) {
                         skipScrollAnimation = true;
                         originOverride = QRectF();
@@ -2720,7 +2720,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
             // Tab swap: cross-fade the outgoing tab into this one.
             //
             // At the monocle/else JOIN, decoupled on purpose from the two arms
-            // it used to sit inside: the Wayland already-centred short-circuit
+            // it used to sit inside: the Wayland already-centered short-circuit
             // (skipMoveResize) says the GEOMETRY needs no commit, which says
             // nothing about whether the CONTENTS just swapped, and burying the
             // install there silently suppressed the cross-fade for a swap
@@ -2866,7 +2866,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                 //
                 // ORDER NOTE: the centring-target write below must stay AFTER
                 // the apply above. applyWindowGeometry drops the window's
-                // target and centred stamp before it commits (the
+                // target and centered stamp before it commits (the
                 // dropCenteringTarget call), so a target written first would be
                 // erased by its own apply. The synchronous frame change the
                 // apply emits returns at the centring pass's inGeometryApply
@@ -2892,7 +2892,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                     // is safe because the rect recorded is the one this entry
                     // actually DELIVERED, captured after the size-continuity
                     // pass: the column rect for a maximized column, which the
-                    // pass excludes, and a carried size centred as it was sent.
+                    // pass excludes, and a carried size centered as it was sent.
                     // Not armed mid-gesture, matching the X11 leg's deferred-commit predicate: countering a live
                     // drag or resize would fight the user's hand. fullscreenBailSkippedCommit is the third term
                     // for the reason the X11 leg and the sibling offered-column write carry it: the non-member
@@ -2925,7 +2925,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                         m_effect->m_scrollCommandedRects.remove(snap.windowId);
                     }
                     // A STRIP entry never takes the reactive centring pass. That
-                    // autotile repair re-centres an undersized client and CLAMPS
+                    // autotile repair re-centers an undersized client and CLAMPS
                     // it inside the output, while a strip column is routinely
                     // parked off the viewport or straddling an edge to be cropped
                     // (clamping it is the "slides around the edge" symptom), and
@@ -2936,12 +2936,12 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                     // Armed only while an ack the pass is waiting for is coming.
                     // A tile in the window's own fullscreen hold keeps it: the
                     // restore rect seated above lands the exit on this tile, and
-                    // the entry centres it there if the client refuses it.
+                    // the entry centers it there if the client refuses it.
                     // Otherwise only an apply that left a resize configure pending
                     // arms it. A mid-gesture commit (its drag-end replay drops the
                     // entry anyway), the redundant-apply skip and a same-size move
                     // have no ack coming, and an entry left armed at rest would
-                    // centre whatever a later KWin-imposed resize or move produced
+                    // center whatever a later KWin-imposed resize or move produced
                     // into this tile and latch it there.
                     KWin::Window* kwRecord = snap.window->window();
                     const QRectF framed = snap.window->frameGeometry();
@@ -2958,7 +2958,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                         // which is the tile, or the apply was a same-size move)
                         // gets the hold here instead, so a size the client
                         // commits of its own accord later is put back (#1333).
-                        // A centred window that refused the tile has a smaller
+                        // A centered window that refused the tile has a smaller
                         // frame and gets none.
                         constexpr qreal MinCenteringDelta = CentringDecisions::MinCenteringDeltaPx;
                         if (kwRecord && !snap.window->isUserMove() && !snap.window->isUserResize()
@@ -2976,7 +2976,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                 // rect) so slotWindowFrameGeometryChanged can counter an
                 // EXTERNAL move. The committed frame differs for
                 // size-increment clients (terminals), where applyWindowGeometry
-                // constrains and re-centres — storing the request would make
+                // constrains and re-centers — storing the request would make
                 // the counter-assert misread every later frame event as an
                 // external move and burn its burst budget on no-ops forever.
                 //

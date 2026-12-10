@@ -9,7 +9,7 @@ import org.kde.kirigami as Kirigami
 import org.phosphor.control
 
 // Appearance → Overlays → Appearance. How the drag-time zone overlay LOOKS: zone
-// colours, opacity, borders and labels (the former "Zones" page) merged with
+// colors, opacity, borders and labels (the former "Zones" page) merged with
 // the overlay effects (numbers, flash — the former "Effects" page). The shader
 // frame rate + audio spectrum controls moved to General, since they drive every
 // shader category (overlay, animation, surface decoration), not just this
@@ -60,13 +60,13 @@ SettingsFlickable {
                 contentItem: ColumnLayout {
                     spacing: Kirigami.Units.smallSpacing
 
-                    // Each colour follows the desktop colour scheme until the
+                    // Each color follows the desktop color scheme until the
                     // user picks one, and resets back per row — the same
                     // theme-fallback vocabulary as the scrolling and Windows
                     // pages, replacing the old all-or-nothing "system accent
                     // color" switch. The value of the anchor is the stored
                     // string (EMPTY = follow); the resolved appSettings.*
-                    // colour previews what the overlay actually draws.
+                    // color previews what the overlay actually draws.
                     ThemeFallbackColorRow {
                         id: highlightColorRow
                         title: i18n("Highlight color")
@@ -80,17 +80,17 @@ SettingsFlickable {
                         // fill paints at the opacity slider's alpha, so
                         // previewing the zone alpha here would make the
                         // swatch jump from half-transparent to solid the
-                        // moment a colour is picked (picks store opaque).
+                        // moment a color is picked (picks store opaque).
                         themeColor: Qt.rgba(appSettings.highlightColor.r, appSettings.highlightColor.g, appSettings.highlightColor.b, 1)
                         picker: zoneColorDialog
                         onColorChosen: function (hex) {
                             // The FILL alpha is owned by the opacity sliders
                             // (the paint path premultiplies the fill RGB by
-                            // the slider and ignores the colour's own alpha),
+                            // the slider and ignores the color's own alpha),
                             // so store the pick opaque rather than letting
                             // the shared alpha-capable dialog record a
                             // transparency the zone never draws. The border
-                            // and label rows below DO honour alpha, which is
+                            // and label rows below DO honor alpha, which is
                             // why the dialog keeps the channel.
                             root.controller.values.highlightColor = hex === highlightColorRow.sentinel ? hex : "#FF" + hex.slice(3);
                         }

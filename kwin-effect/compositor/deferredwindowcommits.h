@@ -51,7 +51,7 @@ public:
     }
 
     /// Schedule @p fire to run after @p intervalMs, superseding any pending
-    /// commit for the same @p windowId (cancelled structurally at the top of
+    /// commit for the same @p windowId (canceled structurally at the top of
     /// the body — callers that want an existing commit to win must gate on
     /// contains() BEFORE calling). The pending entry is consumed (erased,
     /// timer released) before @p fire runs, so every early-return inside the
@@ -72,7 +72,7 @@ public:
             // regardless of which branch the callback takes.
             auto it = m_pending.find(windowId);
             if (it == m_pending.end()) {
-                return; // Already cancelled.
+                return; // Already canceled.
             }
             QPointer<QTimer> owned = it.value();
             m_pending.erase(it);

@@ -632,7 +632,7 @@ QVariantList AnimationsPageController::eventSections() const
 {
     using namespace PhosphorAnimation;
     // The event taxonomy is static for the process lifetime; cache the
-    // materialised QVariantList in a mutable member so QML rebindings
+    // materialized QVariantList in a mutable member so QML rebindings
     // skip the O(n) rebuild after the first call. Computed lazily on
     // first read rather than at construction because the helpers it
     // calls (sectionForPath, eventLabel) are const member functions

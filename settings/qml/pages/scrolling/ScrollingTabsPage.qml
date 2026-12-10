@@ -14,7 +14,7 @@ import org.phosphor.control
  *
  * Its own leaf rather than a card on the Columns page: the family is eighteen
  * knobs across four concerns (whether it shows, how it is laid out, what
- * colour it is, and how its labels are typeset), which is a page's worth of
+ * color it is, and how its labels are typeset), which is a page's worth of
  * surface, and none of it is per-monitor overridable the way the Columns
  * page's New columns card is.
  *
@@ -59,7 +59,7 @@ SettingsFlickable {
     readonly property var _fontAnchors: ["tabIndicatorFontFamily", "tabIndicatorFontWeight", "tabIndicatorFontItalic", "tabIndicatorFontUnderline", "tabIndicatorFontStrikeout"]
     readonly property bool _fontIsDefault: root._fontAnchors.every(anchor => root.controller.values[anchor] === root.controller.meta(anchor).defaultValue)
 
-    // PAGE-LEVEL, shared by the three colour rows: a page rebuild while the
+    // PAGE-LEVEL, shared by the three color rows: a page rebuild while the
     // dialog is open would destroy a row-scoped dialog and tear the popup down
     // under the user. (A card COLLAPSE would not — SettingsCard only drives
     // its clip height and never destroys the subtree.) Each row connects to `accepted`
@@ -330,7 +330,7 @@ SettingsFlickable {
                     description: i18n("How rounded each tab's corners are. On a segment bar with no gap between tabs, only the two ends of the run are rounded.")
                     // Collapses out while the pill sentinel is stored. This
                     // says `enabled`, and SettingsRow is visible:enabled, so
-                    // the row HIDES rather than greying — the component's
+                    // the row HIDES rather than graying — the component's
                     // documented policy for a setting that cannot apply, and
                     // the same thing every other conditional row on this page
                     // does. (An earlier note here claimed the opposite,
@@ -367,7 +367,7 @@ SettingsFlickable {
         // =================================================================
         // Colors Card
         // =================================================================
-        // Each colour is EMPTY by default, meaning "follow the color
+        // Each color is EMPTY by default, meaning "follow the color
         // scheme", so every row pairs its swatch with a reset that clears
         // back to empty rather than picking some hardcoded default.
         SettingsCard {
@@ -383,8 +383,8 @@ SettingsFlickable {
                 // Swatch previews bind the SHARED fallback constants (see
                 // ZoneColorDefaults) so they show exactly what the renderer
                 // draws, including the style-dependent inactive fallback:
-                // titled chips rest unfilled, so previewing the bar's grey
-                // there would show a colour the indicator never paints.
+                // titled chips rest unfilled, so previewing the bar's gray
+                // there would show a color the indicator never paints.
                 ThemeFallbackColorRow {
                     title: i18n("Active tab")
                     searchAnchor: "tabIndicatorActiveColor"
@@ -429,7 +429,7 @@ SettingsFlickable {
         }
     }
 
-    // PAGE-LEVEL like the colour dialog above, for the same reason.
+    // PAGE-LEVEL like the color dialog above, for the same reason.
     FontPickerDialog {
         id: fontPickerDialog
 

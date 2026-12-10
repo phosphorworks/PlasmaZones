@@ -537,7 +537,7 @@ private Q_SLOTS:
 };
 
 // QTEST_MAIN (not GUILESS): Settings installs an event filter on qGuiApp, and
-// its resolved colour getters read QGuiApplication::palette(). (The LOAD path
+// its resolved color getters read QGuiApplication::palette(). (The LOAD path
 // itself no longer touches the palette — resolution is lazy — which the
 // scrolling-settings suite's own note records.)
 QTEST_MAIN(TestSettingsPerScreenScrolling)

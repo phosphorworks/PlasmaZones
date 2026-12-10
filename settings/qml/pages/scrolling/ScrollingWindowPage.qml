@@ -39,14 +39,14 @@ SettingsFlickable {
     required property QtObject controller
     required property ApplicationController settingsApp
 
-    // PAGE-LEVEL for the drop-indicator colour row, the same reason the Tabs
+    // PAGE-LEVEL for the drop-indicator color row, the same reason the Tabs
     // page hosts its own: a page rebuild while the dialog is open would
     // destroy a card-scoped dialog and tear the popup down under the user.
     ColorDialog {
         id: dropIndicatorColorDialog
 
         title: i18n("Choose Drop Indicator Color")
-        // Alpha offered like every other colour dialog. The border honours a
+        // Alpha offered like every other color dialog. The border honors a
         // picked alpha directly; the fill's alpha is replaced by the Fill
         // opacity slider beside it, matching the snapping zone overlay's
         // fill, whose dialog also offers the channel while the opacity row

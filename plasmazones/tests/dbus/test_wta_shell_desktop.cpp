@@ -8,7 +8,7 @@
  *
  *  1. getWindowStatesForDesktop keeps the rows of getAllWindowStates
  *     whose last metadata push named the desktop, lands sticky windows
- *     (IsSticky, or a desktop of 0) on every desktop, honours a spanned
+ *     (IsSticky, or a desktop of 0) on every desktop, honors a spanned
  *     desktop list, drops windows the registry never saw, and filters on
  *     the screen when one is given.
  *  2. Desktop 0 reads the screen's current desktop and answers nothing

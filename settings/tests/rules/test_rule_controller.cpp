@@ -101,7 +101,7 @@ void TestRuleController::newEmptyRuleShapesBySubject()
 
     // Every subject the New Rule dialog offers is covered above. An id it does
     // not know falls through to the custom shape rather than producing an
-    // empty map, so a typo in the QML catalogue degrades rather than breaks.
+    // empty map, so a typo in the QML catalog degrades rather than breaks.
     const QVariantMap unknown = controller.newEmptyRule(QStringLiteral("no-such-subject"));
     QVERIFY(!unknown.value(QStringLiteral("id")).toString().isEmpty());
     QVERIFY(unknown.value(QStringLiteral("match")).toMap().contains(QStringLiteral("all")));
@@ -213,7 +213,7 @@ void TestRuleController::dirtyTrackingAndRevert()
 
 void TestRuleController::userAuthorableFilterHidesInternalActions()
 {
-    // Pin that the controller's actionTypes() picker honours the
+    // Pin that the controller's actionTypes() picker honors the
     // `userAuthorable=false` flag on ActionDescriptor. Without this test the
     // filter is dead code — every shipped descriptor currently defaults to
     // userAuthorable=true, so a regression that bypasses the filter (e.g.
@@ -672,10 +672,10 @@ void TestRuleController::actionMetadata()
         // which collapses the whole window half into a single bucket the
         // divider can describe honestly. This also pins the shape: bare
         // "Window" would be a direct item sitting above the submenus, the
-        // mixed flat-list-plus-submenus layout this organisation replaced.
+        // mixed flat-list-plus-submenus layout this organization replaced.
         //
         // The comparison is against the TRANSLATED label, which holds because
-        // a headless unit run loads no catalogue so tr() returns its source
+        // a headless unit run loads no catalog so tr() returns its source
         // string. That is the same coupling the strip-axis label rows below
         // rely on, and the file-level convention here. Loading translations in
         // this target would break both at once, so they move together.
@@ -713,7 +713,7 @@ void TestRuleController::actionMetadata()
     // picker bucket (or Other=99) with no other test noticing.
     QCOMPARE(actionCategoryLabel.value(QStringLiteral("excludePlacement")), QStringLiteral("Window/Placement"));
     QCOMPARE(actionCategoryLabel.value(QStringLiteral("excludeDecorations")), QStringLiteral("Window/Appearance"));
-    // The two behaviour overrides are the reason Window/Behavior exists: the
+    // The two behavior overrides are the reason Window/Behavior exists: the
     // stacking layer and the pointer scroll multiplier are neither placement
     // nor looks, and the scroll multiplier in particular must NOT drift into
     // Window/Scrolling, which is the scrolling engine's per-window arm.
@@ -722,7 +722,7 @@ void TestRuleController::actionMetadata()
     // The placement lock keeps a window where its engine placed it, in every
     // mode, so it sits with the placement actions, not under Window/Scrolling.
     QCOMPARE(actionCategoryLabel.value(QStringLiteral("keepPlacement")), QStringLiteral("Window/Placement"));
-    // The per-window indicator colours: window-domain, so they sit in the
+    // The per-window indicator colors: window-domain, so they sit in the
     // Window bucket, one hop from the context-domain half of each family under
     // Scrolling. Keeping a family whole would put window actions above the
     // divider — see actionCategory()'s tabIndicator branch.
@@ -732,7 +732,7 @@ void TestRuleController::actionMetadata()
     QCOMPARE(actionCategoryLabel.value(QStringLiteral("dropIndicatorColor")), QStringLiteral("Window/Drop indicator"));
     QCOMPARE(actionCategoryLabel.value(QStringLiteral("setDropIndicatorColor")),
              QStringLiteral("Scrolling/Drop indicator"));
-    // The per-context scrolling behaviour toggles and enums ride the Scrolling bucket
+    // The per-context scrolling behavior toggles and enums ride the Scrolling bucket
     // with the sizing knobs they sit beside. Every one of them shares the
     // `layoutEngine` descriptor category with the engine controls, so the
     // bucket is decided by a hand-written per-type dispatch: an action left

@@ -27,11 +27,11 @@ namespace {
 
 /// Shared main-thread contract check. `CompositorClock`'s state
 /// (the log-rate-limit latches, m_output's QPointer dispatch) is read
-/// and written without synchronisation; every access must come from the
+/// and written without synchronization; every access must come from the
 /// compositor thread. Kept as an inline free function rather than a
 /// macro — gives a real symbol in stack traces, avoids
 /// macro-pollution, and nothing about `Q_ASSERT`'s compile-out
-/// behaviour changes (an empty-body inline is optimised away in
+/// behavior changes (an empty-body inline is optimized away in
 /// release builds). Every call site is one line (`assertMainThread();`),
 /// matching the former macro's ergonomics.
 inline void assertMainThread()
@@ -86,7 +86,7 @@ void CompositorClock::requestFrame()
     // onScreenRemoved tearing the output down. The assertion lives in
     // one spot so a future refactor that promotes `CompositorClock` to
     // cross-thread use can drop it from a single call site after
-    // properly synchronising the underlying state.
+    // properly synchronizing the underlying state.
     assertMainThread();
     if (!KWin::effects) {
         // Test or teardown path — nothing to ask for another frame from.

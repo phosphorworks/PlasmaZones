@@ -24,7 +24,7 @@ import Phosphor.Components as Components
  * that re-query C++ every repaint.
  *
  * Some strings here carry an i18nc context and some do not, and the split is
- * not an oversight to tidy up. A Qt Linguist catalogue is keyed on (source,
+ * not an oversight to tidy up. A Qt Linguist catalog is keyed on (source,
  * comment), so giving a shipped string a context retires the existing entry
  * and opens a fresh untranslated one. The uncontexted strings below are
  * already extracted and translated in seven languages. Give a NEW string its

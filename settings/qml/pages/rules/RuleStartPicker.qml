@@ -23,7 +23,7 @@ ColumnLayout {
     // Cache once — `ruleTemplates()` allocates a fresh QVariantList on every
     // call; the Repeater would re-evaluate on every unrelated binding tick.
     readonly property var _templates: root.controller.ruleTemplates()
-    // Static subject catalogue — kept in QML because the labels and
+    // Static subject catalog — kept in QML because the labels and
     // descriptions are pure UI text and the icons are freedesktop ids the
     // controller doesn't need to know about. Order matches AddRuleSheet's
     // pre-wizard convention: context-based subjects first (the "where" axis),

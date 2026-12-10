@@ -77,7 +77,7 @@ const QString kLoaderOwnerTag = QStringLiteral("engineruntime-user-profiles");
 /// partition from `Animations/MotionProfileTree` via `installMotionProfileTree`,
 /// and nothing constructs a loader over that directory. The tests kept passing
 /// because they drove the registry directly, which meant they pinned the
-/// publication behaviour against a persistence path the shipped daemon cannot
+/// publication behavior against a persistence path the shipped daemon cannot
 /// take.
 QVariantMap motionTreeWith(const QString& path, const QVariantMap& profile)
 {
@@ -266,7 +266,7 @@ private Q_SLOTS:
     /// publishActiveAnimationProfile (see the file header), so it cannot by
     /// itself catch a daemon rewrite that merged from `resolve()` instead of the
     /// `m_rawJsonProfiles` cache; its `mergePublish` lambda models that intended
-    /// behaviour (merge base is the cached raw, never the previous tick's merged
+    /// behavior (merge base is the cached raw, never the previous tick's merged
     /// entry) and proves the primitives support it without freezing.
     void testDurationOnlyGlobalJsonMergesSettingsAndKeepsPropagating()
     {

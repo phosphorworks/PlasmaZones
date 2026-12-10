@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # f752-keyboard-move-leaves-zone: KWin's keyboard move of a snapped window, accepted with Return,
-# takes it out of its zone; one cancelled with Escape keeps it snapped. Covers F1010 too.
+# takes it out of its zone; one canceled with Escape keeps it snapped. Covers F1010 too.
 # Runner: 1 output, flag F.
 # Staging: Virtual-0 COLS3, Snap Assist off. f1 and f2 open and are moved by Snap.moveWindowToZone
 #   into zones 1 and 3. f1 is keyboard-moved (workspace.slotWindowMove, Right x10, Return); f2 the

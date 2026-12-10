@@ -38,10 +38,10 @@ import org.kde.kirigami as Kirigami
  *   • User shaders card — drop zone for installing user shader packs +
  *     "Open Folder" button.
  *   • Search row — text search + a multi-select filter button (source
- *     toggles, one checkbox per capability type when the catalogue spans
+ *     toggles, one checkbox per capability type when the catalog spans
  *     more than one, and one per category), modeled on the library pages.
  *   • Group / sort row — a GroupSortBar to group (Category / Type / Source
- *     / None) and sort (Name / Category / Type) the catalogue.
+ *     / None) and sort (Name / Category / Type) the catalog.
  *   • Grouped sections — each group renders as a collapsible card of shader
  *     thumbnails (count shown in the header). Card click opens
  *     ShaderBrowserDetailDialog.
@@ -150,7 +150,7 @@ SettingsFlickable {
         }
     ]
     readonly property string _universalKey: "universal"
-    // Distinct type keys present across the catalogue, ordered by catalog
+    // Distinct type keys present across the catalog, ordered by catalog
     // order, each with a count. Drives the Type filter group.
     readonly property var _allTypes: {
         var counts = {};
@@ -322,7 +322,7 @@ SettingsFlickable {
     // as far as every other consumer is concerned (they all ask "does it
     // contain X"), so a hybrid declaring ["strip", "appearance"] must land in
     // the same bucket as one declaring ["appearance", "strip"] — reading
-    // appliesTo[0] made two behaviourally identical packs badge and sort
+    // appliesTo[0] made two behaviorally identical packs badge and sort
     // differently based on nothing but the order their metadata happened to
     // list. An empty `appliesTo` is universal. A pack declaring only tokens
     // this catalog does not know falls back to its first declared token so a
@@ -644,7 +644,7 @@ SettingsFlickable {
             explanation: i18n("Try a different filter or search term.")
         }
 
-        // ── Grouped shader catalogue ────────────────────────────────────
+        // ── Grouped shader catalog ────────────────────────────────────
         // Each group (per the group-by selection: category, type, source, or a
         // single "None" bucket) renders as its own collapsible SettingsCard —
         // the same grouped-section treatment as the Rules page — with the group

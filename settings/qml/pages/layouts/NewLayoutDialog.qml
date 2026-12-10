@@ -423,7 +423,7 @@ Kirigami.Dialog {
                         // LayoutSettingsDialog and Main.qml's filter do. The
                         // value travels unmapped into setLayoutAspectRatioClass,
                         // so a shift here would tag every layout with the
-                        // neighbouring class and put Portrait out of reach.
+                        // neighboring class and put Portrait out of reach.
                         //
                         // selectedAspectRatio starts at -1 for "not chosen",
                         // which createNewLayout reads as "skip the call" and

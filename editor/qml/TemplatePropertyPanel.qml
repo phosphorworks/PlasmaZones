@@ -147,7 +147,7 @@ Rectangle {
                         // waiting for a focus change, or the description is
                         // the one edit Ctrl+S saves WITHOUT (the Save
                         // shortcut moves no focus) and the one edit that
-                        // cannot re-enable a greyed Save button on its own.
+                        // cannot re-enable a grayed Save button on its own.
                         if (activeFocus)
                             descriptionCommitTimer.restart();
                     }

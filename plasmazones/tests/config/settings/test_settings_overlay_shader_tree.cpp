@@ -6,7 +6,7 @@
  * @brief Settings — OverlayShaderTree persistence (the overlay analogue of
  *        test_settings_shader_tree).
  *
- * Pinned behaviour:
+ * Pinned behavior:
  *   - setOverlayShaderTree round-trips through the JSON blob (the
  *     Overlays schema group must declare the key or
  *     PhosphorConfig::Store::write drops the blob silently)

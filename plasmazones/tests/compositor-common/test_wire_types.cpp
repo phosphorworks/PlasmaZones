@@ -159,7 +159,7 @@ private Q_SLOTS:
 
     void testPreTileGeometryEntryRoundtrip()
     {
-        // Registered and marshalled like its neighbours, its signature pinned so a field reorder cannot ship
+        // Registered and marshalled like its neighbors, its signature pinned so a field reorder cannot ship
         // silently. It differs from WindowGeometryEntry's (siiiis) only by the trailing windowId, so a
         // transposition between the two is easy to introduce and hard to see.
         PhosphorProtocol::registerWireTypes();
@@ -719,7 +719,7 @@ private Q_SLOTS:
         QCOMPARE(entry.borderRadius, 8);
         QCOMPARE(entry.useCustomColors, true);
         QCOMPARE(entry.highlightColor, QStringLiteral("#ff00ff00"));
-        // The other two colour strings are compared too. All three are
+        // The other two color strings are compared too. All three are
         // adjacent same-type members, so a declaration-order transposition
         // between any pair keeps the signature valid and passes every other
         // assertion here — which is precisely the failure this file's own
@@ -790,7 +790,7 @@ private Q_SLOTS:
             QStringLiteral("master-stack"), QStringLiteral("Master-Stack"), QStringLiteral("A tiling algorithm"),
             // Adjacent bools take DIFFERENT values wherever the
             // declaration lets them: an aggregate init pins field
-            // order, and a transposition between two neighbours
+            // order, and a transposition between two neighbors
             // holding the same value ships green.
             true, false, true, false, 0.65, 8, true, QStringLiteral("sequential"), false, true, false};
 
@@ -1159,7 +1159,7 @@ private Q_SLOTS:
         const QVariant raw = reply.arguments().at(0);
 
         // The next assertion and the last one in this slot pin QT's OWN
-        // behaviour, not PlasmaZones code, and they are here on purpose: this
+        // behavior, not PlasmaZones code, and they are here on purpose: this
         // whole slot exists because the qdbus_cast requirement is a Qt detail
         // that is easy to "simplify" back to toMap() in a reviewer's head. If
         // a future Qt made toMap() work over the bus, these would fail and the

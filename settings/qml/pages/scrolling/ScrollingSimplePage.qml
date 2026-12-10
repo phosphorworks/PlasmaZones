@@ -165,7 +165,7 @@ SettingsFlickable {
                 // one matching the selected kind is live. They stay VISIBLE
                 // while disabled rather than taking SettingsRow's default
                 // collapse: each carries a search anchor, and a deep link that
-                // reveals nothing is worse than a greyed row. A dependent row
+                // reveals nothing is worse than a grayed row. A dependent row
                 // hugs the row that gates it, so no separator sits between the
                 // kind combo and the controls it governs.
                 SettingsRow {
@@ -255,7 +255,7 @@ SettingsFlickable {
         // =================================================================
         // Three of the eighteen tab-indicator knobs: whether it shows, and
         // the two that change what you actually see. The rest (thickness,
-        // length, the two gaps, corner radius, colours, the five label-font
+        // length, the two gaps, corner radius, colors, the five label-font
         // knobs, place-within-column, hide-for-single-tab) are tuning for an
         // indicator you have already decided you want, which is advanced-mode
         // depth — they live on Scrolling → Tabs.

@@ -74,12 +74,12 @@ inline bool sameOrigin(const QPoint& a, const QPoint& b)
 /// a tile for one configure. A client whose minimum or maximum size keeps it
 /// from the target cannot take the target in any state, and KWin does not tile
 /// a window that it cannot resize. Such a window gets no nudge. Autotile
-/// centres it in its tile.
+/// centers it in its tile.
 ///
-/// An autotile window that the centring pass centred after the refusal still
+/// An autotile window that the centring pass centered after the refusal still
 /// gets the nudge when it can take the target. The centring pass reads a
 /// refusal as a fixed size, so without the nudge such a client never fills its
-/// tile. The caller arms the centring again, so the pass centres the window
+/// tile. The caller arms the centring again, so the pass centers the window
 /// again if it also refuses the tiled configure.
 ///
 /// KWin does not tile a minimized window, or one that is not on the current

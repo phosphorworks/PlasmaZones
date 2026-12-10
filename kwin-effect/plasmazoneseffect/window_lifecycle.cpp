@@ -47,7 +47,7 @@ constexpr qint64 kRestoreSuppressDeadlineMs = 250;
 
 // Withhold a freshly-opened window from compositing until its snap-restore
 // / autotile reposition lands. See RestoreSuppression in types.h for why
-// this is necessary (KWin paints the window at its centred placement
+// this is necessary (KWin paints the window at its centered placement
 // before the effect can move it).
 void PlasmaZonesEffect::beginRestoreSuppression(KWin::EffectWindow* window)
 {
@@ -181,7 +181,7 @@ void PlasmaZonesEffect::refreshRestoreSuppressionDeadline(KWin::EffectWindow* wi
     // a visible one (that would read as a flash to invisible). Used by the
     // deferred-routing dispatch: the defer-time suppression is armed with the
     // standard deadline, but the screen query it waits on can outlast it, and
-    // an expired deadline returns the window to compositing at its centred
+    // an expired deadline returns the window to compositing at its centered
     // spawn placement mid-route. spawnGeometry is left untouched so the
     // settle detection keeps its original reference.
     if (!window) {
@@ -445,7 +445,7 @@ void PlasmaZonesEffect::slotWindowClosed(KWin::EffectWindow* w)
     // dropped just below (and again in the untrack funnel), so nothing would
     // move this back on screen.
     //
-    // An EMPTY frame counts as parked, not as on-screen. It has no centre worth
+    // An EMPTY frame counts as parked, not as on-screen. It has no center worth
     // hit-testing, so the screenAt probe below cannot classify it, and the arm
     // that treats it as unparked is the worst of the three outcomes: the close
     // shader installs, then the m_scrollVisualDelta removal a few lines down
@@ -475,11 +475,11 @@ void PlasmaZonesEffect::slotWindowClosed(KWin::EffectWindow* w)
         // exempts user-move/resize and floats from displacement — a tracked
         // window closed mid-drag mid-leg would inherit an offset it was not
         // drawn with. The pre-death exemption state is not recoverable from
-        // a Deleted window, so it cannot be honoured here. (2) Damage for
+        // a Deleted window, so it cannot be honored here. (2) Damage for
         // the displaced draw region: our close shader's grab pump repaints
         // the output per frame; under a purely FOREIGN close animation the
         // foreign effect's own damage is what keeps the corpse fresh, which
-        // in practice the reflow and neighbour legs also cover.
+        // in practice the reflow and neighbor legs also cover.
         QPointF frozen = scrollVisualTranslationFor(closingWindowId, closingFrame);
         const QString corpseScreen = m_tilingHandler->scrollTrackedScreenFor(closingWindowId);
         if (!corpseScreen.isEmpty()) {
@@ -487,7 +487,7 @@ void PlasmaZonesEffect::slotWindowClosed(KWin::EffectWindow* w)
             // A scroll-managed corpse renders ABOVE the strip for the whole
             // close leg (niri renders closing windows on top the same way).
             // The engine reflows the survivors immediately on a close, so the
-            // vacated slot's neighbour animates in while the corpse is still
+            // vacated slot's neighbor animates in while the corpse is still
             // painting; in normal stacking whichever window happens to sit
             // higher wins those pixels and the two animations visibly fight.
             // Elevated, the close animation plays out cleanly over the
@@ -513,7 +513,7 @@ void PlasmaZonesEffect::slotWindowClosed(KWin::EffectWindow* w)
     // The keep-flag snapshot is RESTORED, not discarded: with the close
     // shader's holdCloseGrab the EffectWindow keeps painting for the
     // transition, and a bare drop left the corpse playing its close leg at
-    // keepBelow=true — stacked below its strip neighbours instead of where
+    // keepBelow=true — stacked below its strip neighbors instead of where
     // it visually was. The restore helper erases before its setters and
     // null-guards, so it is safe on a dying window (and on the
     // no-close-shader path it degrades to the plain removal).
@@ -720,7 +720,7 @@ void PlasmaZonesEffect::slotWindowActivated(KWin::EffectWindow* w)
     // (windowId, ruleSet revision) — neither of which moves on a focus
     // change. Without dropping the cache, a window keeps the actions it
     // resolved at its FIRST focus state forever (a `WHEN focused` border
-    // colour would never revert when the window loses focus). Mirror the
+    // color would never revert when the window loses focus). Mirror the
     // windowClass / desktopFile invalidation: drop the whole cache so the
     // updateAllDecorations re-resolve below sees the new focus state. Gated
     // on a non-empty rule set so the no-rules case pays nothing. Opacity
@@ -751,7 +751,7 @@ void PlasmaZonesEffect::slotWindowActivated(KWin::EffectWindow* w)
     }
 
     // Re-resolve every window's border against the new focus state so the
-    // active window picks up the active colour and the rest the inactive one.
+    // active window picks up the active color and the rest the inactive one.
     // updateAllDecorations tears down and re-applies the per-window border shader
     // (reconcileDecorationShader) for each tracked window.
     updateAllDecorations();
@@ -946,7 +946,7 @@ void PlasmaZonesEffect::notifyWindowResized(KWin::EffectWindow* w, const QRect& 
     if (!oldGeometry.isValid() || newGeometry.width() <= 0 || newGeometry.height() <= 0) {
         return;
     }
-    // Cancelled / no-op resize (Escape, or a same-size finish): nothing moved.
+    // Canceled / no-op resize (Escape, or a same-size finish): nothing moved.
     if (newGeometry == oldGeometry) {
         return;
     }
@@ -998,7 +998,7 @@ bool PlasmaZonesEffect::notifyWindowActivated(KWin::EffectWindow* w)
     // (windowed fullscreen's own toggle first among them) act on whatever
     // window was reported active BEFORE the game went fullscreen. Seen
     // live: the toggle pressed over a fullscreen Proton game landed on the
-    // neighbouring terminal. Scoped HERE rather than in the shared
+    // neighboring terminal. Scoped HERE rather than in the shared
     // predicate so focus-follows-mouse and the other consumers keep
     // treating a genuinely fullscreen window as an occluder. The exemption
     // waives the fullscreen term AND the bare transientFor() term (Wine and
@@ -1119,14 +1119,14 @@ bool PlasmaZonesEffect::notifyWindowActivated(KWin::EffectWindow* w)
     // window's position. getWindowScreenId is engine-authoritative for a
     // tiled window, and scrolling parks off-screen columns entirely outside
     // their own screen rect, so a position-derived lookup returns the
-    // NEIGHBOURING output for a parked or hidden-tab scroll window — and
+    // NEIGHBORING output for a parked or hidden-tab scroll window — and
     // activation routinely lands before the async geometry apply. Reporting
-    // that neighbour's desktop instead of the activated window's own screen
+    // that neighbor's desktop instead of the activated window's own screen
     // silently reinstates the discussion-#728 leak for every scrolling screen.
     // windowOutput stays the fallback for an unresolvable id (Discussion #724:
     // w->screen() can disagree with the daemon on identical-model outputs, so
     // the position lookup is still the better of the two remaining options),
-    // mirroring the id-first-then-centre order ruleQuery uses for the
+    // mirroring the id-first-then-center order ruleQuery uses for the
     // screen-shape fields.
     KWin::LogicalOutput* activatedOutput = outputForScreenId(screenId);
     if (!activatedOutput) {
@@ -1173,7 +1173,7 @@ void PlasmaZonesEffect::reportActiveWindowScreen(KWin::EffectWindow* w, const QS
     // puts the window back on the screen it left.
     //
     // Gated on the window this effect last REPORTED activated, not on KWin's
-    // active window: the daemon honours the report only for its own last
+    // active window: the daemon honors the report only for its own last
     // activated window, and a dialog or other window the effect does not
     // report can hold KWin's focus while its parent, still the daemon's
     // focused window, moves.

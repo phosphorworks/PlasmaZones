@@ -36,7 +36,7 @@ using PlasmaZones::mapVisibleRectToItem;
  * rendered rather than recomputing where QML put it. It reads geometry because
  * recomputing drifted: LayoutCard fits the preview to the layout's
  * aspectRatioClass and letterboxes it inside the indicator box, then insets it
- * by smallSpacing. The old arithmetic modelled neither, so the cursor mapped to
+ * by smallSpacing. The old arithmetic modeled neither, so the cursor mapped to
  * the wrong zone (or to none) near card edges.
  *
  * Three things are pinned here, each of which fails silently at runtime rather
@@ -265,7 +265,7 @@ private Q_SLOTS:
     }
 
     /// The bug: a layout whose aspect class is wider than the preview box gets
-    /// letterboxed, so its zones occupy a shorter band centred in that box. The
+    /// letterboxed, so its zones occupy a shorter band centered in that box. The
     /// old hit test mapped zones onto the full box, so cursor positions in the
     /// letterbox void resolved to a zone that is not painted there.
     void testLetterboxedLayoutShrinksZoneBand()

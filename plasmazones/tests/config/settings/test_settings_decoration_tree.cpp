@@ -9,7 +9,7 @@
  * per-surface decoration tree persists as one nested JSON entry under
  * Decorations/DecorationProfileTree, mirroring how the animation
  * shaderProfileTree persists under Animations/ShaderProfileTree. Pinned
- * behaviour:
+ * behavior:
  *   - a fresh Settings returns the ConfigDefaults tree: a neutral baseline
  *     (no global chain — border/titlebar visuals are rule-owned) plus the
  *     built-in card chrome for the OSD and PopupFrame popups
@@ -792,7 +792,7 @@ private Q_SLOTS:
 
     /// The sanitizer must be IDEMPOTENT and ORDER-STABLE.
     ///
-    /// This tree serialises its overrides as a JSON ARRAY, so insertion order is
+    /// This tree serializes its overrides as a JSON ARRAY, so insertion order is
     /// observable and round-trips — unlike the overlay tree, whose object keys are
     /// sorted either way, which is why the overlay suite's existing second-pass test
     /// cannot see the mutation that matters here. Making `forEachInOrder` iterate the

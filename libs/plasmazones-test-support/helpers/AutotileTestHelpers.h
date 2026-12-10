@@ -42,7 +42,7 @@ inline PhosphorTiles::AlgorithmRegistry* testRegistry()
 /// Use this when your test mutates the registry (register/unregister
 /// custom algorithms, set preview params) — the returned instance is
 /// owned by the caller and torn down at scope end, so mutations do NOT
-/// leak into subsequent tests. Carries the full built-in catalogue like
+/// leak into subsequent tests. Carries the full built-in catalog like
 /// @ref testRegistry (registration runs automatically in the ctor).
 ///
 /// Prefer @ref testRegistry for read-only tests to avoid the built-in

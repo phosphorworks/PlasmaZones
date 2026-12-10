@@ -463,7 +463,7 @@ void TestSpanTargets::horizontalBoundary_onVerticalStack_doesNotShrink()
 
 void TestSpanTargets::unsnapped_snapsIntoEdgeZone()
 {
-    // An unsnapped window mirrors move's entry behaviour: snap into the edge
+    // An unsnapped window mirrors move's entry behavior: snap into the edge
     // zone in the pressed direction (via the adjacency resolver).
     SpanFixture f(quadrants());
     f.adj.firstInDir[key(QStringLiteral("right"), kScreen)] = f.zoneIds[1];
@@ -563,7 +563,7 @@ void TestSpanTargets::shrinkTolerance_dropsJitteredTrailingBandTogether()
 
 void TestSpanTargets::jitterSliverInBand_doesNotJoinSweep()
 {
-    // A perpendicular neighbour leaking 1px of rounding jitter into the
+    // A perpendicular neighbor leaking 1px of rounding jitter into the
     // extension band (its top edge rounds to 539 instead of 540) must not be
     // swept into the span: only overlaps beyond kSpanEdgeTolerancePx count.
     SpanFixture f({QRectF(0.0, 0.0, 0.5, 0.5), QRectF(0.5, 0.0, 0.5, 0.5), QRectF(0.5, 0.4995, 0.5, 0.5)});
@@ -599,8 +599,8 @@ void TestSpanTargets::jitterEdgeCandidate_isNotGrowTarget()
 void TestSpanTargets::growTie_prefersPerpendicularNearerCandidate()
 {
     // Two candidates tie on edge gap (both flush with the member's right
-    // edge); the perpendicular-centre tie-break must pick the aligned one.
-    // The off-centre candidate is inserted FIRST so insertion order alone
+    // edge); the perpendicular-center tie-break must pick the aligned one.
+    // The off-center candidate is inserted FIRST so insertion order alone
     // would pick it — only the perp comparison selects the aligned zone.
     // The winner is observable through the success feedback's target zone.
     SpanFixture f({QRectF(0.0, 0.25, 0.5, 0.5), QRectF(0.5, 0.25, 0.5, 0.75), QRectF(0.5, 0.25, 0.25, 0.5)});
@@ -615,7 +615,7 @@ void TestSpanTargets::growTie_prefersPerpendicularNearerCandidate()
     QCOMPARE(f.feedbackReason, QStringLiteral("grow:right"));
     QCOMPARE(f.feedbackTarget, f.zoneIds[2]);
     // The winner's band (960-1440 by the member's height) legitimately
-    // sweeps the off-centre candidate too; pin the full set so the sweep
+    // sweeps the off-center candidate too; pin the full set so the sweep
     // outcome in an overlapping tie layout stays deterministic.
     QCOMPARE(result.zoneIds, (QStringList{f.zoneIds[0], f.zoneIds[1], f.zoneIds[2]}));
 }
@@ -623,7 +623,7 @@ void TestSpanTargets::growTie_prefersPerpendicularNearerCandidate()
 void TestSpanTargets::growDoubleTie_prefersFarthestFarEdge()
 {
     // Two candidates tie on BOTH edge gap (flush at x=960) and perpendicular
-    // centre (both full height), so only the far-edge key can separate them.
+    // center (both full height), so only the far-edge key can separate them.
     // The SHORT one is inserted first, so enumeration order alone would pick
     // it and the resulting 960-1440 band would then sweep the wider zone
     // whole anyway — geometry covering a zone whose far edge the band never
@@ -671,8 +671,8 @@ void TestSpanTargets::asymmetricStack_growTakesWholeColumnConsistently()
     // right from the left half must take the WHOLE right column, so the
     // applied union covers exactly the member zones.
     //
-    // This is the shape that catches a centre-distance tie-break: ranking the
-    // gap-0, perp-tied candidates by centre would pick the narrow zone 3 over
+    // This is the shape that catches a center-distance tie-break: ranking the
+    // gap-0, perp-tied candidates by center would pick the narrow zone 3 over
     // the full-width zone 2, giving a short band whose sweep still unions
     // zone 2 whole — a full-screen geometry owning only three of five zones,
     // with zones 4 and 5 left free for another window to snap underneath.
@@ -699,7 +699,7 @@ void TestSpanTargets::asymmetricStack_growTakesWholeColumnConsistently()
 void TestSpanTargets::gapBearingLayout_growsAcrossGap()
 {
     // Two columns separated by a real 76px gap: grow must still find the
-    // neighbour across it.
+    // neighbor across it.
     SpanFixture f({QRectF(0.0, 0.0, 0.48, 1.0), QRectF(0.52, 0.0, 0.48, 1.0)});
     f.wts.spanOfWindow[QStringLiteral("w1")] = {f.zoneIds[0]};
 

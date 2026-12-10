@@ -59,8 +59,8 @@ stride = int(res.get("stride", width * 4))
 # native-endian 32-bit word, so its byte order follows the host (BGRA in
 # memory on little-endian). The 8888 family is a fixed byte order, R first,
 # on every host. Premultiplied alpha needs no undoing: the PNG is written
-# without alpha, and a premultiplied pixel's colour over an opaque output is
-# the colour itself.
+# without alpha, and a premultiplied pixel's color over an opaque output is
+# the color itself.
 LITTLE = sys.byteorder == "little"
 LAYOUTS = {
     4: ("RGB", "BGRX" if LITTLE else "XRGB"),  # Format_RGB32
@@ -72,7 +72,7 @@ LAYOUTS = {
 }
 # An ABSENT key is tolerated (older replies predate it, and those were
 # ARGB32). Anything else, including an explicit Format_Invalid (0) or a
-# 10-bit or 16-bit-per-channel layout, would decode into a colour-swapped or
+# 10-bit or 16-bit-per-channel layout, would decode into a color-swapped or
 # sheared image, so bail loudly instead.
 layout = LAYOUTS[6] if fmt is None else LAYOUTS.get(int(fmt))
 if layout is None:

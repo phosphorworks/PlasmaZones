@@ -19,7 +19,7 @@
  * removes every connection from that sender's signal to that receiver. So it is
  * only correct at the TOP of the block that establishes ALL of them. Adding a
  * second one next to a later connect silently severs its siblings — which is
- * exactly what happened: a new subscription copied the idiom from a neighbouring
+ * exactly what happened: a new subscription copied the idiom from a neighboring
  * pair and killed the exclude refilter, the overlay refresh and the assignment
  * reconcile, all of which sat above it.
  *
@@ -28,7 +28,7 @@
  * standing up a Daemon in a fixture is not currently possible.
  *
  * So this scrapes the source instead. That is a real limitation and worth
- * stating plainly: it pins a textual PATTERN, not a behaviour, and it is
+ * stating plainly: it pins a textual PATTERN, not a behavior, and it is
  * brittle against reformatting of the connect calls it matches. It is here
  * because the defect class is severe (silent, and it disables features that
  * look wired), mechanical enough to detect textually, and otherwise unguarded.
@@ -93,7 +93,7 @@ class TestConnectSweepOrdering : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
-    // Both sender spellings are recognised by both patterns. Without this a
+    // Both sender spellings are recognized by both patterns. Without this a
     // pattern that lost the `&` form would just stop seeing the member-address
     // sweeps, and the scan below would pass on the rest.
     void patternsRecogniseBothSenderSpellings()
@@ -153,7 +153,7 @@ private Q_SLOTS:
             }
             sweepsSeen += sweeps.size();
             // Every listed file is listed for its sweeps. One that yields none
-            // means the scrape no longer recognises its spelling there.
+            // means the scrape no longer recognizes its spelling there.
             QVERIFY2(
                 !sweeps.isEmpty(),
                 qPrintable(

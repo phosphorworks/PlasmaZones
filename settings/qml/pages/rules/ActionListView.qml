@@ -66,9 +66,9 @@ ColumnLayout {
             ++root._presetRev;
         }
     }
-    /// Tree visualisation constants — kept in lockstep with
+    /// Tree visualization constants — kept in lockstep with
     /// MatchExpressionView's equivalents so the WHEN and THEN trees
-    /// look like one consistent tree visualisation.
+    /// look like one consistent tree visualization.
     readonly property real _indentStep: Kirigami.Units.gridUnit * 1.5
     readonly property color _guideColor: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
     // 1 device-independent px — matches MatchExpressionView's guide
@@ -151,7 +151,7 @@ ColumnLayout {
 
     /// Whether a param row renders at all. SnapToZone carries two target
     /// lists (numbers and names) and a rule usually fills only one; an empty
-    /// or all-invalid list would otherwise render as a labelled blank pill.
+    /// or all-invalid list would otherwise render as a labeled blank pill.
     /// Other kinds keep their pill even when empty so an unset picker is
     /// still visible as such. ONE predicate for both the row's `visible` and
     /// the first-visible-index scan below; two copies would drift and a drift
@@ -199,7 +199,7 @@ ColumnLayout {
             return i18nc("@item rule action layout value, explicitly none at all", "None");
         }
         if (kind === "snappingLayout" || kind === "tilingAlgorithm" || kind === "scrollingTemplate" || kind === "overlayLayout") {
-            // Layouts are serialised via `toVariantMap(LayoutPreview)` which
+            // Layouts are serialized via `toVariantMap(LayoutPreview)` which
             // stamps the friendly title under `displayName`. The previous
             // `.name` read returned undefined, leaving the read-only rule
             // row's value pill blank even when the layout existed in
@@ -563,8 +563,8 @@ ColumnLayout {
                     target: actionDelegate
                 }
 
-                // onPaint samples the theme-derived guide colour. Every
-                // PlatformTheme colour shares the one `colorsChanged` notify
+                // onPaint samples the theme-derived guide color. Every
+                // PlatformTheme color shares the one `colorsChanged` notify
                 // signal, so this one handler repaints on any palette change
                 // (same pattern as CurveThumbnail).
                 Connections {
@@ -688,9 +688,9 @@ ColumnLayout {
                                 width: Math.min(implicitWidth, parent.width - Kirigami.Units.largeSpacing * 2)
                                 spacing: Kirigami.Units.smallSpacing
 
-                                // Colour swatch for `color`-kind params — the raw
+                                // Color swatch for `color`-kind params — the raw
                                 // value is a #AARRGGBB hex or the "accent" sentinel
-                                // (resolved to the live accent colour for display).
+                                // (resolved to the live accent color for display).
                                 Rectangle {
                                     readonly property string _rawColor: String(actionDelegate._action[paramRow.modelData.key] || "")
 

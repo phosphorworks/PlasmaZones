@@ -123,7 +123,7 @@ SELFTEST_PROSE_BAD = [
     # A CAPITALISED leading verb, which is what conventions_prose._has_finite_verb's
     # .lower() is for (the detector moved out of the gate). Every
     # other probe's verbs are already lowercase, so the call was unpinned.
-    ("Keeps the pack's default; the loader drops the entry", "semicolon with a capitalised leading verb"),
+    ("Keeps the pack's default; the loader drops the entry", "semicolon with a capitalized leading verb"),
     # A RIGHT CLAUSE WHOSE FIRST WORD IS ITS VERB. Pins the slice bounds: consume that word
     # into the match and the right side reads as verbless, so the splice is exempted.
     ("The pane is blurred; is the border drawn over it?", "semicolon whose right clause opens with its verb"),
@@ -145,7 +145,7 @@ SELFTEST_PROSE_OK = [
     # clause floor" — an earlier version of this comment named both, and the rule implements
     # neither. The semicolon-count short-circuit is forbidden by the three-clause BAD probe
     # above, and the word floor was replaced by the verb test "at any length".
-    "Sets the width, in pixels; the radius, in pixels; and the colour",
+    "Sets the width, in pixels; the radius, in pixels; and the color",
     "Left, top; right, bottom",
     # A verbless LEFT side beside a verb-carrying right one, which is the mirror of the
     # entries below and the half the both-sides test had no probe for: requiring a verb on

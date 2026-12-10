@@ -233,7 +233,7 @@ private:
     std::unique_ptr<PhosphorRules::RuleStoreWatcher> m_localRuleStoreWatcher;
     /// Installs the process-global screen-id resolver before `m_settings`, whose
     /// constructor load()s and canonicalises per-screen override keys via
-    /// `idForName`. Declared (and initialised) immediately before `m_settings`
+    /// `idForName`. Declared (and initialized) immediately before `m_settings`
     /// so member-init order guarantees the resolver is ready for that first
     /// migration on EVERY construction path. The stored value is unused.
     [[maybe_unused]] const bool m_screenIdResolverReady;

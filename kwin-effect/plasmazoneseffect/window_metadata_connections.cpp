@@ -121,7 +121,7 @@ void PlasmaZonesEffect::wireMetadataHandlers(KWin::EffectWindow* w)
                 m_decorationExclusionEvaluator.clearCache();
             }
             // The cache drop alone revives nothing: appearance slots (opacity,
-            // tint, border colour) bake into the decoration at
+            // tint, border color) bake into the decoration at
             // updateWindowDecoration time, and the stacking layer is
             // EVENT-driven. Both applied eagerly at window-added against the
             // pre-swap placeholder class — re-drive them here so a rule keyed

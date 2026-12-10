@@ -9,7 +9,7 @@
 // families share the same assembly contract (entry-point assembly, param
 // preamble spliced after #version, include expansion, KWin define injection).
 // Where they differ (the vertex stage of the buffer passes, what a failed
-// buffer pass costs, and the colour finalize on the main pass) is set out
+// buffer pass costs, and the color finalize on the main pass) is set out
 // below, at each step.
 
 #include "pointerdecorationpass.h"
@@ -127,7 +127,7 @@ static_assert(std::tuple_size_v<decltype(ShaderInternal::kCustomColorsElementNam
 /// root. Built from the registry's paths rather than from one pack's dir so a
 /// pack in the user dir can still include the bundled shared headers, matching
 /// the surface compile path. PointerShaderRegistry::includePathsFor reaches
-/// the same set from the other direction — the pack's own neighbourhood plus
+/// the same set from the other direction — the pack's own neighborhood plus
 /// the installed shared dirs — for the hosts that have a pack dir and no
 /// registry to walk.
 QStringList includePathsFrom(const PPS::PointerShaderRegistry& registry)
@@ -339,10 +339,10 @@ PointerDecorationPass::CompiledPointerPack* PointerDecorationPass::compiledPack(
     // Named-param preamble (`#define p_<id> customParamsN_x` / `customColorN`)
     // for the pack's declared parameters, spliced after #version.
     expanded = PhosphorShaders::spliceAfterVersion(expanded, PPS::PointerShaderRegistry::paramPreamble(eff));
-    // HDR colour management for the MAIN pass only. The pack authors sRGB and
+    // HDR color management for the MAIN pass only. The pack authors sRGB and
     // the generated main() writes through PHOSPHOR_FINALIZE_COLOR, which the shared
     // header defaults to identity; this override converts into the render
-    // target's colour description, with paintOutput pushing the colorspace
+    // target's color description, with paintOutput pushing the colorspace
     // uniforms it reads. The buffer stages below keep the identity default:
     // their targets are intermediate and stay in the pack's own space. After
     // include expansion, because the block's `#include` is KWin's to resolve.

@@ -44,8 +44,8 @@ namespace PlasmaZones::TestHelpers {
 /// `Animations/MotionProfileTree`, bypassing the controller.
 ///
 /// For fixtures that need a malformed or out-of-domain value in the store —
-/// the shapes `setOverride` would normalise away — so the READ side's
-/// sanitising can be exercised. This is what hand-writing a profile JSON file
+/// the shapes `setOverride` would normalize away — so the READ side's
+/// sanitizing can be exercised. This is what hand-writing a profile JSON file
 /// used to do before those overrides became config.
 inline void setRawMotionOverride(Settings& settings, const QString& path, const QJsonObject& profile)
 {
@@ -71,7 +71,7 @@ inline void setRawMotionOverride(Settings& settings, const QString& path, const 
 
 /// Read a per-event timing override back RAW, exactly as stored.
 ///
-/// The controller's `rawProfile` sanitises on read, so it drops a bad key
+/// The controller's `rawProfile` sanitizes on read, so it drops a bad key
 /// whether or not the writer did — a bound asserted through it would pass with
 /// the writer's allowlist deleted. This reads the store.
 inline QJsonObject rawMotionOverride(const Settings& settings, const QString& path)

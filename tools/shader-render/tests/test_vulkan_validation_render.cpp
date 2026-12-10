@@ -280,9 +280,9 @@ private Q_SLOTS:
         QCOMPARE(renderer.render(opts), 0);
         QVERIFY(!sink.last.isNull());
 
-        // The rows of the centre column that are not the clear colour are the
+        // The rows of the center column that are not the clear color are the
         // window. Its title bar (#2a2e32) is only a little darker than the
-        // clear colour (#31363b). Compare the title bar with the middle of
+        // clear color (#31363b). Compare the title bar with the middle of
         // the window.
         const QColor clear(QStringLiteral("#31363b"));
         const int x = sink.last.width() / 2;

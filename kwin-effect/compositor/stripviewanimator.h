@@ -78,7 +78,7 @@ public:
         return m_enabled;
     }
 
-    /// Largest view delta honoured, in logical pixels. A batch cannot slide the
+    /// Largest view delta honored, in logical pixels. A batch cannot slide the
     /// strip further than this in one leg. The wire deliberately does not
     /// validate the field (it is a motion hint, and rejecting a whole tile
     /// request over a cosmetic value would drop a valid placement), so the
@@ -127,7 +127,7 @@ public:
     /// — for user-driven continuous view motion (the drag edge auto-scroll
     /// heartbeat), where the ~60 Hz commits are the motion and a leg
     /// retargeted every tick never progresses on a stateless curve. Any leg
-    /// in flight is cancelled (with a repaint, since its offset vanishes and
+    /// in flight is canceled (with a repaint, since its offset vanishes and
     /// nothing else repaints it away), so the strip lands exactly on the
     /// committed geometry. The accumulator still moves so a later discrete
     /// scroll's leg starts from the true committed view.

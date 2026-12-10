@@ -124,7 +124,7 @@ Item {
     readonly property real previewBoxWidth: {
         // No minThumbnailWidth floor in fit mode. The height is DERIVED from
         // the width, so a floor that widens a portrait box also TALLENS it —
-        // past the fitHeight budget the box was asked to honour (a 9:16
+        // past the fitHeight budget the box was asked to honor (a 9:16
         // layout floored to 90px wide is 160px tall in a 110px budget,
         // spilling over the card). Without the floor, width ≤ calculatedWidth
         // keeps height ≤ _fitBaseHeight, which is bounded by the fit budget

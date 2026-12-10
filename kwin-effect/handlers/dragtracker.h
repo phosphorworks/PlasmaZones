@@ -116,7 +116,7 @@ Q_SIGNALS:
 
 private:
     // Clear drag state and emit dragStopped (shared by forceEnd and handleWindowFinishMoveResize)
-    // cancelled = true when the drag ended externally (e.g. Escape cancelled interactive move)
+    // cancelled = true when the drag ended externally (e.g. Escape canceled interactive move)
     // cancelled = false when the drag ended normally (mouse button released)
     void finishDrag(bool cancelled);
 

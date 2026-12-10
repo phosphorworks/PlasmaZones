@@ -184,10 +184,10 @@ Kirigami.Dialog {
                 // is the identity bezier 0,0,1,1 in every direction); the
                 // combo would otherwise appear interactive while being a
                 // no-op. Disable when the style picker is on Linear so the
-                // dead control is visually grey rather than misleading.
+                // dead control is visually gray rather than misleading.
                 //
                 // `> 0`, not `!== 0`: findIndices returns styleIndex -1 for a
-                // curve it does not recognise, which is what a hand-dragged
+                // curve it does not recognize, which is what a hand-dragged
                 // bezier produces. At -1 the onActivated handler below
                 // early-returns on every selection, so the combo has to read as
                 // dead there too — `!== 0` left it enabled and silently inert,

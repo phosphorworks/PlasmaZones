@@ -459,7 +459,7 @@ private Q_SLOTS:
         QCOMPARE(counterAssertsByPosition(outOfView, wayland, member, sizeMatches), byPosition);
     }
 
-    // The re-seat point: centred in the column, the shift clamped at zero.
+    // The re-seat point: centered in the column, the shift clamped at zero.
     void reseatOrigin_centresASmallerFrame()
     {
         QCOMPARE(reseatOrigin(QRect(100, 816, 600, 784), QSize(400, 600)), QPoint(200, 908));
@@ -597,13 +597,13 @@ private Q_SLOTS:
         QTest::newRow("column not yet answered") << false << false << QSize(1608, 877) << column << false;
         // Nothing to correct.
         QTest::newRow("client took the column") << false << true << column << column << false;
-        // A degenerate mid-unmap commit must not centre the window by the
+        // A degenerate mid-unmap commit must not center the window by the
         // whole column.
         QTest::newRow("empty committed size") << false << true << QSize() << column << false;
 
         // THE REGRESSION. A maximize-to-edges column is declared state: its
         // rect is the raw work area, and carrying a client's own preference
-        // forward commits the window at that preference, centred — which is
+        // forward commits the window at that preference, centered — which is
         // "maximize is not full width" exactly as reported.
         QTest::newRow("declared rect, client answered smaller")
             << true << true << QSize(833, 790) << QSize(1670, 939) << false;
@@ -806,7 +806,7 @@ private Q_SLOTS:
         // Owed: the frame is the one the strip's resize is replacing.
         QCOMPARE(kwinResizePutBackRect(QRect(), ColumnAnswer::Owed, column, QRectF(8, 8, 1000, 2052)), QRectF(column));
         // Read: the size the client settled on, which the strip carries
-        // centred in the column.
+        // centered in the column.
         QCOMPARE(kwinResizePutBackRect(QRect(), ColumnAnswer::Read, column, carried), carried);
         QCOMPARE(kwinResizePutBackRect(QRect(), ColumnAnswer::Read, column, QRectF(column)), QRectF(column));
         // A fractional frame goes back exact. Through QRectF::toRect this one
@@ -1117,7 +1117,7 @@ private Q_SLOTS:
     {
         QVERIFY(!restoreRectOnOutput(QRectF(), QRectF(0, 0, 1920, 1080)));
     }
-    // Straddling the edge with its centre on the other output leads back
+    // Straddling the edge with its center on the other output leads back
     // there, though the rect still overlaps this one.
     void restoreRectOnOutput_straddlingCentreOff_false()
     {
@@ -1148,7 +1148,7 @@ private Q_SLOTS:
         const QRectF none;
 
         // The #1153 shape: a straddler cropped at A's right edge has the
-        // centre of its strip rect on B, so against the centre a move onto B
+        // center of its strip rect on B, so against the center a move onto B
         // never left. Against A it did.
         QTest::newRow("cropped straddler moved to B")
             << QRectF(3848, 8, 1264, 1004) << a << b << true << false << false << false << true;
@@ -1174,7 +1174,7 @@ private Q_SLOTS:
         QTest::newRow("cropped straddler, screens settling")
             << QRectF(3848, 8, 1264, 1004) << a << b << false << false << false << false << false;
         // ...and a frame that misses both IS handed over while they settle:
-        // the row that fails if the centre's term is dropped from the
+        // the row that fails if the center's term is dropped from the
         // stale-coordinates arm.
         QTest::newRow("plain move to B, screens settling")
             << QRectF(3848, 8, 500, 752) << a << a << false << false << false << false << true;
@@ -1323,7 +1323,7 @@ private Q_SLOTS:
         QTest::newRow("every gate open, answer read") << true << true << true << false << true << read << wider << true;
         // A late ack of an older configure, or a frame a queued resize is
         // about to replace: never passed off as the answer to the newest
-        // offer, and never centred, since the centring move would retarget
+        // offer, and never centered, since the centring move would retarget
         // the queued resize to a displaced position (F49).
         QTest::newRow("unsettled") << true << true << true << false << false << owed << wider << false;
         // KWin's own maximize, fullscreen or quick tile: the frame comes

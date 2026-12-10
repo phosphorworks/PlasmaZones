@@ -325,7 +325,7 @@ ColumnLayout {
             // a layoutId into a tilingAlgorithm field).
             if (oldKindByKey[newParam.key] !== newParam.kind || row.action[newParam.key] === undefined)
                 continue;
-            // Colour params share key+kind across the accent-capable trio
+            // Color params share key+kind across the accent-capable trio
             // and the plain-hex actions, but the "accent" sentinel (the
             // frozen BorderColorToken wire spelling) is only valid where the
             // descriptor says so — carrying it into a hasHexColor action

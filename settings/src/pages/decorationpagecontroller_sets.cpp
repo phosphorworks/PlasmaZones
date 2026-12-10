@@ -172,7 +172,7 @@ void DecorationPageController::initSetsStore()
         return decorationSetsDirectoryPath();
     };
 
-    // ── Snapshot: serialise the live tree's direct overrides. NOT the baseline:
+    // ── Snapshot: serialize the live tree's direct overrides. NOT the baseline:
     //    no settings page can reach it, so a set carrying one could never be
     //    undone through the UI (see stageEntries). Paths are sorted so the output
     //    is stable across saves, which keeps a set file diffable.

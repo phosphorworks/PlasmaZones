@@ -183,7 +183,7 @@ void PlasmaZonesEffect::connectDragTracker()
                     // flips into bypass state so snap-path logic is suppressed.
                     //
                     // Scrolling screens are excluded: the setting is the AUTOTILE
-                    // drag behaviour, and there is no drag-insert preview for the
+                    // drag behavior, and there is no drag-insert preview for the
                     // strip — the daemon's scroll branch unconditionally answers
                     // immediateFloatOnStart for a tracked window. Letting a global
                     // Reorder suppress the synchronous float on a scrolling screen

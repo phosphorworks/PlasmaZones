@@ -18,7 +18,7 @@ namespace PlasmaZones {
 /// directly instead, and PageHost hands it to the page as `controller`.
 ///
 /// Per-page apply/discard semantics are deliberately no-ops here — dirty
-/// tracking is centralised in SettingsSession and orchestrated through
+/// tracking is centralized in SettingsSession and orchestrated through
 /// the single SettingsStagingDomain registered alongside these adapters.
 class PageAdapter : public PhosphorControl::PageController
 {

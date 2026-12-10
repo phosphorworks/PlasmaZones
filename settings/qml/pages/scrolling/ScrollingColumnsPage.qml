@@ -167,7 +167,7 @@ SettingsFlickable {
                 // one matching the selected kind is live. They stay VISIBLE
                 // while disabled rather than taking SettingsRow's default
                 // collapse: each carries a search anchor, and a deep link that
-                // reveals nothing is worse than a greyed row that shows which
+                // reveals nothing is worse than a grayed row that shows which
                 // kind owns it. Separator convention on this page: a dependent
                 // row hugs the row that gates it, so no separator sits between
                 // a kind combo and the controls it governs.

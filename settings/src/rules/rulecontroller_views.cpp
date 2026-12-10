@@ -325,7 +325,7 @@ QVariantList RuleController::monitorOverview(const QVariantList& screens, const 
 
         // The windowless context query the daemon's assignment cascade builds
         // for this screen: desktop, activity and tiled-window count from the
-        // daemon's own getScreenStates answer, the colour scheme, and the
+        // daemon's own getScreenStates answer, the color scheme, and the
         // screen shape. While the daemon is down the tiles keep the last states
         // seen. Only when it never ran during this session is there no state
         // entry, and then the desktop reads 0 and the activity empty.
@@ -430,11 +430,11 @@ QVariantList RuleController::monitorOverview(const QVariantList& screens, const 
         // (ContextRuleBridge::disableRuleMode) plus a match whose
         // `contextAxisFor` is Monitor. That second half is exactly what
         // `matchIsExactContextBase` computes, so the tile and the daemon admit
-        // the same rules by construction. Anything else is honoured on a
+        // the same rules by construction. Anything else is honored on a
         // narrower axis or not at all:
         //   - screen + desktop / screen + activity feed disabledDesktops /
         //     disabledActivities, which gate one desktop or activity, not the
-        //     monitor, so labelling the whole screen "Engine off" overstates it.
+        //     monitor, so labeling the whole screen "Engine off" overstates it.
         //   - a match carrying a window-property leaf, or pinning a
         //     non-dimension context field (Mode, TiledWindowCount, the screen
         //     shape fields, ActiveLayout, ColorScheme), is not a bare monitor
@@ -474,7 +474,7 @@ QVariantList RuleController::monitorOverview(const QVariantList& screens, const 
         // mirroring how the daemon's AssignmentEntry (which carries all three
         // tokens) is consumed. Only when a rule filled a slot: a screen that
         // runs the global default because no rule assigns it shows no layout,
-        // since the tile summarises the rules.
+        // since the tile summarizes the rules.
         QString layoutLabel;
         // Track WHICH lookup applies. Three engine families feed two lookups:
         // the tiling one is kept separate so a UUID-shaped algorithm token

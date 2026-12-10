@@ -66,7 +66,7 @@ bool PlasmaZonesEffect::blocksDirectScanout() const
     // A live view spring translates every strip column in the COMPOSITE
     // path; a surface presented directly on a hardware plane bypasses the
     // effect chain, so a scanout-eligible fullscreen column would sit
-    // un-translated while its neighbours slide. The same reasoning covers
+    // un-translated while its neighbors slide. The same reasoning covers
     // the strip shader pass, which replaces the output with its decorated
     // capture — and the pass clause additionally holds through the settle
     // fade, which outlives the spring. Both costs are bounded by the leg
@@ -258,7 +258,7 @@ void PlasmaZonesEffect::prePaintScreen(KWin::ScreenPrePaintData& data)
                 //
                 // screen() OR rect intersection, per the transition-relevance
                 // convention above: a window straddling outputs but ASSIGNED to
-                // the neighbour still paints in this pass and its opaque region
+                // the neighbor still paints in this pass and its opaque region
                 // can cull the anchor exactly like a same-screen occluder, so
                 // keying on screen() alone left that configuration with neither
                 // trigger firing. A foreign-MANAGED strip column (crop-mode
@@ -357,7 +357,7 @@ void PlasmaZonesEffect::prePaintScreen(KWin::ScreenPrePaintData& data)
         // transitions also need this: without
         // PAINT_SCREEN_WITH_TRANSFORMED_WINDOWS the compositor skips
         // our paintWindow override on stable, undamaged windows (focus,
-        // open after the fade settles, minimise, etc.), which means
+        // open after the fade settles, minimize, etc.), which means
         // the shader installs and silently expires unrendered.
         //
         // Gate PER OUTPUT (mirroring the desktop-transition gate below):
@@ -830,9 +830,9 @@ void PlasmaZonesEffect::postPaintScreen()
     // and feeds the result to `WindowItem::scheduleRepaint`, which the
     // scene CLIPS to the window-item's bounding rect (the documented
     // failure mode for surface-extent transitions in the loop above).
-    // For a centred-placement-suppressed window on a 4K output, the
+    // For a centered-placement-suppressed window on a 4K output, the
     // window's bounding rect is much smaller than the output, so the
-    // clip would shrink the damage to the centred placement region. That
+    // clip would shrink the damage to the centered placement region. That
     // is technically enough to keep paintWindow ticking the deadline, but
     // it also means a co-installed surface-extent open shader's off-frame
     // band sweeps would not be marked dirty (the shader-transition loop
@@ -985,7 +985,7 @@ void PlasmaZonesEffect::postPaintScreen()
                 // Long-parked columns also surrender their GL targets — the
                 // composite pair, capture and backdrop are full-canvas RGBA8
                 // (~100+ MB per 4K window) held for pixels nobody can see.
-                // The threshold keeps neighbour-to-neighbour scrolling warm:
+                // The threshold keeps neighbor-to-neighbor scrolling warm:
                 // a column that returns within it still has its capture, so
                 // waking is a refold, not a realloc + drawWindow re-entry.
                 // Past it, the state is erased whole (releaseSurfaceState
@@ -1211,7 +1211,7 @@ void PlasmaZonesEffect::postPaintScreen()
     // is restarted with the recomputed minimum on every pass while anything
     // is pending, and after the last reap no stamp survives to arm it. The
     // else-stop matters as much as the arm: a column that unparks inside the
-    // threshold (the designed neighbour-scroll case), or the last decoration
+    // threshold (the designed neighbor-scroll case), or the last decoration
     // being removed, leaves nothing pending — without the stop the previously
     // armed deadline would still fire one full-screen wake on an idle
     // desktop. Every pass computes the same answer over the same window set
@@ -1273,7 +1273,7 @@ void PlasmaZonesEffect::prePaintWindow(KWin::RenderView* view, KWin::EffectWindo
     // the frame is covered, so the background there is never recomposited —
     // and with the window itself skipped, nothing overdraws those pixels at
     // all. The last-presented frame then persists as a ghost copy of the
-    // window on the neighbouring monitor (the same stale-pixels mechanism the
+    // window on the neighboring monitor (the same stale-pixels mechanism the
     // transition branch below documents for translated renders). The ghost is
     // indistinguishable from "the clip is broken": the window was never being
     // DRAWN over there, it was being REMEMBERED there.
@@ -1356,7 +1356,7 @@ void PlasmaZonesEffect::prePaintWindow(KWin::RenderView* view, KWin::EffectWindo
     // whose transition is active, so the hasTransition(w) gate keeps idle
     // frames from paying a discarded rule-cascade walk per SetOpacity-rule
     // window. No KWin paint-data opacity is set anywhere: a window without
-    // the layer simply does not honour SetOpacity — custom chains dim
+    // the layer simply does not honor SetOpacity — custom chains dim
     // through their own pack params (frost/glass contentOpacity), and a
     // transparent theme keeps its own alpha untouched. No setTranslucent()
     // needed either: every shader-applied decorated window is already marked
@@ -1391,7 +1391,7 @@ void PlasmaZonesEffect::prePaintWindow(KWin::RenderView* view, KWin::EffectWindo
     // the shader, not a conservative guess. Reading phosphor-shader-packs' packs/surface/shared/surface_lib.glsl:
     //
     //   borderComposite  ba = edge * insideMask * col.a — the band's output alpha IS
-    //                    the border colour's alpha, and a translucent border colour is
+    //                    the border color's alpha, and a translucent border color is
     //                    a supported feature, not an edge case.
     //   standardBorderBandSplit  the smoothstep feather leaves the outermost ring of
     //                    the frame partially transparent at every radius, so the band
@@ -1498,7 +1498,7 @@ bool PlasmaZonesEffect::paintWindowImpl(const KWin::RenderTarget& renderTarget, 
     // The tab pills take the full region: the painter cuts each band at its strip.
     const KWin::Region deviceRegion = scrollStripPaintRegion(w, viewport, fullDeviceRegion);
     // Scrolling-strip boundary clip. A strip column legitimately straddles
-    // its screen's edge (centering the active column pushes both neighbours
+    // its screen's edge (centering the active column pushes both neighbors
     // across it). In default clamp mode the engine clamps BOTH edges
     // engine-side, so no committed rect crosses an output and this cull has
     // nothing to do; in crop mode (scrollingCropStraddlers) the engine keeps
@@ -1528,7 +1528,7 @@ bool PlasmaZonesEffect::paintWindowImpl(const KWin::RenderTarget& renderTarget, 
         // it translucent on those passes so its opaque region cannot cull the
         // background repaint — a skipped-but-occluding window leaves the
         // last-presented pixels behind it frozen, which reads as a ghost copy
-        // of the window on the neighbouring monitor. On its OWN pass nothing
+        // of the window on the neighboring monitor. On its OWN pass nothing
         // needs clipping: each output renders into its own framebuffer, so
         // the overhang past the edge is clipped by the hardware.
         //
@@ -1572,7 +1572,7 @@ bool PlasmaZonesEffect::paintWindowImpl(const KWin::RenderTarget& renderTarget, 
 
     // Strip-pass capture exclusion. ORDER IS LOAD-BEARING: this block must
     // stay BELOW the foreign-output cull above. The cull is what keeps a
-    // neighbouring output's strip column from ever reaching this record —
+    // neighboring output's strip column from ever reaching this record —
     // hoist this block above it and monitor B's columns get recorded into
     // monitor A's composite set and painted sharp into A's frame.
     //
@@ -1639,7 +1639,7 @@ bool PlasmaZonesEffect::paintWindowImpl(const KWin::RenderTarget& renderTarget, 
     // !contains(nullptr) below then answers TRUE — classifying it as a band
     // window, firing the one-shot below-strip snapshot that decides the
     // wallpaper boundary for the whole capture, and adding a transform flag.
-    // Every neighbouring block guards; this one silently mis-classified.
+    // Every neighboring block guards; this one silently mis-classified.
     if (w && !m_capturingSnapshot && m_stripCaptureExclusionOutput) {
         if (m_stripCaptureAboveStrip.contains(w)) {
             if (!m_stripCaptureSkippedWindows.contains(w)) {
@@ -1813,7 +1813,7 @@ bool PlasmaZonesEffect::paintWindowImpl(const KWin::RenderTarget& renderTarget, 
                 // Same progress the draw will use, via the shared SSOT
                 // (predictedMorphRect over timeDrivenProgress, stepCurve=false:
                 // paintWindow owns the stateful curve's single per-frame step).
-                // It honours `active`: an installed-but-expired leg paints no
+                // It honors `active`: an installed-but-expired leg paints no
                 // shader this frame and the window sits at its rest rect, so
                 // lerping its 0-progress would snap the pane back to the
                 // PRE-maximize rect on the expiry frame; an invalid result falls
@@ -1856,8 +1856,8 @@ bool PlasmaZonesEffect::paintWindowImpl(const KWin::RenderTarget& renderTarget, 
             // passing animatedFrame here would subtract the animator's own
             // top-left and cancel the term this block just added, leaving the
             // predictor pinned at the destination for the whole leg. It would
-            // also centre by the size a geometry leg is still interpolating,
-            // where the draw centres by the committed one.
+            // also center by the size a geometry leg is still interpolating,
+            // where the draw centers by the committed one.
             if (scrollManagedOutputFor(w)) {
                 if (!animatedFrame.isValid()) {
                     animatedFrame = w->frameGeometry();
@@ -1882,7 +1882,7 @@ bool PlasmaZonesEffect::paintWindowImpl(const KWin::RenderTarget& renderTarget, 
 
     // First-frame open suppression: a window repositioned on open
     // (snap-restore / autotile) is withheld from compositing until its
-    // moveResize configure lands, so it never flashes at KWin's centred
+    // moveResize configure lands, so it never flashes at KWin's centered
     // placement. Paint nothing until then. The deadline is the safety net
     // — if the reposition never lands, release and paint normally rather
     // than risk a permanently invisible window.
@@ -1928,7 +1928,7 @@ bool PlasmaZonesEffect::paintWindowImpl(const KWin::RenderTarget& renderTarget, 
     // SetOpacity deliberately sets NO KWin paint-data opacity. The rule is
     // layer-backed: the plain opacity-tint layer folds it into its pack
     // param, custom chains dim through their own pack params (frost/glass
-    // contentOpacity), and a window without the layer does not honour it at
+    // contentOpacity), and a window without the layer does not honor it at
     // all — the user's packs own the look, and a transparent theme keeps
     // its own alpha. See the prePaintWindow cache comment for the one
     // remaining shader consumer (the transition fallback).
@@ -1974,7 +1974,7 @@ bool PlasmaZonesEffect::paintWindowImpl(const KWin::RenderTarget& renderTarget, 
             // relocate the drawing to where it really sits on the strip BEFORE
             // the view offset goes on. The two together put it exactly where a
             // never-parked column would be, which is what lets it be seen
-            // travelling past during a scroll rather than blinking out the
+            // traveling past during a scroll rather than blinking out the
             // moment it leaves the viewport.
             if (const auto vit = m_scrollVisualDelta.constFind(windowId); vit != m_scrollVisualDelta.constEnd()) {
                 // Resolved against the rect being drawn rather than added as a

@@ -9,7 +9,7 @@
 # Asserts: while s2 is fullscreen it covers the output and the committed frames of s1 and s3 are
 #   the ones they had before. After s2 leaves fullscreen, s2 is back at its column rect and s1 and
 #   s3 are still where they were.
-# A FAIL means: the strip closed up behind the fullscreen window, so a neighbour moved into the
+# A FAIL means: the strip closed up behind the fullscreen window, so a neighbor moved into the
 #   slot s2 left, and moved back when s2 left fullscreen.
 set -u
 NEST="$1"

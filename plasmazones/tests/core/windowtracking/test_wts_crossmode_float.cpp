@@ -330,7 +330,7 @@ private Q_SLOTS:
     // WTS: the float-in-Snapping-then-read-in-Scrolling step reads back
     // false only because the read reached the resolver.
     //
-    // Modelled with three modes rather than two because a two-mode bool
+    // Modeled with three modes rather than two because a two-mode bool
     // cannot distinguish "delegates per mode" from "delegates to one of two
     // fixed stores", which is the shape the pre-per-engine model had.
     // =====================================================================

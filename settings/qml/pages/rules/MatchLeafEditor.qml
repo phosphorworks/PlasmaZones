@@ -126,7 +126,7 @@ RowLayout {
     /// handler when the user dismisses the dialog without picking
     /// (Escape / outside-click) — without it the stale handler would
     /// still be wired the next time ANY leaf opened the picker, and one
-    /// pick would fan out to every previously-cancelled leaf.
+    /// pick would fan out to every previously-canceled leaf.
     function _openWindowPicker() {
         function pickedHandler(value) {
             picker.picked.disconnect(pickedHandler);
@@ -187,7 +187,7 @@ RowLayout {
         // field's top. The value editor can grow tall (a wrapped operator hint
         // sits beneath the field); vertically centring the siblings against that
         // taller column would drop the combos and trash below the field. The icon
-        // is shorter than the field controls, so nudge it down to sit centred on
+        // is shorter than the field controls, so nudge it down to sit centered on
         // the first control line rather than at its very top.
         Layout.alignment: Qt.AlignTop
         Layout.topMargin: Math.max(0, (fieldCombo.height - height) / 2)
@@ -635,7 +635,7 @@ RowLayout {
     }
 
     // The closed-vocabulary editors below (window type, mode, orientation,
-    // aspect ratio, colour scheme) read the field entry's `options`, `{value, wire, label}`
+    // aspect ratio, color scheme) read the field entry's `options`, `{value, wire, label}`
     // triples from the controller. The stored value is the window type's enum
     // int, or for the string fields the wire token itself. A value no option
     // holds (a hand-edited rule, a token from a newer build) shows raw.

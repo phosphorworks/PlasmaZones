@@ -5,23 +5,23 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 
 /**
- * @brief One theme-fallback colour row: a swatch, the hex, and a reset.
+ * @brief One theme-fallback color row: a swatch, the hex, and a reset.
  *
- * The standard control for every colour setting whose default is "follow a
- * system colour", wrapped in SettingsRow chrome for the settings pages. A
+ * The standard control for every color setting whose default is "follow a
+ * system color", wrapped in SettingsRow chrome for the settings pages. A
  * stored SENTINEL value (empty string by default) means "follow", which no
- * plain colour control can express — a picker always has some colour
+ * plain color control can express — a picker always has some color
  * selected. So the row pairs the swatch with an explicit Reset that clears
- * back to the sentinel, and previews the theme colour it would fall back to
+ * back to the sentinel, and previews the theme color it would fall back to
  * while it is unset. Without that pairing there would be no way back to the
- * default once a colour had been picked.
+ * default once a color had been picked.
  *
  * A host whose config key uses a different sentinel (the rules editor's
  * "accent") sets `sentinel` and `fallbackLabel` to match; the row itself
  * never interprets the value beyond comparing against the sentinel. Hosts
  * with different chrome use ThemeFallbackColorControl, the inner control
  * this row wraps, directly. One surface deliberately stays OFF this
- * pattern: the layout editor's per-zone colour rows (editor/src
+ * pattern: the layout editor's per-zone color rows (editor/src
  * ColorPickerRow), whose "unset" convention is alpha == 0 behind a separate
  * useCustomColors gate — per-zone JSON overrides in another process, not
  * theme-fallback settings.
@@ -38,15 +38,15 @@ SettingsRow {
 
     /// The stored value: a hex string, or `sentinel` for "follow the theme".
     property string storedColor: ""
-    /// The stored value that means "follow the system colour". Empty string
+    /// The stored value that means "follow the system color". Empty string
     /// for the config theme-fallback keys; a host key with a reserved token
     /// (e.g. "accent") overrides it.
     property string sentinel: ""
     /// What the label shows while the sentinel is stored, naming the system
-    /// colour being followed.
+    /// color being followed.
     property string fallbackLabel: i18n("Color scheme")
     /// What the Reset button announces and its tooltip says. The default
-    /// composes the row title in, so a card hosting several colour rows does
+    /// composes the row title in, so a card hosting several color rows does
     /// not announce the same name for every Reset button.
     property string resetAccessibleName: i18nc("@action:button", "Reset %1 to the color scheme", root.title)
     property string resetToolTip: i18n("Follow the color scheme")
@@ -65,7 +65,7 @@ SettingsRow {
 
     /// What a screen reader announces for the swatch. Defaults to the title
     /// with "color" appended, which reads correctly for a title naming the
-    /// thing being coloured ("Active tab" -> "Active tab color"). A host whose
+    /// thing being colored ("Active tab" -> "Active tab color"). A host whose
     /// title already says "color" MUST override this, or the announcement
     /// stutters ("Fill color color").
     property string swatchAccessibleName: i18nc("@action:button", "%1 color", root.title)

@@ -50,7 +50,7 @@ Item {
     ///
     /// Defaults to FOCUSED, which is the pack as its author intended it to be
     /// seen. A pack's full-strength look is its focused one, and the unfocused
-    /// states are washes and inactive colours derived from it. A catalogue
+    /// states are washes and inactive colors derived from it. A catalog
     /// entry should show the thing itself, so the browser card and the dialog
     /// both open focused and the toggle is the comparison.
     property bool focused: true
@@ -147,15 +147,15 @@ Item {
     /// Deliberately NOTHING of its own: the wallpaper covers this whole item
     /// once it decodes, so the only times a ground shows are while that decode
     /// is in flight and when no wallpaper can be resolved at all. Painting a
-    /// slab of its own for those left a flat mid-grey rectangle flashing in
-    /// every card on the way to the real thing, and against a saturated colour
-    /// scheme a neutral grey reads as its complement, so on a blue desktop it
+    /// slab of its own for those left a flat mid-gray rectangle flashing in
+    /// every card on the way to the real thing, and against a saturated color
+    /// scheme a neutral gray reads as its complement, so on a blue desktop it
     /// looked brown.
     ///
     /// Letting the host's own background show through instead means the slot
     /// looks exactly like a pack that ships a baked preview.png does before ITS
-    /// image arrives, which is the behaviour to match, and it keeps a hardcoded
-    /// colour out of a file that has a whole theme available to it.
+    /// image arrives, which is the behavior to match, and it keeps a hardcoded
+    /// color out of a file that has a whole theme available to it.
     readonly property color groundColor: "transparent"
     /// Live CAVA spectrum for audio-reactive packs; the host supplies it only
     /// where audio is actually running.
@@ -193,7 +193,7 @@ Item {
     /// no chain composed, no capture started, no shader item instantiated — so
     /// an inactive preview can afford to know how big its card will be.
     ///
-    /// Sanitised the same way SurfaceDecoration sanitises the number it is
+    /// Sanitized the same way SurfaceDecoration sanitizes the number it is
     /// handed, because both halves of this preview reserve the margin from the
     /// same value and must agree about it. `_cardSize` subtracts it twice, so
     /// an unusable value propagates into a NaN width and the stand-in card
@@ -272,7 +272,7 @@ Item {
 
     /// Card size: the largest _cardAspect rectangle that fits the space left
     /// once the outer margin is reserved on ALL FOUR sides (the padded canvas
-    /// is centred on the card).
+    /// is centered on the card).
     ///
     /// Fitting an aspect rather than clamping width and height independently is
     /// what keeps the proportions stable: independent clamps let one axis hit
@@ -282,7 +282,7 @@ Item {
     /// The floor matters for a greedy pack: phosphor-motes asks for 56px of
     /// travel on every side of a card inside a ~138px-tall thumbnail, which
     /// simply cannot all be shown. The card stays legible and the halo is
-    /// clipped, rather than the card collapsing to nothing to honour the halo.
+    /// clipped, rather than the card collapsing to nothing to honor the halo.
     readonly property size _cardSize: {
         const minW = Kirigami.Units.gridUnit * 5;
         const minH = minW / _cardAspect;
@@ -342,7 +342,7 @@ Item {
         scale: root._canvasScale
 
         // Ground the card sits on. The desktop wallpaper where we can resolve it:
-        // a decoration is judged by how it looks ON a desktop, and flat grey
+        // a decoration is judged by how it looks ON a desktop, and flat gray
         // flatters everything equally — a border, a glow and a drop shadow all read
         // differently over a photograph, and the glass family is entirely about
         // what shows through.
@@ -356,7 +356,7 @@ Item {
                 anchors.fill: parent
                 source: root._wallpaper.length > 0 ? "file://" + encodeURI(root._wallpaper).replace(/#/g, "%23").replace(/\?/g, "%3F") : ""
                 // Crop rather than letterbox: a letterboxed wallpaper would leave
-                // grey bands that read as part of the decoration.
+                // gray bands that read as part of the decoration.
                 fillMode: Image.PreserveAspectCrop
                 // Pinned at 2x the fixed canvas, the same for every instance, so
                 // a 4K wallpaper is not decoded at full size behind a preview.
@@ -371,7 +371,7 @@ Item {
         }
 
         // The decorated subject. Sized to leave room for an outer effect on every
-        // side: the host centres its padded canvas on the card, so the halo needs
+        // side: the host centers its padded canvas on the card, so the halo needs
         // _outerPad clear above and below, left and right (see _cardSize).
         Components.DecorationPreviewCard {
             id: card
@@ -398,9 +398,9 @@ Item {
             // true, so a focus-reactive pack could never show its inactive state
             // and the toggle appeared to do nothing but restyle the card.
             surfaceFocused: root.focused
-            // Load-bearing, not an optimisation: this host SCALES the composed
+            // Load-bearing, not an optimization: this host SCALES the composed
             // decoration, and an unlayered stage ignores the scene graph's
-            // clip, so it would draw over the neighbouring cards. See
+            // clip, so it would draw over the neighboring cards. See
             // SurfaceDecoration.layeredStages.
             layeredStages: true
             // A mip chain only while the composed decoration is drawn scaled

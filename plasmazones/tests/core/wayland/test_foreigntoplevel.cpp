@@ -12,7 +12,7 @@ using namespace PhosphorWayland;
 /// Offscreen tests — the layer-shell QPA never loads, so the manager has no
 /// real Wayland connection. We can still verify the API contract: support
 /// detection, idempotent stop, empty initial toplevel set, signal wiring.
-/// End-to-end protocol behaviour is covered by manual testing on a live
+/// End-to-end protocol behavior is covered by manual testing on a live
 /// compositor (KWin / sway / Hyprland).
 class TestForeignToplevel : public QObject
 {

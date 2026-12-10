@@ -24,12 +24,12 @@ Rectangle {
     required property Item drawingArea
     required property Repeater zonesRepeater
     // Floor the drawn thickness: with zone padding 0 the gap is 0, and a
-    // zero-thickness handle would leave the grip and centre line with nothing to
+    // zero-thickness handle would leave the grip and center line with nothing to
     // draw into, so the divider would be invisible even though it is grabbable.
     // What makes it grabbable at a zero gap is DividerManager raising the whole
     // subtree over the zones, not this floor.
     readonly property real handleThickness: Math.max(spacing, Kirigami.Units.smallSpacing)
-    // Near-background frame-contrast tone shared by the resting border and centre line
+    // Near-background frame-contrast tone shared by the resting border and center line
     readonly property color frameContrastColor: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
     // Derived properties from dividerInfo
     property bool isVertical: dividerInfo ? dividerInfo.isVertical : false

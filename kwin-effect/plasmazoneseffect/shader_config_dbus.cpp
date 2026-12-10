@@ -64,8 +64,8 @@ constexpr int kRuleFetchRetryDelayMs = 1000;
 
 /// Dedicated bound for the getAllRules round-trip. Deliberately NOT
 /// Service::SyncCallTimeoutMs (500 ms), which sizes a single scalar property
-/// Get: this reply carries the whole serialised RuleSet, and the daemon reads
-/// and re-serialises the store to produce it. Qt's unbounded default (25 s) is
+/// Get: this reply carries the whole serialized RuleSet, and the daemon reads
+/// and re-serializes the store to produce it. Qt's unbounded default (25 s) is
 /// the other extreme — multiplied by the retry chain above it leaves
 /// ActiveLayout-referencing rules withheld from the evaluator for over a
 /// minute after a wedged daemon.
@@ -79,7 +79,7 @@ constexpr int kRuleFetchTimeoutMs = 5000;
 /// message-size limit, not by this cap — what it genuinely bounds is the
 /// JSON parse (and, via the call site's pre-check on the QString length,
 /// the UTF-8 conversion copy). Sized far above
-/// any plausible rule store (a rule serialises to a few hundred bytes, so this
+/// any plausible rule store (a rule serializes to a few hundred bytes, so this
 /// admits tens of thousands of them) — the cap is a safety net, not a limit
 /// users can reach by authoring rules.
 constexpr qsizetype kRuleFetchMaxPayloadBytes = 16 * 1024 * 1024;
@@ -114,8 +114,8 @@ QStringList validatedShaderSearchPaths(const QJsonArray& arr)
         // The RAW components, not QDir::cleanPath's: cleanPath collapses `..`
         // away, so testing its output would pass every traversal through.
         // Rejecting the raw form is what makes the check meaningful — note the
-        // loader normalises the path with cleanPath before registering it, so
-        // what ends up registered is the normalised form, not the exact string
+        // loader normalizes the path with cleanPath before registering it, so
+        // what ends up registered is the normalized form, not the exact string
         // the daemon named.
         if (path.split(QLatin1Char('/')).contains(QLatin1String(".."))) {
             qCWarning(lcEffect) << "loadShaderRegistryFromDbus: rejecting search path with a traversal component"
@@ -145,7 +145,7 @@ QStringList validatedShaderSearchPaths(const QJsonArray& arr)
 /// The screen-shape fields (ScreenOrientation, ScreenWidth, ScreenHeight,
 /// ScreenAspectRatio) are deliberately NOT in this set: ruleQuery
 /// (window_filtering.cpp) stamps them from the pixel size of the window's
-/// screen, from the output nearest its centre when the id names no output.
+/// screen, from the output nearest its center when the id names no output.
 /// They stay unknown only where no size describes the screen: KWin's
 /// placeholder output (every monitor off) and a virtual id whose definition is
 /// gone. Width and height are optionals and inert then; orientation and aspect
@@ -170,7 +170,7 @@ const QSet<PhosphorRules::Field>& effectNeverStampedFields(bool activeLayoutsSee
     // ColorScheme is never stamped effect-side (the daemon owns the palette
     // derivation; kwin's own palette is not the authority), so a rule
     // referencing it must be held out here for the same negated-leaf reason
-    // as the other two — the daemon-side resolvers still honour it.
+    // as the other two — the daemon-side resolvers still honor it.
     static const QSet<PhosphorRules::Field> seeded = {
         PhosphorEngineRules::MatchField::TiledWindowCount,
         PhosphorRules::Field::ColorScheme,
@@ -355,7 +355,7 @@ void PlasmaZonesEffect::tryBeginShaderForEvent(KWin::EffectWindow* window, const
         // clamp; a Timing Rule intentionally cannot rescue a
         // 0/negative duration since the value is treated as "caller
         // didn't supply one" rather than the "inherit per-event
-        // default" sentinel that the rule layer recognises.
+        // default" sentinel that the rule layer recognizes.
         return;
     }
     // Fast-path early-out on the global animations toggle. The
@@ -399,7 +399,7 @@ void PlasmaZonesEffect::tryBeginShaderForEvent(KWin::EffectWindow* window, const
     // editor filters its picker with, so the picker cannot come to offer a path
     // this function then refuses to consult rules for. The two sets coincide
     // today (the shell legs are the only windowless paths reaching here), so the
-    // swap onto it was behaviour-identical.
+    // swap onto it was behavior-identical.
     //
     // MIND THE DIRECTION, it is fail-open for a NEW leg: an unlisted path reads
     // as windowless, so a per-window leg missing from kPerWindowPaths resolves
@@ -409,7 +409,7 @@ void PlasmaZonesEffect::tryBeginShaderForEvent(KWin::EffectWindow* window, const
     // test_profiletree pins the set in both directions so an addition has to
     // make the call rather than defaulting into either failure.
     const bool windowlessLeg = !PhosphorAnimation::ProfilePaths::eventPathResolvesPerWindow(profilePath);
-    // Window-filtering gate. `shouldAnimateWindow` honours the user's
+    // Window-filtering gate. `shouldAnimateWindow` honors the user's
     // Animations.WindowFiltering exclusions (transient / min-size /
     // app / class) AND lets a Rule carrying any appearance/animation
     // (Tag::Effect) action override the filter when the rule's match
@@ -455,7 +455,7 @@ void PlasmaZonesEffect::tryBeginShaderForEvent(KWin::EffectWindow* window, const
     // transition's own identity downstream is the EffectWindow*, not an id string.
     //
     // A config with NO animation rules collapses to the same empty pair, and for
-    // the same observable result rather than as an optimisation on faith: with an
+    // the same observable result rather than as an optimization on faith: with an
     // empty set, resolveAnimationShaderProfile's evaluator walk finds no slot and
     // falls through to `tree.resolve(eventPath)`, which is exactly what its
     // !hasWindow() short-circuit returns, and resolveEventMotionProfile already
@@ -954,7 +954,7 @@ void PlasmaZonesEffect::fetchAllRulesOnce()
             // share the never-stamped filter and the withheld marker.
             //
             // Tag::Effect — the animation / APPEARANCE family, resolved
-            // through the evaluator whose terminal scope honours
+            // through the evaluator whose terminal scope honors
             // ExcludeAnimations: the three animation overrides, SetOpacity,
             // the appearance family (SetBorder*, SetHideTitleBar,
             // OverrideDecorationChain) and SetWindowLayer.
@@ -964,7 +964,7 @@ void PlasmaZonesEffect::fetchAllRulesOnce()
             // blanket Exclude alone. They were split out of Tag::Effect
             // because neither is an animation and neither is an appearance
             // change: riding the animation evaluator meant an
-            // "exclude this app from animations" rule cancelled the app's
+            // "exclude this app from animations" rule canceled the app's
             // scroll multiplier and its open-fullscreen decision, and a rule
             // carrying only one of them force-animated its windows past the
             // min-size and user-exclusion filters (window_filtering.cpp).
@@ -1266,7 +1266,7 @@ PhosphorAnimation::Profile PlasmaZonesEffect::resolveEventMotionProfile(const QS
     // default install the pre-load window animates at 150 and settles to 320
     // once the fetch lands. The assert keeps the two library constants from
     // drifting APART; closing the gap to the shipped default would be a
-    // behaviour change across every consumer of Profile::DefaultDuration.
+    // behavior change across every consumer of Profile::DefaultDuration.
     static_assert(
         qRound(PhosphorAnimation::Profile::DefaultDuration) == PhosphorAnimation::Limits::DefaultAnimationDurationMs,
         "Profile::DefaultDuration and Limits::DefaultAnimationDurationMs must agree, or the pre-settings-load "

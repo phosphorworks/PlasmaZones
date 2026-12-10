@@ -263,8 +263,8 @@ void PlasmaZonesEffect::applyRuleOpenFullscreen(const QString& windowId, KWin::E
         return;
     }
     // Through the VERDICT evaluator, not the animation/appearance one: that
-    // evaluator honours ExcludeAnimations as a walk-stopper, so an
-    // "exclude this app from animations" rule at a higher priority cancelled
+    // evaluator honors ExcludeAnimations as a walk-stopper, so an
+    // "exclude this app from animations" rule at a higher priority canceled
     // the open-fullscreen decision before its slot could fill.
     const std::optional<bool> verdict = resolveOpenFullscreen(resolveRuleVerdictActions(w, windowId));
     if (!verdict) {

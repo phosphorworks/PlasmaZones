@@ -45,11 +45,11 @@
 
 namespace {
 
-// QVariant → QJsonValue for the types the schema actually stores.  Colours
+// QVariant → QJsonValue for the types the schema actually stores.  Colors
 // and font families are persisted as strings, so the string branch covers
 // them; QJsonValue::fromVariant handles the rest but turns an unset
 // QVariant into Null rather than dropping it, which is what we want for a
-// key whose default is deliberately empty (the "follow the colour scheme"
+// key whose default is deliberately empty (the "follow the color scheme"
 // sentinel, for one).
 QJsonValue toJson(const QVariant& v)
 {

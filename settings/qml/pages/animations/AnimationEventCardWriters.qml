@@ -81,7 +81,7 @@ QtObject {
     ///
     /// False when the controller returned -1: the call was refused (an async
     /// discard is in flight) or some write failed, and it toasted the reason.
-    /// A caller that shows its own feedback must honour it rather than report a
+    /// A caller that shows its own feedback must honor it rather than report a
     /// revert that did not happen.
     function _clearFieldOnAll(field) {
         card._committing = true;

@@ -234,7 +234,7 @@ private Q_SLOTS:
     // all. Seeded so the registry and the engine DISAGREE about the desktop, so
     // the set-equality guard is the only thing standing between the retitle and
     // a release and deleting it fails this case instead of passing silently.
-    // (The cheap sameDesktopFields check ahead of it is an optimisation, not a
+    // (The cheap sameDesktopFields check ahead of it is an optimization, not a
     // second gate: equal fields imply equal sets, so it cannot be pinned
     // separately.)
     void autotile_titleTickWithUnchangedDesktopSet_isNotAMove()

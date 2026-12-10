@@ -11,9 +11,9 @@
  * so a user can disable autotile on monitor X without losing snap there.
  *
  * The migration test (test_configmigration.cpp) verifies the schema-shape
- * side; these tests verify the runtime behaviour: writes go to the right
+ * side; these tests verify the runtime behavior: writes go to the right
  * key, reads return only the per-mode list, and the gate helper
- * isContextDisabled() honours the mode argument.
+ * isContextDisabled() honors the mode argument.
  */
 
 #include <QSignalSpy>
@@ -112,7 +112,7 @@ private Q_SLOTS:
     /// what stops the gate, but that same getter is what `writeDisableEntries`
     /// round-trips to decide which rules its rebuild owns: once a disabled rule
     /// is invisible to the getter it is in neither `before` nor `after`, so the
-    /// kept-walk has to recognise and preserve it or the next write to any other
+    /// kept-walk has to recognize and preserve it or the next write to any other
     /// monitor silently deletes the user's rule.
     void testMonitorDisable_disabledRuleNeitherGatesNorIsDeleted()
     {
@@ -260,7 +260,7 @@ private Q_SLOTS:
     }
 
     // =========================================================================
-    // Gate helper: isContextDisabled / contextDisabledReason honour mode
+    // Gate helper: isContextDisabled / contextDisabledReason honor mode
     // =========================================================================
 
     /// The gate helpers must read ONLY the mode they were given. The

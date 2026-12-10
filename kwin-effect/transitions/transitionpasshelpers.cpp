@@ -53,7 +53,7 @@ void clearAlpha(float alpha)
     // KWin's renderer leaves the scissor test off between windows, but a
     // third-party effect ordered after us may not, and a scissored clear
     // would stamp only a window's rect of the target. Save and restore what
-    // is touched; the colour mask is restored to the all-on state KWin's
+    // is touched; the color mask is restored to the all-on state KWin's
     // renderer expects rather than read back, because nothing in the paint
     // chain runs with a partial mask.
     const GLboolean scissorWas = glIsEnabled(GL_SCISSOR_TEST);
@@ -198,7 +198,7 @@ void translatePackParams(
         // slot unconditionally. Skipping a miss leaves whatever the caller's
         // array held — and the strip pass re-translates into its LIVE entry
         // on a mid-leg pack switch, so a skipped slot would hand the new
-        // pack the old pack's color. Desktop callers pass value-initialised
+        // pack the old pack's color. Desktop callers pass value-initialized
         // arrays, for which the zero write is a no-op.
         const auto it = translated.constFind(ASC::colorKey(slot));
         if (it == translated.constEnd()) {

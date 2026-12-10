@@ -326,7 +326,7 @@ private Q_SLOTS:
         QCOMPARE(entryFor(root, QStringLiteral("osd.hide")).value(QStringLiteral("duration")).toInt(), 190);
     }
 
-    /// A file over the size cap is skipped, and its neighbours still land.
+    /// A file over the size cap is skipped, and its neighbors still land.
     void anOversizeFileIsSkipped()
     {
         QJsonObject big{{QStringLiteral("name"), QStringLiteral("osd.show")}, {QStringLiteral("duration"), 200}};
@@ -348,7 +348,7 @@ private Q_SLOTS:
     /// A file whose `name` disagrees with its stem was INERT under v7, whose
     /// loader required the two to match. Importing it on `name` alone would
     /// take something that had no effect and make it an active override at
-    /// upgrade time, which is a behaviour change the user never asked for.
+    /// upgrade time, which is a behavior change the user never asked for.
     void aFileWhoseNameDisagreesWithItsStemIsIgnored()
     {
         QVERIFY(writeProfileFile(

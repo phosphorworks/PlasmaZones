@@ -109,7 +109,7 @@ KWin::GLTexture* PlasmaZonesEffect::renderSurfaceChain(ShaderTransition& transit
     return renderSurfaceChainComposite(w, scale, transition.cached->shader.get());
 }
 
-// This TU owns the composite fold and nothing else. Its neighbours:
+// This TU owns the composite fold and nothing else. Its neighbors:
 //   surface_capture.cpp    — the fold's INPUT side: target (re)allocation and the raw
 //                            window capture
 //   surface_backdrop.cpp   — captureWindowBackdrop (the scene behind the window)
@@ -129,7 +129,7 @@ QRectF PlasmaZonesEffect::surfaceWindowRect(KWin::EffectWindow* w) const
     const QRectF frame = w->frameGeometry();
     // No margins recorded yet (a window whose connections have not been made,
     // or one that has never emitted windowExpandedGeometryChanged): fall back to
-    // the raw pair, preserving the previous behaviour for anything this cache
+    // the raw pair, preserving the previous behavior for anything this cache
     // does not cover. The isEmpty guard is the one the three call sites used to
     // carry individually.
     const auto it = m_surfaceShadowMargins.constFind(w);
@@ -325,7 +325,7 @@ KWin::GLTexture* PlasmaZonesEffect::renderSurfaceChainComposite(KWin::EffectWind
     // compile-cache miss, and this composite fold runs every frame for an
     // animated / audio decoration. In the steady state (all packs already
     // compiled) resolving the tree every frame would be pure per-frame waste.
-    // Mirrors the lazy resolve in windowSurfaceAnimates(); materialised at most
+    // Mirrors the lazy resolve in windowSurfaceAnimates(); materialized at most
     // once even when several packs miss.
     std::optional<PhosphorSurfaceShaders::DecorationProfile> profile;
     auto compiledPackLazy = [&](const QString& packId) -> CompiledSurfacePack* {
@@ -565,7 +565,7 @@ KWin::GLTexture* PlasmaZonesEffect::renderSurfaceChainComposite(KWin::EffectWind
         // LEAVE backdropRepaintPending SET. Reaching here proves no pack in this chain
         // varies per frame — which means none of them samples uBackdrop, whatever the
         // metadata's needsBackdrop says (a pack whose shader failed to compile, or whose
-        // uBackdrop uses were optimised out of the link, lands here with needsBackdrop
+        // uBackdrop uses were optimized out of the link, lands here with needsBackdrop
         // still true). A backdrop refold therefore cannot change a single pixel, so the
         // driver must not ask for another one.
         //
@@ -974,7 +974,7 @@ KWin::GLTexture* PlasmaZonesEffect::renderSurfaceChainComposite(KWin::EffectWind
                 KWin::GLTexture* const fallback = transparentFallbackTexture();
                 if (!fallback) {
                     glActiveTexture(GL_TEXTURE0);
-                    continue; // allocation failed — keep the old omit behaviour
+                    continue; // allocation failed — keep the old omit behavior
                 }
                 fallback->bind();
                 mainChannelsBound = i + 1;

@@ -184,7 +184,7 @@ private Q_SLOTS:
         // This suite is QTEST_GUILESS_MAIN, so there is no QGuiApplication and
         // therefore no QScreen. resolveUnfloatGeometry finds the pre-float zone
         // but cannot turn it into a rect, so it reports found=false and returns
-        // the zone list empty. That is the whole behaviour this slot can pin:
+        // the zone list empty. That is the whole behavior this slot can pin:
         // the pre-float capture itself is intact, and the geometry stage fails
         // closed rather than emitting a garbage rect.
         //

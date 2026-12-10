@@ -208,8 +208,8 @@ Rectangle {
     }
 
     // Focus toggles the width between 1 and 2 (see the binding above);
-    // animating it alongside colour keeps the focus ring from popping while
-    // the colour is still mid-fade.
+    // animating it alongside color keeps the focus ring from popping while
+    // the color is still mid-fade.
     Behavior on border.width {
         PhosphorMotionAnimation {
             profile: "widget.hover"

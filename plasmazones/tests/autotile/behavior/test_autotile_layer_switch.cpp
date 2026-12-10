@@ -96,7 +96,7 @@ private Q_SLOTS:
         QCOMPARE(feedback.at(3).toString(), QStringLiteral("win1"));
         QCOMPARE(feedback.at(4).toString(), QStringLiteral("win2"));
 
-        // The compositor honours the activation; the genuine report arms
+        // The compositor honors the activation; the genuine report arms
         // the float-side memory.
         engine->windowFocused(QStringLiteral("win2"), kScreen);
         QCoreApplication::processEvents();

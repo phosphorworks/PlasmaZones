@@ -5,7 +5,7 @@
  * @file test_settings_shader_tree.cpp
  * @brief Settings — ShaderProfileTree persistence + auto-assign master toggle.
  *
- * Pinned behaviour:
+ * Pinned behavior:
  *   - setShaderProfileTree round-trips through the JSON blob (regression:
  *     missing schema key dropped the override silently)
  *   - purgeStaleKeys preserves keys the schema declares even when written
@@ -489,7 +489,7 @@ private Q_SLOTS:
 
     /// The sanitizer must be IDEMPOTENT and ORDER-STABLE on the array-form tree.
     ///
-    /// This tree serialises its overrides as a JSON array, so insertion order is
+    /// This tree serializes its overrides as a JSON array, so insertion order is
     /// observable and round-trips — unlike the overlay tree, whose object keys are
     /// sorted either way. Only the overlay suite pinned a second sanitizer pass, and
     /// it is blind to the mutation that matters here for exactly that reason: making

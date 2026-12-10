@@ -100,7 +100,7 @@ public:
      * its pixel rect back verbatim and its relative copy re-derived from it
      * against the current reference, since the reference may have moved since
      * the capture. Emits zoneGeometryChanged, and zonesModified unless
-     * @p markModified is false (a cancelled preview putting a zone back is no
+     * @p markModified is false (a canceled preview putting a zone back is no
      * edit). Unlike updateZoneGeometryDirect it does not clamp, so a fixed zone
      * parked at a negative offset or past the reference edge goes back there.
      * A zone that no longer exists is skipped.

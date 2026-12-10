@@ -40,7 +40,7 @@ Q_SIGNALS:
     void toastRequested(const QString& text);
 
 private:
-    /// Absolute path the named preset serialises to. Empty when @p name
+    /// Absolute path the named preset serializes to. Empty when @p name
     /// slugifies to an empty string, or when the profiles directory is
     /// unconfigured.
     QString presetFilePath(const QString& presetName) const;

@@ -55,7 +55,7 @@ EditorController::EditorController(QObject* parent)
           std::make_unique<PhosphorZones::LayoutRegistry>(m_localRuleStore.get(), ConfigDefaults::layoutsSubdir()))
 {
     // Install the library-level screen-id resolver before any layout load
-    // runs. First call initialises the static; subsequent constructions
+    // runs. First call initializes the static; subsequent constructions
     // in the same process reuse it. Moved out of the ctor-initializer
     // comma-operator trick so the intent is obvious at a glance —
     // matches the daemon's handling.
@@ -373,7 +373,7 @@ void EditorController::reloadLocalLayouts()
 {
     // Slot wired to the daemon's layout-mutation signals — see ctor for
     // the connect block + rationale. loadLayouts() does no diffing: it
-    // re-reads and rebuilds the whole catalogue every call, which is what
+    // re-reads and rebuilds the whole catalog every call, which is what
     // makes it a reload. The layout set is O(10s) of small JSON files and
     // this runs only on a daemon layout signal or a successful saveLayout(),
     // both user-paced, so the re-scan is not on any hot path.

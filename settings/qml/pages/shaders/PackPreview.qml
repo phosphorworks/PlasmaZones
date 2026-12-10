@@ -22,7 +22,7 @@ import Phosphor.Components as Components
  *     Focused toggle, the Pause and Show cursor toggles, the stand-in and
  *     audio notices, and their own cover (see `showPlaceholder`).
  *
- * ## What it normalises
+ * ## What it normalizes
  *
  * **Composition size.** Every pane composes at PreviewCanvas.size and this
  * wrapper displays the finished composition scaled, REDUCE-ONLY, as one unit.
@@ -123,7 +123,7 @@ Item {
             return item.showable === true;
 
         // The animation pane publishes no readiness of its own. Its subject is
-        // staged from Kirigami colours and a live capture rather than from an
+        // staged from Kirigami colors and a live capture rather than from an
         // asynchronous chain, so there is no compile for the pane to report;
         // what CAN be said is whether the registry considers the pack
         // previewable at all, which is the same test the pane gates its own
@@ -400,7 +400,7 @@ Item {
     }
 
     // Covers the preview while it is still arriving, and stays up when a pack
-    // failed to compile. Opaque, and the colour a preview slot is framed with,
+    // failed to compile. Opaque, and the color a preview slot is framed with,
     // so it reads as the empty slot rather than as a hole. Covering rather
     // than hiding is deliberate — see `showable`.
     //

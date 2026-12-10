@@ -56,8 +56,8 @@ namespace {
 
 // Build the labels texture used at binding 1 (uZoneLabels).  Mirrors
 // the daemon's ZoneLabelTextureBuilder: zone number drawn at zone
-// centre, white fill with a dark stroke so glyphs are legible
-// regardless of the underlying shader colour.  Many shaders sample
+// center, white fill with a dark stroke so glyphs are legible
+// regardless of the underlying shader color.  Many shaders sample
 // uZoneLabels for halos / chromatic aberration / glyph fills — if
 // the binding is empty, those effects are silently absent.
 QImage buildLabelsImage(const QVector<Zone>& zones, const QSize& resolution)
@@ -380,7 +380,7 @@ QStringList shaderIncludePaths()
 // packs/overlay/shared/zone.vert. Without this the base ShaderEffect's default
 // vertex shader (kDefaultVertexShaderSource — emits only vTexCoord) is used,
 // every zone fragment shader fails to link with `vFragCoord not declared as
-// input from previous stage`, and every preview comes out as the clear colour.
+// input from previous stage`, and every preview comes out as the clear color.
 // Replicates PlasmaZones::resolveZoneVertexPath() in
 // plasmazones/src/runtime/rendering/zoneshadernoderhi.h.
 QString resolveZoneVertexShader(const QString& metadataVertexPath, const QStringList& includePaths)
@@ -498,7 +498,7 @@ std::optional<OffscreenTarget> buildOffscreenTarget(QRhi* rhi, const QSize& size
 /// Run a few sync/render cycles WITHOUT capture so the shader has time to
 /// transition Loading → Ready before frame 0 is written. loadFragmentShader
 /// runs inside the first updatePaintNode (during sync()), so capturing frame
-/// 0 against a still-compiling shader yields the clear-colour.
+/// 0 against a still-compiling shader yields the clear-color.
 void runWarmup(QQuickRenderControl* control, PhosphorRendering::ShaderEffect* effect)
 {
     using PhosphorRendering::ShaderEffect;
@@ -696,12 +696,12 @@ int Renderer::render(const RenderOptions& opts)
         return 1;
     }
 
-    // Demo background: a subtle Plasma-Breeze-dark grey so the shaders'
+    // Demo background: a subtle Plasma-Breeze-dark gray so the shaders'
     // alpha channel reads as something other than the file viewer's
     // checkerboard. Most shaders render semi-transparent content; with a
     // transparent clear the result looks black-on-black for non-vivid
     // bands. Set once before warmup so every captured frame uses the same
-    // clear colour.
+    // clear color.
     window->setColor(QColor(QStringLiteral("#31363b")));
     window->resize(size);
 
@@ -803,7 +803,7 @@ int Renderer::render(const RenderOptions& opts)
     // render node manages itself, and multipass shaders silently produce
     // nothing. Some single-pass shaders also rely on the FBO isolation (e.g.
     // anything that expects a clean clear before the fragment runs). Mirror
-    // the QML behaviour via QQuickItemPrivate.
+    // the QML behavior via QQuickItemPrivate.
     {
         auto* priv = QQuickItemPrivate::get(effect);
         priv->layer()->setEnabled(true);
@@ -969,7 +969,7 @@ int Renderer::render(const RenderOptions& opts)
         }
         // Hand the unscaled frame at --resolution to the sink; the sink's
         // writeFrame() resizes to --output-size in one pass (PNG and ffmpeg
-        // sinks both honour it). Doing the resize here would double-scale.
+        // sinks both honor it). Doing the resize here would double-scale.
         if (!opts.sink->writeFrame(flipped)) {
             qCWarning(lcRenderer) << "sink rejected frame" << i;
             return 1;

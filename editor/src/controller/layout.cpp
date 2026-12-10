@@ -187,7 +187,7 @@ void EditorController::applyTargetScreen(const QString& screenName, bool forceLa
     if (forceLayoutMode) {
         // The forwarded plain-screen launch edits the screen's assigned
         // LAYOUT: the mode and preview flips happen here, at the moment the
-        // switch actually applies, so a parked-and-cancelled request leaves
+        // switch actually applies, so a parked-and-canceled request leaves
         // a template or preview session untouched.
         setEditorModeInternal(ModeLayout);
         setPreviewMode(false);
@@ -410,7 +410,7 @@ void EditorController::applyLaunch(const PendingLaunch& launch)
     } else {
         // Plain screen shape edits that screen's assigned LAYOUT. The mode
         // and preview flips happen inside applyTargetScreen at the moment
-        // the switch applies (forceLayoutMode), so a parked-and-cancelled
+        // the switch applies (forceLayoutMode), so a parked-and-canceled
         // switch leaves a template session intact — and a same-screen
         // relaunch still loads rather than being swallowed by a no-op
         // switch. With unsaved edits the request parks on the screen prompt;
@@ -1304,7 +1304,7 @@ void EditorController::importLayout(const QString& filePath)
 
     // The import loads the imported layout over the current one, so unsaved
     // edits get the same prompt a forwarded launch does, and nothing reaches
-    // the daemon until the user answers: a cancelled import must not leave a
+    // the daemon until the user answers: a canceled import must not leave a
     // new layout behind in the registry.
     if (m_hasUnsavedChanges) {
         PendingLaunch launch;

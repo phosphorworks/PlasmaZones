@@ -151,7 +151,7 @@ private Q_SLOTS:
         QVERIFY(world.reconciler().currentDesktopIdOf(ScreenB).isEmpty());
     }
 
-    /// KWin moves the windows of a removed desktop to its neighbour, which
+    /// KWin moves the windows of a removed desktop to its neighbor, which
     /// takes the removed desktop's number, so the registry's numbers do not
     /// change and no metadata event recounts the windows. The post-commit
     /// reseed counts them on the desktop they landed on: here the trailing

@@ -147,7 +147,7 @@ void ScreenChangeHandler::captureEvacuees(KWin::LogicalOutput* output, const QSt
         }
     }
     // A parked strip column sits off every output, and KWin may count it on a
-    // neighbour: it is the strip's all the same (F769).
+    // neighbor: it is the strip's all the same (F769).
     for (const QString& windowId : m_effect->m_tilingHandler->stripMembersOn(screenId)) {
         record(m_effect->findWindowByIdExact(windowId));
     }
@@ -611,7 +611,7 @@ void ScreenChangeHandler::sendSettleReport()
     // answers first, and re-keys that handler's tracked screens to where KWin
     // put each window (F1148). A strip column is the exception: its row's
     // source is the output KWin counts it on, which for a parked column is a
-    // neighbour, so the strip it is a member of names the output it left
+    // neighbor, so the strip it is a member of names the output it left
     // (F1157).
     //
     // The record a row carries as its S0 is marked sent now: the daemon writes

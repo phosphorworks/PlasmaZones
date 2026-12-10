@@ -10,7 +10,7 @@
 #   zone 1, toggle_window_float.
 # Asserts: step 1 sends one storePreTileGeometry for f1 at 200 150 with overwrite true; step 2 sends
 #   one at 500 250; step 3 floats f1 back to P2.
-# A FAIL means: the axis-only edge was cancelled before the push, or the fullscreen window was refused
+# A FAIL means: the axis-only edge was canceled before the push, or the fullscreen window was refused
 #   before it.
 set -u
 NEST="$1"

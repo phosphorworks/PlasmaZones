@@ -338,7 +338,7 @@ for src, dst in pairs:
 
 # Copy the entire config tree, not just config.json/session.json: rules.json,
 # quicklayouts.json, layout-settings.json, and the settings-profiles store
-# (profiles/) all shape effective behaviour, and their absence made several
+# (profiles/) all shape effective behavior, and their absence made several
 # reports untriageable (discussions #795/#796). Files land at the archive root
 # mirroring the on-disk layout, so config.json/session.json keep their
 # established locations. Window classes/titles are kept for diagnostic value;

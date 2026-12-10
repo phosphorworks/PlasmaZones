@@ -470,7 +470,7 @@ void TilingHandler::untrackWindowsForDisabledScreens(const QSet<QString>& remove
             const QRect rect = entryRect(it.value());
             // A PARKED column's rect lies off every output, and screenAt()
             // answers the nearest one, which on a stacked layout can be a
-            // neighbour of the strip's own output, so a park is classified by
+            // neighbor of the strip's own output, so a park is classified by
             // the window's own screen instead (F357). For a strip column that
             // is its tracked strip screen: a window this pass untracked lost
             // its offer with its scroll companions above, so every park left
@@ -732,12 +732,12 @@ void TilingHandler::noteContextSwitched(const QString& physicalScreenId)
     // the switch are held behind it). The output is owed an announce: such a
     // batch skips its untile diff, which would untile the incoming context's
     // tiles (F793), and the outgoing context's staggered applies there are
-    // cancelled, on that output only (F213). Only an output with a managed
+    // canceled, on that output only (F213). Only an output with a managed
     // screen is owed: one with none may never be announced, and has no batch to
     // guard. Residual: an activity switch carries no stamp, so an older
     // desktop-only announce accepted after it settles the ledger early, as does
     // a set-change announce the daemon sent before it read the report; the
-    // in-flight half is still cancelled here.
+    // in-flight half is still canceled here.
     if (!m_effect->m_daemonGate.serviceRegistered) {
         return;
     }
@@ -801,7 +801,7 @@ void TilingHandler::slotScreensChanged(const QStringList& screenIds, bool isDesk
             // ("<phys>/vs:N") on a subdivided output, while the effect reports
             // desktops keyed by PHYSICAL id only. Comparing the raw keys finds
             // nothing in common on such a setup, so the gate silently accepts
-            // everything. Normalise to the physical id, which is safe because
+            // everything. Normalize to the physical id, which is safe because
             // the daemon resolves a virtual screen's desktop through its
             // physical parent — every child of one output carries the same
             // desktop by construction.

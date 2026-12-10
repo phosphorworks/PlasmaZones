@@ -67,7 +67,7 @@ void PointerDecorationPass::drawDamageQuad(const KWin::RenderViewport& viewport,
     // top-down uv for the transition packs' own Y-flipping samplers — see the
     // header note. Sub-rect texcoords, so the fragment stage runs only over
     // the damage band while every pack still sees the full-canvas uv it
-    // expects. Normalised against deviceSize, the very QSize iResolution was
+    // expects. Normalized against deviceSize, the very QSize iResolution was
     // pushed from, so uv * iResolution lands on the pixel the quad covers.
     const float w = float(deviceSize.width());
     const float h = float(deviceSize.height());
@@ -127,7 +127,7 @@ void PointerDecorationPass::pushFrameUniforms(KWin::GLShader* shader, const Poin
     }
     if (loc.iMouse >= 0) {
         // The pointer IS the newest trail sample; the contract's .zw lane is
-        // that position normalised against the canvas.
+        // that position normalized against the canvas.
         const QVector4D newest = state.trailIsEmpty() ? QVector4D() : state.newestTrail();
         const float px = newest.x();
         const float py = newest.y();
@@ -398,7 +398,7 @@ bool PointerDecorationPass::runBufferPasses(CompiledPointerPack& pack, const Eng
         stage.shader->setUniform(KWin::GLShader::Mat4Uniform::ModelViewProjectionMatrix, identity);
         // iResolution is the OUTPUT size for a buffer stage too, not its own
         // (possibly downscaled) target: every position uniform is in output
-        // device px and pointerPixel(uv) multiplies the normalised uv by
+        // device px and pointerPixel(uv) multiplies the normalized uv by
         // iResolution to reach them, so a stage handed its target size would
         // put its stamps at bufferScale times the pointer's position. The
         // preview shares one UBO across its passes and so already hands the
@@ -497,7 +497,7 @@ void PointerDecorationPass::paintOutput(const KWin::RenderTarget& renderTarget, 
         return;
     }
     // The ONE canvas size of the frame: pushed as iResolution, used to size
-    // the buffer stages, and the divisor drawDamageQuad normalises its
+    // the buffer stages, and the divisor drawDamageQuad normalizes its
     // texcoords with. Taken from scaledRenderRect because that is the space
     // the quad's positions are placed in; a second source (deviceSize()) that
     // rounded differently would put uv * iResolution a pixel off the quad.

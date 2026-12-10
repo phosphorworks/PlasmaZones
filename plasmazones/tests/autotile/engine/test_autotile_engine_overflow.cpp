@@ -250,7 +250,7 @@ private Q_SLOTS:
         // gone from the engine, so nothing is left floating from the old
         // overflow bookkeeping.
         // stateForScreen, NOT tilingStateForScreen: the latter is the creating
-        // accessor (it materialises a state through the forKey factory), so it
+        // accessor (it materializes a state through the forKey factory), so it
         // can never answer null and would make this assertion vacuous.
         QVERIFY(engine.stateForScreen(screenName) == nullptr);
         QVERIFY(!engine.isWindowTracked(QStringLiteral("win-2")));
@@ -291,7 +291,7 @@ private Q_SLOTS:
                  "the destination screen must adopt the migrated window");
         // The float bit CARRIES ACROSS the migration (insertShouldFloat), so
         // the window arrives floating rather than being re-tiled on the
-        // destination. Pinned deliberately: it is the behaviour the arrival
+        // destination. Pinned deliberately: it is the behavior the arrival
         // path is written for, and a change to it would otherwise be silent.
         QVERIFY(state2->isFloating(QStringLiteral("win-2")));
     }

@@ -277,7 +277,7 @@ private Q_SLOTS:
         QVERIFY(wta->service()->placementStore().record(p));
 
         // Snap does not track the window (post-handoffRelease state), but the
-        // effect still reports a live frame for it — one whose centre resolves
+        // effect still reports a live frame for it — one whose center resolves
         // to DP-1, so a fabricated slot WOULD gain geometry and clobber the
         // record if the untracked-capture guard were missing.
         QVERIFY(!snap->isWindowTracked(windowId));
@@ -1068,7 +1068,7 @@ private Q_SLOTS:
         QVERIFY(recordSnapped(QStringLiteral("app|stay"), QStringLiteral("DP-1")));
         wta->setFrameGeometry(QStringLiteral("app|stay"), 100, 100, 800, 600);
         // Recorded on another virtual screen of the same output, maximized:
-        // its frame centre says nothing about which half it belongs to.
+        // its frame center says nothing about which half it belongs to.
         QVERIFY(recordSnapped(QStringLiteral("app|full"), QStringLiteral("DP-1/vs:1")));
         wta->setFrameGeometry(QStringLiteral("app|full"), 0, 0, 1920, 1080);
         PhosphorEngine::WindowMetadata maximized;
@@ -1078,7 +1078,7 @@ private Q_SLOTS:
         // The same record shape for a window that does not fill its output.
         QVERIFY(recordSnapped(QStringLiteral("app|half"), QStringLiteral("DP-1/vs:1")));
         wta->setFrameGeometry(QStringLiteral("app|half"), 100, 100, 800, 600);
-        // Hanging past DP-2's top edge, its centre on no output: it left
+        // Hanging past DP-2's top edge, its center on no output: it left
         // nothing, and the primary screen's fallback must not say it did.
         QVERIFY(recordSnapped(QStringLiteral("app|edge"), QStringLiteral("DP-2")));
         wta->setFrameGeometry(QStringLiteral("app|edge"), 3500, -700, 800, 600);

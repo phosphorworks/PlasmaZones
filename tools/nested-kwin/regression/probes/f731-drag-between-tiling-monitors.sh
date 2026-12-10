@@ -5,7 +5,7 @@
 # f731-drag-between-tiling-monitors: a tile dragged from one tiling monitor to another is settled
 # at the drop, released from its old engine before it floats on the new monitor. Runner: 2
 # outputs, flag F.
-# Staging: both outputs autotile:bsp (drag behaviour at its Float default). t1 and t2 tile on
+# Staging: both outputs autotile:bsp (drag behavior at its Float default). t1 and t2 tile on
 #   Virtual-0, u1 alone on Virtual-1. t2 is Meta+left dragged (no trigger) onto the middle of
 #   Virtual-1, held about 5.5 s (sampled 2.6 s into the drag), then dropped. A dbus-monitor records
 #   the effect's Tiling.releaseWindowTracking and WindowTracking.setWindowFloatingForScreen calls.

@@ -81,7 +81,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Kirigami.Units.smallSpacing
-            // The same slot colour the browser cards frame their previews with,
+            // The same slot color the browser cards frame their previews with,
             // so a pack looks the same in both and the wallpaper arriving is the
             // only thing that changes. The preview itself paints no ground of
             // its own (see DecorationChainPreview.groundColor), which is what
@@ -131,7 +131,7 @@ Item {
             // COVERS rather than hides: the preview underneath has to keep
             // rendering to reach `ready` at all, because a ShaderEffectSource
             // whose chain is not visible is starved and never compiles. Opaque,
-            // and the same colour as this frame, so it reads as the empty slot.
+            // and the same color as this frame, so it reads as the empty slot.
             Components.ShaderPreviewPlaceholder {
                 anchors.fill: parent
                 anchors.margins: 1
@@ -147,7 +147,7 @@ Item {
                 text: stage.hasError ? i18nc("@info:placeholder shader preview", "This pack's shader did not compile.") : i18nc("@info:placeholder shader preview", "Preview unavailable")
                 // Opaque, unlike the zone pane's: the preview underneath has to
                 // keep RENDERING to reach `ready` at all, so this conceals it
-                // rather than replacing it. Slot colour and rounding, so it
+                // rather than replacing it. Slot color and rounding, so it
                 // reads as an empty slot.
                 backgroundColor: Kirigami.Theme.alternateBackgroundColor
                 radius: Kirigami.Units.smallSpacing
@@ -164,7 +164,7 @@ Item {
                 // Starts FOCUSED, matching the browser cards. That is the pack
                 // at full strength, the way its author intended it to be seen.
                 // Unticking it is the comparison: focus-fade's wash and the
-                // border family's inactive colour only appear from there.
+                // border family's inactive color only appear from there.
                 checked: true
                 text: i18nc("@option:check decoration preview", "Focused")
             }

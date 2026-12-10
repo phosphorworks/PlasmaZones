@@ -401,7 +401,7 @@ private Q_SLOTS:
 
     void testDeriveShortName_trailingDotStrippedBeforeSegmentExtraction()
     {
-        // Documented behaviour: trailing dots are chopped first so the
+        // Documented behavior: trailing dots are chopped first so the
         // segment lookup doesn't degenerate into returning the full string.
         QCOMPARE(deriveShortName(QStringLiteral("org.kde.foo.")), QStringLiteral("foo"));
     }

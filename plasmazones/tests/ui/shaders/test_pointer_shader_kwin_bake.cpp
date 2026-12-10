@@ -20,7 +20,7 @@
 // PhosphorShaders::kwinCompositorSource, the one function the compositor's
 // injector, the offline validator and this test all build the compositor
 // branch through. The runtime's main pass also splices KWin's
-// colour-management block, which includes a KWin resource this test cannot
+// color-management block, which includes a KWin resource this test cannot
 // resolve, so that block is the one step left out here.
 //
 // SCOPE, as the animation twin records: the bake compiles at the pack's own

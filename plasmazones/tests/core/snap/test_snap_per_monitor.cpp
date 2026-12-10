@@ -7,7 +7,7 @@
  *
  * The prior phases made snap per-(screen,desktop,activity) via PerScreenStates<SnapState>
  * and threaded the unfloat screen deterministically. These tests pin the whole-effort
- * behaviour rather than the individual mechanisms (the mechanism-level cases live in
+ * behavior rather than the individual mechanisms (the mechanism-level cases live in
  * test_wts_crossmode_float.cpp — migrateWindowToScreen, last-used-per-screen, the
  * handoff guard):
  *
@@ -392,7 +392,7 @@ private Q_SLOTS:
         // The holder survives IN THE STATES MAP, as tests 5 and 7 assert for their
         // own prunes. Its key's desktop defaults to 1, so a prune of desktop 3 has
         // no reason to touch it — but the empty screenId is what actually exempts
-        // it, and only reading the map proves the prune honoured that.
+        // it, and only reading the map proves the prune honored that.
         QVERIFY(m_engine->allSnapStates().contains(global));
         QCOMPARE(m_engine->allSnapStates().size(), before - 1);
     }

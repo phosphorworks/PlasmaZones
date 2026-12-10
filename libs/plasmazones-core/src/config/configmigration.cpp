@@ -224,7 +224,7 @@ bool prevalidateLegacyAssignmentsFile(const QString& assignmentsPath)
         // We can't read it to decide either way — log and let the downstream
         // finalize-step's open-failure handling take its course (it will see
         // !haveAssignments and continue with the disable-only rule set). This
-        // is the same behaviour as before the prevalidation existed; the
+        // is the same behavior as before the prevalidation existed; the
         // critical case (parse error) is the one this guard exists for.
         qWarning("ConfigMigration: could not open %s for prevalidation: %s", qPrintable(assignmentsPath),
                  qPrintable(af.errorString()));
@@ -605,7 +605,7 @@ bool ConfigMigration::ensureJsonConfigImpl()
     // The in-memory chain above ran through migrateV4ToV5 up to
     // migrateV9ToV10 — pure config→config transforms (v5 folds the per-mode
     // appearance/gap values into the unified "Windows" / "Gaps" groups; v6
-    // converts the snapping zone colours to theme-fallback strings; v7
+    // converts the snapping zone colors to theme-fallback strings; v7
     // renames the placement animation nodes; v8 only stamps the version; v9
     // turns JSON-encoded structured values native; v10 removes the retired
     // rendering backend key), so

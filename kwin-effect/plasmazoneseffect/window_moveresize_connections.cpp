@@ -58,7 +58,7 @@ void PlasmaZonesEffect::wireUserMoveResizeHandlers(KWin::EffectWindow* w)
         }
         // Open the resize hold (ResizeHold). It is latched here, at the start,
         // because KWin clears isUserResize() before windowFinishUserMovedResized
-        // fires. The pre-resize frame is the neighbour-reflow report's baseline
+        // fires. The pre-resize frame is the neighbor-reflow report's baseline
         // (GitHub #652), and the context is what every metadata push reports
         // while an edit waits for the resize to end: the held stamp's when a
         // context hold already holds an edit, which its release hands over.
@@ -169,7 +169,7 @@ void PlasmaZonesEffect::wireUserMoveResizeHandlers(KWin::EffectWindow* w)
                 st->lastMovePos = st->grabOrigin;
                 st->lastMoveSampleMs = -1;
                 // Seed the generic soft-body lattice (iMoveMesh) so a
-                // mesh-consuming pack (wobble, ...) gets neighbour-coupled
+                // mesh-consuming pack (wobble, ...) gets neighbor-coupled
                 // physics from the first frame. The grip is the node
                 // nearest the cursor at grab; physics constants are the leg's
                 // meshParams, KWin wobblywindows' default preset (pset[0])
@@ -505,7 +505,7 @@ void PlasmaZonesEffect::drainResizeHold(const QRect& frame)
         }
     }
     // Report the committed resize to the daemon so it can reflow tiled
-    // neighbours (GitHub #652), unless it ended on another screen, whose tiles
+    // neighbors (GitHub #652), unless it ended on another screen, whose tiles
     // it does not belong to. The daemon ignores floating / untracked windows,
     // so this is harmless for the float case handled just above, and it
     // re-validates membership before reflowing.

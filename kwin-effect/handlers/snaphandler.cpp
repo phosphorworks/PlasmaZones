@@ -92,7 +92,7 @@ void SnapHandler::clearWindowSnapped(const QString& windowId)
     m_restartSnapCandidates.remove(windowId);
     // The desktop-arrival park is deliberately NOT dropped here, unlike in
     // markWindowSnapped. Unsnapping answers where the window sits in the CURRENT
-    // desktop's layout; it says nothing about a window still travelling to
+    // desktop's layout; it says nothing about a window still traveling to
     // another desktop, and a float still wants its recorded position restored
     // when it arrives. The park's own exits (arrival, close, daemon loss) cover
     // the rest.
@@ -831,7 +831,7 @@ void SnapHandler::scheduleUnminimizeUnfloatRetry(const QString& windowId)
         // sibling's screen, and an empty screen (virtual defs not loaded yet)
         // would make the sweep's marker compare match every unresolvable
         // window. A skipped stamp merely degrades to the pre-marker refund
-        // behaviour for that window.
+        // behavior for that window.
         if (KWin::EffectWindow* w = m_effect->findWindowByIdExact(windowId)) {
             const QString exhaustedScreen = m_effect->getWindowScreenId(w);
             if (!exhaustedScreen.isEmpty()) {

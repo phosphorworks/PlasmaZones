@@ -9,14 +9,14 @@
  * update, export/import). This one covers everything the store and the
  * decoration validator refuse, and the reason each refusal reports.
  *
- * Pinned behaviour:
+ * Pinned behavior:
  *   - Whole-set discipline: one bad entry refuses the SET, atomically. An
  *     unknown surface path, a non-array `overrides`, a non-object `profile`,
  *     a profile that engages no field, a set carrying a BASELINE (no settings
  *     page can reach one, so an imported baseline could never be undone), and an
  *     empty payload are all refused rather than partially applied
  *   - A set written by a NEWER format version is refused, not silently truncated
- *   - Save refuses an unconfirmed overwrite but honours a confirmed one, and
+ *   - Save refuses an unconfirmed overwrite but honors a confirmed one, and
  *     refuses a name that is empty or slugifies to nothing
  *   - canUseSetName (the rename dialog's Ok gate) accepts exactly what updateSet
  *     accepts, including a row listed under its filename stem

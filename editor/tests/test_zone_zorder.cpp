@@ -25,7 +25,7 @@
  * top, which is why they are pinned here too.
  *
  * Beside those, the edges of the same manager: a resync of fixed zones is no
- * edit, non-finite input is refused, switching custom colours on sets that
+ * edit, non-finite input is refused, switching custom colors on sets that
  * one property, a fixed zone's geometry snapshot (and the fill and divider
  * undo built on it) puts its pixels back verbatim with the relative copy
  * re-derived against the current reference, and the clipboard carries a
@@ -792,11 +792,11 @@ private Q_SLOTS:
     }
 
     /**
-     * @brief Switching custom colours on sets that one property.
+     * @brief Switching custom colors on sets that one property.
      *
-     * Seeding the colours is the controller's job, as undoable commands of
-     * their own. Seeded here, the undo of switching custom colours off re-ran
-     * the seed and overwrote the zone's colours with no way back.
+     * Seeding the colors is the controller's job, as undoable commands of
+     * their own. Seeded here, the undo of switching custom colors off re-ran
+     * the seed and overwrote the zone's colors with no way back.
      */
     void testUpdateZoneAppearance_useCustomColorsLeavesTheColoursAlone()
     {
@@ -853,7 +853,7 @@ private Q_SLOTS:
     /**
      * @brief A restore puts a fixed zone back at a negative offset, as no edit when asked.
      *
-     * A cancelled multi-zone drag puts each zone back through a snapshot.
+     * A canceled multi-zone drag puts each zone back through a snapshot.
      * updateZoneGeometryDirect clamps a fixed zone's origin to zero, so a zone
      * that started at a negative offset would move on a cancel, and a cancel
      * is no edit, so it must not mark the layout unsaved either.

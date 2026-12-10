@@ -92,7 +92,7 @@ Flickable {
     // following frames. For that window the page's natural height collapses to
     // the chrome alone — measured on the layout browser: 4091 → 671 with a 694 px
     // viewport — so Flickable sees nothing scrollable, clamps `contentY` to the
-    // top, and the cards then re-materialise around a scroll offset that is
+    // top, and the cards then re-materialize around a scroll offset that is
     // gone for good. Any edit made while scrolled down (toggling a layout's
     // zone-selector visibility, auto-assign, aspect ratio…) threw the user back
     // to the top of the page.
@@ -126,7 +126,7 @@ Flickable {
             settingsFlickable._contentHeightFloor = 0;
             return;
         }
-        // Still climbing: the cards materialise a step at a time, and a page can
+        // Still climbing: the cards materialize a step at a time, and a page can
         // start a second swap (a filter or sort change landing on the heels of a
         // model refresh) before the first has finished. Restart rather than let
         // a fixed timeout expire mid-rebuild, which would drop the floor at
@@ -176,7 +176,7 @@ Flickable {
     /// compares against THIS rather than firing on any change, because
     /// contentY also moves for layout reasons (content growing as Loaders
     /// complete, a clamp when content shrinks). Those are not the user
-    /// scrolling away, and cancelling on them would silently kill the reveal.
+    /// scrolling away, and canceling on them would silently kill the reveal.
     property real _armedContentY: 0
     /// Longest expand among the cards the pending reveal opened, read from the
     /// cards rather than assumed. Today every card overrides its expand to
@@ -214,7 +214,7 @@ Flickable {
 
     function revealAnchor(anchorId) {
         // The registry lookup is a plain map read — it cannot fire a timer or
-        // a signal — so it is safe to resolve the target BEFORE cancelling the
+        // a signal — so it is safe to resolve the target BEFORE canceling the
         // in-flight reveal. Every path below still cancels before it touches
         // any reveal state, so a stale settle can never fire against the
         // PREVIOUS target. Resolving first is what lets the cancel know which

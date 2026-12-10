@@ -444,7 +444,7 @@ private Q_SLOTS:
 
         QCOMPARE(reg.size(), 0);
         QVERIFY(!reg.contains(QStringLiteral("u1")));
-        // The cancelled replay never re-announced the window.
+        // The canceled replay never re-announced the window.
         QCOMPARE(appeared.size(), 0);
     }
 
@@ -707,7 +707,7 @@ private Q_SLOTS:
         // signals only when operator== sees a difference, so a dropped term
         // would leave the registry stale. Its subscribers are the shell
         // mirror, the last-used-class retag, the per-window membership
-        // reconcile and the tab-colour relay.
+        // reconcile and the tab-color relay.
         // One mutator per operator== term besides appId, so dropping any term fails here.
         QList<std::function<void(WindowMetadata&)>> mutators = {
             [](WindowMetadata& m) {
@@ -866,7 +866,7 @@ private Q_SLOTS:
         // Fail-closed guard. The effect's one-shot alive report at daemon-ready
         // fires before session-restored apps have mapped their windows, so an
         // empty set arrives meaning "I have not looked yet", not "everything
-        // died". Honouring it would destroy the whole registry — every window's
+        // died". Honoring it would destroy the whole registry — every window's
         // identity translation — in one call.
         WindowRegistry reg;
         reg.upsert(QStringLiteral("u1"), make(QStringLiteral("firefox")));

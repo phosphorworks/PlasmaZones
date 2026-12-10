@@ -357,7 +357,7 @@ private Q_SLOTS:
         }
 
         // Each key resolves to its own ISettings accessor rather than collapsing
-        // onto a neighbour.
+        // onto a neighbor.
         //
         // Comparing each against its accessor is NOT enough to show that, and
         // used not to: all four default to false, so every comparison was
@@ -439,7 +439,7 @@ private Q_SLOTS:
     void testSetPerScreenSettings_emptyMapUnknownCategory_returnsFalse()
     {
         // Ordering contract: an empty map is a valid no-op ONLY for a category that was
-        // first recognised as writable. The empty-map short-circuit must run AFTER the
+        // first recognized as writable. The empty-map short-circuit must run AFTER the
         // category guards, or an empty write to a bogus category reports success and the
         // caller never learns it addressed a category that does not exist. Pins the exact
         // regression of hoisting `if (values.isEmpty()) return true;` back above the guards.
@@ -536,11 +536,11 @@ private Q_SLOTS:
     // the global animation duration.
     // ─────────────────────────────────────────────────────────────────────
     // ─────────────────────────────────────────────────────────────────────
-    // Theme-fallback colour keys over D-Bus. The three window colour keys are
+    // Theme-fallback color keys over D-Bus. The three window color keys are
     // the only registry entries whose getter does non-trivial work (resolve
-    // the empty sentinel through the zone colour getters before marshalling)
+    // the empty sentinel through the zone color getters before marshalling)
     // and whose setter has its own validity gate — the effect drops an empty
-    // colour reply as version skew, so an empty value on the wire would make
+    // color reply as version skew, so an empty value on the wire would make
     // every window border vanish with a green suite.
     // ─────────────────────────────────────────────────────────────────────
     void testResolvedFallbackColors_wireCarriesConcreteDistinctColors()
@@ -562,7 +562,7 @@ private Q_SLOTS:
         QVERIFY(!inactive.isEmpty() && QColor(inactive).isValid());
         QVERIFY(!tint.isEmpty() && QColor(tint).isValid());
         // Active and tint resolve through the highlight, inactive through the
-        // zone inactive colour.
+        // zone inactive color.
         QCOMPARE(QColor(active), m_settings->highlightColor());
         QCOMPARE(QColor(tint), m_settings->highlightColor());
         QCOMPARE(QColor(inactive), m_settings->inactiveColor());
@@ -584,7 +584,7 @@ private Q_SLOTS:
         QCOMPARE(raw.value(QStringLiteral("windowBorderColorActiveRaw")).toString(), QStringLiteral("#ff123456"));
 
         // The empty sentinel un-pins. The pre-v6 "accent" token is no longer
-        // an alias for it: it is refused like any other non-colour and the
+        // an alias for it: it is refused like any other non-color and the
         // pin stays.
         QVERIFY(m_adaptor->setSetting(QStringLiteral("windowBorderColorActive"), QDBusVariant(QString())));
         QCOMPARE(m_settings->windowBorderColorActive(), QString());
@@ -597,7 +597,7 @@ private Q_SLOTS:
 
     void testResolvedFallbackColors_echoWriteKeepsFollowing()
     {
-        // Writing back the currently-RESOLVED colour while following is the
+        // Writing back the currently-RESOLVED color while following is the
         // get→set echo: the equality guard keeps the key following (returns
         // true, stores nothing) — the documented non-destructive round-trip.
         // A caller that wants an exact pin uses the *Raw companion.

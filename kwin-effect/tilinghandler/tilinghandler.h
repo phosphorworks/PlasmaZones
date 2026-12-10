@@ -257,7 +257,7 @@ public:
     /// Two further maps are not cleared here: m_maximizeToggleInFlight entries
     /// expire on read via MaximizeToggleFlightMs — except one carrying a recorded press, whose ENTRY is kept
     /// (stamped armedAtMs = 0) so the press itself survives: only the in-flight suppression lapses, and the
-    /// reply still takes the entry and honours the click rather than throwing it away on a slow round trip.
+    /// reply still takes the entry and honors the click rather than throwing it away on a slow round trip.
     /// That take, or cleanupAutotileTracking, is what collects it. And m_windowedFsClearInFlight is drained by
     /// restoreAllWindowedFullscreen, which drainDeadSessionState and the serviceUnregistered teardown both run; a
     /// clear dispatched to the dead daemon also drops its own marker in the reply's error arm.
@@ -440,9 +440,9 @@ public:
 
     /// Before the Wayland tile-resize nudge sends @p zone to a window that
     /// refused it (PlasmaZonesEffect::scheduleWaylandTileResizeNudge): when the
-    /// centring pass centred @p windowId in @p zone, arm the pass for that tile
+    /// centring pass centered @p windowId in @p zone, arm the pass for that tile
     /// again, so that it reads the answer to the nudge. A window that the pass
-    /// did not centre there keeps its state.
+    /// did not center there keeps its state.
     void rearmCentringForNudge(const QString& windowId, const QRect& zone)
     {
         const auto it = m_centeredWaylandZones.constFind(windowId);
@@ -453,7 +453,7 @@ public:
     }
 
     /// Arm the centring pass for @p windowId in @p zone, as the tile batch does
-    /// after its apply: the pass reads the client's next answer, and centres
+    /// after its apply: the pass reads the client's next answer, and centers
     /// the window in @p zone if the client refuses it. The placement lock calls
     /// it after it puts an autotile window back.
     void armCentring(const QString& windowId, const QRect& zone)
@@ -539,7 +539,7 @@ public:
     /// A monocle member KWin un-maximized during a gesture, settled at its end: kept when KWin re-maximized it,
     /// else unclaimed, and floated unless @p outcomePlacedIt (F775).
     void settleMonocleUnmaximizeAfterGesture(KWin::EffectWindow* w, bool outcomePlacedIt);
-    /// A cancelled drag revoked the drag-start float: the Monocle restore it owed goes too (F1014).
+    /// A canceled drag revoked the drag-start float: the Monocle restore it owed goes too (F1014).
     void revokeDragStartMonocleRestore(KWin::EffectWindow* w);
 
     /// What a releaseAllClaims call actually handed back (claimledger.h).
@@ -658,7 +658,7 @@ public:
     /// deltaV120 is exact at 120 per notch but is zero on continuous sources,
     /// and the smooth @p delta carries the source's own scale (degrees for a
     /// wheel, pixels for a touchpad) rather than a notch count. The handler
-    /// normalises them to notches before it acts.
+    /// normalizes them to notches before it acts.
     ///
     /// The direction the strip moves is derived
     /// here (sign of the accumulated notch, inversion setting) and the strip
@@ -683,7 +683,7 @@ public:
 
     /// The engine-authoritative screen for a window the scrolling engine is ACTIVELY TILING, or empty. Parked
     /// scroll frames sit below every output by design, inside none, and KWin gives them to the nearest output (a
-    /// neighbour whenever one reaches lower than the strip's own), so position-derived screen resolution must
+    /// neighbor whenever one reaches lower than the strip's own), so position-derived screen resolution must
     /// yield to this for strip-placed windows. Gated on tiled membership: a FLOATED window on a scrolling screen
     /// is never parked — its frame is its real position — and answering for it would pin every consumer (drag
     /// drop, rule Mode stamp, minimize routing) to the screen it floated away from.
@@ -738,7 +738,7 @@ public:
     // screen and daemon lifecycle (output removed / clear). The per-screen
     // rebuild, the hit test and the interception latch are implementation
     // detail of scrolltabs.cpp and live with the private members below.
-    /// Every screen at once: style, colour and theme changes are not per
+    /// Every screen at once: style, color and theme changes are not per
     /// screen. Cheap when nothing changed (the painter compares).
     void rebuildAllScrollTabIndicators();
     /// The pills' theme palette, units and label font are cached across
@@ -754,7 +754,7 @@ public:
     /// the title — a chatty terminal title must not re-raster a bar that
     /// cannot change.
     void noteScrollTabTitleChanged(const QString& windowId);
-    /// Forget @p windowId's cached tab-colour verdict and its in-flight query: on close or untrack, and when it
+    /// Forget @p windowId's cached tab-color verdict and its in-flight query: on close or untrack, and when it
     /// stops being a tab anywhere, so a re-tab asks again.
     void dropScrollTabColorsForWindow(const QString& windowId);
     /// Pointer moved to @p pos (absolute logical): update hover on the
@@ -797,7 +797,7 @@ public:
     void clearScrollTabState();
 
     /// Application-level event filter, installed on qGuiApp at construction:
-    /// a colour-scheme flip (ApplicationPaletteChange) or a system font
+    /// a color-scheme flip (ApplicationPaletteChange) or a system font
     /// change (ApplicationFontChange) re-resolves the pills' theme palette,
     /// units and font. Without it the pills kept the old scheme until the
     /// next unrelated rebuild. Gated on the application object as receiver.
@@ -907,8 +907,8 @@ public:
     /// must carry the same pairing or use setScrollingScreens.
     void clearScrollingScreensForTeardown();
 
-    /// Drop the dead session's resolved scroll-behaviour map (the three per-screen sets, the per-window
-    /// scroll-cap block list, and the seeded flag), and bump both write generations (the behaviour map's and the
+    /// Drop the dead session's resolved scroll-behavior map (the three per-screen sets, the per-window
+    /// scroll-cap block list, and the seeded flag), and bump both write generations (the behavior map's and the
     /// blocked list's) so a reply still in flight from that session cannot repopulate any of them. Shared by the
     /// serviceUnregistered teardown (via clearScrollingScreensForTeardown) and by drainDeadSessionState, which
     /// repeats it at bring-up so the new session starts from a map it published rather than one the teardown
@@ -1035,15 +1035,15 @@ public:
     /// Their consumer is the reactive centring pass in slotWindowFrameGeometryChanged, which KWin drives off the
     /// window's own geometry changes and which carries no daemon gate. So unlike the rest of the per-session
     /// state, these stay LIVE with the daemon gone: a user resize still finds its entry and moveResizes the
-    /// window into a zone rect nothing owns any more, clamping it onto that zone's output. The centred stamps
+    /// window into a zone rect nothing owns any more, clamping it onto that zone's output. The centered stamps
     /// (m_centeredWaylandZones and its frames) are read only by the tile batch's redundant-apply skip, so their
     /// hazard is carrying into the next session instead. The bring-up drain clears all three as well; this is
     /// the matching teardown half.
     void clearCenteringTargetsForTeardown();
 
-    /// Drop @p windowId's centring target and centred stamp. Called by applyWindowGeometry for every apply that
+    /// Drop @p windowId's centring target and centered stamp. Called by applyWindowGeometry for every apply that
     /// gets past its invalid-rect and fullscreen bails: whatever it puts the window at supersedes the tile the
-    /// centring pass was waiting to centre it in. Raw compositor writes such as the windowed-fullscreen column
+    /// centring pass was waiting to center it in. Raw compositor writes such as the windowed-fullscreen column
     /// and fullscreen-area asserts, the Adopt arm's in-stack move, the centring pass itself and the stale-ack
     /// answer do not come through here. The tile batch records its own target after its apply when an ack is
     /// coming; a tile deferred to a gesture's end records none.
@@ -1173,7 +1173,7 @@ public Q_SLOTS:
     void slotScrollEffectBehaviourChanged(const QVariantMap& behaviour);
 
     /// The scroll cap's blocked-window list changed. Its own signal rather
-    /// than a key on the behaviour map, because it fires on every relayout
+    /// than a key on the behavior map, because it fires on every relayout
     /// that moves the answer while that map fires on a settings or rule
     /// change — see applyScrollFocusScrollBlockedWindows.
     void slotScrollFocusScrollBlockedWindowsChanged(const QStringList& windowIds);
@@ -1182,18 +1182,18 @@ public Q_SLOTS:
     /// `ScrollEngine::tabStripsChanged` emits, relayed by the daemon's Tiling
     /// adaptor as `scrollTabStripsChanged`). "[]" clears the screen. The
     /// effect paints these pills itself, so this slot is the model's single
-    /// structural input; titles, urgency and colours are resolved here from
+    /// structural input; titles, urgency and colors are resolved here from
     /// the effect's own window knowledge plus `scrollTabColors`.
     void slotScrollTabStripsChanged(const QString& screenId, const QString& stripsJson);
-    /// Per-window tab-colour rule verdicts moved. An EMPTY windowId is the
-    /// broadcast form (a rules save, a colour-scheme flip): every cached
-    /// verdict is re-queried in place, with the stale colour kept painted
+    /// Per-window tab-color rule verdicts moved. An EMPTY windowId is the
+    /// broadcast form (a rules save, a color-scheme flip): every cached
+    /// verdict is re-queried in place, with the stale color kept painted
     /// until its fresh reply lands. A non-empty windowId is the daemon's
     /// targeted re-drive (a title change moved that one window's verdict)
     /// and carries the resolved map itself.
     void slotScrollTabColorsChanged(const QString& windowId, const QVariantMap& colors);
     /// Per-screen tab-indicator PAINT overrides from context rules (style,
-    /// gaps, corner radius, three colours and the label font), layered over
+    /// gaps, corner radius, three colors and the label font), layered over
     /// the global settings for that screen alone. An empty map clears the screen.
     void slotScrollTabPaintOverridesChanged(const QString& screenId, const QVariantMap& overrides);
     void slotWindowFloatingChanged(const QString& windowId, bool isFloating, const QString& screenId);
@@ -1232,7 +1232,7 @@ private:
     /// | map | entry means | still true elsewhere? | |
     /// |---|---|---|---|
     /// | `m_scrollVisualDelta` | where the window sits ON the strip | no | retire |
-    /// | `StripViewAnimator` motion | how far THIS strip's view travelled | no | retire |
+    /// | `StripViewAnimator` motion | how far THIS strip's view traveled | no | retire |
     /// | `m_scrollCommandedRects` | we commanded R and an external mover is arguing | yes | keep |
     /// | `m_scrollOfferedColumn` | the column rect its strip offered it | no (strip coordinate) | keep, see below |
     /// | its `answer` | where the client's answer to that offer stands | yes (the client's) | keep, with the rect |
@@ -1242,7 +1242,7 @@ private:
     /// The tab-indicator pair overrides the rule on purpose. Both fail the
     /// test, but retiring them would be a REGRESSION: the daemon's tab emit is
     /// change-gated per screen id with no context term, so a switch onto a
-    /// strip whose pills serialise identically re-pushes nothing and a cleared
+    /// strip whose pills serialize identically re-pushes nothing and a cleared
     /// consumer would show an empty band. Retire them only once the engine's
     /// payload gate is keyed by context, or drops the screen's entry when the
     /// epoch changes.
@@ -1320,7 +1320,7 @@ private:
     ///
     /// ARMS m_maximizeToggleInFlight for the length of the round trip. The
     /// membership argument for needing no marker held only while the
-    /// interception cancelled KWin's flip before dispatching; it no longer
+    /// interception canceled KWin's flip before dispatching; it no longer
     /// does, so a pre-toggle batch on the restore direction now resolves to
     /// Apply and re-maximizes the window mid-flight. See the flight entry's own
     /// declaration for both bugs it closes.
@@ -1567,7 +1567,7 @@ private:
      * from another mode or an earlier session (#1151).
      * `capturedScreenId` is the caller's screen taken while the engine's
      * override was still live; by reply time a positional re-resolve of a
-     * parked (off-canvas) frame can name a neighbouring output.
+     * parked (off-canvas) frame can name a neighboring output.
      */
     void requestDaemonPreTileRestore(KWin::EffectWindow* w, const QString& windowId, const QString& capturedScreenId);
     /// Apply @p rect as @p w's free geometry on a desktop switch: crossing
@@ -1621,7 +1621,7 @@ private:
     void setScrollingScreens(const QSet<QString>& newSet, bool announceFlipped = true, bool isContextSwitch = false,
                              const QSet<QString>& leavingToAutotile = {});
     /// The bring-up fetches loadSettings dispatches (four property Gets:
-    /// scrolling screens, active layouts, scroll effect behaviour and the
+    /// scrolling screens, active layouts, scroll effect behavior and the
     /// scroll cap's blocked-window list; two Tiling method calls: the tab
     /// paint overrides and the tab strips), factored out so their bounded
     /// failure retries can re-dispatch exactly one fetch.
@@ -1634,7 +1634,7 @@ private:
     /// loadSettings is the budget-granting entry point, the same shape
     /// loadRuleAnimationsFromDbus has over fetchAllRulesOnce.
     void fetchScrollingScreens();
-    /// Bring-up fetch of the daemon-resolved scrolling behaviour the
+    /// Bring-up fetch of the daemon-resolved scrolling behavior the
     /// compositor owns (focus-follows-mouse, straddler crop, strip axis).
     /// Bounded retry, the fetchScrollingScreens pattern.
     void fetchScrollEffectBehaviour();
@@ -1660,7 +1660,7 @@ private:
     // ── Compositor-drawn tab indicators: implementation (scrolltabs.cpp) ──
     /// Rebuild the painter's model for @p screenId from the cached payload
     /// and the effect's current window state. Called on payload arrival,
-    /// caption/urgency edges, style-setting changes and colour replies.
+    /// caption/urgency edges, style-setting changes and color replies.
     /// Damages and re-evaluates the hover only when the painter reports a
     /// real change.
     void rebuildScrollTabIndicators(const QString& screenId);
@@ -1668,7 +1668,7 @@ private:
     void fillScrollTabTheme(ScrollTabIndicatorStyle& style);
     /// Remove @p screenId from every window's reverse-index entry.
     void unindexScrollTabScreen(const QString& screenId);
-    /// Evict the cached colour verdict of every window in @p indexedBefore
+    /// Evict the cached color verdict of every window in @p indexedBefore
     /// that the reverse index no longer names (it stopped being a tab), so a
     /// later re-tab re-queries instead of painting a verdict the daemon's
     /// strip-gated record relay could not have refreshed meanwhile.
@@ -1685,7 +1685,7 @@ private:
     /// The engine retracted @p screenId's strips ("[]"): drop the payload,
     /// the index entries and the painter's band, re-evaluating the hover.
     void dropScrollTabScreen(const QString& screenId);
-    /// Ask the daemon for @p windowId's tab-colour verdict (once per window
+    /// Ask the daemon for @p windowId's tab-color verdict (once per window
     /// in flight; dropped if a broadcast supersedes it).
     void queryScrollTabColors(const QString& windowId);
     /// The pill under @p pos, or empty — shared by hover and press. Answers
@@ -1813,7 +1813,7 @@ private:
     int m_activeLayoutsFetchRetriesLeft = 0;
     int m_scrollingScreensFetchRetriesLeft = 0;
     int m_scrollEffectBehaviourFetchRetriesLeft = 0;
-    /// Per-dispatch guard for the scroll-effect-behaviour fetch.
+    /// Per-dispatch guard for the scroll-effect-behavior fetch.
     quint64 m_scrollEffectBehaviourQueryGeneration = 0;
     /// The scroll cap's blocked-window list, on its own property because it
     /// updates per relayout rather than per settings change, carries the same
@@ -1835,7 +1835,7 @@ private:
     quint64 m_scrollTabStripsQueryGeneration = 0;
     quint64 m_scrollTabOverridesQueryGeneration = 0;
     /// Write-generation twin of m_scrollingScreensGeneration for the
-    /// scroll-effect-behaviour sets. The daemon IS the only origin of the
+    /// scroll-effect-behavior sets. The daemon IS the only origin of the
     /// data, but its live signal writes locally through
     /// applyScrollEffectBehaviour, and that write races the bring-up
     /// property reply exactly like the scrolling-screens pair: signal lands
@@ -2018,7 +2018,7 @@ private:
     ///
     /// Two distinct bugs need this. resolveMaximizeToEdgesAction's contract
     /// note used to argue no marker was needed BECAUSE the interception
-    /// cancelled KWin's flip before dispatching, so a stale batch always
+    /// canceled KWin's flip before dispatching, so a stale batch always
     /// resolved to None on its own terms. The cancel is gone, so the guarantee
     /// went with it, and the note now says why the decision takes the marker.
     ///
@@ -2089,7 +2089,7 @@ private:
     /// Pending debounced minimize→float commits, keyed by windowId. An entry
     /// is created when slotWindowMinimizedChanged sees minimized=true; if the
     /// matching unminimize arrives before the timer fires, the timer is
-    /// cancelled and no D-Bus float is issued. This absorbs spurious
+    /// canceled and no D-Bus float is issued. This absorbs spurious
     /// minimize/unminimize cycles that KWin emits on tiled windows when
     /// plasmashell notification popups transiently change stacking.
     DeferredWindowCommits m_pendingMinimizeFloat{this};
@@ -2116,12 +2116,12 @@ private:
     /// newer batch for the SAME screen supersedes an earlier one while a batch for
     /// a DIFFERENT screen leaves it untouched. Without this, the destination batch
     /// of a cross-output move (emitted microseconds after the source reflow)
-    /// cancelled the source's still-staggered windows via the single global
+    /// canceled the source's still-staggered windows via the single global
     /// generation — they never moved, leaving a hole on the source monitor.
     QHash<QString, uint64_t> m_tileStaggerGenByScreen;
-    QHash<QString, QRect> m_tileTargetZones; ///< zone each tile waits to be centred in by the centring pass
+    QHash<QString, QRect> m_tileTargetZones; ///< zone each tile waits to be centered in by the centring pass
     QHash<QString, QRect> m_centeredWaylandZones; ///< zones where Wayland windows were last centered
-    QHash<QString, QRectF> m_centeredWaylandFrames; ///< the frame each stamp centred (read only with a stamp)
+    QHash<QString, QRectF> m_centeredWaylandFrames; ///< the frame each stamp centered (read only with a stamp)
     /// The tile of each Wayland window that accepted it, held against the client resizing itself afterwards
     /// (CentringDecisions::tileHoldVerdict, issue #1333). The centring pass arms it when the answer to a tile
     /// apply fills the tile, and the tile batch when the window already fills the tile with no answer coming.
@@ -2139,8 +2139,8 @@ private:
     /// (the bit is genuinely still held), and this set is what tells reconcileMaximizeAfterGesture that the
     /// claim is to be RELEASED at the gesture end rather than re-driven — without it, that function's only
     /// monocle action is to re-apply MaximizeFull, which would re-maximize a window the batch had just
-    /// demoted, or one the drag had just floated. Cancelled by the monocle Apply arm (the claim is owed
-    /// again), by a manual unmaximize, by a cancelled move KWin re-maximized (revokeDragStartMonocleRestore), by
+    /// demoted, or one the drag had just floated. Canceled by the monocle Apply arm (the claim is owed
+    /// again), by a manual unmaximize, by a canceled move KWin re-maximized (revokeDragStartMonocleRestore), by
     /// a drop that placed a window KWin un-maximized mid-gesture (settleMonocleUnmaximizeAfterGesture), and by
     /// the same teardown that drops membership. A gesture that ends
     /// while the window is fullscreen makes reconcile bail before this is read; the fullscreen-exit repairs
@@ -2190,7 +2190,7 @@ private:
     /// the slot are what protect the tiling state, not this counter.
     int m_suppressFullScreenChanged = 0;
     // ── Compositor-drawn tab indicators: model state ──
-    /// Parsed engine payload per screen, kept so a caption/urgency/colour
+    /// Parsed engine payload per screen, kept so a caption/urgency/color
     /// edge can rebuild without a new push from the daemon. Parsed ONCE at
     /// arrival (with a parse-error check); the rebuild reads it as is.
     QHash<QString, QJsonArray> m_scrollTabPayloadByScreen;
@@ -2199,7 +2199,7 @@ private:
     /// push, keyed by the wire id only (an exact reverse-index hit's live id
     /// IS the wire id; see the rebuild's comment in scrolltabs.cpp).
     QHash<QString, QSet<QString>> m_scrollTabScreensByWindow;
-    /// Per-window tab colour rule verdicts, as answered by the daemon's
+    /// Per-window tab color rule verdicts, as answered by the daemon's
     /// `scrollTabColors`. An ENTRY WITH AN EMPTY MAP means "asked, no rule"
     /// — distinct from absent (never asked, or the last ask failed), so the
     /// common no-rule case is one probe rather than a D-Bus round trip per
@@ -2248,7 +2248,7 @@ private:
     // (autotileFocusFollowsMouse) and is the authority on an autotile screen.
     // Scrolling has no mirror: its authority is m_scrollFocusFollowsMouseScreens,
     // the daemon's already-resolved `rule ?? config` membership, since a
-    // SetScrollFocusFollowsMouse context rule can turn the behaviour on for one
+    // SetScrollFocusFollowsMouse context rule can turn the behavior on for one
     // monitor while the global setting is off. handleCursorMoved routes per
     // screen (isScrollingScreen → membership, else the autotile flag), and
     // every "is FFM off everywhere" gate goes through ffmOffEverywhere().
@@ -2261,7 +2261,7 @@ private:
     /// applyScrollEffectBehaviour tail and the teardown clear. While they were
     /// spelled separately the bail read only the global settings, so a rule
     /// that turned FFM on for a screen was defeated before the per-screen read
-    /// ever ran (the rule could turn the behaviour OFF but never ON).
+    /// ever ran (the rule could turn the behavior OFF but never ON).
     ///
     /// The autotile global stays as a term because that half has no
     /// per-screen set. The scrolling global is not a term: the scrolling arm
@@ -2291,7 +2291,7 @@ private:
     QVector<PhosphorCompositor::ParsedTrigger> m_wheelFocusTriggers{{4, 0}};
     QVector<PhosphorCompositor::ParsedTrigger> m_wheelViewTriggers{{11, 0}};
     // Scroll accumulators, in wheel-notch units (the raw event fields are
-    // normalised to notches before they land here). Matching used to run
+    // normalized to notches before they land here). Matching used to run
     // through registerAxisShortcut, which fired one verb per axis event;
     // doing the matching ourselves means owning that threshold, or a touchpad
     // sends a column step per libinput event.

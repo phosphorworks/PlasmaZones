@@ -328,7 +328,7 @@ private Q_SLOTS:
 
         // The TARGETED re-drive. Gated on the strip cache naming the window:
         // the effect only paints pills for tabs, so a window no strip names
-        // must not grow its per-window colour cache.
+        // must not grow its per-window color cache.
         QSignalSpy colorSpy(&adaptor, &TilingService::scrollTabColorsChanged);
         QVERIFY(colorSpy.isValid());
         adaptor.relayScrollTabColorsForWindow(windowId);
@@ -380,7 +380,7 @@ private Q_SLOTS:
         QVERIFY(adaptor.scrollTabColors(windowId).isEmpty());
     }
 
-    // The tab-colour memo is keyed on the window's whole registry record, so a
+    // The tab-color memo is keyed on the window's whole registry record, so a
     // rule on a state field the effect pushes (maximized, kept above) follows
     // each edge (F699). Keyed on the title, desktop and activity alone, the
     // memo answered every later query with the first verdict.

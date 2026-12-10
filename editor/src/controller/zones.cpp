@@ -310,7 +310,7 @@ void EditorController::updateZoneAppearance(const QString& zoneId, const QString
 
     QVariant oldValue = zone.value(propertyName);
 
-    // Switching custom colours on also seeds the colours, in one undo step.
+    // Switching custom colors on also seeds the colors, in one undo step.
     const bool enablesCustomColors =
         propertyName.compare(::PhosphorZones::ZoneJsonKeys::UseCustomColors, Qt::CaseInsensitive) == 0 && value.toBool()
         && !oldValue.toBool();
@@ -332,11 +332,11 @@ void EditorController::updateZoneAppearance(const QString& zoneId, const QString
 
 void EditorController::seedCustomColors(const QStringList& zoneIds)
 {
-    // A zone switching custom colours on starts from the theme defaults QML
+    // A zone switching custom colors on starts from the theme defaults QML
     // handed setDefaultZoneColors, which are what the global settings show,
-    // rather than whatever stored colours it carried while it followed the
-    // theme. Each colour is a command of its own inside the caller's macro, so
-    // undoing the switch puts the previous colours back too.
+    // rather than whatever stored colors it carried while it followed the
+    // theme. Each color is a command of its own inside the caller's macro, so
+    // undoing the switch puts the previous colors back too.
     const std::array<std::pair<QLatin1String, QString>, 3> defaults{{
         {::PhosphorZones::ZoneJsonKeys::HighlightColor, m_defaultHighlightColor},
         {::PhosphorZones::ZoneJsonKeys::InactiveColor, m_defaultInactiveColor},

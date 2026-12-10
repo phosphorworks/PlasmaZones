@@ -37,9 +37,9 @@ constexpr int kAdvancedBandBase = 500;
 /// starting match for the subject, and an empty action list.
 QVariantMap newEmptyRule(const QString& subject);
 
-/// Catalogue of pre-fab rule templates surfaced as quick-starts in the
+/// Catalog of pre-fab rule templates surfaced as quick-starts in the
 /// AddRuleSheet. Each entry: `{ id, label, description, icon }`. Use
-/// `newRuleFromTemplate(id)` to materialise the rule.
+/// `newRuleFromTemplate(id)` to materialize the rule.
 QVariantList ruleTemplates();
 
 /// Build a fully-seeded rule for @p templateId (one of the ids returned by

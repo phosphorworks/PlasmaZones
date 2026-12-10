@@ -144,7 +144,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <!-- Batch-set multiple per-screen keys in one round-trip. Mirrors the
              global setSettings pattern. No in-tree client calls it: it exists
              for external D-Bus clients (the KCM per-monitor flush it was added
-             for never materialised, and the KCM writes config in-process). -->
+             for never materialized, and the KCM writes config in-process). -->
         <method name="setPerScreenSettings">
             <annotation name="org.gtk.GDBus.DocString" value="Batch-set multiple per-screen keys in one D-Bus call. Applies every entry to the named category and schedules a single debounced save."/>
             <arg name="screenId" type="s" direction="in">

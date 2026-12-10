@@ -3,9 +3,9 @@
 
 /**
  * @file test_animations_page_controller.cpp
- * @brief AnimationsPageController behaviour pins: path discovery,
+ * @brief AnimationsPageController behavior pins: path discovery,
  *        override CRUD, the batch and scoped dirty-state announcements,
- *        the path-traversal gate, the disk-read normalisation, and the
+ *        the path-traversal gate, the disk-read normalization, and the
  *        spring-slider bounds.
  *
  * Pins the config-backed persistence model: setOverride writes one entry
@@ -507,7 +507,7 @@ private Q_SLOTS:
         // which exercises nothing. (This slot used to pass without the save,
         // but only because clearing the last override left a `{"overrides":[]}`
         // residue that could never compare equal to the empty baseline — it was
-        // pinning that bug rather than this behaviour.)
+        // pinning that bug rather than this behavior.)
         TestHelpers::setRawMotionOverride(fx.settings, QStringLiteral("editor.snapIn"),
                                           QJsonObject{{QStringLiteral("duration"), 250}});
         QVERIFY(fx.settings.save());
@@ -693,7 +693,7 @@ private Q_SLOTS:
         // bounds admit 0. The library-side guard has its own coverage in
         // libs/phosphor-animation/tests/test_profile.cpp
         // (testFromJsonLeavesNonNumericFieldsUnset). Keep these two rows: the
-        // behaviour they assert is still correct, only the rationale was wrong.
+        // behavior they assert is still correct, only the rationale was wrong.
         QTest::newRow("duration string") << kDur << QByteArrayLiteral(R"({"duration":"900"})") << QVariant(123)
                                          << QVariant(123) << false;
         QTest::newRow("duration bool") << kDur << QByteArrayLiteral(R"({"duration":true})") << QVariant(123)
@@ -707,7 +707,7 @@ private Q_SLOTS:
 
         // ── minDistance: same split. The 1e300 row pins the bound-before-round
         // guard — `qRound` on an unbounded finite double is undefined
-        // behaviour, so the value must be rejected by RANGE first.
+        // behavior, so the value must be rejected by RANGE first.
         QTest::newRow("minDistance negative")
             << kMin << QByteArrayLiteral(R"({"minDistance":-5})") << QVariant(7) << QVariant(7) << false;
         // The bound both sides share. Before this row the two disagreed: the
@@ -786,7 +786,7 @@ private Q_SLOTS:
         QVERIFY(c.setOverride(QStringLiteral("editor"), {{key, parentValue}}));
 
         // Straight into the store, bypassing the controller: these values are
-        // exactly the ones setOverride would normalise away, and the point is
+        // exactly the ones setOverride would normalize away, and the point is
         // what the READ side does with them.
         TestHelpers::setRawMotionOverride(fx.settings, QStringLiteral("editor.snapIn"),
                                           QJsonDocument::fromJson(leafJson).object());
@@ -798,7 +798,7 @@ private Q_SLOTS:
             QCOMPARE(resolved.toInt(), expectedResolved.toInt());
         }
 
-        // rawProfile is normalised on the same terms, so a card reports field
+        // rawProfile is normalized on the same terms, so a card reports field
         // ownership the same way the resolve does — no live revert link beside
         // a value the event does not actually own.
         QCOMPARE(c.rawProfile(QStringLiteral("editor.snapIn")).contains(key), leafOwnsField);
@@ -962,7 +962,7 @@ private Q_SLOTS:
         QVERIFY(!c.clearOverride(QStringLiteral("not.a.real.path")));
     }
 
-    // ─── Pass-1 behaviour pins ────────────────────────────────────────────
+    // ─── Pass-1 behavior pins ────────────────────────────────────────────
 
     /// `setOverride` compare-and-skip: writing the same Profile twice
     /// must not fire a second `overrideChanged` / `pendingChangesChanged`.

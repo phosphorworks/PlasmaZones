@@ -5,7 +5,7 @@
  * @file test_settings_animation_profile.cpp
  * @brief Settings — animation Profile JSON-blob storage & per-field signals.
  *
- * Pinned behaviour:
+ * Pinned behavior:
  *   - Full round-trip of every Profile field (curve, duration, minDistance,
  *     sequenceMode, staggerInterval)
  *   - Malformed-blob → library defaults; missing-blob → project defaults
@@ -167,7 +167,7 @@ private Q_SLOTS:
     {
         IsolatedConfigGuard guard;
         // Curve is stored/round-tripped as its WIRE FORMAT (e.g., a
-        // cubic-bezier is serialised as "x1,y1,x2,y2"), not as the
+        // cubic-bezier is serialized as "x1,y1,x2,y2"), not as the
         // caller's input string. CurveRegistry::create parses both the
         // wire format AND friendly names, but the on-disk form is
         // always the wire string. Use a valid wire-format string here
@@ -217,7 +217,7 @@ private Q_SLOTS:
     /// An absent Profile blob on disk — the PhosphorConfig schema
     /// substitutes the PROJECT-wide default built by
     /// `ConfigDefaults::animationProfile()` (which composes per-field
-    /// defaults like `animationDuration() == 320` into a pre-serialised
+    /// defaults like `animationDuration() == 320` into a pre-serialized
     /// blob). Contrast with the malformed-blob path above, which falls
     /// through to LIBRARY defaults from `Profile::DefaultDuration`
     /// because the schema hand-off happens before the JSON parse gate.
@@ -283,12 +283,12 @@ private Q_SLOTS:
     /// Save → load → save round-trip must produce a byte-identical
     /// Profile blob. Absent this guarantee, `QJsonDocument::Compact`'s
     /// hash-bucket key order can drift between writes (same values,
-    /// different serialisation), producing config-file churn on every
+    /// different serialization), producing config-file churn on every
     /// daemon restart and spurious `animationProfileChanged` emissions.
-    /// Pre-PR-344-review setAnimationProfile compared serialised
+    /// Pre-PR-344-review setAnimationProfile compared serialized
     /// strings rather than semantic Profile values — this test
     /// defended against the reverse regression where the on-disk
-    /// serialisation itself drifts.
+    /// serialization itself drifts.
     void testAnimationProfile_saveLoadSaveByteIdentical()
     {
         IsolatedConfigGuard guard;
@@ -367,7 +367,7 @@ private Q_SLOTS:
     // other path to writing the Profile blob (complementing the per-field
     // setters). Four properties the byte-level equality rewrite must
     // preserve:
-    //   1. No-op when the incoming Profile serialises to the same blob
+    //   1. No-op when the incoming Profile serializes to the same blob
     //      (zero signal emissions, zero disk writes).
     //   2. Changing only one field emits the aggregate signal + that
     //      field's signal, but NOT the other per-field signals.
@@ -389,7 +389,7 @@ private Q_SLOTS:
 
         // Build a Profile via the per-field setters so the resulting
         // blob is populated with real values (a default-constructed
-        // Profile serialises to `{}` which is a legitimate "same as
+        // Profile serializes to `{}` which is a legitimate "same as
         // before" blob but masks the byte-compare logic).
         settings.setAnimationDuration(275);
         settings.setAnimationMinDistance(7);

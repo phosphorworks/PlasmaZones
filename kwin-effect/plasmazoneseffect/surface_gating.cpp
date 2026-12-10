@@ -307,7 +307,7 @@ void PlasmaZonesEffect::refreshFullscreenSuppression()
             }
             // A WINDOWED-FULLSCREEN strip column is fullscreen only as far as
             // KWin is concerned. It fills its column rect inside the work area,
-            // so the panels and any neighbouring output content stay on screen
+            // so the panels and any neighboring output content stay on screen
             // and must stay decorated. Counting it stripped every decoration on
             // the monitor, the panels' included, for as long as the toggle was
             // held. The member itself still wears no chrome: shouldDecorateWindow
@@ -440,7 +440,7 @@ bool PlasmaZonesEffect::windowSurfaceAnimates(const QString& windowId)
             // protects repaintHoverDecorations and this driver spins in its place: an occluded
             // window is never painted, so its foldedCursor can never advance, so this
             // comparison is true on every frame and drives a full repaint at vsync forever.
-            // The flag is the whole termination condition and both drivers have to honour it.
+            // The flag is the whole termination condition and both drivers have to honor it.
             if (sit->second.hoverRepaintPending) {
                 continue;
             }
@@ -469,7 +469,7 @@ bool PlasmaZonesEffect::windowSurfaceAnimates(const QString& windowId)
     return false;
 }
 
-// Neutralise a decorated window's present shader for ONE out-of-band draw when
+// Neutralize a decorated window's present shader for ONE out-of-band draw when
 // its composite does not exist, handing back the action that restores it.
 //
 // WHY IT HAS TO EXIST. The snap-assist thumbnail capture draws candidates through
@@ -495,7 +495,7 @@ bool PlasmaZonesEffect::windowSurfaceAnimates(const QString& windowId)
 // once. Mirrors paint_capture.cpp's reconstruct-and-restore, which is what every
 // other out-of-band draw site in the tree does.
 //
-// This was the ONLY such site that neither folded nor neutralised.
+// This was the ONLY such site that neither folded nor neutralized.
 std::function<void()> PlasmaZonesEffect::neutralisePresentForOutOfBandDraw(KWin::EffectWindow* w)
 {
     if (!w) {
@@ -504,7 +504,7 @@ std::function<void()> PlasmaZonesEffect::neutralisePresentForOutOfBandDraw(KWin:
     const QString windowId = getWindowId(w);
     const auto decoIt = m_windowDecorations.constFind(windowId);
     if (decoIt == m_windowDecorations.constEnd() || !decoIt->shaderApplied) {
-        return {}; // not presenting a composite, so nothing to neutralise
+        return {}; // not presenting a composite, so nothing to neutralize
     }
     // PARK WHAT THE DECORATION BELIEVES IT LAST PAINTED, whatever else this
     // function decides below. drawWindowImpl's padded-present branch records

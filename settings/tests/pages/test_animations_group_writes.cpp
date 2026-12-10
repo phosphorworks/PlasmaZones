@@ -196,7 +196,7 @@ private Q_SLOTS:
     /// curve of its own must come out of the merge still carrying none.
     ///
     /// This is also the only route that reaches the drop at all: `rawProfile`
-    /// sanitises a present-but-empty stored curve away on read, so the merge
+    /// sanitizes a present-but-empty stored curve away on read, so the merge
     /// base can never carry one and a fixture built that way passes vacuously.
     void aCurveSuppliedThroughFieldsIsNotWritten()
     {
@@ -345,7 +345,7 @@ private Q_SLOTS:
 
     /// Allowlisted, not passed through to the JSON. This removes a key from a
     /// file on disk, and the only fields a card's revert links own are the
-    /// timing pair — honouring anything else could strip a motion set's fields.
+    /// timing pair — honoring anything else could strip a motion set's fields.
     void clearingAnUnrecognisedFieldIsRefused()
     {
         TestHelpers::TimingControllerFixture fx;

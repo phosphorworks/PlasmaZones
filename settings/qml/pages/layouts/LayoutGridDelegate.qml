@@ -250,7 +250,7 @@ Item {
                     // Hover the preview to read the layout/algorithm description.
                     // Scoped to the thumbnail graphic (not the whole card) so it
                     // never duels with the corner status-icon / toggle tooltips,
-                    // which sit clear of the centred preview. Hidden when the
+                    // which sit clear of the centered preview. Hidden when the
                     // model carries no description (user layouts often have none).
                     readonly property string descriptionText: root.modelData.description !== undefined ? root.modelData.description : ""
 

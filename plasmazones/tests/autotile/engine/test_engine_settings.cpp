@@ -610,7 +610,7 @@ private Q_SLOTS:
 
     // ═══════════════════════════════════════════════════════════════════════════
     // Tile geometry: a tiled window fills its zone EXACTLY — there is NO border
-    // inset. The KWin effect's border shader recolours each window's own outermost
+    // inset. The KWin effect's border shader recolors each window's own outermost
     // band (inside the frame), so the border never pushes the tile past its slot
     // (mirrors the snap side, DaemonGeometryResolver::snapBorderInset == 0). Tile
     // spacing comes from the zone gap/padding settings, not the border width.

@@ -9,7 +9,7 @@
  * Pins the rule: property mutations (setLayoutHidden, setLayoutAutoAssign,
  * setLayoutAspectRatioClass) emit the compact `layoutPropertyChanged` and
  * NOTHING else. Neither the heavyweight `layoutChanged(json)` nor
- * `layoutListChanged` may fire, because neither the serialised layout nor the
+ * `layoutListChanged` may fire, because neither the serialized layout nor the
  * list is what the mutation changed. layoutListChanged stays reserved for
  * genuine add/delete/reload operations (onLayoutsChanged,
  * notifyLayoutListChanged).

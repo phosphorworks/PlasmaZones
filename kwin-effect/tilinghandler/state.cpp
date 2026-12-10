@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Screen and behaviour state for TilingHandler, most of it published BY the
+// Screen and behavior state for TilingHandler, most of it published BY the
 // daemon and consumed by the effect: which screens the daemon manages, which
 // of those run the scrolling engine, the active layout per screen, and the
-// daemon-resolved scroll behaviours (the focus-follows-mouse, straddler-crop
+// daemon-resolved scroll behaviors (the focus-follows-mouse, straddler-crop
 // and strip-axis screen sets, plus the per-WINDOW set naming what the
 // focus-follows-mouse scroll cap refuses). That state is per-session and is
 // dropped on daemon loss.
@@ -168,7 +168,7 @@ void TilingHandler::applyScrollEffectBehaviour(const QVariantMap& behaviour)
     //
     // Boundary validation, mirroring slotActiveLayoutsChanged: this map
     // crosses D-Bus from another process, and every key of it decides
-    // compositor behaviour (focus stealing, forced composition, which way the
+    // compositor behavior (focus stealing, forced composition, which way the
     // strip slides). An a{sv} value arrives either already demarshalled (the
     // property Get path, which qdbus_cast unwraps) or still wrapped in a
     // QDBusVariant (a signal delivered without a registered argument type).
@@ -183,7 +183,7 @@ void TilingHandler::applyScrollEffectBehaviour(const QVariantMap& behaviour)
     // The return is OPTIONAL so the three keys can take different directions
     // on a MALFORMED value (as opposed to an absent one, which is a legitimate
     // publish and reads as an empty set for all three). Empty is the safe
-    // direction for focus-follows-mouse and crop — both are behaviours that
+    // direction for focus-follows-mouse and crop — both are behaviors that
     // simply stay off — but it is the WRONG direction for the axis, where it
     // silently re-lays every vertical strip horizontally on the next tile
     // batch. The axis arm below keeps the previous membership instead.
@@ -208,7 +208,7 @@ void TilingHandler::applyScrollEffectBehaviour(const QVariantMap& behaviour)
     //
     // A MALFORMED value keeps the CURRENT membership rather than emptying it.
     // The two siblings can fail to an empty set because empty means their
-    // behaviour is off; this one has no off, and empty means "horizontal",
+    // behavior is off; this one has no off, and empty means "horizontal",
     // which is an active claim about geometry the engine has already committed
     // the other way. Falling to it would shear every vertical strip for the
     // rest of the session with no batch coming to correct it, and the last
@@ -301,7 +301,7 @@ void TilingHandler::applyScrollFocusScrollBlockedWindows(const QStringList& wind
     // identical list is still a real write, and it still proves this state is
     // newer than any property reply dispatched earlier.
     ++m_scrollFocusScrollBlockedGeneration;
-    // No parse contract to honour here, unlike the behaviour map: this is a
+    // No parse contract to honor here, unlike the behavior map: this is a
     // typed `as` on its own property, so the live signal's QStringList slot and
     // the bring-up reply's type test refuse anything that is not a string list,
     // and an empty list is the only "nothing" this can be. Empty ids are dropped
@@ -330,7 +330,7 @@ void TilingHandler::clearScrollingScreensForTeardown()
 {
     ++m_scrollingScreensGeneration;
     m_scrollingScreens.clear();
-    // The behaviour sets belong to the same dead session, and all of
+    // The behavior sets belong to the same dead session, and all of
     // them outlive it if they are not cleared here: a stale crop entry
     // keeps forcing composition session-wide, a stale
     // focus-follows-mouse entry answers for a screen the new daemon may
@@ -552,7 +552,7 @@ void TilingHandler::setScrollingScreens(const QSet<QString>& newSet, bool announ
     // (via scrollTrackedScreenFor), so the moment the assignment below drops a
     // screen from the set, a parked strip column — which the strip places
     // ENTIRELY outside its own output — resolves POSITIONALLY to the output
-    // nearest its park below every output, which can be a neighbour. The
+    // nearest its park below every output, which can be a neighbor. The
     // batch would then filter it out against
     // `flipped` and never announce it, stranding the window at its parked rect
     // with neither engine owning it. The entering direction needs no such care
@@ -853,7 +853,7 @@ void TilingHandler::setActiveLayouts(const QHash<QString, QString>& activeLayout
 void TilingHandler::clearCenteringTargetsForTeardown()
 {
     // All of them. m_tileTargetZones arms the centring pass, which runs off the
-    // window's own frame changes with no daemon gate. The centred stamp and
+    // window's own frame changes with no daemon gate. The centered stamp and
     // its frame are read only by the tile batch's redundant-apply skip, so a
     // survivor there would carry a dead session's stamp into the next one.
     // See the header.

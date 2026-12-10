@@ -432,7 +432,7 @@ QString rewriteMetadataNameId(const QString& content, const QString& displayName
     //
     // The value may also contain an escaped quote (`name = "Bob\"s Grid"`).
     // The rewrite discards the old value wholesale, so what it spells does not
-    // matter, but the pattern still has to recognise the line: a `[^"]*` value
+    // matter, but the pattern still has to recognize the line: a `[^"]*` value
     // stops at the backslash-escaped quote and fails the match, which rejects
     // the whole copy over an apostrophe. A long-bracket value (`name = [[x]]`)
     // is still refused, and is listed as such on the header's contract: it can

@@ -83,7 +83,7 @@ inline QVariantMap effectToMap(const PhosphorSurfaceShaders::SurfaceShaderEffect
 /// inherited (nullopt) field is omitted, so QML can tell "set here" from
 /// "inherited" by key presence. The remaining engaged field, disabledPacks, is
 /// deliberately NOT projected here — it is surfaced through the dedicated
-/// disabledPacksAt() invokable, not this map. Border width / radius / colour
+/// disabledPacksAt() invokable, not this map. Border width / radius / color
 /// are NOT decoration fields — they live in `parameters["border"]` and ride
 /// the parameters projection.
 inline QVariantMap profileToSparseMap(const PhosphorSurfaceShaders::DecorationProfile& p)

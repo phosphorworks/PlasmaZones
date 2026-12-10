@@ -15,14 +15,14 @@
 namespace PlasmaZones::WindowScreenDecisions {
 
 /// A window that fills its output on at least one axis (maximized, or
-/// fullscreen, committed or requested) on a split output. Its frame centre is
-/// the output's centre on every axis it fills, which names one virtual screen
+/// fullscreen, committed or requested) on a split output. Its frame center is
+/// the output's center on every axis it fills, which names one virtual screen
 /// for every such window, so its screen comes from elsewhere.
 struct FillingWindow
 {
     QString axisScreen; ///< a window maximized on one axis: the virtual screen at axisMaximizedProbe
     QString engineScreen; ///< a tiling-tracked window's engine screen
-    QString restoreScreen; ///< the virtual screen holding its restore rect's centre, on the same output
+    QString restoreScreen; ///< the virtual screen holding its restore rect's center, on the same output
     QString trackedScreen; ///< the effect's last stamp, a tie-break
     QStringList outputScreens; ///< the live virtual screens of the output
 };

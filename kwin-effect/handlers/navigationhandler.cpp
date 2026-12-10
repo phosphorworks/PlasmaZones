@@ -103,7 +103,7 @@ void NavigationHandler::syncZonesFromDaemon()
             // handler in daemon_bringup.cpp, which documents the same
             // invalid-reply reasoning. The border sweep re-folds every
             // decorated window's placement-scoped appearance slots (opacity,
-            // tint, border colour) against the cleared placement — the cache
+            // tint, border color) against the cleared placement — the cache
             // clear alone revives nothing now that those slots bake at
             // updateWindowDecoration time.
             m_effect->invalidateAllRuleCaches();

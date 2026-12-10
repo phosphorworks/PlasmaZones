@@ -114,7 +114,7 @@ QVector<KWin::EffectWindow*> TilingHandler::fuzzyTileCandidates(const QString& w
     // scoped to where the entry can plausibly be: its target output, on the
     // desktop and activity that output is showing. Unscoped, the zip paired
     // windows by a global top-left order across monitors and desktops, and
-    // the nearest-centre pick tied across desktops. A window in its OWN
+    // the nearest-center pick tied across desktops. A window in its OWN
     // fullscreen hold is never a candidate either: re-keying a launcher's
     // stale entry to the held game left the game's apply inert and the
     // launcher out of the batch, so it lost its tiled tracking.
@@ -411,7 +411,7 @@ QSet<QString> TilingHandler::completeDeferredWindowRoutes()
         // The defer-time first-frame suppression was armed with the standard
         // deadline, but the screen query this dispatch waited on can outlast
         // it — re-arm (deadline only, no-op for unsuppressed windows) so the
-        // window doesn't return to compositing at its centred spawn placement
+        // window doesn't return to compositing at its centered spawn placement
         // between deadline expiry and the reposition below.
         m_effect->refreshRestoreSuppressionDeadline(window);
         // Apply (and consume) the instant snap-restore entry saved on this
@@ -520,7 +520,7 @@ void TilingHandler::applyFloatCleanup(const QString& windowId)
     // work between the two, while the maximize claims have to land after it —
     // the comment at that call spells out why. Collapsing them into a single
     // call would move one compositor write across that work, which is a
-    // behaviour change dressed as a cleanup.
+    // behavior change dressed as a cleanup.
     // Membership through forgetWindowedFullscreen like every other site, so
     // the ledger has one writer. MEMBERSHIP is the gate — checked before the
     // pair, since forgetWindowedFullscreen returns void and has no result to

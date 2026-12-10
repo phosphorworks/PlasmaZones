@@ -149,7 +149,7 @@ private Q_SLOTS:
     {
         // The seedParam guard rejects slot >= 32. The seedColor guard rejects
         // slot >= 16. Image type rejects slot >= 4. Out-of-range writes must
-        // not corrupt valid neighbours.
+        // not corrupt valid neighbors.
         QTemporaryDir dir;
         writeFile(dir, QStringLiteral("effect.frag"));
         writeFile(dir, QStringLiteral("zone.vert"));
@@ -192,7 +192,7 @@ private Q_SLOTS:
 
         PlasmaZones::ShaderRender::ShaderMetadata md;
         QVERIFY(PlasmaZones::ShaderRender::loadShaderMetadata(path, md));
-        // Slot stays at sentinel because no recognised type wrote it.
+        // Slot stays at sentinel because no recognized type wrote it.
         QCOMPARE(md.customParams[0].x(), -1.0f);
     }
 
@@ -304,7 +304,7 @@ private Q_SLOTS:
         // A bufferShaders entry that escapes the metadata directory now
         // fails the WHOLE list and disables multipass — daemon parity: the
         // list is positionally aligned with per-buffer wrap/filter
-        // overrides, so compacting one entry out (the tool's old behaviour)
+        // overrides, so compacting one entry out (the tool's old behavior)
         // would shift every later override onto the wrong buffer. Refusing
         // the pack's multipass outright is what the daemon's parser does,
         // and the preview must match it byte for byte.

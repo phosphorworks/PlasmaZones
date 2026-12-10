@@ -577,7 +577,7 @@ private Q_SLOTS:
         QCOMPARE(engine.effectiveInnerGap(screen), 5);
     }
 
-    // Context per-side outer gaps are honoured (and beat a per-screen per-side
+    // Context per-side outer gaps are honored (and beat a per-screen per-side
     // override) only when the rule set UsePerSideOuterGap — mirroring snapping.
     void testPerScreen_contextGapProvider_perSideHonoredWhenUsePerSideSet()
     {

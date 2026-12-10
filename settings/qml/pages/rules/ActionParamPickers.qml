@@ -14,7 +14,7 @@ import org.kde.kirigami as Kirigami
  * over a wire value the daemon resolves, and all three keep a stored value
  * legible once it no longer matches anything live. They live in their own
  * file beside ActionParamEditors; the split is a home for the Components,
- * not a behavioural boundary.
+ * not a behavioral boundary.
  *
  * Each Component reads `row.*` (the ActionRow instance, injected below) and
  * `parent.modelData` (the hosting Loader's param descriptor, reached at
@@ -73,7 +73,7 @@ QtObject {
     }
 
     // Virtual-desktop picker for RouteToDesktop. Lists 1..virtualDesktopCount,
-    // labelled with the desktop name when KWin reports one. The wire value is the
+    // labeled with the desktop name when KWin reports one. The wire value is the
     // 1-based desktop number. A stored desktop beyond the current count still
     // surfaces its number so the rule's target stays legible. While dynamic
     // workspaces run, desktop numbers shift as workspaces come and go, so the

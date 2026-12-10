@@ -105,7 +105,7 @@ void PlasmaZonesEffect::callEndDrag(KWin::EffectWindow* window, const QString& w
     // exactly as if the daemon had announced the truth.
     //
     // `startedFloating` guards the genuinely-floating case: a window that was
-    // already floating before the drag keeps its float on a cancelled drop.
+    // already floating before the drag keeps its float on a canceled drop.
     const auto revertOptimisticDragFloat = [this, windowId, startedFloating, effectFloatedThisDrag]() {
         if (!effectFloatedThisDrag || startedFloating) {
             return;
@@ -372,7 +372,7 @@ void PlasmaZonesEffect::callEndDrag(KWin::EffectWindow* window, const QString& w
                     // EXCEPT the effect's own drag-start float, which the
                     // daemon never knew about: on a Float-mode drag the daemon
                     // re-inserting the window (a held-trigger drag-insert
-                    // settles as NoOp) or cancelling leaves it tiled on the
+                    // settles as NoOp) or canceling leaves it tiled on the
                     // daemon side while the effect's cache said floating.
                     //
                     // Deliberately NO interactive-move rescue here, and none in
@@ -382,7 +382,7 @@ void PlasmaZonesEffect::callEndDrag(KWin::EffectWindow* window, const QString& w
                     // has to end first. These write none: if a non-left button is still down
                     // the user is simply still dragging, and KWin keeping the
                     // move alive until the last button comes up is the correct
-                    // behaviour for any window. Ending it here would cut a
+                    // behavior for any window. Ending it here would cut a
                     // gesture short mid-drag. A cancel also has the daemon
                     // re-emit the tile, which the drag-start float or a snapping
                     // excursion shed (F1015, F1058).

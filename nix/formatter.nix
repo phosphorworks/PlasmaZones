@@ -16,7 +16,7 @@ writeShellApplication {
   name = "plasmazones-fmt";
   runtimeInputs = [
     nixfmt-rfc-style # nixfmt (RFC 166 style)
-    clang-tools      # clang-format (honours the in-tree .clang-format)
+    clang-tools      # clang-format (honors the in-tree .clang-format)
     qt6.qttools      # qmlformat
     findutils        # find
   ];

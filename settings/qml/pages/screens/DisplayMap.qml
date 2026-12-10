@@ -127,7 +127,7 @@ ColumnLayout {
     readonly property real _mapHeight: Kirigami.Units.gridUnit * 4
     readonly property real _maxMapWidth: Kirigami.Units.gridUnit * 26
     // Per-tile pixel rects, scaled from real geometry into the map band. When
-    // every screen reports geometry we honour the true arrangement; if even one
+    // every screen reports geometry we honor the true arrangement; if even one
     // screen lacks geometry (e.g. a virtual screen whose physical parent can't
     // be resolved while the daemon is offline) the whole map falls back to an
     // equal-size 16:9 row so the picker still works — proportional and equal

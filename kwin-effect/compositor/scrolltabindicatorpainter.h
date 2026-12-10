@@ -48,8 +48,8 @@ struct ScrollTabPill
     QString title;
     bool active = false;
     bool urgent = false;
-    // Per-window rule colours. An invalid QColor means "unset" and falls
-    // through to the strip/config colour, then to the theme.
+    // Per-window rule colors. An invalid QColor means "unset" and falls
+    // through to the strip/config color, then to the theme.
     QColor activeColor;
     QColor inactiveColor;
     QColor urgentColor;
@@ -108,7 +108,7 @@ struct ScrollTabIndicatorStyle
     /// Per-tab corner radius. NEGATIVE means fully rounded (half the tab's
     /// short extent), which is how the chips pill has always looked.
     int cornerRadius = 0;
-    // Config-tier colours. An invalid QColor means "follow the theme".
+    // Config-tier colors. An invalid QColor means "follow the theme".
     QColor activeColor;
     QColor inactiveColor;
     QColor urgentColor;
@@ -249,7 +249,7 @@ public:
     /// Confine each band's paint and hit-test to its strip's rect, as the
     /// strip's columns are (vs_edge_clip): a pill sliding out of its virtual
     /// screen mid-leg is cut at the edge, and input on the cut part goes to
-    /// the neighbour. Set once by the effect; unset confines nothing.
+    /// the neighbor. Set once by the effect; unset confines nothing.
     void setStripClip(StripClipFor clipFor)
     {
         m_stripClipFor = std::move(clipFor);
@@ -368,7 +368,7 @@ public:
     /// Draw every band on @p output, each translated by its strip's offset
     /// from @p viewOffsetFor (logical px).
     /// Called from the effect's paint pass with @p renderTarget /
-    /// @p viewport current; the target's colour description drives the
+    /// @p viewport current; the target's color description drives the
     /// sRGB → output conversion so the pills match the windows on HDR and
     /// wide-gamut outputs. Re-rasterises and re-uploads lazily when dirty,
     /// and first deletes any retired textures (this is the GL-current point).

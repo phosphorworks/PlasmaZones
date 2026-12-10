@@ -79,7 +79,7 @@ void ScrollOverhangInputFilter::focusVisibleWindowAt(const QPointF& pos, KWin::W
         }
         // Structurally non-activatable surfaces are not what the user meant to
         // click. Without this the first hit over a bare region of the
-        // neighbouring output is the desktop (wallpaper) window, and the filter
+        // neighboring output is the desktop (wallpaper) window, and the filter
         // would activate and raise it; docks and unmanaged surfaces are equally
         // wrong targets for a click-to-focus retarget.
         if (cand->isDesktop() || cand->isDock() || cand->isUnmanaged() || !cand->wantsInput()) {
@@ -249,7 +249,7 @@ bool ScrollOverhangInputFilter::pointerAxis(KWin::PointerAxisEvent* event)
     // GlobalShortcutFilter::pointerAxis passes `event->modifiers` straight to
     // processAxis, so this is the same field the chords were matched against
     // while they were compositor axis shortcuts. Using the other one here
-    // would be a behaviour CHANGE, not a fidelity fix.
+    // would be a behavior CHANGE, not a fidelity fix.
     if (TilingHandler* tiling = m_effect->tilingHandler(); tiling
         && tiling->handleWheelChord(event->delta, event->deltaV120, event->orientation, event->modifiers,
                                     event->buttons)) {
@@ -407,7 +407,7 @@ bool ScrollOverhangInputFilter::touchUp(KWin::TouchUpEvent* event)
 
 bool ScrollOverhangInputFilter::touchCancel()
 {
-    // A cancelled sequence delivers no touchUp, so every pending id would
+    // A canceled sequence delivers no touchUp, so every pending id would
     // otherwise leak. With libinput reusing small integer ids that stale entry
     // later swallows an unrelated touchUp, leaving the client with a down and
     // no up for the rest of the session. Never consume the cancel itself —

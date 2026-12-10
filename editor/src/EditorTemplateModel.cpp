@@ -83,7 +83,7 @@ EditorTemplateModel::EditorTemplateModel(EditorController* controller, QObject* 
     // Seed the defaults from a default-constructed ScrollingTemplate so the
     // pre-load values cannot drift from the struct's own (every load path
     // calls resetState before QML reads anything, so these are belt and
-    // braces, not behaviour).
+    // braces, not behavior).
     const PhosphorZones::ScrollingTemplate defaults;
     m_defaultWidthKind = defaults.defaultColumnWidthKind;
     m_defaultWidthValue = defaults.defaultColumnWidthValue;

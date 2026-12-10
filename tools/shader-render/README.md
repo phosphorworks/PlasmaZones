@@ -56,7 +56,7 @@ plasmazones-shader-render \
 | `--pointer` | off | render a pointer pack: `--shader-dir` defaults to `packs/pointer/` in the same order and a synthetic pointer drives the pointer uniform tail |
 | `--pointer-heading` | `0` | direction the synthetic pointer travels, degrees clockwise from screen right |
 | `--pointer-speed` | `900` | synthetic pointer speed in logical px per second |
-| `--pointer-still` | off | hold the pointer still at the canvas centre instead of sweeping |
+| `--pointer-still` | off | hold the pointer still at the canvas center instead of sweeping |
 | `--pointer-stop-at` | `-1` (never) | seconds at which the sweep comes to rest |
 | `--pointer-slowdown` | `0` | seconds before `--pointer-stop-at` over which the speed falls in a straight line to 0 |
 | `--pointer-param` | none | `ID=VALUE` for one parameter of the pointer pack, over its declared default. Give it again for each parameter |

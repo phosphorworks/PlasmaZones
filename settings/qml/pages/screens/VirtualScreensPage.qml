@@ -588,7 +588,7 @@ SettingsFlickable {
                     // rectangle. A single uniform scale drives both width and
                     // height off the true monitor size (bounded by the card's
                     // content width and a max height, smaller bound wins), so the
-                    // whole screen always fits; the box is then centred.
+                    // whole screen always fits; the box is then centered.
                     readonly property real _availWidth: Math.min(parent.width - Kirigami.Units.largeSpacing * 2, Kirigami.Units.gridUnit * 30)
                     readonly property real _maxHeight: Kirigami.Units.gridUnit * 16
                     readonly property real _fitScale: (root._screenWidth > 0 && root._screenHeight > 0) ? Math.min(_availWidth / root._screenWidth, _maxHeight / root._screenHeight) : 0

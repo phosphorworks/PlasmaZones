@@ -471,7 +471,7 @@ private Q_SLOTS:
         // The point of LiveReload::Off is that no watcher is armed. Assert it:
         // a script dropped in AFTER the one-shot scan must NOT be auto-picked-up.
         // Without this the slot would pass identically whether the watcher was
-        // suppressed or not — the very behaviour the flag exists to control.
+        // suppressed or not — the very behavior the flag exists to control.
         QVERIFY(!writeScript(algoDir, QStringLiteral("late.luau"), validScript(QStringLiteral("Late"))).isEmpty());
         QTest::qWait(100); // longer than the loader's debounce, so a live watcher would have fired by now
         QVERIFY2(!registry->hasAlgorithm(QStringLiteral("script:late")),

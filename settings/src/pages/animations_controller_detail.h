@@ -9,7 +9,7 @@
 // Shared helpers for the five TUs that split AnimationsPageController across
 // files (animationspagecontroller.cpp and its _overrides / _shaders / _paths /
 // _groupwrites siblings). Covers the shader-effect / parameter / shader-profile conversions
-// those TUs hand to QML, the override-file read and normalisation
+// those TUs hand to QML, the override-file read and normalization
 // (JsonNameKey, JsonEffectIdKey, JsonShaderParametersKey,
 // sanitizedProfileMap, profileToVariantMap,
 // mergeMissingFields, fillLibraryDefaults), the Q_INVOKABLE-boundary bound on
@@ -123,7 +123,7 @@ inline QVariantMap shaderProfileToMap(const PhosphorAnimationShaders::ShaderProf
 
 /// Collect every override path strictly DEEPER than @p path
 /// (i.e. starting with `<path>.`) that SHADOWS @p path in the resolver's
-/// deeper-leaf-wins overlay. Centralises the prefix-match math
+/// deeper-leaf-wins overlay. Centralizes the prefix-match math
 /// so shaderOverrideDescendantCount and clearShaderOverrideDescendants
 /// share one definition of "shadowing descendant" — the trailing `.`
 /// boundary is what excludes both the path itself ("popup") and unrelated
@@ -275,7 +275,7 @@ inline constexpr QLatin1String TreePathKey{"path"};
 inline constexpr QLatin1String TreeProfileKey{"profile"};
 /// `ProfileTree::toJson` always emits this alongside `overrides`, and the v8
 /// migration stamps an empty one, so a stored tree can carry it even though
-/// nothing on this page ever writes one. Named here so the normalisation below
+/// nothing on this page ever writes one. Named here so the normalization below
 /// can tell an empty baseline (droppable) from real content (kept).
 inline constexpr QLatin1String TreeBaselineKey{"baseline"};
 
@@ -364,7 +364,7 @@ inline QVariantMap treeWithOverrideForPath(const QVariantMap& tree, const QStrin
     }
     if (profile.isEmpty()) {
         // Nothing to remove — but the tree may have arrived already carrying
-        // the residue from a config written before this normalisation.
+        // the residue from a config written before this normalization.
         return normalizedMotionTree(out);
     }
     QVariantMap entry;
@@ -445,7 +445,7 @@ inline QVariantMap boundedWrittenMap(const QVariantMap& in, QLatin1String contex
     return out;
 }
 
-/// Normalise a user-authored profile object the way `Profile::fromJson` would,
+/// Normalize a user-authored profile object the way `Profile::fromJson` would,
 /// so the disk-first inheritance walk resolves to what the daemon will animate.
 ///
 /// Needed because inheritance resolution reads override files straight off disk
@@ -464,7 +464,7 @@ inline QVariantMap boundedWrittenMap(const QVariantMap& in, QLatin1String contex
 /// not RESOLVED (see the comment at its branch). Every numeric field is
 /// range-checked before rounding, which now matches fromJson exactly — the
 /// library's `minDistance` and `sequenceMode` branches used to round an
-/// unbounded double, which was undefined behaviour, and have since been given
+/// unbounded double, which was undefined behavior, and have since been given
 /// the same bound-first treatment.
 inline QVariantMap sanitizedProfileMap(const QJsonObject& obj)
 {
@@ -491,7 +491,7 @@ inline QVariantMap sanitizedProfileMap(const QJsonObject& obj)
 
     // Round only after bounding, so the float-to-int conversion is always in
     // range. `std::isfinite` alone is not enough — 1e300 is finite and
-    // `qRound` on it is undefined behaviour.
+    // `qRound` on it is undefined behavior.
     //
     // The caller's [lo, hi] is intersected with a band a FULL unit inside the
     // int range, because `qRound(d)` is `int(d + 0.5)` for non-negative d and
@@ -514,7 +514,7 @@ inline QVariantMap sanitizedProfileMap(const QJsonObject& obj)
         // (`PhosphorCurve::defaultRegistry`) lives in the QML module. The
         // settings binary does link that module, so reaching it is possible
         // here — it is avoided because the unit-test targets that compile this
-        // header do NOT link it, and because a pure normalisation function
+        // header do NOT link it, and because a pure normalization function
         // should not read process-global state. Validating against a
         // built-ins-only registry instead would silently drop legitimate
         // user-authored curves, which is worse than not validating. An unresolvable spec
@@ -637,7 +637,7 @@ inline void fillLibraryDefaults(QVariantMap& profile)
     if (!profile.contains(QLatin1String(P::JsonFieldCurve))) {
         // Cache the canonical default curve string. Constructing a fresh
         // PhosphorAnimation::Easing() per call just to read its toString()
-        // is wasteful — the function-local static is initialised once,
+        // is wasteful — the function-local static is initialized once,
         // thread-safely under C++11.
         static const QString kDefaultCurve = PhosphorAnimation::Easing().toString();
         profile.insert(QLatin1String(P::JsonFieldCurve), kDefaultCurve);
