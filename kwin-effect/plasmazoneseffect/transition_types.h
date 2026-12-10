@@ -94,7 +94,7 @@ struct CachedShader
     // Slot counts sourced from AnimationShaderContract so a future change to
     // the contract (e.g. growing the customParams budget) can't silently
     // desync this cache from the translation + upload sites in
-    // shader_transitions.cpp. The default-initialiser sets every entry to -1;
+    // shader_transitions.cpp. The default-initializer sets every entry to -1;
     // std::array's value-initialization doesn't, so wrap the construction.
     std::array<int, PhosphorAnimationShaders::AnimationShaderContract::kMaxCustomParams> customParamsLoc = []() {
         std::array<int, PhosphorAnimationShaders::AnimationShaderContract::kMaxCustomParams> a;
@@ -497,7 +497,7 @@ struct ShaderTransition
     /// which the ramp-down still needs), and paintWindow ramps the pinned
     /// progress back toward 0 over `durationMs` from this stamp, so the
     /// shader plays iTime 1→0 after the button lets go and a
-    /// dissolve-while-held pack can rematerialise. -1 = not released (or
+    /// dissolve-while-held pack can rematerialize. -1 = not released (or
     /// a mesh pack, whose ring-out rides the settle gate instead). The
     /// drag-start handler clears it on a re-grab and hands the accrued
     /// ramp-down to `regrabDownOffset` (see below).
@@ -624,14 +624,14 @@ struct ScrollVisualPlacement
     /// For a declared rect the column IS the raw work area, so there is
     /// nothing to center within. A client that accepts it resolves both
     /// offsets to zero anyway; one that refuses and commits smaller is left at
-    /// the column origin by the commit path, and centring it in the draw put
+    /// the column origin by the commit path, and centering it in the draw put
     /// the pixels in the middle of the screen while input landed at the origin.
     bool centreInColumn = true;
 
     /// The flag is part of the comparison because this operator is the change
     /// gate for the relocation map's damage. A maximize toggle on a column that
     /// already spanned the work area changes neither position nor size, so
-    /// leaving the flag out would write the new centring with no repaint and
+    /// leaving the flag out would write the new centering with no repaint and
     /// hold the old drawn position until an unrelated batch.
     bool operator==(const ScrollVisualPlacement& o) const
     {

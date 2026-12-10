@@ -1069,7 +1069,7 @@ void TilingHandler::drainDeadSessionState()
     //
     // The teardown variant's pairing contract is satisfied by this function's
     // own tail: invalidateAllRuleCaches (below, with the tiled-membership
-    // clear) drops every verdict memoised against the dead map, and
+    // clear) drops every verdict memoized against the dead map, and
     // scheduleBorderSweep rebuilds the decorations those verdicts baked in.
     clearActiveLayoutsForTeardown();
     // That call also re-slices the ActiveLayout-scoped rules back out of the
@@ -1100,7 +1100,7 @@ void TilingHandler::drainDeadSessionState()
     // single home (see the header for the paired invariant and for why the
     // serviceUnregistered teardown deliberately drains a smaller set).
     clearPerSessionDaemonState();
-    // Paired with the tiled-membership clear inside that drain: every memoised
+    // Paired with the tiled-membership clear inside that drain: every memoized
     // rule verdict was resolved against the dead session's IsTiled membership.
     m_effect->invalidateAllRuleCaches();
     // The cache clear alone revives nothing — an IsTiled-keyed border or
@@ -1227,7 +1227,7 @@ void TilingHandler::clearPerSessionDaemonState()
     // serviceUnregistered teardown normally clears it (paired there with the
     // decoration restore); bring-up clears it again so it cannot reach the new
     // session carrying the previous daemon's IsTiled membership, with every
-    // memoised rule verdict resolved against it. Idempotent on the
+    // memoized rule verdict resolved against it. Idempotent on the
     // teardown-first path.
     //
     // Only the membership half of clearTiledTracking: m_managedScreens is

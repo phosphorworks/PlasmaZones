@@ -323,7 +323,7 @@ void AlgorithmService::openAlgorithmsFolder()
 
 bool AlgorithmService::importAlgorithm(const QString& path)
 {
-    // Defence-in-depth: the sanitiser every file entry point of the app uses
+    // Defense-in-depth: the sanitizer every file entry point of the app uses
     // refuses `..` traversal, an embedded NUL and a leading `~`.
     const QString filePath = Utils::sanitizeIOPath(path);
     if (filePath.isEmpty()) {
@@ -520,7 +520,7 @@ void AlgorithmService::openAlgorithm(const QString& algorithmId)
     // Uses algorithmId as filename — valid for createNewAlgorithm (returns filename)
     // and duplicateAlgorithm (watches for the filename-based ID). Validate the id
     // as a bare basename before interpolating it into a path, so a stray id with
-    // separators / ".." can never escape the user dir (defence in depth — every
+    // separators / ".." can never escape the user dir (defense in depth — every
     // producer already sanitizes).
     if (!isBareBaseName(algorithmId)) {
         qCWarning(PlasmaZones::lcCore) << "Cannot open algorithm — unsafe id (not a bare basename):" << algorithmId;
@@ -680,7 +680,7 @@ bool AlgorithmService::duplicateAlgorithm(const QString& algorithmId)
     // that copy was made — matching only the current locale's suffix would let
     // "Grid (Copie)" grow a second one and read "Grid (Copie) (Copy)". Copies
     // made under a THIRD language still accumulate: the catalog cannot be
-    // enumerated backwards, so a French suffix is unrecognisable to a German
+    // enumerated backwards, so a French suffix is unrecognizable to a German
     // build. Covering the current locale and the untranslated form handles the
     // cases that actually occur (one language throughout, and names written
     // before this string was translatable).
@@ -722,7 +722,7 @@ bool AlgorithmService::duplicateAlgorithm(const QString& algorithmId)
 
 bool AlgorithmService::exportAlgorithm(const QString& algorithmId, const QString& path)
 {
-    // The same sanitiser as importAlgorithm. An empty path is refused here
+    // The same sanitizer as importAlgorithm. An empty path is refused here
     // too, as it was when the controller checked it.
     const QString destPath = Utils::sanitizeIOPath(path);
     if (destPath.isEmpty()) {
@@ -823,7 +823,7 @@ QString AlgorithmService::createNewAlgorithm(const QString& name, const QString&
     // be used is a hard failure: silently substituting the blank scaffold
     // would hand the user something very different from what they picked.
     if (baseTemplate != QLatin1String("blank") && !baseTemplate.isEmpty()) {
-        // Defence in depth, mirroring openAlgorithm: a bare basename can
+        // Defense in depth, mirroring openAlgorithm: a bare basename can
         // never escape the algorithms subdir.
         if (!isBareBaseName(baseTemplate)) {
             qCWarning(PlasmaZones::lcCore)

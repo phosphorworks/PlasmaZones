@@ -228,7 +228,7 @@ bool SettingsTransfer::exportAll(const QString& filePath)
         Q_EMIT failed(PhosphorI18n::tr("Settings can only be exported to a local file."));
         return false;
     }
-    // Defence-in-depth: same sanitiser the per-layout import/export uses.
+    // Defense-in-depth: same sanitizer the per-layout import/export uses.
     // A QML or D-Bus caller passing a path with `..` traversal segments,
     // an embedded NUL, or a leading `~` is treated as a programmer error.
     const QString safeFilePath = Utils::sanitizeIOPath(filePath);

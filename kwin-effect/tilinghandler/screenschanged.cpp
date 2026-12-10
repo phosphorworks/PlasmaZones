@@ -158,7 +158,7 @@ void TilingHandler::demoteWindowsForDesktopSwitch(const QSet<QString>& removed,
             // scroll companions go here too rather than being left
             // behind by this early exit.
             dropScrollCompanions(windowId);
-            // The centring targets go with them, for the same reason the
+            // The centering targets go with them, for the same reason the
             // arm below sheds them: a stale target consumed against the
             // fullscreen frame change would raw-moveResize the window to
             // its old zone and clamp it onto that zone's output.
@@ -439,7 +439,7 @@ void TilingHandler::untrackWindowsForDisabledScreens(const QSet<QString>& remove
     // Entries whose window is gone are pruned unconditionally.
     // (Stagger timers were already invalidated by the bump at
     // function entry; no stagger can have been scheduled since.)
-    // The rect an entry is classified by: the value itself for the centring
+    // The rect an entry is classified by: the value itself for the centering
     // maps, the column for the offered-column map, whose value also carries
     // the client's answer to it.
     const auto entryRect = [](const auto& value) -> QRect {
@@ -494,7 +494,7 @@ void TilingHandler::untrackWindowsForDisabledScreens(const QSet<QString>& remove
     // loop above classifies by the window's CURRENT frame, but this entry is a
     // column RECT on a specific screen, and its consumer issues a real move()
     // into that rect. An entry surviving its screen's removal teleports a live
-    // window into a dead column — strictly worse than the stale centring
+    // window into a dead column — strictly worse than the stale centering
     // targets this prune already covers.
     pruneRemovedScreenEntries(m_effect->m_scrollOfferedColumn);
 
@@ -889,7 +889,7 @@ void TilingHandler::slotScreensChanged(const QStringList& screenIds, bool isDesk
     // is untouched — and this assignment does not go through
     // setScrollingScreens, which is where that invalidation normally lives.
     // Without this, a screen marked scrolling before it joined the union kept
-    // every `Mode == "scrolling"` rule memoised as non-matching.
+    // every `Mode == "scrolling"` rule memoized as non-matching.
     // The union itself is a discriminator input too: keepFloatingAboveDefault
     // reads isManagedScreen to tell a tiling screen from a snapping one, so a
     // snapping<->tiling flip must re-reconcile the window layer after the

@@ -550,14 +550,14 @@ private:
     // exclusion slice; otherwise resolves through the exclusion evaluator's
     // per-window cache (same freshness contract as the animation verdicts —
     // see the implementation).
-    /// @p sharedQuery (optional): caller-owned memoisation slot, as on
+    /// @p sharedQuery (optional): caller-owned memoization slot, as on
     /// shouldAnimateWindow. Engaged only when a cache miss forced the build.
     bool isExcludedBySnappingRule(KWin::EffectWindow* w,
                                   std::optional<PhosphorRules::WindowQuery>* sharedQuery = nullptr) const;
     // Cached decoration-exclusion verdict (Exclude ∪ ExcludeDecorations
     // slice) consumed by shouldDecorateWindow. Same empty-slice fast path
     // and per-window cache contract as isExcludedBySnappingRule.
-    /// @p sharedQuery (optional): caller-owned memoisation slot, same contract
+    /// @p sharedQuery (optional): caller-owned memoization slot, same contract
     /// as the snapping twin. Engaged only when a cache miss forced the build.
     bool isExcludedByDecorationRule(KWin::EffectWindow* w,
                                     std::optional<PhosphorRules::WindowQuery>* sharedQuery = nullptr) const;
@@ -598,7 +598,7 @@ private:
      * window with no rule-matchable attributes at all falls through
      * to the filter.
      */
-    /// @p sharedQuery (optional): a caller-owned memoisation slot. When the
+    /// @p sharedQuery (optional): a caller-owned memoization slot. When the
     /// gate has to build the per-window WindowQuery (~30 KWin accessors), it
     /// stores it there so the caller's own resolver pass can reuse it instead
     /// of building a second one — the drag chokepoint pays this per animated
@@ -629,7 +629,7 @@ private:
      * baseline-isolated, so an unconfigured shell surface resolves an empty
      * chain and updateWindowDecoration undecorates it.
      */
-    /// @p sharedQuery (optional): caller-owned memoisation slot, forwarded to the
+    /// @p sharedQuery (optional): caller-owned memoization slot, forwarded to the
     /// Exclude-rule gate. updateWindowDecoration passes its own slot so the
     /// exclusion verdict and the rule-action resolve below it build the
     /// ~30-accessor WindowQuery once per window per sweep instead of twice.
@@ -854,12 +854,12 @@ private:
     /// Resolve the animation rule-action verdict for @p w, skipping the per-frame
     /// `ruleQuery(w)` build (≈30 KWin accessor reads) when the evaluator
     /// already has a cached verdict for @p windowId. Peek-then-build: a cache hit
-    /// returns the memoised actions directly; a miss builds the query and resolves
+    /// returns the memoized actions directly; a miss builds the query and resolves
     /// (caching the result). An empty windowId or a windowless query yields empty
     /// actions (no slots) WITHOUT caching, matching the resolvers' old
     /// short-circuit (avoids churning the cache for sub-surfaces / proxies). The
     /// per-frame opacity / border resolvers consume the returned ResolvedActions.
-    /// @p sharedQuery (optional): caller-owned memoisation slot, as on
+    /// @p sharedQuery (optional): caller-owned memoization slot, as on
     /// shouldAnimateWindow. A miss reuses an already-built query from the slot and
     /// otherwise fills it, so a caller that also runs the Exclude gate pays one
     /// build for both.
@@ -1039,7 +1039,7 @@ private:
     /// deleted — a close-grabbed column counts as exempt for its whole close
     /// leg — or no screen is scrolling at all).
     /// The paint path compares this against the output currently being painted.
-    /// Memoised per output pass (m_scrollManagedCache).
+    /// Memoized per output pass (m_scrollManagedCache).
     KWin::LogicalOutput* scrollManagedOutputFor(KWin::EffectWindow* w) const;
     /// scrollManagedOutputFor's whole answer: the output, the strip key and the rect its edges are measured against.
     struct ScrollManagedAnswer
@@ -1129,7 +1129,7 @@ private:
     ///
     /// @p frameRect is the window's COMMITTED frame, always — never its
     /// expanded band and never a rect that already carries a translation. The
-    /// centring term is derived from the rect handed in, so a band centers by
+    /// centering term is derived from the rect handed in, so a band centers by
     /// the band's size and lands the answer half the decoration asymmetry away
     /// from the draw, and an already-relocated rect has its own relocation
     /// subtracted straight back out. Callers that move something OTHER than the
@@ -1137,7 +1137,7 @@ private:
     /// predictor moves the animator's rect) resolve on the frame and apply the
     /// result to whatever they are moving.
     ///
-    /// The centring is what makes it general. A tile whose size matches its
+    /// The centering is what makes it general. A tile whose size matches its
     /// column resolves to the plain strip-minus-park translation the stored
     /// delta used to be, so unconstrained windows are unaffected; a tile
     /// smaller than its column is placed centered within it, which is where both
@@ -1227,7 +1227,7 @@ private:
     // transition (snap / tile / move). Shared chokepoint for snap zones,
     // autotile tiles and float restores. Every call is the window's newest
     // command: it bumps the command stamp, retires a pending deferred replay and
-    // drops a centring target the tiling handler holds (a tile batch applied now
+    // drops a centering target the tiling handler holds (a tile batch applied now
     // records its own after this returns). allowDuringDrag applies even under a
     // user move or resize and is for the drag-time size restores only; zone and
     // tile placements pass false and defer to windowFinishUserMovedResized.
@@ -1292,7 +1292,7 @@ private:
     /// scrolling batch path calls this to build animation origins and
     /// degenerate-leg comparisons against the predicted rect rather than the
     /// raw column rect (a fixed-size X11 game's column rect and committed
-    /// rect differ by the centring offset).
+    /// rect differ by the centering offset).
     ///
     /// "Predict" is the honest word, not "commit" — the implementation
     /// (window_geometry_apply.cpp) enumerates the two known divergences from what KWin
@@ -1417,7 +1417,7 @@ private:
     // (glow dim, border dim, focus-fade) then transitions softly. Kept in its
     // OWN map, NOT on WindowDecoration, because slotWindowActivated rebuilds
     // every WindowDecoration via updateAllDecorations on each focus change,
-    // which would reset an in-flight ramp. `value < 0` is the uninitialised
+    // which would reset an in-flight ramp. `value < 0` is the uninitialized
     // sentinel (first decorate snaps to the current state, no fade on
     // appearance); `lastMs` dedupes the per-frame advance across the chain's
     // packs. windowSurfaceAnimates keeps the window repainting while a value
@@ -1656,7 +1656,7 @@ private:
 
     // The client's answer to its strip column (window_connections.cpp). The strip batch records each column it
     // delivers through recordStripOffer; readColumnAnswer reads the answer (the report to the engine, then the
-    // offered-column centring) from the frame hook, from the commit watch while an answer is owed, and from the
+    // offered-column centering) from the frame hook, from the commit watch while an answer is owed, and from the
     // catch-up walk; noteForeignStripRequest puts back a resize KWin made on its own account, or marks one nobody on
     // the strip asked for.
     /// Record @p column as the column the batch delivered to @p w. @p sendsSize: the batch is sending the client a
@@ -1670,7 +1670,7 @@ private:
     /// given, receives the strip's tracked screen once the gates resolved it.
     bool frameReadsAsColumnAnswer(KWin::EffectWindow* w, const QString& windowId, const ScrollOfferedColumn& offer,
                                   const QRect& live, QString* screenId = nullptr) const;
-    /// readColumnAnswer's offered-column centring of a Wayland answer @p live
+    /// readColumnAnswer's offered-column centering of a Wayland answer @p live
     /// that is not the column's size. Precondition: @p live has read as the
     /// answer (frameReadsAsColumnAnswer), so it is settled; nothing here asks
     /// again.
@@ -2879,7 +2879,7 @@ private:
     /// which centers the window's committed frame inside the stored column —
     /// the committed frame is not always the column rect, because a client can
     /// renegotiate its size and the X11 constrain-and-center pass offsets a
-    /// fixed-size client within it, and deriving the centring at read time is
+    /// fixed-size client within it, and deriving the centering at read time is
     /// what keeps such a window drawn where it was actually committed rather
     /// than at the column's corner. The committed rect is the park below the
     /// union of all outputs — the only rect that cannot stray onto a
@@ -2904,7 +2904,7 @@ private:
     /// union of all outputs those regions intersect no output — so nothing
     /// damages where the window is actually drawn. Read this as the whole rect,
     /// not just its origin: a commit that changes only the SIZE moves the drawn
-    /// position too, through the centring term.
+    /// position too, through the centering term.
     ///
     /// What makes that survivable is a condition, not a property of having an
     /// entry: it holds only while the drawn position (commit + entry + view
@@ -3016,7 +3016,7 @@ private:
     /// resolution once up) otherwise leave the engine modeling a column the clamped real frame can never match.
     /// Seeded at announce (rolled back on a failed BATCH announce; the single-window error arm relies on the
     /// re-announce re-seeding instead). Dropped on close and the deleted backstop, written by
-    /// TilingHandler::reportMinSizeIfChanged (the batch poll and the centring pass), and cleared wholesale on
+    /// TilingHandler::reportMinSizeIfChanged (the batch poll and the centering pass), and cleared wholesale on
     /// daemon loss AND at bring-up (drainDeadSessionState). NOT dropped by cleanupAutotileTracking: the tile
     /// apply re-reports it past this cache whenever the window enters a screen's tiling, because the engines
     /// drop their copy on a float, an unminimize and a handoff (F911).
@@ -3039,7 +3039,7 @@ private:
     /// the quick-tile cancel, as the rect to put back; by
     /// TilingHandler::isKWinMoveOfStripTile, as the strip's rect; by
     /// TilingHandler::reportStripCommit, for its recorded park; and by the
-    /// offered-column centring, which leaves an out-of-view column's seat to
+    /// offered-column centering, which leaves an out-of-view column's seat to
     /// the counter-assert. A plain Wayland strip tile is centered within
     /// m_scrollOfferedColumn; m_tileTargetZones holds no strip entry.
     /// Dropped on close, the deleted backstop, float cleanup
@@ -3051,7 +3051,7 @@ private:
     QHash<QString, ScrollCommandedRect> m_scrollCommandedRects;
     /// Per strip window: the column RECT its last DELIVERED placement offered.
     /// Only the size discriminates; the position is what the commit-time
-    /// centring needs, which is why the whole rect is stored.
+    /// centering needs, which is why the whole rect is stored.
     ///
     /// Written only where the batch actually sent the column — not when the
     /// apply was skipped as redundant, deferred mid-gesture, or bailed on the
@@ -3566,7 +3566,7 @@ private:
     // Drag-gate exclusion rule set — the placement-exclusion slice
     // (Exclude ∪ ExcludePlacement) of the unified Rule store the effect
     // mirrors over D-Bus. Filled by loadRuleAnimationsFromDbus's parse step
-    // (which already deserialises the full rule set for the animation
+    // (which already deserializes the full rule set for the animation
     // override path), via
     // `PhosphorEngineRules::ExclusionRules::excludePlacementRulesFrom`. The
     // bound RuleEvaluator drives shouldHandleWindow()'s exclusion gate.
@@ -3723,7 +3723,7 @@ private:
     // Animation exclusion rule set — the `ExcludeAnimations`-action slice
     // of the unified Rule store the effect mirrors over D-Bus.
     // Filled by loadRuleAnimationsFromDbus's parse step (which
-    // already deserialises the full rule set for the animation override
+    // already deserializes the full rule set for the animation override
     // path), via
     // `PhosphorEngineRules::ExclusionRules::excludeAnimationsRulesFrom`.
     // The bound RuleEvaluator drives shouldAnimateWindow()'s exclusion

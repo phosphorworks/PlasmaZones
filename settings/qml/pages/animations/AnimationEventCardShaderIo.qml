@@ -206,7 +206,7 @@ QtObject {
         // ONE controller call, not one per path. The per-path Q_INVOKABLE is
         // NOT cheap: it rebuilds the whole shader tree every time (a settings
         // read, a JSON parse and a prune walk, because `rawShaderProfile` is
-        // not memoised), so looping it here paid that cost once per write path
+        // not memoized), so looping it here paid that cost once per write path
         // inside a function that runs at drag rate for every visible card.
         // That is the read-in-a-loop shape the controller's own Group-writes
         // block calls out.

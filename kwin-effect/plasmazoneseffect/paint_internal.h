@@ -103,7 +103,7 @@ inline qreal timeDrivenProgress(ShaderTransition& st, qint64 nowMs, bool stepCur
     // Held-move release leg (velocity/trail move packs): the release handler
     // stamps releaseStartMs instead of clearing the hold flag, and progress ramps
     // back toward 0 over the same durationMs — the shader plays iTime 1→0 after
-    // release, so a dissolve-while-held pack (phosphor-vortex) rematerialises
+    // release, so a dissolve-while-held pack (phosphor-vortex) rematerializes
     // instead of snapping at teardown. Subtracting from the base progress (not
     // from a hard 1.0) bounds a grab shorter than the nominal duration by its
     // grab-in value. The ramp is deliberately LINEAR even when the base was eased:

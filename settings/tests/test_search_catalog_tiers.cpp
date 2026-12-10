@@ -761,7 +761,7 @@ private Q_SLOTS:
         // half-broken-regex case this exists to catch. Every file in the map is
         // in the map BECAUSE it carries advanced anchors, so each must
         // contribute at least one; that is a derived invariant, not a magic
-        // number, and it localises the failure to the file that broke.
+        // number, and it localizes the failure to the file that broke.
         //
         // Deliberately NOT cross-checked against the catalog's
         // advancedOnly=true row count: those two sets are not in a containment

@@ -429,7 +429,7 @@ std::unique_ptr<KWin::GLTexture> SnapAssistThumbnailCapture::renderWindowToExpor
 
     // Framebuffer blits need GL 3.0 / ARB_framebuffer_object; without them
     // the flip below would silently not write and the export would ship the
-    // export texture's cleared (or uninitialised) content. Fail the render (as a
+    // export texture's cleared (or uninitialized) content. Fail the render (as a
     // CAPABILITY failure, so the session fallback counts it and the pixel
     // path takes over) — same gate the sibling capture site in
     // desktoptransitioncapture.cpp uses.
@@ -527,7 +527,7 @@ std::unique_ptr<KWin::GLTexture> SnapAssistThumbnailCapture::renderWindowToExpor
 
     // Failed draw (KWin 6.8 onwards reports it): bail the same way an incomplete
     // FBO does above, and for the same reason — the blit below would ship a
-    // cleared or uninitialised buffer to the daemon as a thumbnail. Popped first,
+    // cleared or uninitialized buffer to the daemon as a thumbnail. Popped first,
     // so the framebuffer stack is balanced on this path too.
     if (!drawn) {
         // Flagged as a per-candidate miss rather than left to the caller's default
@@ -548,7 +548,7 @@ std::unique_ptr<KWin::GLTexture> SnapAssistThumbnailCapture::renderWindowToExpor
 
     // Clear the export texture BEFORE the blit: allocate() leaves its content
     // undefined, and exporting a texture the blit failed to write would ship
-    // uninitialised VRAM to the daemon as a thumbnail.
+    // uninitialized VRAM to the daemon as a thumbnail.
     KWin::GLFramebuffer::pushFramebuffer(&exportFbo);
     glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
     glClear(GL_COLOR_BUFFER_BIT);

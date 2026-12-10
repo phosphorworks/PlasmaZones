@@ -135,7 +135,7 @@ namespace {
 /// schema's vocabulary, the same comparison the surface and pointer compile
 /// paths make and the daemon's ShaderNodeRhi normalization applies, so a
 /// runtime override the preview clamps cannot repeat here. Empty and
-/// unrecognised values fall through to `GL_CLAMP_TO_EDGE`.
+/// unrecognized values fall through to `GL_CLAMP_TO_EDGE`.
 inline GLenum wrapStringToEnum(const QString& wrap)
 {
     if (wrap == QLatin1String("repeat"))
@@ -468,7 +468,7 @@ bool PlasmaZonesEffect::beginShaderTransition(KWin::EffectWindow* window,
         // to a valid QColor — unparseable inputs fall through to the
         // declared default and finally to `Qt::transparent`, which
         // `isValid()` reports as true. So under the documented contract
-        // this guard never fires. It exists purely as defence-in-depth
+        // this guard never fires. It exists purely as defense-in-depth
         // against a future caller that bypasses the registry encoder
         // (e.g. injects a raw QString into a profile's
         // effectiveParameters() pass-through) — `redF/greenF/blueF/alphaF`
@@ -518,7 +518,7 @@ bool PlasmaZonesEffect::beginShaderTransition(KWin::EffectWindow* window,
             // and pay zero load cost.
             //
             // This load runs on the compositor thread (PNG decode +
-            // GLTexture::upload, or QSvgRenderer rasterise + upload).
+            // GLTexture::upload, or QSvgRenderer rasterize + upload).
             // Surface the cost in the journal so cold-install stutter
             // is attributable rather than mysterious. Don't skip the
             // load — the first transition still needs a rendered
@@ -923,7 +923,7 @@ void PlasmaZonesEffect::endShaderTransition(KWin::EffectWindow* window)
     // deleted EffectWindow is undefined behavior in KWin's offscreen-effect
     // pipeline; just drop our bookkeeping. The windowDeleted handler at the
     // KWin::effects connection erases m_shaderManager.m_shaderTransitions for the same
-    // window, so this is a defence-in-depth against ordering races.
+    // window, so this is a defense-in-depth against ordering races.
     //
     // The surface-extent post-teardown repaint capture lives INSIDE this
     // guard for the same reason: `window->screen()` on a deleted

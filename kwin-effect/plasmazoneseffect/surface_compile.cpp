@@ -404,9 +404,9 @@ CompiledSurfacePack* PlasmaZonesEffect::compiledPack(const QString& packId,
         // loadUserTextureImage, not a bare QImage(path). Two things follow from
         // the shared helper that the QImage constructor does not give us, and
         // both of them run INSIDE the compositor process. (a) SVG and SVGZ: the
-        // helper rasterises through QSvgRenderer at a bounded max axis, whereas
+        // helper rasterizes through QSvgRenderer at a bounded max axis, whereas
         // QImage(path) needs the qsvg image-format plugin to be loaded in this
-        // process at all, and where it is, it rasterises at the file's intrinsic
+        // process at all, and where it is, it rasterizes at the file's intrinsic
         // defaultSize with no cap. (b) Raster budget: the helper decodes through
         // QImageReader::setScaledSize against a byte budget, so an oversized
         // pack texture cannot allocate at full resolution here. The daemon has

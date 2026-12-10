@@ -465,7 +465,7 @@ QUuid steamDefaultRuleId()
 /// shares one process). The one thing that does separate it is
 /// `WM_NORMAL_HINTS` with min == max, which KWin surfaces as
 /// `EffectWindow::isResizable() == false` and window_query.cpp stamps into the
-/// query. Keying on the caption instead would mean matching a localised,
+/// query. Keying on the caption instead would mean matching a localized,
 /// per-game string, which is not a contract worth depending on.
 ///
 /// The arm is deliberately broader than that one dialog: it takes ANY

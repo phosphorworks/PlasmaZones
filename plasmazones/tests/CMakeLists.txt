@@ -1752,7 +1752,7 @@ target_link_libraries(test_untile_decisions PRIVATE Qt6::Test Qt6::Core)
 target_include_directories(test_untile_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 add_test(NAME test_untile_decisions COMMAND test_untile_decisions)
 
-# The effect's centring-pass witness (centringdecisions.h).
+# The effect's centering-pass witness (centringdecisions.h).
 add_executable(test_centring_decisions ui/effect/test_centring_decisions.cpp)
 target_link_libraries(test_centring_decisions PRIVATE Qt6::Test Qt6::Core)
 target_include_directories(test_centring_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)

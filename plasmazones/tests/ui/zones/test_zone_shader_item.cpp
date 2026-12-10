@@ -677,7 +677,7 @@ private Q_SLOTS:
         QCOMPARE(device.tiles.size(), logical.tiles.size());
 
         // Ink extent inside a tile, which is what actually distinguishes a
-        // glyph RASTERISED at the higher resolution from one merely allocated
+        // glyph RASTERIZED at the higher resolution from one merely allocated
         // a bigger tile. A tile whose painter forgot the scale keeps its size
         // and draws a logical-sized glyph into the corner of it.
         const auto inkBounds = [](const QImage& image) {

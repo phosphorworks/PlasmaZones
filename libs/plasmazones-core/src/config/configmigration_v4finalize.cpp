@@ -137,7 +137,7 @@ bool parseAssignmentGroup(const QString& groupName, const QString& prefix, QStri
     // truncate to a stub. Matches the screen-id parsing convention used by
     // disableRuleForDesktop / disableRuleForActivity above (both use
     // lastIndexOf). Production v3 screen ids don't carry those substrings
-    // — this is defence against future screen-id formats.
+    // — this is defense against future screen-id formats.
     static const QLatin1String kActivityTag(":Activity:");
     static const QLatin1String kDesktopTag(":Desktop:");
     const int actIdx = remainder.lastIndexOf(kActivityTag);

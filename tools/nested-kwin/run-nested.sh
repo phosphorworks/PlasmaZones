@@ -166,7 +166,7 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 # resolves them.
 . "$REPO/tools/nested-kwin/nest-dir.sh"
 
-# Validate and canonicalise PZ_NESTED_DIR before deriving HOME_N or touching
+# Validate and canonicalize PZ_NESTED_DIR before deriving HOME_N or touching
 # any state: it is deleted under, and it is written into generated files.
 #
 # The character class matters as much as the location. This path is written

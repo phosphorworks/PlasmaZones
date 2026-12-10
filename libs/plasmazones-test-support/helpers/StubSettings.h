@@ -127,12 +127,12 @@ public:
         return m_dragActivationTriggers;
     }
     // DELIBERATE OMISSION, all five trigger-list setters in this file: no
-    // canonicalisation. Production routes every trigger write through the
+    // canonicalization. Production routes every trigger write through the
     // schema's canonicalTriggerList (drops non-map entries, strips unknown
     // keys, caps at MaxTriggersPerAction) and compares POST-write, so a
-    // list that canonicalises to the stored value emits nothing; these
+    // list that canonicalizes to the stored value emits nothing; these
     // stubs store verbatim and compare raw. A test that exercises
-    // canonicalisation or cap semantics must use the real Settings.
+    // canonicalization or cap semantics must use the real Settings.
     void setDragActivationTriggers(const QVariantList& triggers) override
     {
         if (m_dragActivationTriggers == triggers) {

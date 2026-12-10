@@ -440,7 +440,7 @@ void PageRegistry::beginExternalEdit(const QString& page)
 void PageRegistry::endExternalEdit()
 {
     if (m_externalEditStack.isEmpty()) {
-        // Defence-in-depth: an unmatched end means a begin was lost or
+        // Defense-in-depth: an unmatched end means a begin was lost or
         // a caller is double-popping. Warn so the failure is visible
         // instead of silently no-oping (the previous QString-clear
         // form was equally silent, but a stack pop on empty would

@@ -450,7 +450,7 @@ PointerDecorationPass::CompiledPointerPack* PointerDecorationPass::compiledPack(
             continue;
         }
         // Through the shared loader, as the surface and animation paths load
-        // theirs: it rasterises SVG without the image plugin and holds every
+        // theirs: it rasterizes SVG without the image plugin and holds every
         // decode to the byte budget, so a large pack image is never decoded
         // at full size inside the compositor process.
         const QImage img = loadUserTextureImage(texSlot.path);

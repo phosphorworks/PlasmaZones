@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# f973-strip-fullscreen-maximize: the offered-column centring leaves KWin's own fullscreen and
+# f973-strip-fullscreen-maximize: the offered-column centering leaves KWin's own fullscreen and
 # maximize of a strip tile alone. Runner: 1 output, flag X.
 # Staging: Virtual-0 scrolling with two Wayland tiles s1, s2 and one X11 tile x1.
 #   Step 1: a KWin script sets s2.fullScreen = true, then back to false.
@@ -18,7 +18,7 @@
 # Asserts: step 1 logs no "Asserting fullscreen area for strip tile" for s2 and s2 covers the
 #   output; steps 2 and 3 record no frame at the final maximized size anywhere but the final
 #   position; step 3 logs no "Countering external move of scroll-managed window" for x1.
-# A FAIL means: the centring moved KWin's output-sized ack to the column origin (the assert
+# A FAIL means: the centering moved KWin's output-sized ack to the column origin (the assert
 #   workaround fired, or a frame landed at the column origin), or x1 was countered back.
 set -u
 NEST="$1"

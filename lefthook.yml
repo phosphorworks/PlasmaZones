@@ -106,7 +106,7 @@ pre-commit:
         - "*.yml"
         - "*.yaml"
         # Everything else that carries an SPDX header, for dep5 alone: a
-        # licence changed in any of these is checked against
+        # license changed in any of these is checked against
         # debian/copyright of the recipes like a source file's. In order, the
         # CMakeLists.txt files and other .txt, the .in templates, D-Bus and
         # protocol XML, Qt resource lists, SVG, the session-bus config, the Nix

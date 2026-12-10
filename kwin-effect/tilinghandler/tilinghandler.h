@@ -435,12 +435,12 @@ public:
     /// no column to put back. A batch placing a window that already carries a
     /// tile drops it itself (dropKWinTile). Without it the requested tile
     /// keeps the window out of the committed-size report and the
-    /// offered-column centring for good (F123).
+    /// offered-column centering for good (F123).
     void cancelStripQuickTile(KWin::EffectWindow* w);
 
     /// Before the Wayland tile-resize nudge sends @p zone to a window that
     /// refused it (PlasmaZonesEffect::scheduleWaylandTileResizeNudge): when the
-    /// centring pass centered @p windowId in @p zone, arm the pass for that tile
+    /// centering pass centered @p windowId in @p zone, arm the pass for that tile
     /// again, so that it reads the answer to the nudge. A window that the pass
     /// did not center there keeps its state.
     void rearmCentringForNudge(const QString& windowId, const QRect& zone)
@@ -452,7 +452,7 @@ public:
         armCentring(windowId, zone);
     }
 
-    /// Arm the centring pass for @p windowId in @p zone, as the tile batch does
+    /// Arm the centering pass for @p windowId in @p zone, as the tile batch does
     /// after its apply: the pass reads the client's next answer, and centers
     /// the window in @p zone if the client refuses it. The placement lock calls
     /// it after it puts an autotile window back.
@@ -903,7 +903,7 @@ public:
     /// serviceUnregistered teardown (lifecycle_wiring_daemon.cpp), which
     /// runs invalidateAllRuleCaches immediately after — this clear changes
     /// the Mode discriminator, and skipping the invalidate would leave rule
-    /// verdicts memoised against the dead session's stamp. A second caller
+    /// verdicts memoized against the dead session's stamp. A second caller
     /// must carry the same pairing or use setScrollingScreens.
     void clearScrollingScreensForTeardown();
 
@@ -1030,9 +1030,9 @@ public:
     /// internals that are incomplete at this point in the header.
     void clearActiveLayoutsForTeardown();
 
-    /// Drop every autotile centring target, for daemon teardown.
+    /// Drop every autotile centering target, for daemon teardown.
     ///
-    /// Their consumer is the reactive centring pass in slotWindowFrameGeometryChanged, which KWin drives off the
+    /// Their consumer is the reactive centering pass in slotWindowFrameGeometryChanged, which KWin drives off the
     /// window's own geometry changes and which carries no daemon gate. So unlike the rest of the per-session
     /// state, these stay LIVE with the daemon gone: a user resize still finds its entry and moveResizes the
     /// window into a zone rect nothing owns any more, clamping it onto that zone's output. The centered stamps
@@ -1041,14 +1041,14 @@ public:
     /// the matching teardown half.
     void clearCenteringTargetsForTeardown();
 
-    /// Drop @p windowId's centring target and centered stamp. Called by applyWindowGeometry for every apply that
+    /// Drop @p windowId's centering target and centered stamp. Called by applyWindowGeometry for every apply that
     /// gets past its invalid-rect and fullscreen bails: whatever it puts the window at supersedes the tile the
-    /// centring pass was waiting to center it in. Raw compositor writes such as the windowed-fullscreen column
-    /// and fullscreen-area asserts, the Adopt arm's in-stack move, the centring pass itself and the stale-ack
+    /// centering pass was waiting to center it in. Raw compositor writes such as the windowed-fullscreen column
+    /// and fullscreen-area asserts, the Adopt arm's in-stack move, the centering pass itself and the stale-ack
     /// answer do not come through here. The tile batch records its own target after its apply when an ack is
     /// coming; a tile deferred to a gesture's end records none.
     void dropCenteringTarget(const QString& windowId);
-    /// The tile hold's half of the frame-commit slot, for a window with no centring target: re-assert the tile
+    /// The tile hold's half of the frame-commit slot, for a window with no centering target: re-assert the tile
     /// once when the client resized itself out of it (CentringDecisions::tileHoldVerdict).
     void holdTileAgainstSelfResize(KWin::EffectWindow* w, const QString& windowId);
     /// Drop @p windowId's tile hold (m_tileHoldZones). The effect calls it when KWin makes a geometry request
@@ -1071,11 +1071,11 @@ public:
     /// is assigned raw by slotScreensChanged and by loadSettings' reply, and those two arrive independently of the
     /// scrolling-screens signal. Every writer of m_managedScreens must therefore snapshot this before and compare
     /// after — otherwise a screen that enters the union AFTER being marked scrolling leaves every
-    /// `Mode == "scrolling"` verdict memoised as non-matching for the session.
+    /// `Mode == "scrolling"` verdict memoized as non-matching for the session.
     ///
     /// ONE exemption, by name: clearTiledTracking. It is a teardown-only writer
     /// (daemon loss and effect destruction), and neither caller has a session
-    /// left to memoise a verdict for — the daemon-loss caller invalidates the
+    /// left to memoize a verdict for — the daemon-loss caller invalidates the
     /// caches itself moments later, and the destructor must not run a rule
     /// sweep against half-destroyed members. Any NEW writer takes the pair.
     QSet<QString> scrollingScreenIntersection() const
@@ -2119,11 +2119,11 @@ private:
     /// canceled the source's still-staggered windows via the single global
     /// generation — they never moved, leaving a hole on the source monitor.
     QHash<QString, uint64_t> m_tileStaggerGenByScreen;
-    QHash<QString, QRect> m_tileTargetZones; ///< zone each tile waits to be centered in by the centring pass
+    QHash<QString, QRect> m_tileTargetZones; ///< zone each tile waits to be centered in by the centering pass
     QHash<QString, QRect> m_centeredWaylandZones; ///< zones where Wayland windows were last centered
     QHash<QString, QRectF> m_centeredWaylandFrames; ///< the frame each stamp centered (read only with a stamp)
     /// The tile of each Wayland window that accepted it, held against the client resizing itself afterwards
-    /// (CentringDecisions::tileHoldVerdict, issue #1333). The centring pass arms it when the answer to a tile
+    /// (CentringDecisions::tileHoldVerdict, issue #1333). The centering pass arms it when the answer to a tile
     /// apply fills the tile, and the tile batch when the window already fills the tile with no answer coming.
     /// The next command, a KWin request, a user gesture or the one re-assert it makes drop it.
     QHash<QString, QRect> m_tileHoldZones;

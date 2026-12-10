@@ -60,7 +60,7 @@ PlasmaZonesEffect::ScrollManagedAnswer PlasmaZonesEffect::scrollManagedFor(KWin:
     if (!w || w->isDeleted() || w->isUserMove() || w->isUserResize()) {
         return {};
     }
-    // Memoised per pass, and ONLY within a pass: prePaintWindow and
+    // Memoized per pass, and ONLY within a pass: prePaintWindow and
     // paintWindow both ask, for every window, on every output pass, and one
     // pass guarantees the strip state cannot change under the answer. A
     // caller outside any pass always computes fresh. Among them: the INPUT
@@ -71,7 +71,7 @@ PlasmaZonesEffect::ScrollManagedAnswer PlasmaZonesEffect::scrollManagedFor(KWin:
     // uncached by design — bounded by the parked population, and the
     // per-pass validity argument would not hold there either), and the
     // frame-geometry hook's readers, the column-answer read that gates the
-    // committed-size report and the offered-column centring
+    // committed-size report and the offered-column centering
     // (readColumnAnswer, also run from the client's commits and the
     // catch-up walk) among them. Stale keys
     // for windows that died between passes CAN sit in the map until the
@@ -155,7 +155,7 @@ QPoint PlasmaZonesEffect::scrollVisualTranslationFor(const QString& windowId, co
 QPoint PlasmaZonesEffect::scrollVisualTranslationFor(const ScrollVisualPlacement& placement, const QRectF& frameRect)
 {
     // ALWAYS pass the window's FRAME here, never its expanded band and never a
-    // rect that already carries a translation. The centring term below is
+    // rect that already carries a translation. The centering term below is
     // derived from the rect it is handed, so handing it a band centers by the
     // band's size and lands the answer half the decoration asymmetry away from
     // where the window is drawn. Consumers that move a band apply the returned
@@ -173,10 +173,10 @@ QPoint PlasmaZonesEffect::scrollVisualTranslationFor(const ScrollVisualPlacement
     // separately, because QRectF::toRect() derives its integer extent from the
     // rect's POSITION as well as its size. Every commit path that must agree
     // with this uses frameGeometry().toRect(), so reading the same way is what
-    // keeps the drawn and committed centring identical on a fractional-scale
+    // keeps the drawn and committed centering identical on a fractional-scale
     // output, where the two differ by a pixel.
     //
-    // A tile whose column is DECLARED state has no centring at all, because
+    // A tile whose column is DECLARED state has no centering at all, because
     // the commit path does none for it: see ScrollVisualPlacement. The offsets
     // are zero for a client that took the full rect anyway, so this only
     // changes the refusing client, which the commit leaves at the column
@@ -328,7 +328,7 @@ bool PlasmaZonesEffect::scrollParkedOffscreen(KWin::EffectWindow* w, const QStri
     // What it costs when the category IS on, since this instrument is read on
     // the timing it perturbs: the empty-map exit above is skipped, so every
     // strip-managed window resolves its output once per pass. That resolve is
-    // memoised for the pass, except at the park-reap caller, which runs
+    // memoized for the pass, except at the park-reap caller, which runs
     // outside a pass on purpose and therefore pays it uncached — though there
     // it iterates the relocation map, so the empty case never reaches it.
     if (lcStripDiag().isDebugEnabled()) {

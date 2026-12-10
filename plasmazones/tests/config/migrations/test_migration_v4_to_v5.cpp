@@ -209,7 +209,7 @@ private Q_SLOTS:
 
     // The int tie-break above has an int-specific value; verify the same
     // snapping-wins rule for the HideTitleBars BOOL in a mixed state (snapping
-    // hides, tiling does not) so the collapse doesn't silently favour the tiling
+    // hides, tiling does not) so the collapse doesn't silently favor the tiling
     // side or drop the flag for a non-int field.
     void testCollapse_hideTitleBars_snappingWins()
     {

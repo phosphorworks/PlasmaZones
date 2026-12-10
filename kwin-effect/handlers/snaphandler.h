@@ -255,7 +255,7 @@ public:
     }
     /// A first-placement resolve (open, pending sweep, daemon-ready sweep or
     /// desktop arrival) is in flight for the window. The size-only apply reads this to tell the
-    /// open-path free-size restore, which recentres, from the drag-out
+    /// open-path free-size restore, which recenters, from the drag-out
     /// unsnap, which keeps the top-left; the two ride one signal.
     bool hasOpenResolveInFlight(const QString& windowId) const
     {
@@ -435,7 +435,7 @@ private:
     // track — which an open resolve still in flight has not made tracked. A
     // set let the first reply clear the mark while the second call was still
     // out, and a size-only apply landing in that gap took the drag-out
-    // top-left branch instead of recentring the fresh window.
+    // top-left branch instead of recentering the fresh window.
     QHash<QString, int> m_openResolveInFlight;
     /// Bumped whenever the map above is cleared wholesale (daemon loss), so a
     /// reply dispatched before the clear cannot decrement a newer count.

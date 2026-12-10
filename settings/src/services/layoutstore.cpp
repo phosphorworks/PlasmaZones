@@ -921,7 +921,7 @@ int LayoutStore::importFromKZones()
 
 int LayoutStore::importFromKZonesFile(const QString& filePath)
 {
-    // Defence-in-depth: same sanitiser, and same QFileDialog entry point, as
+    // Defense-in-depth: same sanitizer, and same QFileDialog entry point, as
     // the layout and algorithm imports.
     const QString safe = Utils::sanitizeIOPath(filePath);
     if (safe.isEmpty()) {

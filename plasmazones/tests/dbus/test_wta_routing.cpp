@@ -1160,7 +1160,7 @@ private Q_SLOTS:
     }
 
     // The ownership verdict both channels share (hasValidPlacementTarget) is a
-    // PAYLOAD-SHAPE judgement over the SnapToZone targets, and the zone-NAME
+    // PAYLOAD-SHAPE judgment over the SnapToZone targets, and the zone-NAME
     // form (discussion #924) must count: a names-only rule owns the window's
     // target on both channels even though no zone in the test layout carries
     // that name (no engine is wired here; in the daemon the engine would then

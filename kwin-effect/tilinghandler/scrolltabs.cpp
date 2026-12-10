@@ -9,7 +9,7 @@
 // it is urgent, which colors a window rule gave it — the effect either
 // already knows (captions, demandsAttention) or queries once and caches
 // (scrollTabColors). This file turns the two into ScrollTabIndicator models
-// and hands them to the effect's ScrollTabIndicatorPainter, which rasterises
+// and hands them to the effect's ScrollTabIndicatorPainter, which rasterizes
 // and blits them inside the paint pass, under the same view offset as the
 // windows they label.
 //
@@ -934,7 +934,7 @@ void TilingHandler::updateScrollTabHover(const QPointF& pos)
         // Clear the PAINTER's hover too, not just the model's: a pill lit
         // when a non-pointer drag begins (a keyboard Move, a touch-initiated
         // move — a pointer drag cannot start under a lit pill, the
-        // interception consumes the press) would otherwise stay rasterised
+        // interception consumes the press) would otherwise stay rasterized
         // in its hover state for the whole drag, because every later motion
         // takes this same early return. Same sentinel-and-damage shape as
         // the cross-output branch below.
@@ -975,7 +975,7 @@ void TilingHandler::updateScrollTabHover(const QPointF& pos)
         //
         // Pre-gated on the band bounds: the occlusion probe walks the whole
         // stacking order with per-window uncached resolves (input runs
-        // outside any paint pass, so scrollManagedOutputFor memoises
+        // outside any paint pass, so scrollManagedOutputFor memoizes
         // nothing), and this is called at device motion rate anywhere on a
         // pill-bearing output. Every hit rect is a subset of boundsFor (the
         // raster intersects each hit with its own indicator rect), and
@@ -1006,7 +1006,7 @@ void TilingHandler::updateScrollTabHover(const QPointF& pos)
     } else if (out) {
         // Not painted last pass (columns parked, anchor gone): the painter
         // still remembers its last hoveredWindowId for this output, and when
-        // the band resumes painting it would rasterise that stale pill lit
+        // the band resumes painting it would rasterize that stale pill lit
         // until the next motion. Clear it now; setHover on an output with no
         // entry returns false, so this is free in the common case.
         if (painter->setHover(out, QPointF(-1.0e9, -1.0e9))) {
@@ -1152,7 +1152,7 @@ void TilingHandler::setScrollTabHoverCursor(bool overPill)
     // While a pill press is held the interception stays regardless of hover
     // (see noteScrollTabPress); the release path re-evaluates.
     //
-    // Defence in depth for every caller (rebuildScrollTabIndicators re-enters
+    // Defense in depth for every caller (rebuildScrollTabIndicators re-enters
     // hover asynchronously off the daemon's tab-strip relay): never TAKE the
     // interception while KWin's interactive move/resize is live — the
     // interception outranks KWin's move filter, so the ending button release
@@ -1162,7 +1162,7 @@ void TilingHandler::setScrollTabHoverCursor(bool overPill)
     // Both halves of the drag predicate, matching updateScrollTabHover and
     // activateScrollTabAt. compositorMoveResizeActive() covers everything
     // isDragging() does today, but the two are independent members and pairing
-    // them here keeps this defence from quietly weakening if that ever stops
+    // them here keeps this defense from quietly weakening if that ever stops
     // being true.
     const bool dragLive =
         m_effect->m_dragTracker->isDragging() || m_effect->m_dragTracker->compositorMoveResizeActive();

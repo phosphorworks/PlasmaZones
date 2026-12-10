@@ -221,7 +221,7 @@ private:
     /// fixture: they must draw without any zone to hang off.
     ///
     /// The qrc: URL is fixed while the QML text is constant, which is what
-    /// keeps the engine's compilation-unit cache harmless here. Parameterising
+    /// keeps the engine's compilation-unit cache harmless here. Parameterizing
     /// the QML string without also varying the URL would silently reuse the
     /// first variant's compiled unit for every later call.
     QQuickItem* axisPreview(const QString& axisHint, qreal width, qreal height)

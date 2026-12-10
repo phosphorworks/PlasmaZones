@@ -9,7 +9,7 @@
  * Split out of test_animations_group_writes.cpp when that file reached the
  * project's size ceiling. The cut is along a real seam: everything HERE is a
  * bound, driven through the real writer rather than asserted at the guard. The converse does not hold — the sibling
- * keeps several refusal slots of its own (the async-discard refusals, the unrecognised-field refusal, the failed
+ * keeps several refusal slots of its own (the async-discard refusals, the unrecognized-field refusal, the failed
  * clear), which sit beside the success paths they contrast with.
  *
  * Each of these pins a guard that previously survived deletion with the whole

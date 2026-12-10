@@ -15,7 +15,7 @@
  * keys through a HAND-MAINTAINED registry, so a fetch of an unregistered key compiles,
  * links, runs, and silently keeps its built-in default. This scrape is the only thing that
  * notices — and it has been broken, silently, EIGHT times, each time in a way that left it
- * green while a real key went unchecked. If you change it, make the unrecognised case LOUD.
+ * green while a real key went unchecked. If you change it, make the unrecognized case LOUD.
  */
 
 #include <QDir>
@@ -153,7 +153,7 @@ inline QString readSource(const QString& path, QString* whyFailed)
     const QString stripped = withoutComments(QString::fromUtf8(f.readAll()));
     if (stripped.isEmpty()) {
         // Check what we RETURN, not what we read. Every caller treats {} as failure and
-        // prints *whyFailed, and a file that is entirely comments (a licence header and
+        // prints *whyFailed, and a file that is entirely comments (a license header and
         // nothing else) reads non-empty but strips to nothing — so guarding the raw text
         // left the caller bailing out with a blank explanation.
         *whyFailed = QStringLiteral("%1 has no code in it").arg(path);

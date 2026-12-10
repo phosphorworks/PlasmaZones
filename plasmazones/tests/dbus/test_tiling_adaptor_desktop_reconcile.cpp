@@ -319,7 +319,7 @@ private Q_SLOTS:
         QCOMPARE(d1->windowCount(), 1);
 
         // Nothing holds the window now, so no engine answers and no release
-        // runs. Characterisation rather than regression: with one engine in
+        // runs. Characterization rather than regression: with one engine in
         // the fixture there is no production line whose removal makes the
         // second report do something. The wrong-engine dispatch it would
         // otherwise be probing is pinned properly by the two-engine case.

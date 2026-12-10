@@ -51,7 +51,7 @@ using Mode = PhosphorZones::AssignmentEntry::Mode;
 // Tests that only round-trip a name through isMonitorDisabled() are immune, and
 // several below still write a plain "DP-1" for that reason. isMonitorDisabled
 // resolves BOTH sides through ScreenIdentity::variantsFor, so whatever the write
-// path canonicalised the name to, the read path canonicalises the query the same
+// path canonicalized the name to, the read path canonicalizes the query the same
 // way and the two meet — the assertion never names the stored form. Adding one of
 // these constants to such a test would buy nothing.
 //

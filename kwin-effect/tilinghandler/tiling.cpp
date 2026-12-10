@@ -3,7 +3,7 @@
 //
 // Tiling request handling for TilingHandler: the tile batch pipeline. Part of
 // TilingHandler — split from tilinghandler.cpp for SRP. The frame-commit
-// centring lives in framecentering.cpp, the engine's focus request in signals.cpp.
+// centering lives in framecentering.cpp, the engine's focus request in signals.cpp.
 
 #include "tilinghandler.h"
 #include "centringdecisions.h"
@@ -174,7 +174,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
     // centering target. Each entry in this batch replaces its own: the geometry
     // apply drops the window's target and stamp (dropCenteringTarget), and the
     // batch records a fresh target after it when an ack is coming. Entries for
-    // windows in no request are consumed by the centring pass on their next frame change.
+    // windows in no request are consumed by the centering pass on their next frame change.
     // Closed windows are pruned via cleanupClosedWindowState.
 
     struct Entry
@@ -199,7 +199,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
         /// scrolling strip: where a PARKED column really sits. Stored at apply
         /// time as a ScrollVisualPlacement (this position plus the column
         /// size); the paint path derives its own translation from that per
-        /// read, centring the committed frame inside the column rather than
+        /// read, centering the committed frame inside the column rather than
         /// substituting for it — which would erase the X11 constrain-and-center
         /// offset. See scrollVisualTranslationFor.
         QPoint visualPos;
@@ -737,12 +737,12 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
             return it.value();
         };
         // The rect applyWindowGeometry will actually COMMIT for each entry,
-        // memoised per window for the duration of this sort. The animation
+        // memoized per window for the duration of this sort. The animation
         // branch below builds its origins and its degenerate-leg tests from
         // exactly this rect (see constrainTileGeometry's own doc), and the
         // cascade has to classify and measure against the same thing. For a
         // size-constrained X11 column the constrained frame is inset from the
-        // column by the centring offset, so the raw column rect made
+        // column by the centering offset, so the raw column rect made
         // `isArriving` answer differently than the apply does for a column
         // straddling its output by less than that offset, and gave every such
         // staying column's netAlong term a spurious -centringOffset — enough to
@@ -810,7 +810,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
             if (rect.isValid() && rect.intersects(currentFrame)) {
                 // Committed rect, matching isArriving above and the apply
                 // below — the raw column origin differs from it by the
-                // centring offset for a size-constrained X11 column, and that
+                // centering offset for a size-constrained X11 column, and that
                 // offset is not travel.
                 const QRect committed = committedRectFor(s);
                 netAlong +=
@@ -835,7 +835,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                 // "right", so a vertical batch that fell through to this
                 // fallback ran its cascade in whichever direction the fold
                 // happened to pick. Named against the two BACKWARD edges so an
-                // unrecognised value still reads forward, as it did before.
+                // unrecognized value still reads forward, as it did before.
                 const bool edgeIsForward =
                     s.scrollEdge != QLatin1String("left") && s.scrollEdge != QLatin1String("top");
                 movingForward = isArriving(s) ? !edgeIsForward : edgeIsForward;
@@ -1200,7 +1200,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
             // by the screen's STRIP being replaced under it, or by any newer
             // command for this window (its command stamp: a float, a drag end,
             // a snap batch, the untrack funnel). Checked before markWindowTiled,
-            // the pre-seeds and the centring-target record below. A batch for a
+            // the pre-seeds and the centering-target record below. A batch for a
             // DIFFERENT screen does not cancel us (the cross-output "hole on the
             // source monitor" bug).
             if (m_tileStaggerGeneration != gen
@@ -1268,7 +1268,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
             }
             // Gated on tracked membership: a batch can still carry a window
             // whose open rolled back or was demoted by the desktop-switch
-            // pass — writing its screen here would desynchronise the pair
+            // pass — writing its screen here would desynchronize the pair
             // (m_notifiedWindows says untracked, the screen map answers)
             // and feed notifyWindowAdded a self-referential seed.
             if (m_notifiedWindows.contains(snap.windowId)) {
@@ -1325,7 +1325,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
             // unminimize, a handoff, a move): the engines drop their copy on a
             // float, an unminimize and a handoff, while the cache still holds the
             // size, so the gate alone stayed silent (F911). Rolled back on failure
-            // inside reportMinSizeIfChanged, the writer shared with the centring pass.
+            // inside reportMinSizeIfChanged, the writer shared with the centering pass.
             const QSize declaredMin = declaredMinSize(snap.window);
             reportMinSizeIfChanged(snap.windowId, declaredMin,
                                    /*force=*/entersTiling && (declaredMin.width() > 0 || declaredMin.height() > 0));
@@ -1485,7 +1485,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
             // membership reflects this batch's own adopt/clear (before it, the
             // effect-restart adopt read "non-member" and dropped a legitimate
             // relocation). Also read by the commanded-rect disarm, the restore
-            // seat below and the centring-target record.
+            // seat below and the centering-target record.
             KWin::Window* kwcForBail = snap.window->window();
             const bool fullscreenBailSkippedCommit = m_effect->fullscreenBailsApply(snap.window);
             // Seat the tile this hold's exit must land on. KWin captured the
@@ -1509,7 +1509,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
             {
                 // Stored as the column's strip POSITION and SIZE, not as a
                 // precomputed translation from the batch's park rect. The paint
-                // path derives the translation per read, centring the window's
+                // path derives the translation per read, centering the window's
                 // committed frame inside the stored column, which preserves the
                 // offset applyWindowGeometry's X11 constrain-and-center pass
                 // puts between the park rect and the committed frame. An
@@ -2114,7 +2114,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                 // which is the same set the size-continuity guard above
                 // excludes. Taking that exemption means nothing refreshes the
                 // entry for the length of the episode, and the entry is not
-                // read only by the guard above: the reactive centring pass in
+                // read only by the guard above: the reactive centering pass in
                 // window_connections.cpp reads it on every frame-geometry
                 // change with no declared-rect exclusion of its own, so a
                 // stale entry there centers the window inside a column it no
@@ -2148,7 +2148,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                 // flooding the client with configures (freezes Ghostty).
                 //
                 // The skip is deliberately CONTAINMENT, not fill: an entry only
-                // exists for a window the centring pass placed undersized in
+                // exists for a window the centering pass placed undersized in
                 // exactly this zone, so "still inside the zone" means "still
                 // sitting where we centered it" for the population the skip was
                 // built for. What makes that reading safe is that the entry can
@@ -2157,7 +2157,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                 // configure is in flight, its target is armed only while an ack
                 // is coming, and a fullscreen exit lands on the restore rect the
                 // hold seated. So a live entry records a genuine refusal; without
-                // those guards a raced centring stamped it and this skip latched.
+                // those guards a raced centering stamped it and this skip latched.
                 bool skipMoveResize = false;
                 // Never on a strip: the strip shed below runs after this read, so
                 // an autotile stamp surviving a mode flip could skip a column.
@@ -2293,7 +2293,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                     // else, Wayland included.
                     //
                     // Deliberate consequence, not an accident: the constrained
-                    // rect is inset from the column by the centring offset, so
+                    // rect is inset from the column by the centering offset, so
                     // for a size-constrained X11 column that straddles its
                     // output by LESS than that offset the intersects() tests
                     // below can now answer differently than they did against
@@ -2841,7 +2841,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
             // the user-move defer arm: the relocation is off for the whole
             // drag and the deferred replay commits the park rect afterwards.
 
-            // A strip entry never takes the reactive centring pass, whatever KIND of entry it is. The split below
+            // A strip entry never takes the reactive centering pass, whatever KIND of entry it is. The split below
             // only reaches its removal arm for a non-monocle Wayland entry, so a MONOCLE batch on a scrolling screen
             // (routine during a mode flip, while m_scrollingScreens arrives on its own D-Bus signal) matches neither
             // arm and keeps whatever its earlier autotile placement armed. Shedding both maps here, before the split,
@@ -2864,12 +2864,12 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                 // reaping the animation. (The ack branch in
                 // slotWindowFullScreenChanged re-commits the column rect.)
                 //
-                // ORDER NOTE: the centring-target write below must stay AFTER
+                // ORDER NOTE: the centering-target write below must stay AFTER
                 // the apply above. applyWindowGeometry drops the window's
                 // target and centered stamp before it commits (the
                 // dropCenteringTarget call), so a target written first would be
                 // erased by its own apply. The synchronous frame change the
-                // apply emits returns at the centring pass's inGeometryApply
+                // apply emits returns at the centering pass's inGeometryApply
                 // gate, so nothing reads the map mid-apply either.
                 if (isScrollingScreen(snap.screenId)) {
                     // Two Wayland populations arm the counter-assert, which is
@@ -2924,7 +2924,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                         // the next batch commands something.
                         m_effect->m_scrollCommandedRects.remove(snap.windowId);
                     }
-                    // A STRIP entry never takes the reactive centring pass. That
+                    // A STRIP entry never takes the reactive centering pass. That
                     // autotile repair re-centers an undersized client and CLAMPS
                     // it inside the output, while a strip column is routinely
                     // parked off the viewport or straddling an edge to be cropped
@@ -2952,7 +2952,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                         m_tileTargetZones[snap.windowId] = snap.geometry;
                     } else {
                         m_tileTargetZones.remove(snap.windowId);
-                        // No ack is coming, so the centring pass never sees this
+                        // No ack is coming, so the centering pass never sees this
                         // tile matched and never arms its hold. A window that
                         // already fills the tile (it opened at its saved size,
                         // which is the tile, or the apply was a same-size move)

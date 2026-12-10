@@ -196,7 +196,7 @@ private Q_SLOTS:
         QCOMPARE(filesScanned, scannedFiles().size());
         // If the regex stops matching (a reformat, a renamed idiom), this test
         // would silently pass while checking nothing. Fail loudly instead —
-        // the same "make the unrecognised case LOUD" rule the D-Bus scraping
+        // the same "make the unrecognized case LOUD" rule the D-Bus scraping
         // tests are built on.
         QVERIFY2(sweepsSeen > 0,
                  "Found no blanket disconnect(sender, &Signal, this, nullptr) calls at all. Either the idiom was "

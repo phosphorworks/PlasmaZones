@@ -881,7 +881,7 @@ Kirigami.Dialog {
             // A ListView rather than a Column in a ScrollView: the results
             // view can run to every highlight in the file (a bare "Fixed"
             // filter is 305 of them across 159 releases), and those rows have
-            // to be virtualised rather than all instantiated at once.
+            // to be virtualized rather than all instantiated at once.
             ListView {
                 id: readingPane
 

@@ -158,7 +158,7 @@ std::optional<qreal> resolveWindowOpacity(const PhosphorRules::ResolvedActions& 
  *
  * Applies to ANY matched window (snapped OR floating), mirroring
  * `resolveWindowOpacity`. The bool/int re-reads here mirror the load-time
- * descriptor validators in ruleaction.cpp (defence-in-depth). The color reads
+ * descriptor validators in ruleaction.cpp (defense-in-depth). The color reads
  * parse via `QColor(QString)`, which accepts the same hex shapes the load-time
  * `hasHexColor` validator admits (`#RGB`, `#RRGGBB`, `#AARRGGBB`) plus named
  * colors; the load boundary stays hex-only, so a named color can only reach
@@ -245,7 +245,7 @@ std::optional<ResolvedDecorationChain> resolveDecorationChain(const PhosphorRule
  * Returns the validated layer token (`WindowLayerToken::Above` / `Normal` /
  * `Below`) when an enabled rule fills the `window-layer` slot of @p resolved,
  * or `std::nullopt` when no rule fills it or the value is outside the closed
- * vocabulary (defence in depth against a hand-edited payload that bypassed the
+ * vocabulary (defense in depth against a hand-edited payload that bypassed the
  * load-time validator, mirroring the other consumers). The caller
  * (reconcileRuleWindowLayer) maps the token onto KWin's keepAbove/keepBelow
  * pair, always writing both flags.
@@ -260,7 +260,7 @@ std::optional<QString> resolveWindowLayer(const PhosphorRules::ResolvedActions& 
  * `open-fullscreen` slot of @p resolved (true = open in real KWin
  * fullscreen, false = veto the app's own fullscreen request at open), or
  * `std::nullopt` when no rule fills it or the value is not a strict JSON
- * bool (same defence-in-depth stance as the other consumers). The caller
+ * bool (same defense-in-depth stance as the other consumers). The caller
  * (applyRuleOpenFullscreen) flips `KWin::Window::setFullScreen` once, at
  * windowAdded time, before the window is announced to the daemon — and the
  * tiling-eligibility gate rejects on the REQUESTED bit as well as the

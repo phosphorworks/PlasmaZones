@@ -51,7 +51,7 @@ ScrollTabIndicator makeIndicator(const QRect& rect, int position, int tabCount)
 }
 
 /// One indicator style with the shipped spacing defaults and a theme that
-/// resolves to opaque colors, so a rasterised segment is unambiguously
+/// resolves to opaque colors, so a rasterized segment is unambiguously
 /// non-transparent. @p style is the raw setting value: 0 is the title chips,
 /// 1 is the segment bar. Several tests below pass 0, so this is NOT a
 /// bar-only helper.
@@ -434,7 +434,7 @@ void TestScrollTabLayout::chipLabelFitsInsideTheChip()
 void TestScrollTabLayout::fractionalPatchMatchesFullRaster()
 {
     // The invariant the hover sub-update rests on, at the scale that actually
-    // exercises it. The effect re-rasterises only the indicator whose hover
+    // exercises it. The effect re-rasterizes only the indicator whose hover
     // changed and uploads it into the band's texture with glTexSubImage2D,
     // which addresses whole device pixels, so the patch must come out
     // pixel-identical to the same region of a full band raster. At an integral
@@ -459,7 +459,7 @@ void TestScrollTabLayout::fractionalPatchMatchesFullRaster()
     QCOMPARE(full.size(), deviceSize);
 
     // The second indicator's own device-aligned box, as the hover arm derives
-    // it, and the patch rasterised for exactly that box.
+    // it, and the patch rasterized for exactly that box.
     const int devX0 = int(std::floor(second.x() * dpr)) - deviceOrigin.x();
     const int devY0 = int(std::floor(second.y() * dpr)) - deviceOrigin.y();
     const int devX1 = int(std::ceil((second.x() + second.width()) * dpr)) - deviceOrigin.x();

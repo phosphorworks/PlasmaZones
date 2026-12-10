@@ -623,7 +623,7 @@ private Q_SLOTS:
         // Reads back empty, indistinguishable from "no overrides stored".
         QVERIFY(settings.motionProfileTree().isEmpty());
 
-        // The repair case is the one that canonicalises to EMPTY, which is
+        // The repair case is the one that canonicalizes to EMPTY, which is
         // what a reset asks for: with the short-circuit comparing against the
         // canonical read, "already empty" was true and the setter returned
         // before touching the junk.
@@ -757,7 +757,7 @@ private Q_SLOTS:
         QCOMPARE(c.divergentPathCount(kPrimary, QStringList{kPrimary}, /*compareCurve=*/true), 0);
     }
 
-    /// An unrecognised MIRROR path must not count as divergent.
+    /// An unrecognized MIRROR path must not count as divergent.
     ///
     /// The primary is gated by `isValidEventPath`, the mirror list was not: a
     /// non-built-in mirror yields the all-empty comparison key (no stored profile,

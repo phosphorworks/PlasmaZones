@@ -299,7 +299,7 @@ private Q_SLOTS:
      * Settings::managedGroupNames(): "Decorations.Performance" nests under
      * root["Decorations"]["Performance"], and managedGroupNames already lists the
      * parent "Decorations", whose delete removes the whole subtree. The explicit
-     * sub-group entry is defence-in-depth (it keeps working if the group is ever
+     * sub-group entry is defense-in-depth (it keeps working if the group is ever
      * un-nested), not the thing this test guards. Mirrors the sibling
      * testDecorationWindowFiltering_defaultsAndReset.
      */

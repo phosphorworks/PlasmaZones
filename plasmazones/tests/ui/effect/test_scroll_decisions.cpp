@@ -613,7 +613,7 @@ private Q_SLOTS:
         // The paired hazard on the way back out: on the un-maximize batch the
         // column is restored while the client still holds the raw work area,
         // and a surviving pre-maximize entry matches the restored size. The
-        // centring maths clamps at zero, so carrying this forward would commit
+        // centering maths clamps at zero, so carrying this forward would commit
         // the maximized size at the restored column's origin. And a client
         // that genuinely will not fit the column answers larger, which is the
         // engine's to settle through the committed-size report: carrying it
@@ -1297,7 +1297,7 @@ private Q_SLOTS:
     }
 
     // When a strip window's frame reads as its client's answer to its column:
-    // the ONE predicate the report and the offered-column centring share.
+    // the ONE predicate the report and the offered-column centering share.
     // Each refusing row clears exactly one gate from the all-open baseline,
     // so a gate dropped from the predicate fails its own row.
     void columnAnswerReadabilityTable_data()
@@ -1323,7 +1323,7 @@ private Q_SLOTS:
         QTest::newRow("every gate open, answer read") << true << true << true << false << true << read << wider << true;
         // A late ack of an older configure, or a frame a queued resize is
         // about to replace: never passed off as the answer to the newest
-        // offer, and never centered, since the centring move would retarget
+        // offer, and never centered, since the centering move would retarget
         // the queued resize to a displaced position (F49).
         QTest::newRow("unsettled") << true << true << true << false << false << owed << wider << false;
         // KWin's own maximize, fullscreen or quick tile: the frame comes

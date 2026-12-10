@@ -324,8 +324,8 @@ void PlasmaZonesEffect::connectDaemonSubscriptions()
         // that just left (F215); the bring-up drain repeats this.
         m_tilingHandler->resetCommittedSizeReportLatch();
         m_lastPushedCaption.clear();
-        // The autotile centring targets too, mirroring the bring-up drain.
-        // Their consumer is the reactive centring pass, which is driven by
+        // The autotile centering targets too, mirroring the bring-up drain.
+        // Their consumer is the reactive centering pass, which is driven by
         // KWin's frameGeometryChanged and has no daemon gate at all — so with
         // the daemon down a user resize of an affected window would still
         // moveResize it into a zone rect nothing owns any more, and clamp it

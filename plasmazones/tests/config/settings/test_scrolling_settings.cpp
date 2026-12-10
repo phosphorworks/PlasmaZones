@@ -112,7 +112,7 @@ private Q_SLOTS:
                 if (raw.isEmpty()) {
                     continue; // deliberately unbound defaults are fine
                 }
-                // Canonicalise through QKeySequence so spelling variants of
+                // Canonicalize through QKeySequence so spelling variants of
                 // the same chord ("Meta+Alt+=" vs "Alt+Meta+=", stray
                 // whitespace) still collide; an unparsable spelling falls
                 // back to the raw string rather than silently passing.
@@ -427,7 +427,7 @@ private Q_SLOTS:
         // hand-edited 9999 is a user asking for the boldest face, not junk.
         // The family is free-form (EMPTY means the system font, which no
         // closed set can express alongside an arbitrary installed family), but
-        // it is canonicalised: trimmed, and snapped back to empty when it is
+        // it is canonicalized: trimmed, and snapped back to empty when it is
         // implausibly long.
         const auto* fontFamily = findKey(schema, tabGroup, ConfigDefaults::fontFamilyKey());
         QVERIFY(fontFamily && fontFamily->validator);
@@ -726,7 +726,7 @@ private Q_SLOTS:
         QVERIFY(wheelViewTriggers && wheelViewTriggers->validator);
         QCOMPARE(wheelViewTriggers->defaultValue, ConfigDefaults::scrollingWheelViewTriggers());
         // Both defaults must survive their own validator untouched. A default
-        // the canonicaliser rewrites would never compare equal to what is
+        // the canonicalizer rewrites would never compare equal to what is
         // stored, and sparse persistence decides what to WRITE by exactly
         // that comparison — the failure mode is a key that reappears on every
         // save.
@@ -740,7 +740,7 @@ private Q_SLOTS:
         QCOMPARE(focusTrigger.value(ConfigDefaults::triggerModifierField()).toInt(),
                  static_cast<int>(DragModifier::Meta));
         // Meta+Shift is the whole reason DragModifier grew a MetaShift
-        // enumerator: without one the view default canonicalises away to
+        // enumerator: without one the view default canonicalizes away to
         // plain Shift, which is a DIFFERENT chord the user never asked for.
         const QVariantMap viewTrigger = wheelViewTriggers->defaultValue.toList().first().toMap();
         QCOMPARE(viewTrigger.value(ConfigDefaults::triggerModifierField()).toInt(),
@@ -1013,10 +1013,10 @@ private Q_SLOTS:
         QSignalSpy familySpy(&settings, &Settings::scrollingTabIndicatorFontFamilyChanged);
         QVERIFY(changedSpy.isValid() && familySpy.isValid());
 
-        // The family carries only the canonicalising validator pinned above
+        // The family carries only the canonicalizing validator pinned above
         // (trim, whitespace-only to empty, over-cap to empty): no font
         // NAME is rejected, and the lookup itself happens in the painter.
-        // The value used here needs no canonicalisation, so it reaches
+        // The value used here needs no canonicalization, so it reaches
         // storage verbatim.
         // Spelled as a family that is deliberately not installed anywhere, so
         // the test pins the storage boundary rather than this machine's font
@@ -1658,7 +1658,7 @@ private Q_SLOTS:
         // path as well as the write (PhosphorConfig::Schema), so a hand-edited
         // Fixed=50000 is already 10000 by the time the getter returns it and
         // the normalizer sees an in-range value. reseedColumnWidthForKind's
-        // clamp tail is therefore unreachable defence, not a live path, and a
+        // clamp tail is therefore unreachable defense, not a live path, and a
         // row asserting the clamped result would pass with the tail replaced
         // by `return value;` — coverage the test does not have.
         //

@@ -715,7 +715,7 @@ void TilingHandler::markWindowTiled(const QString& screenId, const QString& wind
 void TilingHandler::suspendTileForSnapDrag(const QString& windowId)
 {
     // The snap path owns the drag now, so nothing tile-side may land on it: a
-    // pending tile command, the centring target, the commanded rect and the
+    // pending tile command, the centering target, the commanded rect and the
     // tiled mark go, the sheds applyFloatCleanup makes for the same reason.
     // The window stays in m_notifiedWindows, because the daemon still holds the
     // tile and a drop back on its screen must find it there. Its claims

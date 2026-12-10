@@ -59,7 +59,7 @@ constexpr QLatin1String kPresetIdKey{"presetId"};
 constexpr int kMaxPresetIdChars = 1024;
 
 /// The timing fields `Profile` actually round-trips. A timing half whose keys
-/// are all unrecognised is a wrong-shaped or hand-edited entry: it is a
+/// are all unrecognized is a wrong-shaped or hand-edited entry: it is a
 /// non-empty object that changes nothing, and staging it writes a tree entry
 /// every reader then ignores. Decoration refuses that class by parsing its payload
 /// into a typed profile and judging the RESULT (decorationpagecontroller_sets.cpp);

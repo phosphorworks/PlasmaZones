@@ -239,7 +239,7 @@ Testing/
 # meant to catch would appear under plasmazones/tests/, not at the root.
 #
 # So the covering rule is build*/. If an in-source build ever becomes a real
-# problem, ignore the specific artefact, not a prefix that every test SOURCE
+# problem, ignore the specific artifact, not a prefix that every test SOURCE
 # file in the repo also starts with.
 
 # Coverage reports

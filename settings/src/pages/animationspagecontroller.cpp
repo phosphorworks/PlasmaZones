@@ -350,7 +350,7 @@ AnimationsPageController::AnimationsPageController(PhosphorAnimationShaders::Ani
                 Q_EMIT pendingChangesChanged();
             },
             Qt::DirectConnection);
-        // The TIMING half of the same dirty state. Without this the memoised
+        // The TIMING half of the same dirty state. Without this the memoized
         // verdict never learns the tree moved, so a page with real unsaved
         // timing edits reports itself clean and the footer never appears.
         connect(
@@ -487,7 +487,7 @@ bool AnimationsPageController::hasPendingChanges() const
         return false;
     // The compare is the expensive half: each side is a config-store read plus
     // a parse, and this predicate runs several times per mutation at
-    // slider-drag rate. Memoised; invalidated wherever either side can move —
+    // slider-drag rate. Memoized; invalidated wherever either side can move —
     // the live values via the tree-changed lambdas in the ctor, the committed
     // baseline via refreshDirtyState().
     if (!m_treeDirtyCache.has_value()) {
@@ -557,7 +557,7 @@ void AnimationsPageController::refreshDirtyState()
     // only the baseline did). The pendingChangesChanged → dirtyChanged forwarder
     // gates on an actual flip, so a no-op refresh costs nothing.
     //
-    // Baseline moved means the memoised tree-dirty verdict is stale.
+    // Baseline moved means the memoized tree-dirty verdict is stale.
     m_treeDirtyCache.reset();
     Q_EMIT pendingChangesChanged();
 }

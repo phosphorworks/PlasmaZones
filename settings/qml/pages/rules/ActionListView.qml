@@ -25,7 +25,7 @@ import "../../js/FontUtils.js" as FontUtils
  * shows: enum codes → option labels, layout / algorithm UUIDs → layout
  * names, animation-event dotted paths → "Section · Event", shader-effect
  * ids → effect names, curves → CurvePresets display names, percent
- * fractions → "NN%". Anything unrecognised falls through to the raw
+ * fractions → "NN%". Anything unrecognized falls through to the raw
  * wire string so future kinds at least stay legible.
  */
 ColumnLayout {

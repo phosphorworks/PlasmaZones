@@ -181,7 +181,7 @@ CompositionRoot::CompositionRoot()
     // Comma-expression: install the library-level screen-id resolver, then store
     // `true`. Runs BEFORE m_settings (next) whose constructor load()s and
     // migrates per-screen override keys via idForName — so the very first load
-    // canonicalises connector names to EDID instead of silently no-op'ing.
+    // canonicalizes connector names to EDID instead of silently no-op'ing.
     // First call initializes the static; later constructions reuse it.
     , m_screenIdResolverReady((ensureScreenIdResolver(), true))
     , m_settings(m_localRuleStore.get(), nullptr)

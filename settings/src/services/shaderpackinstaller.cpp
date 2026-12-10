@@ -27,11 +27,11 @@ namespace {
 constexpr QLatin1String kMetadataFilename{"metadata.json"};
 
 /// Sensitive directory prefixes that a shader-pack source must NEVER
-/// canonicalise into. Resolving a symlinked source whose canonical
+/// canonicalize into. Resolving a symlinked source whose canonical
 /// path lives under one of these would copy arbitrary readable system
 /// files into the user shader dir — a privilege-disclosure footgun.
 /// Listed minimally; the per-entry symlink rejection inside the
-/// recursive copy is the second line of defence.
+/// recursive copy is the second line of defense.
 constexpr std::array<QLatin1String, 5> kSensitivePrefixes{QLatin1String{"/etc"}, QLatin1String{"/sys"},
                                                           QLatin1String{"/proc"}, QLatin1String{"/dev"},
                                                           QLatin1String{"/boot"}};
@@ -161,13 +161,13 @@ Result install(const QString& sourceUrl, const QString& userShaderDir)
     // filesystems (FAT/exFAT/HFS+ via FUSE) and on perfectly legitimate
     // symlinked HOME setups (e.g. `~/Downloads -> /mnt/data/Downloads`).
     //
-    // The real threat is a source that canonicalises INTO a sensitive
+    // The real threat is a source that canonicalizes INTO a sensitive
     // system area (`/etc`, `/sys`, `/proc`, `/dev`, `/boot`) — accepting
     // such a drop would copy arbitrary readable system files into the
     // user shader dir. So we accept the canonical path as authoritative
-    // and only reject when canonicalisation lands in a sensitive prefix.
+    // and only reject when canonicalization lands in a sensitive prefix.
     // The per-entry symlink rejection inside `copyDirRecursive` is the
-    // second line of defence: even if a non-sensitive symlinked source
+    // second line of defense: even if a non-sensitive symlinked source
     // is accepted at the boundary, descendant symlinks pointing into
     // `/etc` etc. are still skipped during the copy walk.
     const QString sourceCanonical = sourceInfo.canonicalFilePath();

@@ -163,7 +163,7 @@ Item {
     /// Only the PRIMARY path's, not a map over the whole write group. The group
     /// writers used to need every path's stored profile to merge over, and
     /// cached them here to stay off the file-open path on a drag tick; that
-    /// merge now happens C++-side against its own memoised reads, so the cache
+    /// merge now happens C++-side against its own memoized reads, so the cache
     /// and its per-path read loop are gone with it.
     ///
     /// Not `readonly` because it is assigned rather than derived, but
@@ -597,7 +597,7 @@ Item {
         root._primaryRawShader = rawShader || ({});
         // The remove control writes the whole group, so its label is answered
         // for the whole group. One controller call rather than a loop: the
-        // shader tree is not memoised, so a per-path query would rebuild it
+        // shader tree is not memoized, so a per-path query would rebuild it
         // once per write path inside a refresh that runs at drag rate.
         root._anyWritePathOwnsShaderPack = root.shaders.anyPathOwnsShaderPack(root._writePaths);
         const wasEnabled = root.overrideEnabled;

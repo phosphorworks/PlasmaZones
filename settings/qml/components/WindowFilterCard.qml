@@ -123,7 +123,7 @@ SettingsCard {
                     when: !minWidthSpin.editing
                     restoreMode: Binding.RestoreNone
                 }
-                // textFromValue already emits the localised "%1 px" suffix;
+                // textFromValue already emits the localized "%1 px" suffix;
                 // suppress SettingsSpinBox's default "px" Label so the value
                 // reads "100 px" rather than "100 px px" (and "Off" not "Off px").
                 unitText: ""

@@ -80,7 +80,7 @@ private Q_SLOTS:
     }
 
     // A window that never took its target refuses it: the mode's own handling
-    // (the nudge, the centring, the column answer) owns it, not the lock.
+    // (the nudge, the centering, the column answer) owns it, not the lock.
     void neverAccepted_holds()
     {
         const State s = commanded(target(), QRect(0, 0, 640, 480));

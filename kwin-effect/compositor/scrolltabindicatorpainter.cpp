@@ -28,7 +28,7 @@
 #include <utility>
 
 // State, hit-testing and the GPU blit for the scrolling strip's tab
-// indicators. The layout maths and the QPainter rasterisation live in
+// indicators. The layout maths and the QPainter rasterization live in
 // scrolltabindicatorpainter_raster.cpp; this file owns the per-strip model,
 // the dirty tracking and the one texture per strip (a virtual screen running
 // scrolling has a band of its own beside its siblings).
@@ -104,7 +104,7 @@ bool ScrollTabIndicatorPainter::setIndicators(const QString& strip, KWin::Logica
     entry.output = output;
     // The whole point of the equality check: this is called on every caption
     // tick, color reply and settings edge with mostly unchanged data, and
-    // rasterising is a QPainter pass plus a texture upload. A false here
+    // rasterizing is a QPainter pass plus a texture upload. A false here
     // tells the caller not to damage either.
     if (entry.indicators == indicators && entry.style == style) {
         return false;
@@ -154,7 +154,7 @@ bool ScrollTabIndicatorPainter::setHover(KWin::LogicalOutput* output, const QPoi
             continue;
         }
         // Only the indicators that lost and gained the hover change pixels, so
-        // only those rects need re-rasterising (see paint()). The full raster
+        // only those rects need re-rasterizing (see paint()). The full raster
         // path still covers them when `dirty` is set for another reason.
         const QRect lost = indicatorRectFor(entry, entry.hoveredWindowId);
         const QRect gained = indicatorRectFor(entry, hoverHere);
@@ -387,7 +387,7 @@ void ScrollTabIndicatorPainter::clearAll()
 void ScrollTabIndicatorPainter::releaseGl()
 {
     // Models are kept: an output whose context went away and came back
-    // rasterises again on its next paint, because dropping the texture also
+    // rasterizes again on its next paint, because dropping the texture also
     // sets the entry dirty. The graveyard is drained here too, so a clear
     // that ran off-context before teardown still frees its name under this
     // context.
@@ -491,7 +491,7 @@ bool ScrollTabIndicatorPainter::paintStrip(PerStrip& stripEntry, const KWin::Ren
     if (entry->dirty || !entry->texture || geometryChanged) {
         if (entry->failedBounds == entry->bounds && entry->failedScale == scale) {
             // A previous attempt at exactly this bounds/scale pair failed to
-            // rasterise or upload. Retrying every frame would be a full
+            // rasterize or upload. Retrying every frame would be a full
             // union-sized QPainter pass per frame for as long as the failure
             // persists; the latch is cleared by setIndicators (model or
             // style change) and by a scale change, which are the only things
@@ -510,7 +510,7 @@ bool ScrollTabIndicatorPainter::paintStrip(PerStrip& stripEntry, const KWin::Ren
         // pixels this pass is allowed to touch, and no border column can fall
         // outside one box while inside the other.
         //
-        // The band used to be rasterised at ceil(w*scale) and blitted at
+        // The band used to be rasterized at ceil(w*scale) and blitted at
         // round(x*scale), which is exact only when both scaled edges are whole.
         // At a fractional scale they generally are not, and the two boxes then
         // disagree by a device column at each end: at scale 1.15 a band at
@@ -542,7 +542,7 @@ bool ScrollTabIndicatorPainter::paintStrip(PerStrip& stripEntry, const KWin::Ren
             entry->dirty = false;
             return false;
         }
-        // Rasterised through the device-addressed form, because the aligned
+        // Rasterized through the device-addressed form, because the aligned
         // origin sits BETWEEN logical pixels whenever the floor moved it.
         const QImage image = ScrollTabRaster::rasterisePatch(entry->indicators, entry->style,
                                                              renderOrigin + QPointF(deviceOrigin) / scale,
@@ -580,7 +580,7 @@ bool ScrollTabIndicatorPainter::paintStrip(PerStrip& stripEntry, const KWin::Ren
         entry->textureRenderOrigin = renderOrigin;
         entry->dirty = false;
     } else if (!entry->hoverDirtyRects.isEmpty()) {
-        // Hover moved and nothing else did: re-rasterise only the indicator
+        // Hover moved and nothing else did: re-rasterize only the indicator
         // rects that changed and sub-update the texture in place. A hover
         // enter/leave is the commonest reason this texture changes, and the
         // union can span most of an output for a wide strip, so the full
@@ -592,7 +592,7 @@ bool ScrollTabIndicatorPainter::paintStrip(PerStrip& stripEntry, const KWin::Ren
                 continue;
             }
             // Offset in the texture's DEVICE pixels: the texture was
-            // rasterised for textureBounds at textureScale, and the patch
+            // rasterized for textureBounds at textureScale, and the patch
             // lands at the scaled delta between the two origins. That delta
             // is only whole at integral scales; at a fractional scale an
             // indicator origin generally does not fall on the device grid,
@@ -677,7 +677,7 @@ bool ScrollTabIndicatorPainter::paintStrip(PerStrip& stripEntry, const KWin::Ren
     // TransitionPass::drawOutputQuad, which feeds scaledRenderRect to the
     // same matrix.
     // AT REST the origin is the render rect's own scaled corner plus the
-    // texture's device origin, verbatim: the texture was rasterised for the
+    // texture's device origin, verbatim: the texture was rasterized for the
     // band's device-aligned box measured from that corner, so this is a whole
     // device pixel of the render target by construction and the quad covers
     // exactly that box. scaledRenderRect() is the integer corner the ortho
@@ -687,9 +687,9 @@ bool ScrollTabIndicatorPainter::paintStrip(PerStrip& stripEntry, const KWin::Ren
     // it is the ortho's corner that decides where column zero lands.
     // No rounding step is needed or wanted here — the alignment happened at
     // raster time, where the pixels could be drawn to match it, rather than
-    // being applied to a texture already rasterised for somewhere else.
+    // being applied to a texture already rasterized for somewhere else.
     //
-    // MID-LEG the view offset is added unrounded. Snapping it would quantise
+    // MID-LEG the view offset is added unrounded. Snapping it would quantize
     // the view spring to whole device pixels and make a smooth scroll step,
     // and a leg damages the whole output every frame anyway (the spring's own
     // repaint pump), so the damage-box agreement the alignment buys is not at
@@ -712,7 +712,7 @@ bool ScrollTabIndicatorPainter::paintStrip(PerStrip& stripEntry, const KWin::Ren
     // runs inside KWin's scene walk, and the effect's own convention is that
     // no pass leaks GL state into the next one.
     const ShaderInternal::ScopedGlState glStateGuard;
-    // The rasterised image is ARGB32_PREMULTIPLIED, so the source color is
+    // The rasterized image is ARGB32_PREMULTIPLIED, so the source color is
     // already multiplied by its alpha and the correct blend is
     // (ONE, ONE_MINUS_SRC_ALPHA). Using (SRC_ALPHA, ONE_MINUS_SRC_ALPHA)
     // against premultiplied data double-darkens every translucent pixel —

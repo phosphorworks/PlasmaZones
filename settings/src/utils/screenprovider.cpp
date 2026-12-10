@@ -205,7 +205,7 @@ bool setMonitorDisabledFor(ISettings* settings, PhosphorZones::AssignmentEntry::
     }
 
     QString id = PhosphorScreens::ScreenIdentity::idForName(screenName);
-    // Empty id means the connector name couldn't be canonicalised — bail
+    // Empty id means the connector name couldn't be canonicalized — bail
     // rather than inserting an empty string into the disabled list (which
     // would never round-trip back to a real screen). Symmetric to the
     // warnings emitted by fetchScreens() above so a stale screenName

@@ -15,7 +15,7 @@
 #include <iterator>
 #include <vector>
 
-// Layout + rasterisation of the scrolling strip's tab indicators.
+// Layout + rasterization of the scrolling strip's tab indicators.
 //
 // This is the visual spec for the pills. It was ported line by line from the
 // daemon's QML rendering (ScrollTabStripContent.qml, deleted with the move to
@@ -414,7 +414,7 @@ QImage rasterisePatch(const QVector<ScrollTabIndicator>& indicators, const Scrol
     // compositing is DEFINED for premultiplied targets, and every color here
     // is potentially translucent (the pill background at 0.85, the hairline
     // border at 0.2, an inactive bar segment at 0.35, a fully transparent
-    // inactive chip). Rasterising straight-alpha would produce wrong colors
+    // inactive chip). Rasterizing straight-alpha would produce wrong colors
     // at every partially-covered antialiased edge. The blit then uses the
     // matching premultiplied blend func, so the format is load-bearing at
     // both ends.
@@ -433,7 +433,7 @@ QImage rasterisePatch(const QVector<ScrollTabIndicator>& indicators, const Scrol
     painter.translate(-bounds.topLeft());
     // The label font is NOT hoisted, because it is not one font: the chip
     // style sizes it to the chip's thickness, which is per indicator. Fitted
-    // fonts are memoised by thickness for the length of this call — the
+    // fonts are memoized by thickness for the length of this call — the
     // indicators of one output nearly always share a thickness (it comes from
     // the one Width setting), so in practice this is one fit per raster, and
     // a linear scan over a handful of entries is cheaper than any keyed
@@ -500,7 +500,7 @@ QImage rasterisePatch(const QVector<ScrollTabIndicator>& indicators, const Scrol
         painter.setPen(Qt::NoPen);
 
         const qreal chipRadius = tabRadius(style, chip.thickness);
-        // Fit the label to THIS indicator's chip thickness (memoised above).
+        // Fit the label to THIS indicator's chip thickness (memoized above).
         // Done once per indicator rather than per tab: every chip of one
         // indicator shares the thickness, which is the indicator's short
         // extent minus the inset.

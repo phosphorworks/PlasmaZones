@@ -338,7 +338,7 @@ inline constexpr bool counterAssertsByPosition(bool outOfViewEntry, bool wayland
 
 /// Where a position-only counter seats a frame of size @p live in @p column:
 /// centered, with the shift clamped at zero so a frame larger than its column
-/// stays at the column's origin. The same centring the offered-column pass in
+/// stays at the column's origin. The same centering the offered-column pass in
 /// the frame hook and the paint resolver (scrollVisualTranslationFor) apply,
 /// so the three agree on where the window sits.
 inline QPoint reseatOrigin(const QRect& column, const QSize& live)
@@ -551,7 +551,7 @@ struct ColumnAnswerGates
 
 /// Whether a strip window's frame reads as its client's answer to the column
 /// it was offered. The ONE predicate both consumers of the answer ask, the
-/// report to the engine and the offered-column centring, so neither can act on
+/// report to the engine and the offered-column centering, so neither can act on
 /// a frame the other would refuse.
 ///
 /// @p settled is a statement about KWin's bookkeeping, not about configures:
@@ -561,7 +561,7 @@ struct ColumnAnswerGates
 /// off as the answer to the newest offer. It is not proof that nothing is in
 /// flight: a move clears the placing flag of the configures still queued, so
 /// after a move issued while several configures were queued, an older one's
-/// ack can read settled (F49). The centring this predicate gates no longer
+/// ack can read settled (F49). The centering this predicate gates no longer
 /// moves an unsettled window, which leaves a batch's size-preserving move
 /// issued over queued resizes as the one producer of that ordering.
 ///

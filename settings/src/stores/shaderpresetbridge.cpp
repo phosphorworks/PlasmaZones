@@ -72,7 +72,7 @@ void fillRow(const PhosphorShaders::ShaderPreset& preset, QVariantMap& out)
 
 /// Whether @p path resolves inside @p dir.
 ///
-/// Both are canonicalised, so a symlink anywhere along either is followed before the
+/// Both are canonicalized, so a symlink anywhere along either is followed before the
 /// comparison: what is being asked is where the write or unlink would LAND, not how it
 /// is spelled. An unresolvable path (a dangling link, a parent that does not exist)
 /// answers false, which is the fail-closed reading.
@@ -252,7 +252,7 @@ bool ShaderPresetBridge::commit(const PhosphorShaders::ShaderPreset& preset)
     // The check is on the leaf FILE only, so a symlinked preset DIRECTORY is followed
     // and written through. Deliberate: that directory is the user's own XDG tree, a
     // symlink at that level is the ordinary way to keep presets elsewhere, and the
-    // containment test above canonicalises, so it agrees rather than fighting it.
+    // containment test above canonicalizes, so it agrees rather than fighting it.
     if (QFileInfo(path).isSymLink()) {
         const QString error = PhosphorI18n::tr("Could not write the preset to disk.", "@info");
         qCWarning(lcConfig) << "ShaderPresetBridge: refusing to write through a symlink in the preset directory" << path

@@ -55,7 +55,7 @@ void PlasmaZonesEffect::initRenderingAndRegistries()
     // Vertex snapping stays at KWin's default (Round) here and is toggled
     // per frame by prePaintScreen: None only while an animation or shader
     // transition is in flight, Round the rest of the time. None exists for
-    // sub-pixel animation smoothness (KWin's Round quantises smooth
+    // sub-pixel animation smoothness (KWin's Round quantizes smooth
     // translates into 1px steps — visible judder at low velocities; MagicLamp
     // uses None for its quad deformation for the same reason). But the mode
     // is effect-global and every decorated window is PERMANENTLY redirected
@@ -920,7 +920,7 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
             m_idCaches.windowIdReverse.remove(cachedId);
             // Free the border entry AND its multipass FBO targets keyed by this
             // window id. Normally removeWindowDecoration (run from slotWindowClosed)
-            // already cleared both; the explicit call here is defence-in-depth
+            // already cleared both; the explicit call here is defense-in-depth
             // for a window deleted without a preceding close. Pass the window
             // pointer so the GL release (setShader(nullptr) + unredirect) can
             // still run — findWindowById returns null post-delete. Critically
@@ -958,7 +958,7 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
             // the slotWindowClosed removal alone is not enough; drop it here too
             // (keyed by the frozen cachedId) or the entry leaks for the session.
             m_focusFade.remove(cachedId);
-            // Same delete-without-close defence for the layer snapshot: the
+            // Same delete-without-close defense for the layer snapshot: the
             // normal removal lives in slotWindowClosed, which a window deleted
             // without a preceding close never reaches. No restore is possible
             // (the window is gone); this only keeps the map bounded.
@@ -1073,7 +1073,7 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
         // `m_pendingShaderExpiryEnd.contains(w)` check would see the stale
         // entry and decline to insert a fresh one), leaking that window's
         // first lifecycle-event teardown. endShaderTransition above also
-        // removes this entry as defence-in-depth, but if a teardown ran
+        // removes this entry as defense-in-depth, but if a teardown ran
         // earlier in the session and the queued lambda was still pending
         // when windowDeleted fires, the lambda's safeWindow QPointer
         // catches deletion — the bare set entry then needs explicit

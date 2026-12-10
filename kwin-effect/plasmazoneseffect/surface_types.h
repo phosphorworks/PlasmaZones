@@ -138,7 +138,7 @@ struct SurfaceParamValues
 /// borderShader() global produced for the one selected pack — the main MapTexture
 /// GLShader, its contract uniform locations, the pack-declared customParams /
 /// customColors locations + resolved-default VALUES, the main-pass iChannel
-/// locations, and the compiled multipass buffer passes — now parameterised per
+/// locations, and the compiled multipass buffer passes — now parameterized per
 /// pack id so per-window decoration chains can each render their own base pack.
 ///
 /// Compiled on first use (compiledPack), cached for the effect's lifetime, and

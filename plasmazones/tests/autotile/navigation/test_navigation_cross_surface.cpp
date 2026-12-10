@@ -775,7 +775,7 @@ void TestNavigationCrossSurface::inSurfaceMove_doesNotEmitExpectedMove()
 
 void TestNavigationCrossSurface::crossVirtualScreen_focusRight_crossesToSiblingVirtualScreen()
 {
-    // Virtual screens are standardised first-class outputs: one physical
+    // Virtual screens are standardized first-class outputs: one physical
     // monitor split into two virtual screens. Cross-output navigation must
     // treat the sibling virtual screen as the neighbor output — the resolver
     // iterates effectiveScreenIds() (which yields the vs IDs) and reads their

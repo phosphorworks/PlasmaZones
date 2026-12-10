@@ -141,7 +141,7 @@ private Q_SLOTS:
         // (The memory can never be the ONLY surviving state through the
         // public API — every path that empties the layer sets also clears
         // the matching memory — so isEmpty()'s memory terms are pure
-        // defence and cannot be pinned from here; this slot pins clear()'s
+        // defense and cannot be pinned from here; this slot pins clear()'s
         // own resets.)
         state.setFloating(kFloat, true);
         state.noteFocused(kFloat);

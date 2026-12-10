@@ -305,7 +305,7 @@ void PlasmaZonesEffect::setupWindowConnections(KWin::EffectWindow* w)
             // The counter is raised by every bracketed maximize write this
             // handler makes, not only the column-maximize ones, so the
             // monocle apply and release skip here too on X11. That is the
-            // same judgement applied consistently: motion this effect
+            // same judgment applied consistently: motion this effect
             // authored is animated by the batch that authored it — a
             // placement leg anchored at the captured pre-maximize rect
             // (monocleBitWritten / monocleBitReleased in the tile batch) —
@@ -486,7 +486,7 @@ void PlasmaZonesEffect::setupWindowConnections(KWin::EffectWindow* w)
 
     // The tiling handler's frame-commit slot: the strip counter-assert against
     // an external mover, the virtual-screen crossing detector for tracked
-    // tiles, and the autotile centring of a Wayland window that committed a
+    // tiles, and the autotile centering of a Wayland window that committed a
     // smaller size than its tile. Connected ahead of the lambda below, so a
     // re-seat the counter-assert makes is in place before the offered-column
     // read runs.
@@ -691,7 +691,7 @@ void PlasmaZonesEffect::setupWindowConnections(KWin::EffectWindow* w)
             //
             // Scoped to strip members: this is the only path that
             // relocates a window away from its committed rect, so it is
-            // the only one where a divergent commit desynchronises the
+            // the only one where a divergent commit desynchronizes the
             // leg from where the window will actually be.
             //
             // NOT for a commit at a park. A leaving column's leg ends at the
@@ -740,7 +740,7 @@ void PlasmaZonesEffect::setupWindowConnections(KWin::EffectWindow* w)
             // same answer when a settle changes no frame.
             //
             // Cheapest test first, and the ordering is load-bearing for
-            // cost rather than correctness. scrollManagedOutputFor memoises
+            // cost rather than correctness. scrollManagedOutputFor memoizes
             // only WITHIN a paint pass, and this lambda runs off the paint
             // cycle, so once any screen is scrolling — its own first test
             // is hasScrollingScreens, which costs nothing when none is —
@@ -1261,7 +1261,7 @@ bool PlasmaZonesEffect::frameReadsAsColumnAnswer(KWin::EffectWindow* w, const QS
     // change of a strip window and on every commit while an answer is owed,
     // and the scroll-managed resolve is the costly one.
     //
-    // Settled compares the whole rect, exactly, unlike the autotile centring
+    // Settled compares the whole rect, exactly, unlike the autotile centering
     // pass's one-pixel tolerance. KWin syncs its move-resize geometry to the
     // very rect it commits as the frame, skipping the sync only while a
     // configure that places the window is unacknowledged or about to be sent,
@@ -1312,7 +1312,7 @@ void PlasmaZonesEffect::centreOnColumnAnswer(KWin::EffectWindow* w, const QStrin
     if (!kw) {
         return;
     }
-    // The centring. The strip offers the full column rect the first time it
+    // The centering. The strip offers the full column rect the first time it
     // sees a column SIZE, because until the client has answered there is
     // nothing else to offer. A client that will not take that size commits
     // its own at the column's top-left, so a freshly inserted window — or one
@@ -1328,7 +1328,7 @@ void PlasmaZonesEffect::centreOnColumnAnswer(KWin::EffectWindow* w, const QStrin
     // Only ever handed a settled frame (F49, F154): the caller reaches here
     // only once @p live read as the answer (frameReadsAsColumnAnswer), whose
     // settled gate is what this relies on, and asks nothing again. A move
-    // retargets the configures still queued to the new position, so centring
+    // retargets the configures still queued to the new position, so centering
     // a frame that a queued resize is about to replace landed that resize
     // displaced, and undid the stale-ack re-issue (Body -1.5) positionally on
     // the very tick it was sent.
@@ -1355,11 +1355,11 @@ void PlasmaZonesEffect::centreOnColumnAnswer(KWin::EffectWindow* w, const QStrin
         return;
     }
     // A pure move(), so it cannot renegotiate the size the client settled on.
-    // Bracketed like the effect's other commits (applies, centring). The move
+    // Bracketed like the effect's other commits (applies, centering). The move
     // emits a synchronous frameGeometryChanged, which re-enters that signal's
     // whole connection list from the top: the tiling handler's slot (the
     // counter-assert, the virtual-screen crossing detector and the autotile
-    // centring pass) and the frame hook itself. Under the bracket the slot
+    // centering pass) and the frame hook itself. Under the bracket the slot
     // treats the move as the effect's own rather than an external or
     // user-driven one, and the frame hook's read declines at its
     // inGeometryApply gate, so the re-entry neither reports nor moves again.

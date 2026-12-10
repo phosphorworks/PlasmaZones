@@ -588,7 +588,7 @@ private Q_SLOTS:
     //
     // Each scenario uses a DISTINCT instanceId: shouldFloatByRule resolves through
     // resolveCached, keyed on (windowId, ruleSet revision), so the verdict for a
-    // given window is memoised — the production invariant (a window is resolved
+    // given window is memoized — the production invariant (a window is resolved
     // once at open). Reusing one windowId across differing metadata would read the
     // first cached verdict, not the new metadata.
     // ────────────────────────────────────────────────────────────────────
@@ -775,7 +775,7 @@ private Q_SLOTS:
         m_wta->setWindowMetadata(instance, appId, QString(), QStringLiteral("Title v1"), QString(), 0, 0, QString(),
                                  normalType, modal);
         // Caption-only refresh: title changes, extended map EMPTY. The daemon must
-        // preserve IsModal. Resolve only AFTER the merge (resolveCached memoises per
+        // preserve IsModal. Resolve only AFTER the merge (resolveCached memoizes per
         // windowId), so the verdict reflects the merged registry state.
         m_wta->setWindowMetadata(instance, appId, QString(), QStringLiteral("Title v2 — chatty"), QString(), 0, 0,
                                  QString(), normalType, QVariantMap());

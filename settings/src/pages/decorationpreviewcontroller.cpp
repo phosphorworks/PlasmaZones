@@ -128,7 +128,7 @@ DecorationPreviewController::DecorationPreviewController(PhosphorSurfaceShaders:
         // user's own highlight/inactive overrides are set.
         //
         // Watched as an event rather than through QGuiApplication's
-        // paletteChanged signal, which Qt 6 deprecates in favour of exactly
+        // paletteChanged signal, which Qt 6 deprecates in favor of exactly
         // this event.
         app->installEventFilter(this);
     }

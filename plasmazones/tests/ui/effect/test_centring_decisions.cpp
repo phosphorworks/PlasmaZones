@@ -10,8 +10,8 @@ using PlasmaZones::CentringDecisions::TileHoldVerdict;
 using PlasmaZones::CentringDecisions::tileHoldVerdict;
 
 /**
- * @brief The centring pass's witness: whether the window's commanded origin
- *        still belongs to the tile its centring target names (F536), what a
+ * @brief The centering pass's witness: whether the window's commanded origin
+ *        still belongs to the tile its centering target names (F536), what a
  *        tile hold does with a commit (#1333), and whether a decoration change
  *        is reported as the tile's minimum.
  */
@@ -108,7 +108,7 @@ private Q_SLOTS:
         QCOMPARE(tileHoldVerdict(zone(), grown, grown, false), TileHoldVerdict::Reassert);
     }
 
-    // A commit at the tile, or within the centring tolerance of it, keeps
+    // A commit at the tile, or within the centering tolerance of it, keeps
     // the hold watching.
     void tileHold_fillsTile_keeps()
     {

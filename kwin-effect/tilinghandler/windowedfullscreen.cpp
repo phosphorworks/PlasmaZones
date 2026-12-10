@@ -641,7 +641,7 @@ void TilingHandler::dispatchMaximizeToEdgesToggle(const QString& screenId, const
             return;
         }
         m_claimedMaximizePresses.remove(windowId); // no answer is coming
-        // The one outcome that leaves the user's click visibly unhonoured, and until now the only record of it was
+        // The one outcome that leaves the user's click visibly unhonored, and until now the only record of it was
         // the window snapping back.
         if (reply.isError()) {
             qCWarning(lcEffect) << "Maximize toggle refused for" << windowId

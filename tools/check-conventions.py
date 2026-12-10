@@ -819,7 +819,7 @@ def rule_recipe_prose(files: list[str]) -> list[Violation]:
 # This is worth a gate rather than a comment because the margin is thin and
 # shared: two SPDX lines plus a blank put the pragma at byte ~105 in most of
 # these files, leaving around twenty bytes. One more header line, or a longer
-# licence identifier applied tree-wide, would trip every one of them at once
+# license identifier applied tree-wide, would trip every one of them at once
 # and the failure would arrive as a wall of warnings from files nobody edited.
 JS_PRAGMA_WINDOW = 128
 JS_PRAGMA = b".pragma library"
