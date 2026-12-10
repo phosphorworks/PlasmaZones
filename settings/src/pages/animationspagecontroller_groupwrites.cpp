@@ -361,7 +361,7 @@ int AnimationsPageController::clearFieldOnPaths(const QStringList& rawPaths, con
     // silently honoring it could strip a motion set's fields.
     if (field != QLatin1String(PhosphorAnimation::Profile::JsonFieldCurve)
         && field != QLatin1String(PhosphorAnimation::Profile::JsonFieldDuration)) {
-        qCWarning(lcConfig) << "clearFieldOnPaths: refusing to clear unrecognised field" << field;
+        qCWarning(lcConfig) << "clearFieldOnPaths: refusing to clear unrecognized field" << field;
         return -1;
     }
 

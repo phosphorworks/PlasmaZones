@@ -15239,7 +15239,7 @@
     </message>
     <message>
         <location filename=".qml-stubs/settings/qml/pages/shaders/ShaderBrowserPage.qml.cpp" line="393"/>
-        <source>Uncategorised</source>
+        <source>Uncategorized</source>
         <comment>@title:group fallback for shaders without a category</comment>
         <translation type="unfinished"></translation>
     </message>

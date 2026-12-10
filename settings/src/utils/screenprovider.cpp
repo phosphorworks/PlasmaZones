@@ -214,7 +214,7 @@ bool setMonitorDisabledFor(ISettings* settings, PhosphorZones::AssignmentEntry::
     // toggle should revert its visual state when this returns false.
     if (id.isEmpty()) {
         qCWarning(lcConfig) << "setMonitorDisabledFor: unknown screen name" << screenName
-                            << "— could not canonicalise to a screen id, refusing to write empty entry";
+                            << "— could not canonicalize to a screen id, refusing to write empty entry";
         return false;
     }
     QStringList list = settings->disabledMonitors(mode);

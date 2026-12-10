@@ -111,7 +111,7 @@ QImage ShaderInternal::loadUserTextureImage(const QString& path, int svgMaxDim)
         // at svgMaxDim on both axes is svgMaxDim squared times 4 bytes.
         const QSize budgetedSvg = budgetedSize(size);
         if (budgetedSvg != size) {
-            qCWarning(lcEffect) << "Pack texture SVG rasterise size" << size << "exceeds the byte budget"
+            qCWarning(lcEffect) << "Pack texture SVG rasterize size" << size << "exceeds the byte budget"
                                 << kMaxTexturePixelBytes << "B, downscaling to" << budgetedSvg << "for" << path;
             size = budgetedSvg;
         }

@@ -841,7 +841,7 @@ def _dep5_failures() -> list[str]:
     # The licence split, in both directions, including last-match-wins: libs/* is
     # declared after * and governs.
     if not any("declares" in m for m in run({"src/a.cpp": hdr(lic="LGPL-2.1-or-later")})):
-        bad.append("dep5_problems missed a header/stanza licence mismatch")
+        bad.append("dep5_problems missed a header/stanza license mismatch")
     # A SUBSTRING mismatch, which is the one an `in` test would miss. GPL-3.0 against a
     # GPL-3.0-or-later header is a real DEP-5 defect (the stanza under-declares the
     # licence), and the only mismatch planted above has neither string inside the other,
@@ -849,14 +849,14 @@ def _dep5_failures() -> list[str]:
     if not any("declares" in m for m in
                run({"src/a.cpp": hdr(lic="GPL-3.0-or-later")},
                    dep5="Files: *\nCopyright: 2026 Phosphor Works Team\nLicense: GPL-3.0\n")):
-        bad.append("dep5_problems missed a stanza licence that is a substring of the header's")
+        bad.append("dep5_problems missed a stanza license that is a substring of the header's")
     # THE MIRROR, because one direction of a substring pair is not the pair. Header inside
     # stanza is the other real defect: the HEADER under-declares. Pinning only the first
     # direction left `got not in s["license"]` passing.
     if not any("declares" in m for m in
                run({"src/a.cpp": hdr(lic="GPL-3.0")},
                    dep5="Files: *\nCopyright: 2026 Phosphor Works Team\nLicense: GPL-3.0-or-later\n")):
-        bad.append("dep5_problems missed a header licence that is a substring of the stanza's")
+        bad.append("dep5_problems missed a header license that is a substring of the stanza's")
     if run({"libs/phosphor-x/a.cpp": hdr(lic="LGPL-2.1-or-later")}):
         bad.append("dep5_problems ignored last-match-wins and used the first matching stanza")
 

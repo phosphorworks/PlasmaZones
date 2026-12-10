@@ -166,7 +166,7 @@ def _spdx_suffix_failures(partition_readable) -> list[str]:
         if good in reported:
             bad.append("rule_spdx reported a file carrying a valid head header")
         if idless not in reported:
-            bad.append("rule_spdx missed a copyright line with no licence identifier")
+            bad.append("rule_spdx missed a copyright line with no license identifier")
         if copyless not in reported:
             bad.append("rule_spdx missed an identifier with no copyright line")
         if toodeep not in reported:
