@@ -1286,10 +1286,49 @@ add_test(NAME test_accessible_expansion COMMAND test_accessible_expansion)
 # Qt (PlasmaZones#100). The test name is not the name of its target, so the
 # sweep below does not reach it, and it gets the isolation here. The platform
 # is offscreen, so no window opens on the desktop of the user.
+#
+# The check also shows each page in a window 940 px and 1600 px wide, with
+# every row and section expanded, and fails on a text or a control that
+# reaches past the edge of the area that shows it. So that the decoration
+# pages show pack rows with their parameter editors, the test gets the pinned
+# shader packs as a system data dir, laid out as the install lays them out,
+# and a config that gives four surfaces a chain of packs.
+set(_pz_page_check_data "${CMAKE_CURRENT_BINARY_DIR}/page-check-data")
+file(MAKE_DIRECTORY "${_pz_page_check_data}/phosphor-works/shaders")
+foreach(_pz_pair IN ITEMS "${PHOSPHOR_SURFACE_PACKS_DATA_SUBDIR}|${PHOSPHOR_SURFACE_PACKS_DIR}"
+                          "${PHOSPHOR_ANIMATION_PACKS_DATA_SUBDIR}|${PHOSPHOR_ANIMATION_PACKS_DIR}"
+                          "${PHOSPHOR_OVERLAY_PACKS_DATA_SUBDIR}|${PHOSPHOR_OVERLAY_PACKS_DIR}"
+                          "${PHOSPHOR_POINTER_PACKS_DATA_SUBDIR}|${PHOSPHOR_POINTER_PACKS_DIR}"
+                          "${PHOSPHOR_CURVES_DATA_SUBDIR}|${PHOSPHOR_CURVES_DIR}")
+    string(REPLACE "|" ";" _pz_pair "${_pz_pair}")
+    list(GET _pz_pair 0 _pz_subdir)
+    list(GET _pz_pair 1 _pz_source)
+    file(CREATE_LINK "${_pz_source}" "${_pz_page_check_data}/${_pz_subdir}" SYMBOLIC)
+endforeach()
+# The sandbox of the target (test-xdg/plasmazones-settings), which only this
+# test uses. The check saves no setting, and each configure writes the file
+# again, so each run starts from this config.
+file(WRITE "${CMAKE_BINARY_DIR}/test-xdg/plasmazones-settings/config/phosphor-works/plasmazones/config.json" [=[
+{
+    "Decorations": {
+        "DecorationProfileTree": {
+            "baseline": {},
+            "overrides": [
+                {"path": "window", "profile": {"chain": ["phosphor-glass", "border-phosphor"], "parameters": {}}},
+                {"path": "osd", "profile": {"chain": ["phosphor-glass", "border-gradient"], "parameters": {}}},
+                {"path": "popup.zoneSelector", "profile": {"chain": ["blur", "border"], "parameters": {}}},
+                {"path": "pointer", "profile": {"chain": ["phosphor-trail", "click-ripple"], "parameters": {}}}
+            ]
+        }
+    },
+    "_version": 10
+}
+]=])
 add_test(NAME test_settings_page_check COMMAND plasmazones-settings --check-pages)
-set_tests_properties(test_settings_page_check PROPERTIES TIMEOUT 600)
+set_tests_properties(test_settings_page_check PROPERTIES TIMEOUT 900)
 phosphor_apply_test_isolation(plasmazones-settings test_settings_page_check)
-phosphor_append_test_environment(test_settings_page_check "QT_QPA_PLATFORM=offscreen")
+phosphor_append_test_environment(test_settings_page_check "QT_QPA_PLATFORM=offscreen"
+                                 "XDG_DATA_DIRS=${_pz_page_check_data}")
 
 # ─── ABOVE THIS LINE: ADD NEW TESTS ───
 # The isolation reads the TESTS of this folder, so a test registered below it
