@@ -11,8 +11,10 @@
 # The spec and its changelog generator are in plasmazones/ of the packaging
 # repository, not in this tree. The recipe clones that repository and copies
 # plasmazones/ to packaging/ here, the same place the release workflow puts it,
-# and replaces any packaging/ that is already there. COPR's make_srpm method
-# runs with network access.
+# and replaces any packaging/ that is already there. The spec names no archive
+# pin: tools/recipe-pins.py of that repository writes the archives that
+# cmake/PlasmaZonesDependencies.cmake of this tree pins into it, as the release
+# workflow does. COPR's make_srpm method runs with network access.
 
 PACKAGING_URL := https://github.com/phosphorworks/packaging
 SPEC := packaging/rpm/plasmazones.spec
@@ -37,6 +39,8 @@ srpm:
 	git clone --depth 1 $(PACKAGING_URL) /tmp/$(NAME)-packaging
 	mkdir -p packaging
 	cp -a /tmp/$(NAME)-packaging/plasmazones/. packaging/
+	command -v python3 >/dev/null || dnf -y install python3
+	python3 /tmp/$(NAME)-packaging/tools/recipe-pins.py packaging
 
 	# Stamp version into spec
 	sed -i 's/^Version:.*/Version:        $(VERSION)/' $(SPEC)
@@ -70,7 +74,7 @@ srpm:
 		--exclude=.git --exclude='build*' --exclude=.claude \
 		--exclude=./.cache --exclude=./packaging .
 
-	# The spec's Source1 to Source4, the dependency archives pinned in
+	# The spec's other Sources, the dependency archives pinned in
 	# cmake/PlasmaZonesDependencies.cmake and the pinned phosphor-libs tree. rpmbuild -bs packs every Source into
 	# the SRPM and fails on a missing one, and the binary build then reads them
 	# offline from its source directory. The script mode downloads each one

@@ -150,7 +150,7 @@ jobs:
         with:
           python-version: "3.x"
 
-      # The dep5, dep-pins and recipe-prose rules read the release recipes in
+      # The dep5 and recipe-prose rules read the release recipes in
       # phosphorworks/packaging (tools/conventions_packaging.py). A change set
       # has one branch name in each repository, so a pull request reads the
       # packaging branch of its own name when there is one, and main otherwise.
