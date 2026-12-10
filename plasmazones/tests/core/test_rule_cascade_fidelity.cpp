@@ -245,7 +245,7 @@ private Q_SLOTS:
         rules.append(CRB::makeAssignmentRule(QStringLiteral("Default"), QString(), 0, QString(),
                                              QStringLiteral("snapping"), QStringLiteral("{global}"), QString(), 1,
                                              QString()));
-        // Add the pinned rule AFTER the floor so list order would favour the
+        // Add the pinned rule AFTER the floor so list order would favor the
         // floor if priority were ignored — priority must still win.
         rules.append(CRB::makeAssignmentRule(QStringLiteral("DP-1 d2"), QStringLiteral("DP-1"), 2, QString(),
                                              QStringLiteral("snapping"), QStringLiteral("{specific}"), QString(), 303,
@@ -496,7 +496,7 @@ private Q_SLOTS:
                                                        /*autotileMode=*/true, /*snappingLayout=*/QString(),
                                                        /*tilingAlgorithm=*/QStringLiteral("dwindle"), /*priority=*/999);
         // Insert mixed BEFORE the context-only rule so list order would
-        // favour the mixed rule if structure alone won the resolution.
+        // favor the mixed rule if structure alone won the resolution.
         QVERIFY(f.store->setAllRules({mixed, contextOnly}));
 
         const PhosphorZones::AssignmentEntry entry =
@@ -608,7 +608,7 @@ private Q_SLOTS:
             // ... versus the user catch-all floor at priority 1, well below it.
             const PWR::Rule catchAll =
                 makeUserCatchAllRule(/*autotileMode=*/false, QStringLiteral("{grid-2x2}"), QString(), 1);
-            // Insert the catch-all FIRST so list order would favour it; the pin
+            // Insert the catch-all FIRST so list order would favor it; the pin
             // still wins on DP-5 because its priority outranks the floor.
             QVERIFY(f.store->setAllRules({catchAll, pinned}));
 

@@ -1293,7 +1293,7 @@ bool ProfileStore::exportProfile(const QString& id, const QString& destLocalPath
 {
     // Every other user-path boundary in the settings app funnels through this
     // before opening. FileUrl.toLocalFile yields an empty string for a non-local
-    // save target, and the sanitiser rejects a relative or traversing one.
+    // save target, and the sanitizer rejects a relative or traversing one.
     const QString destPath = Utils::sanitizeIOPath(destLocalPath);
     if (destPath.isEmpty()) {
         Q_EMIT toastRequested(PhosphorI18n::tr("Could not write to that location."));

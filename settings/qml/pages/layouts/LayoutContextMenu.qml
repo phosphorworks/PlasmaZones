@@ -119,7 +119,7 @@ Menu {
             }
         ];
     }
-    // Memoised screens snapshot, held only when there is more than one screen
+    // Memoized screens snapshot, held only when there is more than one screen
     // (the multi-screen menu items appear in that case alone). The binding
     // tracks scope.screens directly, so a screensChanged emit
     // (daemon-driven hot-plug, a late-arriving D-Bus reply) refreshes it with

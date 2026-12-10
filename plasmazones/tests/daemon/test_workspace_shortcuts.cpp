@@ -8,7 +8,7 @@
 //     Settings Q_PROPERTY, a registered action, a catalog entry, and is in
 //     the gated family (and no other id is), so a row added to one of the
 //     schema, the registration table, the slot loops or the catalog alone
-//     fails here instead of shipping unbindable or uncatalogued;
+//     fails here instead of shipping unbindable or uncataloged;
 //   - the gate: parked rows leave the cheatsheet and the shell catalog, and
 //     the focus pair parks while KWin keeps its stock chords;
 //   - the all-unassigned slot families fold into one row each;

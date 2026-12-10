@@ -198,8 +198,8 @@ void PlasmaZonesEffect::runPlacementLockCheck(KWin::EffectWindow* window)
     if (window->isWaylandClient() && in.frame.size() != target.size()) {
         scheduleWaylandTileResizeNudge(window, target, in.frame.size(), latestCommand);
     }
-    // The apply dropped the autotile centring target. Arm it again, so that
-    // the centring pass centers the window in its tile if the client refuses
+    // The apply dropped the autotile centering target. Arm it again, so that
+    // the centering pass centers the window in its tile if the client refuses
     // the put-back, as it does for the tile batch.
     if (autotileWayland) {
         m_tilingHandler->armCentring(windowId, target);

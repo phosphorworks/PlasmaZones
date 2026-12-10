@@ -31,7 +31,7 @@
  * That last property is the one to defend. This scrape has twice been written in a way
  * that quietly resolved a fetch to the wrong key while its own self-check still
  * balanced, which is the very failure it is here to prevent. If you change it, make the
- * unrecognised case LOUD.
+ * unrecognized case LOUD.
  */
 
 #include <QTest>

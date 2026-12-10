@@ -10,7 +10,7 @@
  *     shares, including the code-point walk that accepts emoji and refuses
  *     controls, bidi overrides and unpaired surrogates,
  *   - the Workspaces.Named validator (canonicalNamedEntries): id
- *     canonicalisation without ever minting one, first-wins duplicate drops,
+ *     canonicalization without ever minting one, first-wins duplicate drops,
  *     the entry cap and the output bound,
  *   - the Workspaces.Slots target pair validators,
  *   - the trigger-list validators' drop of incomplete entries and the wheel
@@ -355,7 +355,7 @@ private Q_SLOTS:
     }
 
     /// The same contract through Settings: what a writer hands over is
-    /// canonicalised on the way in, and reading twice yields the same ids.
+    /// canonicalized on the way in, and reading twice yields the same ids.
     void namedEntries_throughSettingsNeverMint()
     {
         IsolatedConfigGuard guard;
@@ -483,7 +483,7 @@ private Q_SLOTS:
     // =========================================================================
 
     /// The named list compares canonical before and after, so handing over a
-    /// list that canonicalises to what is stored (padding, an unknown field)
+    /// list that canonicalizes to what is stored (padding, an unknown field)
     /// announces nothing, and a real change announces once.
     void namedEntriesSetter_announcesOnlyCanonicalChanges()
     {

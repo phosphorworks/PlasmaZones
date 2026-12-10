@@ -252,7 +252,7 @@ set(PLASMAZONES_APP_DIRECTORY_NAME "plasmazones")
 plasmazones_add_phosphor_components()
 
 # The private directory of the embedded libraries, where PlasmaZones' own
-# libraries go too, and the directory of their licence notices.
+# libraries go too, and the directory of their license notices.
 phosphor_embedded_dirs(LIBDIR PLASMAZONES_PRIVATE_LIBDIR LICENSEDIR PLASMAZONES_LICENSEDIR)
 # plasmazones_private_rpath(<variable> <install directory>)
 #

@@ -356,9 +356,9 @@ bool AnimationsPageController::setShaderOverride(const QString& path, const QStr
     }
 
     // Reject writes on paths the daemon's overlay service doesn't
-    // consume as a shader-leg surface. Defence in depth: the QML UI
+    // consume as a shader-leg surface. Defense in depth: the QML UI
     // gates the picker via `supportsShaderLeg`, but a Q_INVOKABLE is
-    // callable from anywhere (future scripts, tests, deserialisation
+    // callable from anywhere (future scripts, tests, deserialization
     // shims) and a stale tree entry on an unsupported path silently
     // shadows the user-intended parent override at runtime via the
     // resolver's deeper-leaf-wins overlay merge.

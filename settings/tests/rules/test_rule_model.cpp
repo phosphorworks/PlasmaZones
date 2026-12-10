@@ -509,7 +509,7 @@ void TestRuleModel::screenIdsOfCollectsOnlyLiteralPinOperators()
 void TestRuleModel::actionSummaryRendersAllEngineModes()
 {
     // Pin that `SetEngineMode` actionLabel renders all three vocabulary
-    // tokens (snapping / autotile / scrolling) as their localised display
+    // tokens (snapping / autotile / scrolling) as their localized display
     // strings. A regression that collapsed the Scrolling branch back into
     // raw-wire-token fallback would silently revert "Engine: Scrolling"
     // to lowercase "Engine: scrolling" — caught by this assertion.
@@ -531,7 +531,7 @@ void TestRuleModel::actionSummaryRendersAllEngineModes()
     const QString s0 = model.data(model.index(0, 0), RuleModel::ActionSummaryRole).toString();
     const QString s1 = model.data(model.index(1, 0), RuleModel::ActionSummaryRole).toString();
     const QString s2 = model.data(model.index(2, 0), RuleModel::ActionSummaryRole).toString();
-    // Each summary must end with the properly-cased localised label —
+    // Each summary must end with the properly-cased localized label —
     // the i18n surface may add prefixes ("Engine: ") but the casing of
     // the engine name is the load-bearing contract.
     QVERIFY2(s0.contains(QStringLiteral("Snapping")), qPrintable(s0));

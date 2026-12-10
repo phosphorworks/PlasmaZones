@@ -341,7 +341,7 @@ public:
     // languages meant two places to keep in step. Each read is also taken once
     // per call here rather than once per reader, which is what let the card
     // drop its own per-path snapshot caches, and `divergentPathCount` reads
-    // the shader tree once for the whole group. The shader tree IS memoised (see
+    // the shader tree once for the whole group. The shader tree IS memoized (see
     // m_shaderTreeCache), so the accessor is cheap, but a per-path COPY is not,
     // which is why anything here still reads one once and passes it down rather
     // than calling the accessor in a loop. And each is now directly testable
@@ -547,7 +547,7 @@ public:
     ///
     /// Exists because the per-path shaderOverrideDescendantCount walks the whole
     /// shader tree on every call, and a card called it once per write path inside
-    /// a refresh that runs at drag rate. The tree read itself is memoised now
+    /// a refresh that runs at drag rate. The tree read itself is memoized now
     /// (m_shaderTreeCache), so the saving is the repeated descendant WALK rather
     /// than a repeated parse, but it is the same read-in-a-loop shape the block
     /// comment above forbids.
@@ -1086,7 +1086,7 @@ private:
     /// forward on this cached state keeps the framework's dirty
     /// Q_PROPERTY NOTIFY contract honest.
     bool m_lastHadPendingChanges = false;
-    /// Memoised verdict of the value-based tree-dirty compare inside
+    /// Memoized verdict of the value-based tree-dirty compare inside
     /// hasPendingChanges() (each side is a store read + parse + prune, and
     /// the predicate runs several times per mutation at drag rate). Reset by
     /// the shaderProfileTreeChanged lambda (live tree moved) and by
@@ -1147,7 +1147,7 @@ private:
     /// affect the suppression set stop re-running the rule editor's
     /// conflict-chip bindings.
     QStringList m_lastStockSuppressedEvents;
-    /// Memoised eventSections() result — taxonomy is static for the
+    /// Memoized eventSections() result — taxonomy is static for the
     /// process lifetime so subsequent QML rebinds reuse the same list.
     /// Populated lazily on first call. NOTE: if `ProfilePaths::
     /// allBuiltInPaths()` ever becomes dynamic (e.g. plugin-discovered

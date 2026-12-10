@@ -341,7 +341,7 @@ private:
     LabelLookup m_virtualDesktopLookup;
     LabelLookup m_workspaceLookup;
     // Split so a SetSnappingLayout action whose layoutId happens to
-    // tokenise (e.g. matches an algorithm token by coincidence) and a
+    // tokenize (e.g. matches an algorithm token by coincidence) and a
     // SetTilingAlgorithm action with a UUID-shaped algorithm name
     // can't cross-resolve through the wrong lookup.
     LabelLookup m_snappingLayoutLookup;

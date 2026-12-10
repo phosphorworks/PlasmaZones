@@ -41,7 +41,7 @@ namespace PlasmaZones {
 struct CompiledSurfacePack; // surface_types.h
 
 /// Smoothed focus value per window driving the uSurfaceFocused ramp. `value < 0`
-/// is the uninitialised sentinel; `lastMs` dedupes the per-frame advance. See
+/// is the uninitialized sentinel; `lastMs` dedupes the per-frame advance. See
 /// PlasmaZonesEffect::m_focusFade.
 struct FocusFadeState
 {
@@ -103,7 +103,7 @@ struct PendingFrameGeometry
 };
 
 /// Resolves a pack id to its compiled program, compiling on a cache miss. The fold
-/// memoises the decoration-profile lookup behind this, so the input side takes it
+/// memoizes the decoration-profile lookup behind this, so the input side takes it
 /// as a callable rather than resolving the tree a second time.
 ///
 /// A NON-OWNING reference to the caller's lambda, not a std::function. The fold's

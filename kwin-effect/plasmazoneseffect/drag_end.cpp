@@ -140,7 +140,7 @@ void PlasmaZonesEffect::callEndDrag(KWin::EffectWindow* window, const QString& w
     };
     // The cache revert above is all a cancel used to get back. KWin returns the
     // window as the move started, but the rest of the drag-start float (tiled
-    // marks, centring target, claims) stayed shed, and a maximized tile sat at
+    // marks, centering target, claims) stayed shed, and a maximized tile sat at
     // KWin's maximize area instead of its gap-inset rect, until an unrelated
     // batch. The daemon still tiles the window, so it re-emits the tile (F1015),
     // and the same for a tile a snapping screen suspended mid-drag (F1058).

@@ -33,7 +33,7 @@
 
 namespace PlasmaZones {
 
-// HOW THE SHADER TREE IS MEMOISED, and on what. The cost is real: a rebuild is a
+// HOW THE SHADER TREE IS MEMOIZED, and on what. The cost is real: a rebuild is a
 // store read, a QVariantMap to QJsonObject conversion, a parse and a prune walk,
 // and one card refresh takes several. `m_shaderTreeCache` holds the parsed tree
 // and `liveShaderTree()` serves from it, so the writers below read it once per
@@ -47,7 +47,7 @@ namespace PlasmaZones {
 // with no explicit emit. That enumeration is what the memo rests on, and it is
 // the thing to re-check before adding a new way for the store to move: a stale
 // TREE is shown to the user, where a stale dirty verdict merely self-corrects on
-// the next write (which is why m_treeDirtyCache can memoise on the same signal,
+// the next write (which is why m_treeDirtyCache can memoize on the same signal,
 // helped by also invalidating on baseline capture).
 //
 // The memo does not make the reads below free, so each still takes its read once
@@ -113,7 +113,7 @@ QByteArray comparableStateKey(const QVariantMap& profile, const QVariantMap& sha
 // RETURNS FALSE on an invalid path, because "every path holds this id"
 // cannot be true of a path that cannot hold anything. Either way the WORK is
 // bounded by `ProfilePaths::allBuiltInPaths()` rather than by the
-// caller's list — a repeat costs nothing and an unrecognised entry costs
+// caller's list — a repeat costs nothing and an unrecognized entry costs
 // one lookup, never a disk read or a shader-tree rebuild. The dedup
 // matters because QML builds a group as `[eventPath].concat(mirrorPaths)`
 // and does not dedupe. (The scoped reverts declared elsewhere in this
@@ -305,7 +305,7 @@ int AnimationsPageController::setOverrideMergedOnPaths(const QStringList& rawPat
     // the write itself and so covers writers this controller does not own. An
     // `Unchanged` path contributes nothing either way, which is why it is not
     // tracked at all: with the values in config, "unchanged" means the stored
-    // value already equals the requested one and there is no staging artefact
+    // value already equals the requested one and there is no staging artifact
     // left behind.
     for (const QString& path : written)
         Q_EMIT overrideChanged(path);
@@ -375,7 +375,7 @@ int AnimationsPageController::clearFieldOnPaths(const QStringList& rawPaths, con
     for (const QString& path : paths) {
         // Classified against the SANITIZED view (rawProfile), deliberately:
         // keys the sanitizer rejects are not part of the profile contract, so
-        // a hand-edited file carrying only unrecognised keys after the field
+        // a hand-edited file carrying only unrecognized keys after the field
         // removal is treated as empty and deleted, and a rewrite re-emits
         // only the sanitizer-accepted keys. Overrides are canonical-format
         // files owned by this controller; preserving arbitrary foreign keys
@@ -441,7 +441,7 @@ bool AnimationsPageController::allPathsHoldShaderEffect(const QStringList& rawPa
     using namespace PhosphorAnimationShaders;
     // ONE tree read for the whole group, like divergentPathCount. The header's
     // rule is that nothing here calls `rawShaderProfile` in a loop: the tree read
-    // is memoised, but each call still copies a profile out of it into a
+    // is memoized, but each call still copies a profile out of it into a
     // QVariantMap.
     const ShaderProfileTree& tree = shaderTree();
     // Whether any member was actually compared. A group in which every path is
@@ -450,7 +450,7 @@ bool AnimationsPageController::allPathsHoldShaderEffect(const QStringList& rawPa
     // reached through a different door.
     bool compared = false;
     for (const QString& path : paths) {
-        // Gated, so an unrecognised path cannot make the caller's list the bound
+        // Gated, so an unrecognized path cannot make the caller's list the bound
         // on the work done here.
         if (!isValidEventPath(path))
             return false;
@@ -951,7 +951,7 @@ bool AnimationsPageController::anyPathOwnsShaderPack(const QStringList& rawPaths
         // By value, not by reference. Lifetime extension DOES cover a reference
         // bound to a member subobject of a prvalue in an initialization, so the
         // reference form was correct — but it is a rule easy to lose in a
-        // refactor (grow the initialiser a call in between, or have
+        // refactor (grow the initializer a call in between, or have
         // `directOverride` start returning a reference, and it stops holding).
         // The copy is one refcount bump and depends on nothing.
         const std::optional<QString> id = tree.directOverride(path).effectId;
@@ -971,7 +971,7 @@ int AnimationsPageController::clearShaderOverrideOnPaths(const QStringList& rawP
         return 0;
 
     // One read, one write, for the same reasons as the setter above.
-    // `isValidEventPath` gates the loop so an unrecognised path cannot make the
+    // `isValidEventPath` gates the loop so an unrecognized path cannot make the
     // caller's list the bound on the work done here.
     ShaderProfileTree tree = shaderTree();
     int cleared = 0;
@@ -1005,7 +1005,7 @@ int AnimationsPageController::clearShaderOverrideDescendantsOnPaths(const QStrin
     // be reported twice.
     QSet<QString> toClear;
     for (const QString& path : paths) {
-        // Gated so an unrecognised path cannot make the caller's list the bound
+        // Gated so an unrecognized path cannot make the caller's list the bound
         // on the work done here; the header's bound claim rests on this.
         if (!isValidEventPath(path))
             continue;
@@ -1051,7 +1051,7 @@ int AnimationsPageController::divergentPathCount(const QString& primaryPath, con
     // guard, NOT an observable fix: the primary's key always equals its own, so it
     // could never increment `diverged` either way.
     //
-    // MIRRORS ARE VALIDATED TOO. Only the primary used to be, and an unrecognised
+    // MIRRORS ARE VALIDATED TOO. Only the primary used to be, and an unrecognized
     // mirror yields the all-empty comparison key (no stored profile, no shader
     // leg), which differs from any primary holding real state — so it counted as
     // divergence over a path no edit could ever converge, latching the banner. That

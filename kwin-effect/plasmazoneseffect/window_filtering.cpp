@@ -252,7 +252,7 @@ PhosphorRules::WindowQuery PlasmaZonesEffect::ruleQuery(KWin::EffectWindow* w, c
     // windows, whose Mode is correct from the first frame, and the field is
     // engaged either way so no negation hazard is opened. The self-correction
     // is setScrollingScreens' invalidateAllRuleCaches plus its border sweep,
-    // which drop and rebuild every verdict memoised against the empty set once
+    // which drop and rebuild every verdict memoized against the empty set once
     // the reply lands.
     if (query.registeredValues.value(PhosphorEngineRules::MatchField::Mode).toString()
             == PhosphorEngineRules::ModeToken::Tiling
@@ -618,7 +618,7 @@ bool PlasmaZonesEffect::isExcludedBySnappingRule(KWin::EffectWindow* w,
     // revision-keyed for rule edits and cleared by the same placement /
     // class-swap invalidation paths (flushPendingRuleInvalidations,
     // invalidateAllRuleCaches, the metadataChanged lambda).
-    // Caller-owned memoisation slot (see the header doc): a miss builds the query
+    // Caller-owned memoization slot (see the header doc): a miss builds the query
     // into it so the caller's own resolver pass reuses the build instead of
     // walking the ~30 accessors a second time for the same window.
     std::optional<PhosphorRules::WindowQuery> localQuery;
@@ -652,12 +652,12 @@ bool PlasmaZonesEffect::isExcludedByDecorationRule(KWin::EffectWindow* w,
     if (m_decorationExclusionRuleSet.isEmpty()) {
         return false;
     }
-    // Caller-owned memoisation slot, identical to the snapping twin above: a
+    // Caller-owned memoization slot, identical to the snapping twin above: a
     // miss builds the query INTO the slot so shouldDecorateWindow's caller
     // (updateWindowDecoration) reuses that build for its own resolveRuleActions
     // pass instead of walking the ~30 accessors a second time for the same
     // window. Safe to share because both sides build through the very same
-    // `ruleQuery(w)`, so the memoised value is the query the other would have
+    // `ruleQuery(w)`, so the memoized value is the query the other would have
     // constructed for itself.
     std::optional<PhosphorRules::WindowQuery> localQuery;
     std::optional<PhosphorRules::WindowQuery>& slot = sharedQuery ? *sharedQuery : localQuery;
@@ -735,13 +735,13 @@ bool PlasmaZonesEffect::shouldAnimateWindow(KWin::EffectWindow* w,
     // DesktopFile / WindowType / Pid / state flags), and `ruleQueryFor`
     // walks ~30 KWin accessors plus several QString copies — wasted work
     // when both rule sets fire (same note as on `resolveRuleActions`
-    // above). The std::optional memoises so the function
+    // above). The std::optional memoizes so the function
     // pays at most one build no matter how many gates consult it, while
     // the `!isEmpty()` fast paths below keep the no-rules user's cost at
     // two pointer reads (query never built).
     std::optional<PhosphorRules::WindowQuery> cachedQuery;
     auto query = [&]() -> const PhosphorRules::WindowQuery& {
-        // Prefer the caller's memoisation slot (see the header doc) so the
+        // Prefer the caller's memoization slot (see the header doc) so the
         // build survives this call for the caller's own resolver pass.
         std::optional<PhosphorRules::WindowQuery>& slot = sharedQuery ? *sharedQuery : cachedQuery;
         if (!slot) {
@@ -900,7 +900,7 @@ bool PlasmaZonesEffect::shouldDecorateWindow(KWin::EffectWindow* w,
     // the blanket isPlasmaShellSurface reject the rest of this file uses. That
     // predicate stays the verdict for every plasma-shell surface OUTSIDE the
     // two admitted kinds (the desktop, notifications, the OSD, krunner), so an
-    // unrecognised kind still falls through to the structural rejects.
+    // unrecognized kind still falls through to the structural rejects.
     //
     // Each recognized kind answers YES here: the actual opt-in lives in the
     // decoration tree, whose `shell` subtree is baseline-isolated (see
@@ -957,7 +957,7 @@ bool PlasmaZonesEffect::shouldDecorateWindow(KWin::EffectWindow* w,
     // ExcludeDecorations strips only decorations, and the scoped
     // ExcludePlacement (which lives in the SNAPPING slice, not this one)
     // deliberately leaves decorations alone.
-    // Forward the caller's memoisation slot: this gate is the ONLY consumer of
+    // Forward the caller's memoization slot: this gate is the ONLY consumer of
     // a WindowQuery inside this function, so forwarding here is what makes the
     // slot live. Without it the parameter is inert and updateWindowDecoration's
     // resolveRuleActions rebuilds the same ~30-accessor query it was meant to

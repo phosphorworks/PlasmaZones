@@ -57,7 +57,7 @@ bool PlasmaZonesEffect::blocksDirectScanout() const
     // means no output crops, even when the global setting is still enabled.
     // Enable-order caveat: the engine can commit true rects synchronously
     // before this async cache updates, including during a lifecycle retile.
-    // An effect-side acknowledgement would be needed to close that interval.
+    // An effect-side acknowledgment would be needed to close that interval.
     if (m_tilingHandler->hasScrollingScreens()
         && (m_tilingHandler->anyScreenCropsStraddlers()
             || (!m_tilingHandler->scrollEffectBehaviourSeeded() && m_cachedScrollCropStraddlers))) {
@@ -1157,7 +1157,7 @@ void PlasmaZonesEffect::postPaintScreen()
             //   window would keep presenting a blur baked at the instant it lost
             //   focus — the scene behind it would move and the frost would not.
             //   "Animate only the active window" is a promise about MOTION, not a
-            //   licence to show a stale reflection of the desktop.
+            //   license to show a stale reflection of the desktop.
             //
             // The IDLE half takes neither exemption, and that is deliberate rather
             // than an oversight in the shape of the condition. An idle session is one
@@ -1457,7 +1457,7 @@ void PlasmaZonesEffect::prePaintWindow(KWin::RenderView* view, KWin::EffectWindo
     // Term order is deliberate: the cheap hash probe first, the resolve after.
     // `m_scrollVisualDelta.contains(windowId)` is one lookup in the same map
     // the isEmpty() gate just tested, while scrollManagedOutputFor walks the
-    // tracked-screen resolution (memoised per pass, but only after the first
+    // tracked-screen resolution (memoized per pass, but only after the first
     // ask), so a non-strip window on a scrolling desktop now answers on the
     // probe instead of paying the resolve.
     if (w && !m_scrollVisualDelta.isEmpty() && m_scrollVisualDelta.contains(windowId) && scrollManagedOutputFor(w)

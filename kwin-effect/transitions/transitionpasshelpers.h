@@ -142,7 +142,7 @@ void drawSceneCursor(const KWin::RenderTarget& renderTarget, const KWin::RenderV
 /// etc.) and appear broken. Color params land as normalized rgba, exactly as
 /// the per-window transition path uploads them (see shader_transitions.cpp);
 /// translateAnimationParams coerces every color to a valid QColor (default →
-/// Qt::transparent), so the isValid guard is defence-in-depth against a
+/// Qt::transparent), so the isValid guard is defense-in-depth against a
 /// caller that bypasses the registry encoder.
 void translatePackParams(
     const PhosphorAnimationShaders::AnimationShaderEffect& eff, const QVariantMap& params,

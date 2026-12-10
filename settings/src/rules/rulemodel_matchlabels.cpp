@@ -168,7 +168,7 @@ QString leafLabel(const MatchExpression::Predicate& predicate, const RuleModel::
             // form. This label is already wrapped in the field label below, so
             // the composed variant read "Active layout: Template: Fibonacci".
             // The "Template: …" prefix stays in the PICKER (activeLayoutMatchOptions
-            // and the value renderers), where entries sit unlabelled beside
+            // and the value renderers), where entries sit unlabeled beside
             // manual layouts and need the family marker. A lookup MISS still
             // falls through to the verbatim "scrolling:<uuid>" in `label`.
             if (layoutLookup) {

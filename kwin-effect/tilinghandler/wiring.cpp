@@ -321,7 +321,7 @@ void TilingHandler::fetchScrollingScreens()
                 if (reply.isValid()) {
                     // Through the chokepoint: the initial load must run the
                     // same rule-cache invalidate + border sweep as a live
-                    // signal, or a Mode "scrolling" rule verdict memoised
+                    // signal, or a Mode "scrolling" rule verdict memoized
                     // before the reply landed would stick.
                     // announceFlipped=false: the managed-screens reply owns the
                     // bring-up re-announce, and letting this one flip too bumped
@@ -350,7 +350,7 @@ void TilingHandler::fetchScrollingScreens()
                         // retry armed before a daemon restart: the new session's
                         // loadSettings dispatches its own fetch, and without this
                         // the stale retry would land afterwards and discard that
-                        // fresh reply in favour of its own.
+                        // fresh reply in favor of its own.
                         QTimer::singleShot(kBringUpFetchRetryDelayMs, this, [this, scrollQueryGeneration] {
                             if (scrollQueryGeneration == m_scrollingScreensQueryGeneration) {
                                 fetchScrollingScreens();
@@ -427,7 +427,7 @@ void TilingHandler::fetchScrollEffectBehaviour()
                         // retry armed before a daemon restart: the new session's
                         // loadSettings dispatches its own fetch, and without this
                         // the stale retry would land afterwards and discard that
-                        // fresh reply in favour of its own.
+                        // fresh reply in favor of its own.
                         QTimer::singleShot(kBringUpFetchRetryDelayMs, this, [this, queryGeneration] {
                             if (queryGeneration == m_scrollEffectBehaviourQueryGeneration) {
                                 fetchScrollEffectBehaviour();
@@ -494,7 +494,7 @@ void TilingHandler::fetchScrollFocusScrollBlockedWindows()
                         // daemon restart: the new session's loadSettings
                         // dispatches its own fetch, and without this the stale
                         // retry would land afterwards and discard that fresh
-                        // reply in favour of its own.
+                        // reply in favor of its own.
                         QTimer::singleShot(kBringUpFetchRetryDelayMs, this, [this, queryGeneration] {
                             if (queryGeneration == m_scrollFocusScrollBlockedQueryGeneration) {
                                 fetchScrollFocusScrollBlockedWindows();
@@ -558,7 +558,7 @@ void TilingHandler::fetchStripEpochs()
 // scrolling subset, so the reply handling is a guarded assignment
 // through the setActiveLayouts chokepoint (which owns the rule-cache
 // invalidate). This closes the bring-up window where a rule verdict was
-// memoised with an empty ActiveLayout stamp before the daemon's first
+// memoized with an empty ActiveLayout stamp before the daemon's first
 // push landed. Dispatched from loadSettings; a failed Get re-dispatches
 // itself while the retry budget lasts.
 void TilingHandler::fetchActiveLayouts()
@@ -616,7 +616,7 @@ void TilingHandler::fetchActiveLayouts()
                         // retry armed before a daemon restart: the new session's
                         // loadSettings dispatches its own fetch, and without this
                         // the stale retry would land afterwards and discard that
-                        // fresh reply in favour of its own.
+                        // fresh reply in favor of its own.
                         QTimer::singleShot(kBringUpFetchRetryDelayMs, this, [this, layoutsQueryGeneration] {
                             if (layoutsQueryGeneration == m_activeLayoutsQueryGeneration) {
                                 fetchActiveLayouts();

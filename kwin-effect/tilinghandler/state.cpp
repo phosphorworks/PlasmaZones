@@ -17,7 +17,7 @@
 //    epoch change retires (retireStripScopedState, dropStripMotion), the
 //    epochs cleared only at the successor's bring-up (clearPerSessionDaemonState);
 //  - the effect's own bookkeeping the managed set gates: tiled membership
-//    (clearTiledTracking) and the autotile centring targets
+//    (clearTiledTracking) and the autotile centering targets
 //    (dropCenteringTarget, clearCenteringTargetsForTeardown), and the
 //    per-window scroll companions every untrack sheds (dropScrollCompanions).
 //
@@ -393,7 +393,7 @@ void TilingHandler::slotScrollingScreensChanged(const QStringList& screenIds, bo
 {
     // The set is an input to ruleQuery's Mode stamp AND the trigger of the
     // engine flip inside the tiling union (setScrollingScreens). Rule verdicts
-    // are memoised per window: on an autotile↔scrolling flip the union does
+    // are memoized per window: on an autotile↔scrolling flip the union does
     // not move, so slotScreensChanged never invalidates anything and a `Mode
     // Equals "scrolling"` rule would keep its stale verdict. The switch flag
     // and the screens leaving for autotile tell that flip from a switch and
@@ -830,7 +830,7 @@ void TilingHandler::setActiveLayouts(const QHash<QString, QString>& activeLayout
         return;
     }
     m_activeLayouts = activeLayouts;
-    // Rule verdicts are memoised per window and ActiveLayout is a ruleQuery
+    // Rule verdicts are memoized per window and ActiveLayout is a ruleQuery
     // input: a layout/template change on any screen can flip a border,
     // opacity, decoration, or animation-exclusion verdict, so the whole
     // cache goes (there is no per-screen invalidation surface) and the
@@ -852,7 +852,7 @@ void TilingHandler::setActiveLayouts(const QHash<QString, QString>& activeLayout
 
 void TilingHandler::clearCenteringTargetsForTeardown()
 {
-    // All of them. m_tileTargetZones arms the centring pass, which runs off the
+    // All of them. m_tileTargetZones arms the centering pass, which runs off the
     // window's own frame changes with no daemon gate. The centered stamp and
     // its frame are read only by the tile batch's redundant-apply skip, so a
     // survivor there would carry a dead session's stamp into the next one.

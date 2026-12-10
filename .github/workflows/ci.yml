@@ -501,7 +501,7 @@ jobs:
           : "${CMAKE_VER:=0.0.0}"
 
           # workflow_dispatch has no PR number — fall back to "manual" so
-          # the version still sorts but is recognisable as a manual run.
+          # the version still sorts but is recognizable as a manual run.
           PR_NUMBER="${PR_NUMBER_RAW:-manual}"
 
           # Prefer HEAD_REF (PR source branch); fall back to REF_NAME for
@@ -629,7 +629,7 @@ jobs:
         # artifact.
 
       - name: namcap validation
-        # Non-fatal — namcap warnings (e.g. about unrecognised licence
+        # Non-fatal — namcap warnings (e.g. about unrecognized license
         # strings or missing changelog entries on a draft build) shouldn't
         # block the artifact, but we surface them in the job log.
         continue-on-error: true

@@ -221,7 +221,7 @@ private Q_SLOTS:
     void testSystemOff_absentColorMaterialisesFrozenDefault()
     {
         IsolatedConfigGuard guard;
-        // Sparse persistence stored a pick that equalled the shipped default
+        // Sparse persistence stored a pick that equaled the shipped default
         // as key ABSENCE. Under v5 that absence still resolved to the
         // concrete constant with UseSystem off — the migration must
         // materialize the frozen v5 defaults or the deliberate opt-out

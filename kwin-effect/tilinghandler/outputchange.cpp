@@ -311,10 +311,10 @@ bool TilingHandler::handleWindowOutputChanged(KWin::EffectWindow* w, ReAdd readd
                     oit != m_effect->m_scrollOfferedColumn.constEnd() && !deliveredHere(oit->commandStamp)) {
                     m_effect->m_scrollOfferedColumn.remove(windowId);
                 }
-                // The autotile centring maps go only when the window lands on a
+                // The autotile centering maps go only when the window lands on a
                 // strip: their skip short-circuit there downgrades a resize to
                 // a move. On an autotile destination the entry and stamp are
-                // that screen's own (its batch armed them, and the centring
+                // that screen's own (its batch armed them, and the centering
                 // pass may already have consumed and stamped), so they stay.
                 if (m_scrollingScreens.contains(positional)) {
                     dropCenteringTarget(windowId);
@@ -367,7 +367,7 @@ bool TilingHandler::handleWindowOutputChanged(KWin::EffectWindow* w, ReAdd readd
                 // Same set the cross-mode branch sheds via
                 // cleanupAutotileTracking, which this branch reaches by another
                 // route: with neither side managed here, nothing owns the
-                // centring targets either.
+                // centering targets either.
                 dropCenteringTarget(windowId);
             }
             m_effect->updateAllDecorations();

@@ -378,7 +378,7 @@ private Q_SLOTS:
 
     void modeFor_bothEnginesClaim_autotileWins()
     {
-        // Both live sets claiming one screen is a transition artefact; the
+        // Both live sets claiming one screen is a transition artifact; the
         // router's documented order consults autotile first, so it wins
         // deterministically rather than flapping.
         m_autotileEngine->setAutotileScreens({QStringLiteral("DP-8")});

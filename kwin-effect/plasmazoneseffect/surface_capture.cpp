@@ -724,7 +724,7 @@ SurfaceFoldPlan PlasmaZonesEffect::planSurfaceFold(KWin::EffectWindow* w, const 
 
     // How many packs in the chain actually compiled and therefore draw? A pack that
     // failed to compile folds nothing, so it cannot make the composite time-varying and
-    // it cannot be the reason a cache is refused. compiledPackLazy is memoised, so this
+    // it cannot be the reason a cache is refused. compiledPackLazy is memoized, so this
     // pre-pass costs a hash lookup per pack and everything below re-reads it free.
     int foldablePacks = 0;
     for (int k = 0; k < chain.size(); ++k) {

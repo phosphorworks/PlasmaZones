@@ -377,7 +377,7 @@ private Q_SLOTS:
     /// the screen's in-memory override, so an override-map reading calls a screen
     /// pinned by persisted settings a follower and destroys a bag whose algorithm
     /// never moved. The resolver's remembered "built under" id is what answers it
-    /// correctly, and the per-key tag is the second line of defence.
+    /// correctly, and the per-key tag is the second line of defense.
     ///
     /// The screen needs a state on a second desktop for this test to have any
     /// power. Without one it holds no state at all while toggled off, the switch

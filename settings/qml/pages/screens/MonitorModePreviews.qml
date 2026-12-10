@@ -230,7 +230,7 @@ ColumnLayout {
                 // window and a real digit target. The old "none" arm existed
                 // for the placeholder sketch, whose three shapes stood for a
                 // strip rather than for tiles and so had to be kept
-                // unlabelled. Nothing draws zones for an empty strip now (the
+                // unlabeled. Nothing draws zones for an empty strip now (the
                 // card renders StripEmptyState in its well instead), so there
                 // is no shape left that a number would misdescribe.
                 "zoneNumberDisplay": "all",

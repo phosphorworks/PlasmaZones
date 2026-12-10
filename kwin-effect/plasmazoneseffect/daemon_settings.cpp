@@ -740,7 +740,7 @@ void PlasmaZonesEffect::loadCachedSettings()
         }
         m_animationExcludeNotificationsAndOsd = v.toBool();
     });
-    // Clamp on the effect side as defence-in-depth — the daemon's schema
+    // Clamp on the effect side as defense-in-depth — the daemon's schema
     // validator already bounds these to [0, 2000], but the daemon is a separate
     // process and this effect must not trust the wire. The &ok gate + two-sided
     // clamp is the same hardening the snapping/decoration min-size loaders
@@ -786,7 +786,7 @@ void PlasmaZonesEffect::loadCachedSettings()
             scheduleBorderSweep();
         }
     });
-    // Clamp on the effect side as defence-in-depth, symmetric with the
+    // Clamp on the effect side as defense-in-depth, symmetric with the
     // animation min-size fetches above — the daemon schema already bounds
     // these to [0, 2000].
     loadSettingAsync(QStringLiteral("decorationMinimumWindowWidth"), [this](const QVariant& v) {
@@ -865,7 +865,7 @@ void PlasmaZonesEffect::loadCachedSettings()
         // highest known value — an older effect build against a newer daemon
         // must not silently map e.g. a future `ReorderAcrossScreens=2` onto
         // the nearest mode it happens to recognize. A non-int reply is a skew
-        // artefact rather than a mode choice, so it keeps the seeded default
+        // artifact rather than a mode choice, so it keeps the seeded default
         // instead of being coerced to 0 and re-decided as Float.
         bool ok = false;
         const int raw = v.toInt(&ok);

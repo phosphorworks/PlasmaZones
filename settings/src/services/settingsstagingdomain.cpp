@@ -104,7 +104,7 @@ void SettingsStagingDomain::apply()
     // branch is unreachable — the staging domain is gone by the time
     // the session's destroyed signal fires, so the connection's
     // receiver is already dead and Qt auto-disconnects. Kept as
-    // documented-unreachable defence: if a future refactor inverts
+    // documented-unreachable defense: if a future refactor inverts
     // the ownership (e.g. the session owning the domain, or the domain
     // hoisted to a different parent chain), the destroyed branch
     // remains the correct cleanup path. Removing the branch would

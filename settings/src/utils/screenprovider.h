@@ -56,7 +56,7 @@ bool isMonitorDisabledFor(const ISettings* settings, PhosphorZones::AssignmentEn
  * @param onChanged Callback invoked when the disabled list actually changes
  * @return true on success, false if the screen name could not be resolved
  *         (settings is null, screenName is empty, or the connector name
- *         couldn't be canonicalised to a screen id). QML toggle handlers
+ *         couldn't be canonicalized to a screen id). QML toggle handlers
  *         can use this to revert visual state when the underlying write
  *         couldn't be performed.
  */

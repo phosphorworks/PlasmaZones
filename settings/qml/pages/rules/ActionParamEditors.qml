@@ -775,7 +775,7 @@ QtObject {
                     picker.curveApplied.connect(curveHandler);
                     picker.springApplied.connect(springHandler);
                     picker.closed.connect(cleanup);
-                    // Through the controller's humaniser rather than the raw
+                    // Through the controller's humanizer rather than the raw
                     // dotted path (eventLabel() returns the English form by
                     // contract, so this one word is untranslated — a rule's
                     // free-form event field has no i18n literal to pass).

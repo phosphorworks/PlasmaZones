@@ -78,7 +78,7 @@ public Q_SLOTS:
     /// names an entry the daemon no longer holds. Drop the set (only — no
     /// dma-buf re-arm; trims fire repeatedly in healthy sessions) so the next
     /// snap-assist re-captures instead of stranding on icons. Before this
-    /// signal existed the trim desynchronised the two sides permanently:
+    /// signal existed the trim desynchronized the two sides permanently:
     /// the dedup skip re-promoted its stale handles on every show, so they
     /// never FIFO'd out and only a daemon restart recovered thumbnails.
     void slotSnapAssistThumbnailCacheTrimmed();

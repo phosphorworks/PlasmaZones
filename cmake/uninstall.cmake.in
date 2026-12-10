@@ -121,7 +121,7 @@ endforeach()
 # Known directories (entire trees)
 # The private library directory holds PlasmaZones' own libraries, its copy of
 # the Phosphor libraries and their layer-shell plugin, and nothing of any other
-# package; so does the licence directory.
+# package; so does the license directory.
 set(KNOWN_DIRS
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_DATADIR@/@PHOSPHOR_SUITE_DIRECTORY_NAME@/@PLASMAZONES_APP_DIRECTORY_NAME@"
     "$ENV{DESTDIR}@PZ_UNINSTALL_PRIVATE_LIBDIR@"
@@ -174,7 +174,7 @@ foreach(subdir @PHOSPHOR_SURFACE_PACKS_DATA_SUBDIR@ @PHOSPHOR_ANIMATION_PACKS_DA
 endforeach()
 
 set(PARENT_DIRS
-    # The library tree's own data and licence notices, which the manifest
+    # The library tree's own data and license notices, which the manifest
     # removed file by file.
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_DATADIR@/phosphor-libs"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_DATADIR@/licenses/phosphor-libs"

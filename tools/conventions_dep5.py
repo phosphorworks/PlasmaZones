@@ -281,7 +281,7 @@ def dep5_problems(files, *, repo, dep5, line_of, tracked_files, whole_tree=False
 
     # DEAD STANZAS, checked from the other direction. Everything above walks FILES and
     # asks which stanza covers them, so it can only see a file that carries an SPDX
-    # identifier — and a licence-text file carries none. That left a whole class of
+    # identifier — and a license-text file carries none. That left a whole class of
     # defect invisible: a stanza written for a path that does not exist silently does
     # nothing, and the file it was meant to cover falls back to the `Files: *`
     # catch-all. A misspelled path is the dangerous shape, because it looks right and

@@ -117,7 +117,7 @@ QVariantMap AnimationsPageController::rawProfile(const QString& path) const
     // Sanitized, not raw. QML reads BOTH this and `resolvedProfile` for one
     // card: this one decides which fields the event owns (and so whether the
     // revert link shows), `resolvedProfile` supplies the number beside it.
-    // Leaving it unsanitised made an override with a rejected field render as
+    // Leaving it unsanitized made an override with a rejected field render as
     // "Overridden for this event", with a live revert link, next to the
     // INHERITED value the sanitizer had substituted — the card contradicting
     // itself on the one screen this controller exists to make honest.

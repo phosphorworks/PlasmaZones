@@ -84,7 +84,7 @@ struct FoldInputs
 
 inline FoldInputs foldInputsOf(const WindowDecoration& wb)
 {
-    // DESIGNATED initialisers, not positional. Three of these are adjacent bools, so a
+    // DESIGNATED initializers, not positional. Three of these are adjacent bools, so a
     // positional list lets any two of them be swapped with no compile error, and the
     // result is precisely the stale-fold class the struct's own comment above records as
     // having already shipped once. (The int/bool pair is protected only by accident,
@@ -330,7 +330,7 @@ void PlasmaZonesEffect::updateWindowDecoration(const QString& windowId, KWin::Ef
         // black flash both files document at length.
         //
         // No live caller can pass a null w today (all ten guard first), so this is
-        // defence in depth rather than a live path. It is here because the two sites
+        // defense in depth rather than a live path. It is here because the two sites
         // must not disagree about what "the exact window" means, and they did.
         KWin::EffectWindow* const target = resolveDecorationTarget(windowId, w);
         // releaseDecorationGl carries the padded-band damage, so skipping it
@@ -364,7 +364,7 @@ void PlasmaZonesEffect::updateWindowDecoration(const QString& windowId, KWin::Ef
     // Decorations.WindowFiltering settings (m_decorationExcludeTransientWindows /
     // m_decorationMinWindow{Width,Height}). Defaults preserve the prior
     // shouldHandleWindow behavior (transients skipped, no size threshold).
-    // Caller-owned memoisation slot: the Exclude gate here and the rule-action
+    // Caller-owned memoization slot: the Exclude gate here and the rule-action
     // resolve below both take the same per-window WindowQuery, and each would
     // otherwise build its own ~30-accessor walk on a cold cache — which is every
     // window of the sweep that follows an invalidation.
@@ -414,7 +414,7 @@ void PlasmaZonesEffect::updateWindowDecoration(const QString& windowId, KWin::Ef
     // rather than a second classify so the two cannot disagree.
     //
     // The skip also leaves `sharedQuery` disengaged for a shell surface, which
-    // is correct and not a missed memoisation: shouldDecorateWindow answers
+    // is correct and not a missed memoization: shouldDecorateWindow answers
     // these kinds structurally before it reaches the rule slice, so nothing
     // filled the slot and nothing below reads it. The shell subtree is
     // baseline-isolated, so an unconfigured shell surface resolves an empty

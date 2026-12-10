@@ -47,14 +47,14 @@ using ShaderInternal::loadUserTextureImage;
 
 /// Load a user-texture file into a QImage. Mirrors the daemon-side path
 /// in `PhosphorRendering::ShaderEffect::setShaderParams`: PNG/JPG/etc.
-/// decode via `QImageReader`; `.svg` / `.svgz` rasterise via `QSvgRenderer` at
+/// decode via `QImageReader`; `.svg` / `.svgz` rasterize via `QSvgRenderer` at
 /// the requested max-axis dimension (defaulting to 1024 to match
 /// ZoneShaderItem's pre-unification SVG size). The `QImage::Format_RGBA8888`
 /// conversion ensures `KWin::GLTexture::upload` always sees a consistent
 /// pixel layout regardless of the source file's native format. Returns
 /// a null QImage on any failure; the caller logs and skips the slot.
 ///
-/// SVG rasterise target: `Format_ARGB32_Premultiplied` first, then
+/// SVG rasterize target: `Format_ARGB32_Premultiplied` first, then
 /// convert to `Format_RGBA8888` for the GPU upload. QPainter's
 /// source-over compositing is defined for premultiplied targets;
 /// rendering an SVG with semi-transparent strokes/fills directly into
@@ -84,7 +84,7 @@ QImage ShaderInternal::loadUserTextureImage(const QString& path, int svgMaxDim)
         // elongated SVG whose aspect-preserving scale rounds an axis to 0 comes back
         // CHANGED without having exceeded any budget, so the caller's
         // changed-means-downscaled log reads oddly for it. Harmless, and preferable
-        // to rasterising at zero.
+        // to rasterizing at zero.
         size = QSize(qBound(1, size.width(), 1 << 20), qBound(1, size.height(), 1 << 20));
         const qint64 bytes = static_cast<qint64>(size.width()) * size.height() * 4;
         if (bytes <= kMaxTexturePixelBytes) {

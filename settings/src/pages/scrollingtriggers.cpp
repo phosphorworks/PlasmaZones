@@ -37,7 +37,7 @@ ScrollingTriggers::ScrollingTriggers(ISettings& settings, QObject* parent)
     // Straight forwards, no cached compare: neither wheel list carries a
     // sentinel, so the ISettings NOTIFY already fires exactly when the
     // QML-visible list changes (Settings::writeTriggerList compares the
-    // canonicalised before/after and stays silent otherwise).
+    // canonicalized before/after and stays silent otherwise).
     connect(m_settings, &ISettings::scrollingWheelFocusTriggersChanged, this,
             &ScrollingTriggers::scrollingWheelFocusTriggersChanged);
     connect(m_settings, &ISettings::scrollingWheelViewTriggersChanged, this,

@@ -153,7 +153,7 @@ def prose_problems(s: str) -> list[str]:
     # THREE spellings, because `&mdash;` is an HTML entity and the AppStream XML this rule
     # reads declares no entities, so that spelling would actually make the document
     # ill-formed and appstreamcli would reject it. The two spellings that ARE well-formed
-    # XML are the numeric references, and they were the ones going unnormalised. None of
+    # XML are the numeric references, and they were the ones going unnormalized. None of
     # the three occurs in the tree today; this is forward cover, and the selftest carries a
     # bad probe per spelling so it stays cover rather than becoming decoration.
     for m in BRITISH_SPELLING.finditer(without_code):

@@ -184,7 +184,7 @@ enum class CancelReassert {
 };
 
 /// A canceled drag of a tile the effect floated at the drag's start (Float
-/// mode: handleDragToFloat shed its tiled marks, centring target and claims)
+/// mode: handleDragToFloat shed its tiled marks, centering target and claims)
 /// leaves the daemon still tiling it, and KWin puts it back as it started,
 /// which for a maximized tile is the maximize area rather than its gap-inset
 /// rect. Nothing else undoes that float, so the daemon is asked to re-emit the

@@ -15,7 +15,7 @@
  * preview timer), whereas the C++ side treats `t` as a normalized
  * [0,1] progress that it scales onto seconds via `settleTime()`. The
  * step-response math (the body of `evaluate` below) is identical for a
- * given `(omega, zeta)`; only the parameterisation of `t` differs.
+ * given `(omega, zeta)`; only the parameterization of `t` differs.
  */
 
 /**

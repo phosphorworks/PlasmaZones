@@ -420,7 +420,7 @@ void PlasmaZonesEffect::tryBeginShaderForEvent(KWin::EffectWindow* window, const
     // both call sites gate identically so the filter is a single concept
     // across the two paths.
     //
-    // Caller-owned memoisation slot, the applyWindowGeometry pattern
+    // Caller-owned memoization slot, the applyWindowGeometry pattern
     // (window_geometry_apply.cpp): when the gate builds the WindowQuery for its rule
     // probes, the resolver pass below reuses it instead of walking the ~30
     // KWin accessors a second time per animated event.
@@ -677,7 +677,7 @@ void PlasmaZonesEffect::tryBeginShaderForEvent(KWin::EffectWindow* window, const
     // Only ever write TRUE. A non-move event short-circuiting into a live held-move
     // leg must leave the flag alone — supersession builds a fresh ShaderTransition
     // whose default is already false, so the false case needs no code, and writing it
-    // would re-introduce the mislabelling from the other direction.
+    // would re-introduce the mislabeling from the other direction.
     bool ownsResolvedLeg = installed;
     if (!ownsResolvedLeg && transition) {
         const auto cacheIt = m_shaderManager.m_shaderCache.find(profile.effectiveEffectId());
@@ -826,7 +826,7 @@ void PlasmaZonesEffect::loadRuleAnimationsFromDbus()
 void PlasmaZonesEffect::fetchAllRulesOnce()
 {
     // Fetch the unified Rule store via getAllRules (returns a JSON
-    // string of a v4 RuleSet), deserialise, and split it into the two
+    // string of a v4 RuleSet), deserialize, and split it into the two
     // effect-bound families: rules carrying an appearance/animation action
     // (Tag::Effect) and rules carrying a one-shot verdict action
     // (Tag::EffectVerdict). The shader manager mirrors each into its own

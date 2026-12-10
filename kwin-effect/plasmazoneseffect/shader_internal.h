@@ -122,7 +122,7 @@ QByteArray injectKwinDefineAfterVersion(const QString& source, PhosphorShaders::
 const QString& kwinFinalizeColorBlock();
 
 /// Load a user-texture file into a QImage in `Format_RGBA8888` for GL upload:
-/// PNG/JPG/etc. decode via `QImageReader`, `.svg` / `.svgz` rasterise via
+/// PNG/JPG/etc. decode via `QImageReader`, `.svg` / `.svgz` rasterize via
 /// `QSvgRenderer` at @p svgMaxDim max-axis. Both branches are held to a 16 MiB
 /// byte budget (RGBA8 at 2048 squared), the raster one during decode via
 /// setScaledSize so an oversized file never materializes at full resolution
@@ -131,7 +131,7 @@ const QString& kwinFinalizeColorBlock();
 /// as the daemon's ShaderEffect::loadUserTextureFile. Not necessarily the same
 /// PIXELS for an SVG: every caller here takes the default 1024, while the daemon
 /// reads the pack's own uTexture<N>_svgSize clamped to [64, 2048], so a pack
-/// declaring 2048 rasterises twice as large there. A raster image does resolve
+/// declaring 2048 rasterizes twice as large there. A raster image does resolve
 /// identically. Returns a null QImage on any failure. Every pack texture the compositor loads
 /// goes through it: the animation transition's first-use load in shader_transitions.cpp, and
 /// the surface and pointer pack compiles. External linkage rather than an anonymous-namespace
@@ -280,7 +280,7 @@ inline int resolveTransitionLifetimeMs(int nominalMs, const PhosphorAnimation::C
 /// AnimationLimits.h), which every curve the library produces already satisfies, so
 /// it is a backstop for a hand-edited profile or a third-party registered curve
 /// rather than a limit a bundled pack ever meets. A pack author cannot write a
-/// defence against an unstated range, which is why the range is stated.
+/// defense against an unstated range, which is why the range is stated.
 ///
 /// Every other curve is clamped to [0, 1], where an out-of-range value is a bug
 /// rather than the intent.

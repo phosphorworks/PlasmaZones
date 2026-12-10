@@ -103,7 +103,7 @@ private Q_SLOTS:
         QCOMPARE(c.resolvedProfile(QStringLiteral("editor.snapIn")).value(QStringLiteral("duration")).toInt(), 50);
     }
 
-    /// Clearing an override whose value equalled the inherited one changes no
+    /// Clearing an override whose value equaled the inherited one changes no
     /// resolved number, so the only evidence the user's card has that anything
     /// happened is the signal. It must fire regardless.
     void clearingAnOverrideEqualToTheInheritedValueStillAnnouncesIt()

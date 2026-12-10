@@ -301,7 +301,7 @@ set_source_files_properties(compositor/snapassistthumbnailcapture.cpp PROPERTIES
 # header in its TU. Jumbo-grouping it with sources that pull in KWin's GL
 # headers would break that ordering.
 set_source_files_properties(compositor/scrolltabindicatorpainter.cpp PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
-# The tab-indicator rasteriser carries a file-local helper set with generic
+# The tab-indicator rasterizer carries a file-local helper set with generic
 # names (withAlpha, blend, cornerPath, the axis structs). Same prophylactic
 # rule as the transition TUs below: keep it out of the blob rather than
 # auditing those names against every other blob member for all time.

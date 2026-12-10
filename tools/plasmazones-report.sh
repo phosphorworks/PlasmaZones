@@ -11,7 +11,7 @@
 # The D-Bus report (report.md) already contains config/session/rules/layout
 # summaries, but we also include the raw files (the whole config dir plus
 # data/) so that triagers can inspect exact JSON without re-serialization
-# artefacts.
+# artifacts.
 #
 # Requires: plasmazonesd running, busctl (or qdbus6/qdbus), python3 (stdlib
 # only). python3 replaced perl here: the old busctl path needed JSON::PP,

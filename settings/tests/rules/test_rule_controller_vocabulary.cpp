@@ -59,7 +59,7 @@ void TestRuleControllerVocabulary::engineModePickerExposesAllVocabularyTokens()
 {
     // Pin that the SetEngineMode + DisableEngine pickers expose exactly
     // three options — snapping / autotile / scrolling — with non-empty
-    // localised labels. A regression that dropped the Scrolling enum
+    // localized labels. A regression that dropped the Scrolling enum
     // option from `engineModeOptions()` or the GPL settings-layer label
     // map would surface here.
     RuleController controller;

@@ -617,7 +617,7 @@ private Q_SLOTS:
         // No override anywhere on the chain: each settings value reaches the
         // leaf instead of the library default. Compared against the Settings
         // getter rather than the literal written above so a setter-side clamp
-        // or canonicalisation cannot turn a real mismatch into a test failure
+        // or canonicalization cannot turn a real mismatch into a test failure
         // that says nothing about the seed.
         const QVariantMap seeded = c.resolvedProfile(QStringLiteral("editor.snapIn"));
         QCOMPARE(seeded.value(QStringLiteral("duration")).toInt(), s.animationDuration());

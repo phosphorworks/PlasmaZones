@@ -203,7 +203,7 @@ Control {
                     // storage and every display surface (mouseButtonList in
                     // ModifierAndMouseCheckBoxes, the kcfg Extra1/2/3 naming)
                     // only label buttons up to Extra 5, so a higher capture
-                    // would persist as an unlabelled, un-editable trigger.
+                    // would persist as an unlabeled, un-editable trigger.
                     // Out-of-range presses show a hint instead of being
                     // silently swallowed.
                     if (bit >= 2 && bit <= 128) {

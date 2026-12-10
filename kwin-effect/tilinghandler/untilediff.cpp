@@ -65,9 +65,9 @@ void TilingHandler::untileWindowsLeftOnScreen(const QString& screenId, const QSe
             // A minimized (or vanished) window is left to its own funnel.
             // Minimizing a tile floats it, and that float's cleanup
             // (applyFloatCleanup for an autotile minimize-float,
-            // applyPassiveFloatShed for a strip tile) drops its centring maps
+            // applyPassiveFloatShed for a strip tile) drops its centering maps
             // and releases its claims; a vanished window's close cleanup does
-            // the same. A re-tile on unminimize records a fresh centring
+            // the same. A re-tile on unminimize records a fresh centering
             // target of its own.
             continue;
         }

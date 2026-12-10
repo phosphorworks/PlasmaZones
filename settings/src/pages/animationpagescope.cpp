@@ -89,7 +89,7 @@ bool animationPathInScope(const QString& path, const AnimationPageScope& scope)
 
 QStringList animationScopedBuiltInPaths(const AnimationPageScope& scope)
 {
-    // Memoised per scope. isPageDirty is a hot path and a collapsed-parent
+    // Memoized per scope. isPageDirty is a hot path and a collapsed-parent
     // query recurses over every animation leaf, each of which would otherwise
     // re-scan the whole built-in path list. Safe to cache because the inputs
     // are both immutable at runtime: allBuiltInPaths() is a compile-time list

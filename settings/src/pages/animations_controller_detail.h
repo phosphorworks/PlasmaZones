@@ -518,7 +518,7 @@ inline QVariantMap sanitizedProfileMap(const QJsonObject& obj)
         // should not read process-global state. Validating against a
         // built-ins-only registry instead would silently drop legitimate
         // user-authored curves, which is worse than not validating. An unresolvable spec
-        // reaching QML renders as an unrecognised curve, which is visible and
+        // reaching QML renders as an unrecognized curve, which is visible and
         // harmless. This is the ONE field where this function knowingly diverges
         // from fromJson, and the divergence is not free: fromJson drops a spec it
         // cannot resolve, letting the ancestor's curve through, whereas keeping

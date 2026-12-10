@@ -10,7 +10,7 @@
 /**
  * @file centringdecisions.h
  * @brief The pure decisions of framecentering.cpp: whether the window's
- *        latest commanded origin still belongs to the tile its centring target
+ *        latest commanded origin still belongs to the tile its centering target
  *        names, what a tile hold does with a commit, and whether a decoration
  *        change moves the minimum the engine models for the tile. No KWin types, so the rows are unit tested; the
  *        callers read the live window.

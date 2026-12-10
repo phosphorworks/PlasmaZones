@@ -556,7 +556,7 @@ void TestLuauTileAlgorithm::singleWindowGateControlsTileForLoneWindow()
 void TestLuauTileAlgorithm::zoneNumberDisplayInvalidFallsBack()
 {
     using namespace PlasmaZones::TestHelpers;
-    // A valid token round-trips; an unrecognised token falls back to the
+    // A valid token round-trips; an unrecognized token falls back to the
     // renderer-decides default (never surfaces the bogus string).
     const QString validPath = writeTempScript(m_tmp, QStringLiteral("znd-valid.luau"), QStringLiteral(R"LUA(
         return { metadata = { id = "znd-valid", name = "ZND", zoneNumberDisplay = "last" },

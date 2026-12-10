@@ -9,7 +9,7 @@
 #   goes back to its saved size. Staging gate: both are tiled, and s1 fills a tile wider than
 #   400 px before it resizes itself.
 # Asserts: after the resize s1 is back at its tile, and the effect logged one re-assert for it.
-# A FAIL means: the centring pass had consumed s1's tile when s1 took it, so nothing commanded the
+# A FAIL means: the centering pass had consumed s1's tile when s1 took it, so nothing commanded the
 #   tile again and s1 stayed at its own size, centered on its old frame.
 set -u
 NEST="$1"

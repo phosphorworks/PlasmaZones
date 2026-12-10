@@ -103,7 +103,7 @@ public:
 
     /// Flush all staged assignments to the daemon via D-Bus. SettingsSession
     /// wraps this with `setSaveBatchMode(true)` + `applyAssignmentChanges` +
-    /// `setSaveBatchMode(false)` to amortise the broadcast cost.
+    /// `setSaveBatchMode(false)` to amortize the broadcast cost.
     ///
     /// Returns false when ANY per-entry call came back as a D-Bus error, and in
     /// that case the staging map is RETAINED. Clearing it on a failed flush was

@@ -114,7 +114,7 @@ struct LegacyConfigKeys
     P_CONFIG_GROUP(v2AnimationsGroup, "Animations")
     P_CONFIG_KEY(v2AnimationsEnabledKey, "Enabled")
     P_CONFIG_KEY(v2AnimationProfileKey, "Profile")
-    // Parameterised v2 destinations: v1→v2 renames v1's
+    // Parameterized v2 destinations: v1→v2 renames v1's
     // `QuickLayout%1Shortcut` to v2's `QuickLayout%1` and preserves
     // v1's `SnapToZone%1` verbatim. Frozen accessors pin the v2
     // wire-format names so a future rename of the matching live

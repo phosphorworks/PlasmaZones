@@ -535,7 +535,7 @@ private Q_SLOTS:
     }
 
     // ─────────────────────────────────────────────────────────────────────
-    // Both engines claim the screen (transition artefact): the autotile
+    // Both engines claim the screen (transition artifact): the autotile
     // branch is consulted first, so its reorder-mode behavior wins — in
     // Reorder mode a tracked autotile drag keeps the window tiled for the
     // drag-insert preview (no immediate float), unlike the scroll branch.

@@ -230,7 +230,7 @@ void DesktopTransitionManager::begin(KWin::VirtualDesktop* from, KWin::VirtualDe
     // claim at all), and the eventual RELEASE fires it again. KWin core
     // already cancels show desktop before desktopChanged is emitted
     // (Workspace::updateWindowVisibilityOnDesktopChange), so this arm is
-    // defence in depth against signal-order changes, at the same benign cost.
+    // defense in depth against signal-order changes, at the same benign cost.
     if (!peekLive && !PlasmaZonesEffect::isShowingDesktop() && !m_fullScreenClaimed
         && !KWin::effects->activeFullScreenEffect()) {
         KWin::effects->setActiveFullScreenEffect(m_effect);

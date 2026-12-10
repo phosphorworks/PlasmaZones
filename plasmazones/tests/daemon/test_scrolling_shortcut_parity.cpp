@@ -262,7 +262,7 @@ private Q_SLOTS:
                 continue;
             }
             rowFound = true;
-            // The uncatalogued fallback yields category "Other" at order 99
+            // The uncataloged fallback yields category "Other" at order 99
             // with mode "all" and NO description, so a bare category/mode
             // check would stay green with the catalog entry deleted. Pin
             // the category and order (General is 0) and the tooltip's

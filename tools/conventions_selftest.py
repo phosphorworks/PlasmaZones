@@ -111,7 +111,7 @@ SELFTEST_PROSE_BAD = [
     ("Fixed the crash &mdash; it was a null deref", "em-dash splice written as an entity"),
     # The two NUMERIC references, which are the spellings that are well-formed XML. The
     # AppStream files declare no entities, so `&mdash;` there would be ill-formed and these
-    # are what an author would actually end up with. Both went unnormalised.
+    # are what an author would actually end up with. Both went unnormalized.
     ("Fixed the crash &#8212; it was a null deref", "em-dash splice as a decimal reference"),
     ("Fixed the crash &#x2014; it was a null deref", "em-dash splice as a hex reference"),
     # A SPLICE WHOSE ONLY VERB IS ONE THE LIST DID NOT NAME. `stays` is used on 58 CHANGELOG
@@ -665,7 +665,7 @@ def _shared_text_failures() -> list[str]:
 def _dep5_failures() -> list[str]:
     import conventions_dep5 as mod
 
-    # line_of only decorates the licence-mismatch message, and reimplementing it here
+    # line_of only decorates the license-mismatch message, and reimplementing it here
     # would be testing this file against itself, so it is a stub. The assertions below
     # are all about WHICH findings appear, never about their line numbers.
     def line_of(text, index):
@@ -675,7 +675,7 @@ def _dep5_failures() -> list[str]:
     # DEP5_HEAD_LINES' value, pinned to its literal, for the reason JS_PRAGMA_WINDOW
     # carries the same pin: the dangerous direction is invisible any other
     # way. Narrowing it to 2 left BOTH the selftest and a whole-tree run green while every
-    # header whose tags sit on lines 3-8 silently stopped being read, so those files' licences
+    # header whose tags sit on lines 3-8 silently stopped being read, so those files' licenses
     # and holders went unchecked. NEITHER direction is tree-caught anywhere near the current
     # value: rule_dep5 over every tracked file reports zero findings for every value from 2 to
     # 21, first catches a widening at 22 (a scaffold fixture whose copyright line reads
@@ -838,13 +838,13 @@ def _dep5_failures() -> list[str]:
     if not any("not named" in m for m in run({"src/a.cpp": hdr(who="Simon Schneegans (Burn-My-Windows)")})):
         bad.append("dep5_problems missed an upstream holder absent from the stanza")
 
-    # The licence split, in both directions, including last-match-wins: libs/* is
+    # The license split, in both directions, including last-match-wins: libs/* is
     # declared after * and governs.
     if not any("declares" in m for m in run({"src/a.cpp": hdr(lic="LGPL-2.1-or-later")})):
         bad.append("dep5_problems missed a header/stanza license mismatch")
     # A SUBSTRING mismatch, which is the one an `in` test would miss. GPL-3.0 against a
     # GPL-3.0-or-later header is a real DEP-5 defect (the stanza under-declares the
-    # licence), and the only mismatch planted above has neither string inside the other,
+    # license), and the only mismatch planted above has neither string inside the other,
     # so relaxing `!=` to `not in` left the suite green.
     if not any("declares" in m for m in
                run({"src/a.cpp": hdr(lic="GPL-3.0-or-later")},

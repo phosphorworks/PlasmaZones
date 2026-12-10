@@ -438,7 +438,7 @@ void TilingHandler::slotWindowFullScreenChanged(KWin::EffectWindow* w)
         // because the helper is idempotent and free here, and because a raw
         // commit would be wrong the moment an X11 path did reach it — for a
         // size-constrained client KWin clamps the size on moveResize without
-        // re-centring, which for a parked column cancels the relocation back
+        // re-centering, which for a parked column cancels the relocation back
         // to the pre-fix behavior.
         {
             const auto restoreGate = m_effect->geometryApplyScope();
@@ -486,7 +486,7 @@ void TilingHandler::slotWindowFullScreenChanged(KWin::EffectWindow* w)
     //
     // Membership drops ONLY when the daemon can actually be told: with the
     // gate closed, dropping it here desyncs the two owners in the daemon's
-    // favour, and the daemon's next batch (its flag persisted, its emit
+    // favor, and the daemon's next batch (its flag persisted, its emit
     // gate silent) would re-fullscreen the window the user just exited.
     // Kept, the membership makes that state legible instead: the batch
     // consumer's self-heal arm sees flagged+member+not-fullscreen and
@@ -765,7 +765,7 @@ void TilingHandler::slotWindowFullScreenChanged(KWin::EffectWindow* w)
     // (8,286 948x508) tile, and (1924,54 3840x2160) live on a 3840-wide output.
     // The presentation then runs off the screen with only the part inside the
     // output visible, which for letterboxed video is a black band where the
-    // column was. The cause was the effect's own offered-column centring (Body
+    // column was. The cause was the effect's own offered-column centering (Body
     // -0.5 in window_connections.cpp), which moved KWin's output-sized ack to
     // the column's origin; it now stands down for a requested fullscreen
     // (F973), so this assert is a belt for any other mover in the same commit.

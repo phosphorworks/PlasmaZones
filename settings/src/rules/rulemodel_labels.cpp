@@ -36,7 +36,7 @@ namespace {
 namespace ActionType = PhosphorEngineRules::ActionType;
 using PhosphorRules::RuleAction;
 
-/// Localise a single engine-mode wire token. Returns an empty QString
+/// Localize a single engine-mode wire token. Returns an empty QString
 /// for an empty input so callers can branch on it; unknown tokens
 /// (a future picker option, a hand-edited rule) round-trip verbatim.
 /// Routes through `PhosphorZones::modeFromWireString` so the wire-token
@@ -206,7 +206,7 @@ std::optional<int> intValueParam(const QString& type, const QJsonValue& raw)
 }
 
 /// True when a closed-vocabulary token failed to resolve to a label.
-/// enumOptionLabel round-trips an unrecognised token verbatim and every
+/// enumOptionLabel round-trips an unrecognized token verbatim and every
 /// declared token maps to prose that differs from it, so an unchanged string
 /// is the miss. The runtime resolvers ignore such a token outright, which is
 /// why the callers render "(invalid)" rather than the raw wire word — the

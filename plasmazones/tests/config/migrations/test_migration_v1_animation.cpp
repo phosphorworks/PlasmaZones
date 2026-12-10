@@ -92,7 +92,7 @@ private Q_SLOTS:
         // did not resolve" warning on every daemon start forever;
         // dropping lets the library-default OutCubic apply silently
         // and matches the "no backwards compat" spirit of decision S.
-        // The canonicalisation happy-path is exercised in
+        // The canonicalization happy-path is exercised in
         // `testV1AnimationMigration_canonicalisesKnownCurve` below.
         QCOMPARE(profile.value(QStringLiteral("duration")).toDouble(-1.0), 200.0);
         QVERIFY2(!profile.contains(QStringLiteral("curve")),
@@ -111,7 +111,7 @@ private Q_SLOTS:
         QVERIFY(!animations.contains(QStringLiteral("AnimationStaggerInterval")));
     }
 
-    /// v1→v2 animation migration MUST canonicalise the curve spec
+    /// v1→v2 animation migration MUST canonicalize the curve spec
     /// through `CurveRegistry` when the input resolves to a known
     /// factory. Without this, a settings-UI edit after migration would
     /// re-serialize the curve via `Easing::toString()` (which always
@@ -120,9 +120,9 @@ private Q_SLOTS:
     ///
     /// Inputs exercised:
     ///   - A cubic-bezier wire-form with non-canonical precision
-    ///     ("0.25,0.1,0.25,1.0") → canonicalises to "0.25,0.10,0.25,1.00"
+    ///     ("0.25,0.1,0.25,1.0") → canonicalizes to "0.25,0.10,0.25,1.00"
     ///     (two decimal places per `Easing::toString`).
-    ///   - A spring wire-form ("spring:14.0,0.6") → canonicalises to
+    ///   - A spring wire-form ("spring:14.0,0.6") → canonicalizes to
     ///     the same spec (spring wire form is already canonical) —
     ///     proves spring inputs don't get corrupted by the registry
     ///     round-trip either.

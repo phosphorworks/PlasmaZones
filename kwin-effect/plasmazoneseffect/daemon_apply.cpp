@@ -576,7 +576,7 @@ void PlasmaZonesEffect::slotApplyGeometryRequested(const QString& windowId, int 
     // x/y/w/h constructor computes `x + w - 1`, which is signed overflow and
     // undefined for a garbled payload — and it happens inside the constructor,
     // so the `isValid()` and `width > 0` guards further down run too late to be
-    // a defence. Same ceilings the tile wire applies, shared from WindowTypes.h.
+    // a defense. Same ceilings the tile wire applies, shared from WindowTypes.h.
     // Deliberately magnitude only, not a screen-bounds test: legitimate parked
     // columns sit far outside every output.
     // Widened before the absolute value: qAbs(INT_MIN) is itself undefined in

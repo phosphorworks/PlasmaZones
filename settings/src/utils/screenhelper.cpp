@@ -22,9 +22,9 @@ namespace {
 constexpr int ScreenRefreshCoalesceMs = 50;
 
 /// screenInfoListToVariantList's maps with the device-pixel size added. The
-/// library serialiser leaves the size out because every label it builds is
+/// library serializer leaves the size out because every label it builds is
 /// logical, so it is added here, beside the entry it belongs to. The
-/// serialiser emits exactly one map per entry, in order.
+/// serializer emits exactly one map per entry, in order.
 QVariantList screenMaps(const QList<PhosphorScreens::ScreenInfo>& infos)
 {
     QVariantList maps = PhosphorScreens::screenInfoListToVariantList(infos);
@@ -97,7 +97,7 @@ void ScreenHelper::setMonitorDisabled(PhosphorZones::AssignmentEntry::Mode mode,
                                       bool disabled)
 {
     // Settings::setDisabledMonitors fires ISettings::disabledMonitorsChanged(mode)
-    // when the canonicalised list actually changes. The pages read
+    // when the canonicalized list actually changes. The pages read
     // that signal from Settings, so ScreenHelper only needs to mark the page dirty.
     const bool ok = setMonitorDisabledFor(m_settings, mode, screenName, disabled, [this]() {
         Q_EMIT needsSave();

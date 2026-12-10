@@ -288,7 +288,7 @@ private:
 
     static bool close(const Texel& a, const Texel& b)
     {
-        // Two 8-bit steps: one for the capture's quantisation, one for the
+        // Two 8-bit steps: one for the capture's quantization, one for the
         // readback's.
         constexpr float kTol = 2.5f / 255.0f;
         return qAbs(a.r - b.r) <= kTol && qAbs(a.g - b.g) <= kTol && qAbs(a.b - b.b) <= kTol;

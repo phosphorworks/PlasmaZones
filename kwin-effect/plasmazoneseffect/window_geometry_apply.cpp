@@ -210,7 +210,7 @@ QRect PlasmaZonesEffect::constrainTileGeometry(KWin::EffectWindow* window, const
     // xwayland scale), so the returned size can sit exactly ON a grid point
     // with a fractional part. qRound moved it BELOW that point, and the next
     // pass floored into the previous bucket — a whole increment lost, plus a
-    // second centring shift, every time the rect was re-constrained. The
+    // second centering shift, every time the rect was re-constrained. The
     // deferred user-move replay is exactly such a second caller: it re-enters
     // applyWindowGeometry with a rect this function already produced.
     //
@@ -244,7 +244,7 @@ QRect PlasmaZonesEffect::constrainTileGeometry(KWin::EffectWindow* window, const
         // committed the constrained-larger frame unanchored while
         // every downstream comparand held the requested rect. Apply
         // the constrained size here so the pre-computed geo matches
-        // what KWin will commit. Clamp the centring shift to
+        // what KWin will commit. Clamp the centering shift to
         // non-negative: when min-size exceeds the zone in a
         // dimension the window stays anchored at the zone's origin
         // rather than shifting past its edge.
@@ -342,7 +342,7 @@ void PlasmaZonesEffect::applyWindowGeometry(KWin::EffectWindow* window, const QR
     }
 
     // This apply is now the window's latest command, so a tile the reactive
-    // centring pass is still waiting to center it in no longer applies. Left
+    // centering pass is still waiting to center it in no longer applies. Left
     // standing, the entry fired on the client's ack of THIS command: a snap
     // zone apply that landed before the tiling release (a cross-mode handoff,
     // a return from tiling to snapping) was re-centered into the dead tile,
@@ -595,7 +595,7 @@ void PlasmaZonesEffect::applyWindowGeometry(KWin::EffectWindow* window, const QR
     // normally.
     const ShaderTransition* const inFlight = m_shaderManager.findTransition(window);
     const bool openAnimationInFlight = inFlight && inFlight->addedGrabHeld;
-    // Caller-owned memoisation slot: when the gate builds the WindowQuery for
+    // Caller-owned memoization slot: when the gate builds the WindowQuery for
     // its rule probes, the resolver pass below reuses it instead of walking
     // the ~30 accessors a second time per animated apply.
     std::optional<PhosphorRules::WindowQuery> sharedQuery;
@@ -731,7 +731,7 @@ void PlasmaZonesEffect::applyWindowGeometry(KWin::EffectWindow* window, const QR
         // either side paying a second `ruleQuery` walk (~30 KWin accessors
         // plus the QString copies).
         //
-        // Memoises straight back into the caller-owned slot, so the build
+        // Memoizes straight back into the caller-owned slot, so the build
         // survives for whichever consumer asks next. Returning a const& also
         // drops the by-value WindowQuery copy the old form made on EVERY
         // animated apply. The build itself is skipped only on the legs that
@@ -823,7 +823,7 @@ void PlasmaZonesEffect::applyWindowGeometry(KWin::EffectWindow* window, const QR
         if (m_windowAnimator->hasAnimation(window)) {
             // Same cascade as tryBeginShaderForEvent: rule layer wins
             // for matching windows; engaged-empty rule effectId blocks
-            // the tree fallthrough. Goes through the same memoised `query`
+            // the tree fallthrough. Goes through the same memoized `query`
             // accessor as the motion cascade above, so the WindowQuery is
             // built at most once for this apply however many consumers run.
             //
@@ -1172,7 +1172,7 @@ void PlasmaZonesEffect::scheduleWaylandTileResizeNudge(KWin::EffectWindow* windo
         case WaylandNudgeDecisions::Verdict::Nudge:
             break;
         }
-        // The autotile centring pass reads a refusal as a fixed size and
+        // The autotile centering pass reads a refusal as a fixed size and
         // centers the window in its tile, often before this timer. Arm it again
         // for this tile, so that it reads the answer to the tiled configure: it
         // centers the window again if the client refuses that too.
@@ -1202,7 +1202,7 @@ void PlasmaZonesEffect::scheduleWaylandTileResizeNudge(KWin::EffectWindow* windo
                 return;
             }
             // The geometry that the window is commanded to now: the nudge's
-            // target, a newer command, or the rect where the centring pass
+            // target, a newer command, or the rect where the centering pass
             // centered a client that refused the tiled configure too. The untile
             // moves the window to KWin's restore rect, and this puts it back.
             const QRectF commanded = kwUntile->moveResizeGeometry();

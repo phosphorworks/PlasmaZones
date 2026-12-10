@@ -164,7 +164,7 @@ struct ScrollTabHitRect
     QString windowId;
 };
 
-/// Rasterisation and layout, split out of the class so the GL half stays
+/// Rasterization and layout, split out of the class so the GL half stays
 /// readable. Both entry points are pure functions of their inputs.
 namespace ScrollTabRaster {
 
@@ -175,7 +175,7 @@ namespace ScrollTabRaster {
 /// clip to the same rect), so hit-testing and drawing cannot drift apart.
 QVector<ScrollTabHitRect> layoutPills(const ScrollTabIndicator& indicator, const ScrollTabIndicatorStyle& style);
 
-/// Rasterise @p indicators into an ARGB32-premultiplied image of exactly
+/// Rasterize @p indicators into an ARGB32-premultiplied image of exactly
 /// @p deviceSize DEVICE pixels, looking at the logical plane from
 /// @p logicalOrigin. Drawing happens in absolute logical coordinates, which
 /// the image's device-pixel ratio and that origin are the window onto.
@@ -201,13 +201,13 @@ QImage rasterisePatch(const QVector<ScrollTabIndicator>& indicators, const Scrol
  *
  * The daemon used to draw these in QML into a layer-shell surface that the
  * compositor then slid, which always lagged window motion by a frame. This
- * class rasterises the same visual into one texture per output and blits it
+ * class rasterizes the same visual into one texture per output and blits it
  * in the effect's own paint pass, so the pills move on exactly the frame the
  * windows do.
  *
  * @par What the move gave up
  * The QML pills were real Qt Quick items with an accessible role and name
- * per tab; a rasterised blit has no accessibility surface at all. The pills
+ * per tab; a rasterized blit has no accessibility surface at all. The pills
  * stay interactive (hover, click, tap) through the effect's input hooks, but
  * a screen reader cannot reach them. This is a known trade of the compositor
  * move, recorded here so it is not mistaken for an omission.
@@ -266,7 +266,7 @@ public:
 
     /// Set (or clear) hover on the pill containing @p pos. Returns true when
     /// the hover changed and the caller should repaint. Only the indicator
-    /// rects that lost and gained the hover are re-rasterised (texture
+    /// rects that lost and gained the hover are re-rasterized (texture
     /// sub-update), never the whole union.
     ///
     /// @p pos is absolute logical, in the same space the pointer reports, over
@@ -362,7 +362,7 @@ public:
     /// keeping the models, and forget every per-context fact (the failure
     /// latches, the texture size limit). Must be called with the GL context
     /// current, on teardown, before the context dies. Surviving models
-    /// re-rasterise on their next paint.
+    /// re-rasterize on their next paint.
     void releaseGl();
 
     /// Draw every band on @p output, each translated by its strip's offset
@@ -370,7 +370,7 @@ public:
     /// Called from the effect's paint pass with @p renderTarget /
     /// @p viewport current; the target's color description drives the
     /// sRGB → output conversion so the pills match the windows on HDR and
-    /// wide-gamut outputs. Re-rasterises and re-uploads lazily when dirty,
+    /// wide-gamut outputs. Re-rasterizes and re-uploads lazily when dirty,
     /// and first deletes any retired textures (this is the GL-current point).
     /// @p clipRegion is the DEVICE-space region of the scene walk in
     /// progress (the pass's damage region); the blit is hardware-clipped to
@@ -413,8 +413,8 @@ private:
         /// Hover is owned HERE rather than in the pushed model: the caller
         /// pushes a fresh model on every relayout and would wipe it.
         QString hoveredWindowId;
-        /// Set when the rasterised image no longer matches the model, the
-        /// style or the scale: the whole union is re-rasterised.
+        /// Set when the rasterized image no longer matches the model, the
+        /// style or the scale: the whole union is re-rasterized.
         bool dirty = true;
         /// Indicator rects whose hover state changed since the last paint.
         /// Consumed by paint() as texture sub-updates when the texture is
@@ -424,8 +424,8 @@ private:
         /// Whether the last completed pass blitted this band's pills.
         bool paintedLastPass = false;
         std::unique_ptr<KWin::GLTexture> texture;
-        /// Bounds and device-pixel ratio the live texture was rasterised
-        /// for. A change in either is a re-rasterise, not just a re-upload.
+        /// Bounds and device-pixel ratio the live texture was rasterized
+        /// for. A change in either is a re-rasterize, not just a re-upload.
         QRect textureBounds;
         qreal textureScale = 0.0;
         /// The texture's top-left in DEVICE pixels, measured from the render
@@ -439,11 +439,11 @@ private:
         /// hover patch's sub-upload offset are measured from here.
         QPoint textureDeviceOrigin;
         /// The render viewport's logical top-left that `textureDeviceOrigin`
-        /// was measured from. Part of the geometry the texture was rasterised
-        /// for, so a viewport whose corner moved re-rasterises: the alignment
+        /// was measured from. Part of the geometry the texture was rasterized
+        /// for, so a viewport whose corner moved re-rasterizes: the alignment
         /// is only meaningful against the corner it was computed against.
         QPointF textureRenderOrigin;
-        /// Bounds/scale pair for which rasterising or uploading FAILED (an
+        /// Bounds/scale pair for which rasterizing or uploading FAILED (an
         /// image too large for GL, an allocation failure). While it matches
         /// the current pair the paint does not retry every frame; any model,
         /// style or scale change clears it.

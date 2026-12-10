@@ -50,7 +50,7 @@ void PlasmaZonesEffect::applySizeOnlyRestore(KWin::EffectWindow* w, const QStrin
         // authoritative answer), else the output under the window's center;
         // never KWin's own w->screen(), which can name the wrong one of two
         // identical outputs (Discussion #724). A window placed against an
-        // edge does not recentre off-screen.
+        // edge does not recenter off-screen.
         KWin::LogicalOutput* out = outputForScreenId(screenId);
         if (!out) {
             out = windowOutput(w);

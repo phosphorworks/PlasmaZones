@@ -100,7 +100,7 @@ enum class Verdict {
 /// own. A maximize that the engine did not make is undone, also before the
 /// window accepted its target. A size or position is put back only after the
 /// window accepted its target. A window that never took its target refuses
-/// it, and the mode's own handling (the nudge, the autotile centring, the
+/// it, and the mode's own handling (the nudge, the autotile centering, the
 /// column answer) owns that case.
 inline Verdict verdict(const State& s, const Window& w, qint64 nowMs)
 {

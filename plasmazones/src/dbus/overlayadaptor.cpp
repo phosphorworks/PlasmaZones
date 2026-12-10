@@ -222,7 +222,7 @@ bool OverlayAdaptor::setSnapAssistThumbnail(const QString& compositorHandle, int
     // axes, four bytes a pixel) plus framing overhead, generous for the 256²
     // steady state (256 KiB). Derived from the protocol constant so this
     // pre-auth cap and the dimension checks behind it move together. Note: by
-    // the time this slot runs, QtDBus has already deserialised the QByteArray —
+    // the time this slot runs, QtDBus has already deserialized the QByteArray —
     // the marshaller cost is paid regardless. What this guard actually
     // bounds is (a) downstream validation cost in OverlayService against
     // an authenticated kwin-effect bug producing a too-large buffer, and
@@ -280,7 +280,7 @@ bool OverlayAdaptor::setWindowThumbnailDmabuf(const QString& compositorHandle, i
     }
     // No marshalling-size guard is needed here (unlike the raw-pixel path):
     // a dma-buf is a kernel handle, not an inline byte array, so there is no
-    // large payload to deserialise. Bound the dimensions before import to
+    // large payload to deserialize. Bound the dimensions before import to
     // reject a hostile/buggy authenticated sender — the ceiling is the
     // shared protocol constant, so the effect's capture clamp, this check,
     // and the service-boundary re-validation can never drift apart.

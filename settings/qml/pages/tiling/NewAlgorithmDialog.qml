@@ -56,7 +56,7 @@ Kirigami.Dialog {
     // the catalog cannot drift, and falls back to `desc` when the catalog has
     // no answer, which is the case before availableAlgorithms populates and
     // whenever the daemon is not up. A label is not a capability flag: showing
-    // the curated prose is better than showing an unlabelled card, and a
+    // the curated prose is better than showing an unlabeled card, and a
     // description that lags the catalog cannot make anything behave wrongly.
     // "blank" is the one card with no catalog entry at all, because it is not
     // an algorithm, it is an empty skeleton the wizard writes itself.

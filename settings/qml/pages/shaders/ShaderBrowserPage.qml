@@ -389,7 +389,7 @@ SettingsFlickable {
             });
 
         // Default: category. Order groups alphabetically via the pre-sorted
-        // category index, with "Uncategorised" pinned last.
+        // category index, with "Uncategorized" pinned last.
         var uncategorised = i18nc("@title:group fallback for shaders without a category", "Uncategorized");
         var orderOf = {};
         for (var i = 0; i < root._allCategories.length; i++)

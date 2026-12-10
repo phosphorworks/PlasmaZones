@@ -478,7 +478,7 @@ QVariantList RuleController::monitorOverview(const QVariantList& screens, const 
         QString layoutLabel;
         // Track WHICH lookup applies. Three engine families feed two lookups:
         // the tiling one is kept separate so a UUID-shaped algorithm token
-        // cannot resolve through the layouts model, and a tokenised layout or
+        // cannot resolve through the layouts model, and a tokenized layout or
         // template id cannot resolve through the algorithm list.
         const RuleModel::LabelLookup* labelLookup = nullptr;
         if (slots) {
@@ -709,7 +709,7 @@ QVariantList RuleController::validationIssuesForJson(const QVariantMap& ruleJson
         m[QStringLiteral("actionIndex")] = entry.index;
         m[QStringLiteral("actionType")] = entry.type;
         m[QStringLiteral("actionLabel")] = RuleAuthoring::actionTypeLabel(entry.type);
-        // English, like the library's own issue messages: the UI localises
+        // English, like the library's own issue messages: the UI localizes
         // from the code.
         m[QStringLiteral("message")] =
             QStringLiteral("Action `%1` has an incomplete or invalid payload and would be dropped on save.")

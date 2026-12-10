@@ -6,7 +6,7 @@
 // (`anim-shader:`, `anim-timing:`, `anim-curve:`) filled by Rules
 // carrying OverrideAnimation* actions, with the duration clamp, the curve
 // `tryCreate` fallback, the engaged-empty `effectId` sentinel, and the
-// empty-input short-circuits localised here so the evaluator stays generic.
+// empty-input short-circuits localized here so the evaluator stays generic.
 //
 // SPDX is GPL-3 because this TU lives in the effect tree, but it deliberately
 // touches no KWin type — it operates purely on the LGPL rule engine and
@@ -242,7 +242,7 @@ std::optional<qreal> resolveWindowOpacity(const PhosphorRules::ResolvedActions& 
     // The action descriptor's validator in ruleaction.cpp already rejected
     // rules whose `value` falls outside [0.0, 1.0] at load time, but a
     // future loader path (legacy migration, hand-edited JSON) could land an
-    // out-of-range value here. Validate at the consumer too — defence in
+    // out-of-range value here. Validate at the consumer too — defense in
     // depth keeps the paint pipeline from setting a negative opacity (which
     // KWin renders as "invisible window the user can still focus through").
     //
@@ -288,7 +288,7 @@ std::optional<ResolvedWindowAppearance> resolveWindowAppearance(const PhosphorRu
                                                                 const QColor& accentColor, const QColor& inactiveColor)
 {
     // Each reader re-validates the param type even though the load-time
-    // descriptor validators already did — defence in depth against a
+    // descriptor validators already did — defense in depth against a
     // programmatically-built / hand-edited payload that bypassed the parser
     // (see the equivalent rationale in resolveWindowOpacity).
     const auto boolSlot = [&resolved](QLatin1StringView slot) -> std::optional<bool> {
@@ -353,7 +353,7 @@ std::optional<ResolvedWindowAppearance> resolveWindowAppearance(const PhosphorRu
         return color;
     };
 
-    // [0.0, 1.0] double slot (SetTintStrength). Same defence-in-depth re-read
+    // [0.0, 1.0] double slot (SetTintStrength). Same defense-in-depth re-read
     // as the other slots; the range mirrors the load-time validator.
     const auto unitDoubleSlot = [&resolved](QLatin1StringView slot) -> std::optional<double> {
         const auto action = resolved.slot(QString(slot));
@@ -406,7 +406,7 @@ std::optional<ResolvedDecorationChain> resolveDecorationChain(const PhosphorRule
         return std::nullopt;
     }
     // The load-time validator guarantees `chain` is present and an array;
-    // re-check here (defence in depth against programmatic construction paths)
+    // re-check here (defense in depth against programmatic construction paths)
     // and drop non-string entries. NO pack id is reserved: a rule chain may name
     // "border" / "opacity-tint" like any other pack. They also back the plain
     // layers, but the effect injects those ONLY for a window with no user packs,
@@ -448,7 +448,7 @@ std::optional<QString> resolveWindowLayer(const PhosphorRules::ResolvedActions& 
         return std::nullopt;
     }
     // Re-validate against the closed vocabulary even though the load-time
-    // descriptor validator already did — defence in depth against a
+    // descriptor validator already did — defense in depth against a
     // programmatically-built / hand-edited payload that bypassed the parser
     // (see the equivalent rationale in resolveWindowOpacity). An unknown token
     // must resolve to "no override", never to an implicit Normal (which would

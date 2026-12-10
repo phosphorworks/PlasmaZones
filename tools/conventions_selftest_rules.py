@@ -512,7 +512,7 @@ def _license_tree_failures(partition_readable) -> list[str]:
         ("plasmazones/src/a.cpp", lgpl, True),
         ("plasmazones/src/a.cpp", gpl3, False),
         ("tools/x.py", lgpl, True),
-        # The data tree is deliberately ungoverned: the licence follows the
+        # The data tree is deliberately ungoverned: the license follows the
         # incorporated content, so neither identifier may be reported.
         ("plasmazones/data/overlays/probe/effect.frag", gpl3, False),
         ("plasmazones/data/overlays/probe/effect.frag", lgpl, False),

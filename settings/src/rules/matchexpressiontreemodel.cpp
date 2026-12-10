@@ -48,7 +48,7 @@ std::unique_ptr<MatchExpressionTreeModel::Node> MatchExpressionTreeModel::buildN
     // Composite — pick the first recognized group key so a hand-edited
     // JSON with multiple group keys (e.g. both `all` and `any`) folds onto
     // a single deterministic shape. The shipped writers only ever emit one
-    // group key per node, so this is a defensive load-time normaliser.
+    // group key per node, so this is a defensive load-time normalizer.
     QString groupKind;
     QVariantList children;
     if (json.contains(QLatin1String("any"))) {
@@ -58,7 +58,7 @@ std::unique_ptr<MatchExpressionTreeModel::Node> MatchExpressionTreeModel::buildN
         groupKind = QStringLiteral("none");
         children = json.value(QLatin1String("none")).toList();
     } else {
-        // Default to `all` for an empty / unrecognised composite — same
+        // Default to `all` for an empty / unrecognized composite — same
         // catch-all shape MatchExpression() defaults to in the library.
         groupKind = QStringLiteral("all");
         children = json.value(QLatin1String("all")).toList();

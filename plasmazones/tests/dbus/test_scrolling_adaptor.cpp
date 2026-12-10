@@ -74,7 +74,7 @@
  * 19. stripContextChanged relays a context switch to the bus, stays silent on
  *     a re-push of the same context, and carries a different epoch for a
  *     different one. clearEngine severs it: that relay is a bare forward with
- *     no engine test, so the disconnect is load-bearing rather than defence
+ *     no engine test, so the disconnect is load-bearing rather than defense
  *     in depth.
  * 20. The focus-follows-mouse blocked-window list and the behavior map
  *     publish independently: moving one leaves the other's value and signal
@@ -214,7 +214,7 @@ private Q_SLOTS:
 
         // Field-mapping cross-check against the engine read the adaptor also
         // consumes: not an independent oracle, but it catches a transposed
-        // or mislabelled field (r.y() written under "x"). Two rects because the
+        // or mislabeled field (r.y() written under "x"). Two rects because the
         // default column width is half the work area: 1200 / 600 = exactly
         // two columns in the viewport, so nothing is scrolled off yet.
         const QVector<QRectF> engineRects = m_engine->visibleTileRectsRelative(QStringLiteral("DP-1"));

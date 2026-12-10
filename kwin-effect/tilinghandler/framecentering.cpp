@@ -237,7 +237,7 @@ void TilingHandler::slotWindowFrameGeometryChanged(KWin::EffectWindow* w, const 
             }
             if (byPosition) {
                 // Seated in the column the strip OFFERED where there is one, as
-                // the offered-column centring and the paint resolver seat it,
+                // the offered-column centering and the paint resolver seat it,
                 // so the three agree. A maximized column has no offer; its
                 // commanded rect is the column.
                 const auto offer = m_effect->m_scrollOfferedColumn.constFind(windowId);
@@ -354,7 +354,7 @@ void TilingHandler::slotWindowFrameGeometryChanged(KWin::EffectWindow* w, const 
         // the window before the user lets go.
         // Other windows (e.g., a terminal reflowing) should still get VS crossing checks.
         // A tile whose client acks a larger size than its tile has not moved
-        // either (F248): the centring pass below is what answers it.
+        // either (F248): the centering pass below is what answers it.
         const bool heldByGesture =
             (m_effect->m_dragTracker->isDragging() && windowId == m_effect->m_dragTracker->draggedWindowId())
             || m_effect->m_resizeHold.window == w;
@@ -378,7 +378,7 @@ void TilingHandler::slotWindowFrameGeometryChanged(KWin::EffectWindow* w, const 
         // Fall through to centering logic below for all windows (including dragged)
     }
 
-    // Everything from here down is the reactive centring pass, and it is
+    // Everything from here down is the reactive centering pass, and it is
     // WAYLAND-ONLY despite reading engine-general: m_tileTargetZones is
     // written only by the tile batch apply (slotWindowsTileRequested, in
     // tiling.cpp), inside an `isWaylandClient()` arm. An X11 client never reaches this
@@ -412,7 +412,7 @@ void TilingHandler::slotWindowFrameGeometryChanged(KWin::EffectWindow* w, const 
         return;
     }
 
-    // The user owns the frame for the length of a move or resize. Centring a
+    // The user owns the frame for the length of a move or resize. Centering a
     // mid-gesture frame would moveResize the window under the pointer (the
     // first step of a shrinking resize, a drag of a centered tile, a Reorder
     // drag) and stamp the old zone as centered. The tile no longer describes
@@ -436,7 +436,7 @@ void TilingHandler::slotWindowFrameGeometryChanged(KWin::EffectWindow* w, const 
     // passes this on the very commit that refused. The sizes diverge only
     // while an unacknowledged resize configure is pending, and a frame event
     // that arrives THEN (a move applied synchronously, an earlier commit)
-    // still carries the pre-resize size. Centring on it would issue a
+    // still carries the pre-resize size. Centering on it would issue a
     // competing moveResize at that stale size and supersede the resize the
     // client is still answering — the enlarge-loss above, minus the second
     // batch: this closes the same race for a single batch against a slow
@@ -455,7 +455,7 @@ void TilingHandler::slotWindowFrameGeometryChanged(KWin::EffectWindow* w, const 
         // dropCenteringTarget), which covers a snap zone apply landing before
         // the tiling release (discussion #1124). This is the backstop for a
         // mover outside the effect, a user or KWin script move, that takes
-        // the window out of its tile: centring the frame that move produced
+        // the window out of its tile: centering the frame that move produced
         // into the dead tile rect would drag the window back, possibly onto
         // an output it has left. The commanded origin is the witness: a tile
         // apply and every refusing or oversized commit keep it at the zone
@@ -625,7 +625,7 @@ void TilingHandler::slotWindowFrameGeometryChanged(KWin::EffectWindow* w, const 
     // the centered FRAME beside the zone: the redundant-apply skip honors it
     // only while the window still sits exactly there, so an in-zone change
     // nothing re-centers (a client self-resize, a KWin or script move) cannot
-    // latch the window uncentred.
+    // latch the window uncentered.
     if (qAbs(actual.x() - centered.x()) < 1.0 && qAbs(actual.y() - centered.y()) < 1.0) {
         m_centeredWaylandZones[windowId] = targetZone;
         m_centeredWaylandFrames[windowId] = actual;
@@ -701,7 +701,7 @@ void TilingHandler::holdTileAgainstSelfResize(KWin::EffectWindow* w, const QStri
         break;
     }
     // Once per command: the hold goes, and the answer to this re-assert arms
-    // no new one. The centring target is armed again, so the pass reads the
+    // no new one. The centering target is armed again, so the pass reads the
     // answer as it reads the answer to a tile apply, and centers the window if
     // the client now refuses the tile.
     m_tileHoldZones.erase(hold);
@@ -709,7 +709,7 @@ void TilingHandler::holdTileAgainstSelfResize(KWin::EffectWindow* w, const QStri
     m_tileTargetZones[windowId] = zone;
     qCInfo(lcEffect) << "Autotile tile re-asserted:" << windowId << "resized itself to" << actual << "from its tile"
                      << zone;
-    // Bracketed like the centring pass's own commit: the synchronous frame
+    // Bracketed like the centering pass's own commit: the synchronous frame
     // change must not reach this slot or the VS-crossing detector as an
     // external move.
     const auto applyGuard = m_effect->geometryApplyScope();
@@ -719,9 +719,9 @@ void TilingHandler::holdTileAgainstSelfResize(KWin::EffectWindow* w, const QStri
 void TilingHandler::reportMinSizeIfChanged(const QString& windowId, const QSize& declared, bool force)
 {
     // The ONE writer of windowMinSizeUpdated after announce, shared by the
-    // batch's change poll and the centring pass. It always sends the whole
+    // batch's change poll and the centering pass. It always sends the whole
     // declared pair, because the daemon's store replaces the whole QSize and
-    // re-tiles on any change: a centring pass that sent only the oversized
+    // re-tiles on any change: a centering pass that sent only the oversized
     // axis (0 in the other) flipped the stored minimum against the batch's
     // full pair on every round, and each flip re-tiled, re-applied and
     // re-centered the window, for as long as it stayed oversized. @p force
@@ -799,7 +799,7 @@ TilingHandler::StripCommitReport TilingHandler::reportStripCommit(const QString&
     // so a client whose settled answer differs from the column it was offered
     // is reported (ScrollDecisions::shouldReportCommittedSize says when). The
     // caller read the frame as an answer through the one predicate the
-    // centring shares (ScrollDecisions::readsAsColumnAnswer), which refuses
+    // centering shares (ScrollDecisions::readsAsColumnAnswer), which refuses
     // the user's own resize: the resize drain reports that to the engine as a
     // resize (notifyWindowResized), and a user move never resizes.
     //
@@ -883,7 +883,7 @@ void TilingHandler::cancelStripQuickTile(KWin::EffectWindow* w)
     // KWin re-asserts the tile rect whenever it re-checks the window's
     // workspace position. Left standing, the requested tile also keeps the
     // window's frame from ever reading as its answer to its column, which
-    // refuses both the committed-size report and the offered-column centring
+    // refuses both the committed-size report and the offered-column centering
     // (F123). Cancel only, with no dispatch: the engine has no tile to
     // express, the same reasoning cancelAxisOnlyMaximize gives for an axis
     // maximize.

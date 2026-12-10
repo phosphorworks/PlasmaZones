@@ -47,7 +47,7 @@ RowLayout {
     // the operator / value editors stay hidden until then (mirroring how an
     // action row shows no param editors until its type is picked). Keyed on
     // the field STRING being non-empty — not on `_fieldEntry` — so a legacy /
-    // unknown field (non-empty but unrecognised) still shows its editors.
+    // unknown field (non-empty but unrecognized) still shows its editors.
     readonly property bool _hasField: leaf.node.field !== undefined && String(leaf.node.field).length > 0
     // Operator options depend on the current field's enum value.
     readonly property var _operatorOptions: leaf._fieldEntry !== undefined ? leaf.controller.operatorsForField(leaf._fieldEntry.value) : []
@@ -185,7 +185,7 @@ RowLayout {
         Layout.preferredHeight: Kirigami.Units.iconSizes.small
         // Top-align every control in the row so they line up with the value
         // field's top. The value editor can grow tall (a wrapped operator hint
-        // sits beneath the field); vertically centring the siblings against that
+        // sits beneath the field); vertically centering the siblings against that
         // taller column would drop the combos and trash below the field. The icon
         // is shorter than the field controls, so nudge it down to sit centered on
         // the first control line rather than at its very top.

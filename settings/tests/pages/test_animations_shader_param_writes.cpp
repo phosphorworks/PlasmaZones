@@ -580,7 +580,7 @@ private Q_SLOTS:
                  "a group of only non-shader-leg paths reported holding a pack it never compared");
     }
 
-    /// The group readers answer safely for an unrecognised path.
+    /// The group readers answer safely for an unrecognized path.
     ///
     /// Be precise about what is PINNED here and what is merely stated, so this
     /// block is not mistaken for mutation-proven throughout. Only the

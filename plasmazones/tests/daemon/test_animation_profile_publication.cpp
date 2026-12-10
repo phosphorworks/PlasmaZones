@@ -199,7 +199,7 @@ private Q_SLOTS:
         QCOMPARE(registry.ownerOf(ProfilePaths::Global), QString());
 
         // Resolved Profile reflects the updated duration. Settings
-        // round-trips through serialization (curve canonicalisation
+        // round-trips through serialization (curve canonicalization
         // etc.), so use effectiveDuration rather than raw == comparison.
         const auto resolved = registry.resolve(ProfilePaths::Global);
         QVERIFY(resolved.has_value());
