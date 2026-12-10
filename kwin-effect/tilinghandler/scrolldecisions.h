@@ -887,6 +887,16 @@ enum class ClaimScope {
     /// maximize nothing hands back (F675, l18_monocle_move). The funnel releases
     /// the monocle claim before its scrub drops the membership the release reads.
     LiveDeparture,
+    /// A LiveDeparture that is the move of a window to its own workspace, which
+    /// the daemon announced with ownWorkspaceHoldChanged before it sent the move.
+    /// The engines hold the window's maximize, and the strip on the own
+    /// workspace maximizes the window again on its first batch. So the column
+    /// maximize does not release: the entry goes and KWin's maximize stays, as
+    /// for an evacuee, and the destination's batch adopts it. A release here
+    /// was a visible un-maximize while the window moved, and the arrival's
+    /// maximize came a daemon round trip later (PlasmaZones#105). The other two
+    /// claims release as on LiveDeparture.
+    OwnWorkspaceMove,
 };
 
 /// Whether @p claim releases on @p scope.
@@ -933,6 +943,11 @@ inline constexpr bool claimReleasesOn(Claim claim, ClaimScope scope)
     case ClaimScope::LiveDeparture:
         // All three: the context the window lands in re-claims what it runs.
         return true;
+    case ClaimScope::OwnWorkspaceMove:
+        // Column blank: the own workspace's strip maximizes the window again,
+        // so KWin keeps the maximize through the move (the caller drops the
+        // entry bare).
+        return claim != Claim::MaximizedToEdges;
     }
     return false;
 }

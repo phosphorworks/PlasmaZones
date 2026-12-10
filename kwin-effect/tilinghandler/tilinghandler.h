@@ -289,6 +289,14 @@ public:
     void suspendTileForSnapDrag(const QString& windowId);
     void settleSuspendedTileAfterDrop(KWin::EffectWindow* w, const QString& windowId);
     void savePreTileForDesktopMove(const QString& windowId);
+    /// The daemon started (@p held) or stopped holding @p windowId for its own
+    /// workspace (ownWorkspaceHoldChanged). A hold starts just before the move.
+    void setOwnWorkspaceHold(const QString& windowId, bool held);
+    /// The scope of a departure of @p windowId from the desktop in view:
+    /// OwnWorkspaceMove for the first departure after a hold started, and
+    /// LiveDeparture otherwise. The hold's mark is spent on that departure, so
+    /// a later move of the same window hands its claims back as usual.
+    ScrollDecisions::ClaimScope takeDepartureScope(const QString& windowId);
     /// Consume the desktop-move stash for @p windowId, folding the preserved
     /// pre-autotile rect back into @p screenId's bucket so a float-restore
     /// after the move returns to the original free position rather than the
@@ -2169,6 +2177,9 @@ private:
     /// member, and they enter and leave together on the batch that carries
     /// the flag.
     QSet<QString> m_maximizedToEdgesWindows;
+    /// Windows the daemon holds for their own workspace and whose move there
+    /// has not departed yet (setOwnWorkspaceHold, takeDepartureScope).
+    QSet<QString> m_ownWorkspaceMoves;
     int m_suppressMaximizeChanged = 0;
     /// Suppresses slotWindowFullScreenChanged for the effect's OWN
     /// setFullScreen calls (windowed fullscreen), mirroring

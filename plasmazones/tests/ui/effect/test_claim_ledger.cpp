@@ -177,6 +177,9 @@ private Q_SLOTS:
         // An evacuee keeps KWin's state; a snap placement handed it back.
         row("Evacuation", ClaimScope::Evacuation, false, false, false);
         row("SnapPlacement", ClaimScope::SnapPlacement, false, false, false);
+        // A move to the window's own workspace keeps KWin's column maximize, with
+        // no restore written for it.
+        row("OwnWorkspaceMove", ClaimScope::OwnWorkspaceMove, true, true, false);
     }
     void releaseAllClaims_eachScope()
     {

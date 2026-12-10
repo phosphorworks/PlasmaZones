@@ -205,6 +205,21 @@ void PlasmaZonesEffect::slotWindowWorkspaceMoveRequested(const QString& windowId
     applyWorkspaceMove(w, target, destination, windowId, desktopLeg);
 }
 
+void PlasmaZonesEffect::slotOwnWorkspaceHoldChanged(const QString& windowId, bool held)
+{
+    if (windowId.isEmpty() || !m_tilingHandler) {
+        return;
+    }
+    // The daemon names the window by the id it first saw, which can differ
+    // from the effect's own, and the tiling handler keys on the effect's id.
+    KWin::EffectWindow* const w = findWindowByInstanceId(windowId);
+    if (!w) {
+        qCDebug(lcEffect) << "slotOwnWorkspaceHoldChanged: window not found" << windowId;
+        return;
+    }
+    m_tilingHandler->setOwnWorkspaceHold(getWindowId(w), held);
+}
+
 void PlasmaZonesEffect::applyWorkspaceMove(KWin::EffectWindow* w, KWin::VirtualDesktop* target,
                                            KWin::LogicalOutput* destination, const QString& windowId, bool desktopLeg)
 {

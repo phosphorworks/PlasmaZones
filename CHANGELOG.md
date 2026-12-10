@@ -24,6 +24,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Pack descriptions show in full in a narrow window**: on the decoration surface pages, an expanded pack row in a window about 940 px wide cut off the right end of the pack description and the randomize buttons of its parameters. Now the sliders and the choice lists of the parameters get narrower to fit the row. ([phosphor-components#13](https://github.com/phosphorworks/phosphor-components/pull/13))
 - **Slider values show in full in a narrow window**: in a window about 940 px wide, the value beside a slider, such as "160 ms" for Focus fade duration, was cut off at the right edge of its card. This occurred on the Decorations, Animations, Overlays, Tiling, Scrolling, Editor and General pages. Now the description beside the slider gets narrower, and the slider and its value keep their full width.
 - **Notes and hints line up with the rows below them**: the italic notes of the Decorations → General page and the "No decoration packs" hint of a surface card now start where the titles of the rows start.
+- **A maximized window stays maximized on the way to its own workspace**: in scrolling mode with "Maximized windows get their own workspace" on, a window that was maximized sometimes showed un-maximized for a moment while it moved to its own workspace, and then maximized again. Now the window keeps its maximize through the move. ([#105](https://github.com/phosphorworks/PlasmaZones/issues/105))
 
 ## [3.6.0] - 2026-12-09
 

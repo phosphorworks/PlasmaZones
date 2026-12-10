@@ -209,11 +209,14 @@ void PlasmaZonesEffect::applyWindowContextEdit(KWin::EffectWindow* window, const
             // keys, which a relay would take (F399, F581). Either way the window
             // lives on off-screen, so its claims go back, the monocle maximize
             // too (F675).
+            // A move to the window's own workspace keeps its column maximize: the
+            // strip there maximizes it again (ClaimScope::OwnWorkspaceMove).
             tiling->savePreTileForDesktopMove(windowId);
+            const ScrollDecisions::ClaimScope scope = tiling->takeDepartureScope(windowId);
             if (edge.genuineMove) {
-                tiling->releaseWindowTracking(windowId, screenId, ScrollDecisions::ClaimScope::LiveDeparture);
+                tiling->releaseWindowTracking(windowId, screenId, scope);
             } else {
-                tiling->cleanupAutotileTracking(windowId, ScrollDecisions::ClaimScope::LiveDeparture);
+                tiling->cleanupAutotileTracking(windowId, scope);
             }
             // Title-bar state is rule-driven: KWin's off-desktop noBorder reset
             // is corrected on return by updateAllDecorations.
