@@ -9,8 +9,10 @@
 #   logs each size its content gets) opens as the lone column, centered. Each drag is KWin's
 #   Meta+right resize from the middle of a side third, which takes that edge only. The drag stops
 #   with the button held for 3 s, and the probe reads c1 during that hold and again after the
-#   release. The drags: the right edge 150 px out, the left edge 100 px in, the right edge past
-#   the screen edge, then under scrollingCenterFocusedColumn 0 (Never) the right edge 100 px out.
+#   release. It reads the client's size first, about 1.5 s before the release. The drags: the
+#   right edge 150 px out, the left edge 100 px in, the right edge past the screen edge, then
+#   under scrollingCenterFocusedColumn 0 (Never) the right edge 300 px in, then 100 px out.
+#   scrollingAlwaysCenterSingleColumn is off, so that nothing centers the lone c1 under Never.
 # Asserts: during each hold under Always, c1's width is the start width plus or minus twice the
 #   drag, c1 is centered on the output, and the last size the client logged changed by the same
 #   amount, so the client got its size during the drag. After the release, c1 is where it was
@@ -40,6 +42,7 @@ if [ "$SCALE" != 1 ]; then
 fi
 assign Virtual-0 "scrolling:"
 gsetting_ok scrollingCenterFocusedColumn "<1>"
+gsetting_ok scrollingAlwaysCenterSingleColumn "<false>"
 sleep 2
 SIZES="$NEST/fresize-symmetric-c1.sizes"
 rm -f "$SIZES"
@@ -70,15 +73,17 @@ echo "before: c1 $X,$Y ${W}x$H | output $OX $OY ${OW}x$OH"
 [ "$(within $((X + W / 2)) "$CENTRE" 4)" = yes ] || stage_fail "c1 is not centered before the resize ($(geo c1))"
 
 # hold_drag PX PY DX: a Meta+right drag from (PX, PY) by DX px, then the button held for 3 s. The
-# drag runs in the background; the caller reads c1 during the hold and waits for the release.
+# drag runs in the background. The caller reads c1 during the hold, then waits for the release.
+# The path ends about 0.8 s after the start, and the button comes up about 3.8 s after it.
+[ -x "$PZR_FAKEINPUT" ] || stage_fail "no fakeinput binary (the probe needs flag F; run.sh builds it)"
 hold_drag() {
-    fake abs "$1" "$2" wait 100 keydown 125 wait 50 down right wait 150 \
-        path "$1" "$2" $(($1 + $3)) "$2" 15 30 wait 3000 up right wait 50 keyup 125 &
+    WAYLAND_DISPLAY="$WAYLAND_DISPLAY" "$PZR_FAKEINPUT" abs "$1" "$2" wait 100 keydown 125 wait 50 \
+        down right wait 150 path "$1" "$2" $(($1 + $3)) "$2" 15 30 wait 3000 up right wait 50 keyup 125 &
     DRAG_PID=$!
     sleep 2.2
 }
 release() {
-    wait "$DRAG_PID"
+    wait "$DRAG_PID" || stage_fail "fakeinput failed during the drag"
     sleep 2.5
 }
 
@@ -89,9 +94,12 @@ drag() {
     c0=$(csize)
     if [ "$edge" = left ]; then px=$((X + W / 6)); else px=$((X + W * 5 / 6)); fi
     hold_drag "$px" $((Y + H / 2)) "$dx"
-    hold=$(geo c1)
-    read -r hx _ hw _ <<< "$(rect "$hold")"
+    # The client's size first. The geo script reads the frame about 0.1 s after it starts. The
+    # button must still be down then, so the drag must still run when geo returns.
     cs=$(csize)
+    hold=$(geo c1)
+    kill -0 "$DRAG_PID" 2>/dev/null || stage_fail "$name: the hold was read after the release"
+    read -r hx _ hw _ <<< "$(rect "$hold")"
     echo "$name, during the hold: c1 $hold, client content ${c0} -> ${cs}"
     release
     cframe
@@ -116,21 +124,22 @@ check "c1 starts where the span starts ($SLOW)" "$(within "$X" "$SLOW" 1)" = yes
 gsetting_ok scrollingCenterFocusedColumn "<0>"
 sleep 2
 SPAN=$(PZ org.phosphor_works.Placement.Scrolling.centeredResizeSpan "$ID")
-NOEXT=$(echo "$SPAN" | grep -c '^extent:')
-check "no span for c1 under Never ($SPAN)" "$NOEXT" = 0
-# Narrower first, from the left edge, so the control drag has room.
+check "no span for c1 under Never (the empty map, got '$SPAN')" "$SPAN" = ""
+# Narrower first, from the right edge, so that the right edge has room for the control drag.
 cframe
-hold_drag $((X + W / 6)) $((Y + H / 2)) 300
+hold_drag $((X + W * 5 / 6)) $((Y + H / 2)) -300
 release
 cframe
 X0=$X
 W0=$W
 echo "control start: c1 $(geo c1)"
-hold_drag $((X + W * 5 / 6)) $((Y + H / 2)) -100
+hold_drag $((X + W * 5 / 6)) $((Y + H / 2)) 100
 HOLD=$(geo c1)
+kill -0 "$DRAG_PID" 2>/dev/null || stage_fail "control: the hold was read after the release"
 read -r HX _ HW _ <<< "$(rect "$HOLD")"
 echo "control, during the hold: c1 $HOLD"
 release
+[ "$HW" != "$W0" ] || stage_fail "control: the Meta+right drag did not resize c1"
 check "control: the left edge stays under Never ($X0)" "$(within "$HX" "$X0" 2)" = yes
-check "control: the width changes by the drag ($((W0 - 100)))" "$(within "$HW" $((W0 - 100)) 4)" = yes
+check "control: the width changes by the drag ($((W0 + 100)))" "$(within "$HW" $((W0 + 100)) 4)" = yes
 finish

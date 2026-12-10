@@ -2,9 +2,9 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# size_gtk.py TITLE LOG [W H]: a GTK4 test window (app id org.pz.size) whose caption is TITLE. It
-# draws its own size, in logical pixels, with a scale along each edge, and it appends that size to
-# LOG as "W H" each time it changes. The size is the size of the window's content, which is the
+# size_gtk.py TITLE LOG [W H]: a GTK4 test window (app id org.pz.size) whose caption is TITLE.
+# It draws its own size, in logical pixels, with a ruler along the top and bottom edges. It
+# appends that size to LOG as "W H" each time it changes. The size is the size of the window's content, which is the
 # size of the last configure that the client took. The nested-KWin probes read LOG to see what
 # the client got during a resize.
 import sys
