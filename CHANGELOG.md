@@ -10,6 +10,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **A mouse resize of a centered column in the scrolling strip moves both edges**: when the strip centers the column (Center focused column set to Always, or one window on the strip), a drag of the left or right edge (the top or bottom edge on a vertical strip) now moves the other edge out or in by the same distance while you drag. The window gets wider or narrower by twice your drag, it stays centered, and nothing moves when you release it. So the edge you drag stays under the pointer, and one drag can make the window as wide as the screen. The width stops at the width of the work area and at the window's own minimum and maximum width. Columns that the strip does not center, a drag of the top or bottom edge on a horizontal strip and X11 windows keep the resize of one edge.
+
 ## [3.6.1] - 2026-12-10
 
 ### Changed

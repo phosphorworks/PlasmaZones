@@ -150,6 +150,11 @@ void ScrollingAdaptor::reportCommittedSize(const QString& windowId, int offeredW
     }
 }
 
+QVariantMap ScrollingAdaptor::centeredResizeSpan(const QString& windowId) const
+{
+    return m_service ? m_service->centeredResizeSpan(windowId) : QVariantMap{};
+}
+
 bool ScrollingAdaptor::setWindowFullscreenFloat(const QString& windowId, const QString& screenId, bool floating)
 {
     if (!DbusHelpers::admitCompositorReport(this, QLatin1StringView(__func__))) {

@@ -70,6 +70,7 @@ public Q_SLOTS:
     void reportCommittedSize(const QString& windowId, int offeredWidth, int offeredHeight, int committedWidth,
                              int committedHeight);
     bool setWindowFullscreenFloat(const QString& windowId, const QString& screenId, bool floating);
+    QVariantMap centeredResizeSpan(const QString& windowId) const;
     QString visibleStripJson(const QString& screenId) const;
     QString stripModelJson(const QString& screenId) const;
     QString presetVocabularyJson(const QString& screenId) const;

@@ -1070,6 +1070,39 @@ private Q_SLOTS:
     // answer with nothing to give back). Only the empty-commit leg plants a
     // floor when BOTH size checks are deleted; deleting just the adaptor's
     // conjuncts leaves every leg green.
+    // centeredResizeSpan is the read the KWin effect makes when the user
+    // starts to resize a window. It answers the work area along the strip for
+    // the column that the strip centers after the resize, and the empty map
+    // for an empty id, an unknown window and a column the strip does not
+    // center (Never, the engine's default).
+    void testCenteredResizeSpan_answersTheCenteredColumnOnly()
+    {
+        const QString a = QStringLiteral("app|a");
+        m_engine->windowOpened(a, QStringLiteral("DP-1"), 0, 0);
+        m_engine->windowFocused(a, QStringLiteral("DP-1"));
+        m_engine->retile(QStringLiteral("DP-1"));
+        QCoreApplication::processEvents();
+        QVERIFY(m_binding->centeredResizeSpan(a).isEmpty());
+        QVERIFY(m_binding->centeredResizeSpan(QString()).isEmpty());
+        QVERIFY(m_binding->centeredResizeSpan(QStringLiteral("app|unknown")).isEmpty());
+
+        m_engine->applyPerScreenConfig(
+            QStringLiteral("DP-1"),
+            QVariantMap{{PhosphorScrollEngine::ScrollPerScreenKeys::centerFocusedColumn(),
+                         static_cast<int>(PhosphorScrollEngine::CenterFocusedColumn::Always)}});
+        m_engine->retile(QStringLiteral("DP-1"));
+        QCoreApplication::processEvents();
+        const QVariantMap span = m_binding->centeredResizeSpan(a);
+        QVERIFY2(!span.isEmpty(), "the focused column under Always has a span");
+        QCOMPARE(span, PhosphorEngine::CenteredResize::toVariantMap(m_engine->centeredResizeSpan(a)));
+        // The fixture's DP-1 work area runs from x 1920, 1200 wide: the span
+        // lies inside it, on the horizontal axis.
+        const PhosphorEngine::CenteredResize::Span read = PhosphorEngine::CenteredResize::fromVariantMap(span);
+        QVERIFY(!read.vertical);
+        QVERIFY(read.low >= 1920);
+        QVERIFY(read.low + read.extent <= 1920 + 1200);
+    }
+
     void testReportCommittedSize_gatesAndWidens()
     {
         // Respected explicitly rather than inherited from the engine's

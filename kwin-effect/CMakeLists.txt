@@ -145,6 +145,7 @@ set(plasmazones_effect_SRCS
     plasmazoneseffect/window_output_connections.cpp
     plasmazoneseffect/window_metadata_connections.cpp
     plasmazoneseffect/window_moveresize_connections.cpp
+    plasmazoneseffect/centered_resize.cpp
     plasmazoneseffect/window_desktop_connections.cpp
     plasmazoneseffect/window_context_hold.cpp
     plasmazoneseffect/daemon_bringup.cpp
