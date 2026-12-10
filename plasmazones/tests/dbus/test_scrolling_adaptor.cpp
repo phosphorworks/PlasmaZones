@@ -1058,18 +1058,6 @@ private Q_SLOTS:
         QVERIFY2(sawA, "the re-emitted batch must carry the re-applied window");
     }
 
-    // reportCommittedSize shares the same wire-boundary policy and adds a
-    // size check: a non-positive dimension on either pair is malformed. The
-    // positive case is a genuine widening, so a refusal is told apart from an
-    // accepted report by whether the window's committed rect moved.
-    //
-    // The refusal legs pin OUTCOMES, not this layer's checks. The engine
-    // repeats the size check (QSize::isEmpty) and owns the id lookup, and the
-    // empty-offer, zero-offered-height and negative-commit legs are refused
-    // further in as well (an offer that is not the tile's rect, a narrower
-    // answer with nothing to give back). Only the empty-commit leg plants a
-    // floor when BOTH size checks are deleted; deleting just the adaptor's
-    // conjuncts leaves every leg green.
     // centeredResizeSpan is the read the KWin effect makes when the user
     // starts to resize a window. It answers the work area along the strip for
     // the column that the strip centers after the resize, and the empty map
@@ -1078,6 +1066,9 @@ private Q_SLOTS:
     void testCenteredResizeSpan_answersTheCenteredColumnOnly()
     {
         const QString a = QStringLiteral("app|a");
+        m_engine->setContextGapProvider([](const QString&, int, const QString&) {
+            return QVariantMap{{QString(PhosphorEngine::PerScreenKeys::OuterGap), 20}};
+        });
         m_engine->windowOpened(a, QStringLiteral("DP-1"), 0, 0);
         m_engine->windowFocused(a, QStringLiteral("DP-1"));
         m_engine->retile(QStringLiteral("DP-1"));
@@ -1095,14 +1086,30 @@ private Q_SLOTS:
         const QVariantMap span = m_binding->centeredResizeSpan(a);
         QVERIFY2(!span.isEmpty(), "the focused column under Always has a span");
         QCOMPARE(span, PhosphorEngine::CenteredResize::toVariantMap(m_engine->centeredResizeSpan(a)));
-        // The fixture's DP-1 work area runs from x 1920, 1200 wide: the span
-        // lies inside it, on the horizontal axis.
+        // The fixture's DP-1 work area runs from x 1920, 1200 wide. The span is
+        // that area less the 20 px outer gap on each side, on the horizontal
+        // axis, and the lone column is centered in it.
         const PhosphorEngine::CenteredResize::Span read = PhosphorEngine::CenteredResize::fromVariantMap(span);
         QVERIFY(!read.vertical);
-        QVERIFY(read.low >= 1920);
-        QVERIFY(read.low + read.extent <= 1920 + 1200);
+        QCOMPARE(read.low, 1920 + 20);
+        QCOMPARE(read.extent, 1200 - 2 * 20);
+        const QRect laidOut = m_engine->lastManagedRect(a);
+        QVERIFY(laidOut.isValid());
+        QCOMPARE(laidOut.x(), read.low + (read.extent - laidOut.width()) / 2);
     }
 
+    // reportCommittedSize shares the same wire-boundary policy and adds a
+    // size check: a non-positive dimension on either pair is malformed. The
+    // positive case is a genuine widening, so a refusal is told apart from an
+    // accepted report by whether the window's committed rect moved.
+    //
+    // The refusal legs pin OUTCOMES, not this layer's checks. The engine
+    // repeats the size check (QSize::isEmpty) and owns the id lookup, and the
+    // empty-offer, zero-offered-height and negative-commit legs are refused
+    // further in as well (an offer that is not the tile's rect, a narrower
+    // answer with nothing to give back). Only the empty-commit leg plants a
+    // floor when BOTH size checks are deleted; deleting just the adaptor's
+    // conjuncts leaves every leg green.
     void testReportCommittedSize_gatesAndWidens()
     {
         // Respected explicitly rather than inherited from the engine's
