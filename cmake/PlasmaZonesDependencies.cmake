@@ -80,10 +80,10 @@ set(PLASMAZONES_DEP_phosphor-libs_SHA256 "14ce6b73d00ee7ceb07f402198ecf58cd55d00
 # engine runtime the daemon embeds. Added as a subproject after phosphor-libs, so
 # it builds on this tree's phosphor-libs and its own pin is not used. A commit, so
 # VERSION is the commit hash.
-set(PLASMAZONES_DEP_phosphor-engine-libs_VERSION "ab1f28464f8265ed272dad598b962c433293abbc")
-set(PLASMAZONES_DEP_phosphor-engine-libs_URL "${PHOSPHOR_FORGE}/phosphor-engine-libs/archive/ab1f28464f8265ed272dad598b962c433293abbc.tar.gz")
-set(PLASMAZONES_DEP_phosphor-engine-libs_FILE "phosphor-engine-libs-ab1f28464f8265ed272dad598b962c433293abbc.tar.gz")
-set(PLASMAZONES_DEP_phosphor-engine-libs_SHA256 "ce666c573290c2af625f28c606b0d0cdf8879c911fa2eb59ff86cefa18eaa126")
+set(PLASMAZONES_DEP_phosphor-engine-libs_VERSION "8e0152a90f1b324bb34ea87e0b9c05ced6aaace9")
+set(PLASMAZONES_DEP_phosphor-engine-libs_URL "${PHOSPHOR_FORGE}/phosphor-engine-libs/archive/8e0152a90f1b324bb34ea87e0b9c05ced6aaace9.tar.gz")
+set(PLASMAZONES_DEP_phosphor-engine-libs_FILE "phosphor-engine-libs-8e0152a90f1b324bb34ea87e0b9c05ced6aaace9.tar.gz")
+set(PLASMAZONES_DEP_phosphor-engine-libs_SHA256 "5ca5d16c5dee4923bc6e17d4e37e68450ad35e05da4a2fc5c797f6648f983a1b")
 
 # The phosphor-components commit (LGPL-2.1-or-later,
 # phosphorworks/phosphor-components): the Phosphor.Components QML module the
@@ -109,10 +109,10 @@ set(PLASMAZONES_DEP_branding_SHA256 "d6ec9261d4391148f5c21dfb02be410214d42ea675f
 # animation, overlay and pointer packs and the animation curves that the apps
 # share, installed from it with its cmake/PhosphorShaderPacks.cmake. A commit,
 # so VERSION is the commit hash.
-set(PLASMAZONES_DEP_phosphor-shader-packs_VERSION "0a4e28b009f7e6721fcc186b1a1ef2bfd72025c1")
-set(PLASMAZONES_DEP_phosphor-shader-packs_URL "${PHOSPHOR_FORGE}/phosphor-shader-packs/archive/0a4e28b009f7e6721fcc186b1a1ef2bfd72025c1.tar.gz")
-set(PLASMAZONES_DEP_phosphor-shader-packs_FILE "phosphor-shader-packs-0a4e28b009f7e6721fcc186b1a1ef2bfd72025c1.tar.gz")
-set(PLASMAZONES_DEP_phosphor-shader-packs_SHA256 "26c8f66c0fd442a9183f32b65360572824e65fbe5746a24431c411efffc09e67")
+set(PLASMAZONES_DEP_phosphor-shader-packs_VERSION "8ce88532654a861aec5a7d34e90a7151cad6fffa")
+set(PLASMAZONES_DEP_phosphor-shader-packs_URL "${PHOSPHOR_FORGE}/phosphor-shader-packs/archive/8ce88532654a861aec5a7d34e90a7151cad6fffa.tar.gz")
+set(PLASMAZONES_DEP_phosphor-shader-packs_FILE "phosphor-shader-packs-8ce88532654a861aec5a7d34e90a7151cad6fffa.tar.gz")
+set(PLASMAZONES_DEP_phosphor-shader-packs_SHA256 "5038409bd91e5edef5d0c148e29d6d9764c4a636d69b039267bd27dd9939e48f")
 
 # glslang's prebuilt tools, a test-time program and not a source dependency, so
 # not in PLASMAZONES_DEPS: no packaging build runs the tests. Khronos publishes
