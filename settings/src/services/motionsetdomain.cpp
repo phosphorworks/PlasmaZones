@@ -247,7 +247,7 @@ bool stageEntries(const QJsonObject& root, QList<StagedEntry>* staged,
                 if (knownTimingFields().contains(it.key())) {
                     out.timing.insert(it.key(), it.value());
                 } else {
-                    qCWarning(lcConfig) << "motionset: dropping unrecognised timing field" << it.key() << "at" << path;
+                    qCWarning(lcConfig) << "motionset: dropping unrecognized timing field" << it.key() << "at" << path;
                 }
             }
             if (!raw.isEmpty()) {

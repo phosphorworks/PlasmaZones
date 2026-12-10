@@ -15,7 +15,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
             </arg>
         </method>
         <method name="getLayoutList">
-            <annotation name="org.gtk.GDBus.DocString" value="Returns an array of strings; each element is one JSON-serialized layout object (manual layouts enriched with origin/visibility/allow-lists, plus autotile algorithm entries). Never bare IDs and never a single JSON array. Scrolling-template entries are appended too, unconditionally — the list is not filtered by the caller's mode. A template entry carries isScrollingTemplate true, and its id is a plain braced UUID with no scheme prefix, so that flag is the only thing distinguishing it from a manual layout entry (autotile entries stay recognisable by their 'autotile:' prefix)."/>
+            <annotation name="org.gtk.GDBus.DocString" value="Returns an array of strings; each element is one JSON-serialized layout object (manual layouts enriched with origin/visibility/allow-lists, plus autotile algorithm entries). Never bare IDs and never a single JSON array. Scrolling-template entries are appended too, unconditionally — the list is not filtered by the caller's mode. A template entry carries isScrollingTemplate true, and its id is a plain braced UUID with no scheme prefix, so that flag is the only thing distinguishing it from a manual layout entry (autotile entries stay recognizable by their 'autotile:' prefix)."/>
             <arg name="layouts" type="as" direction="out">
                 <annotation name="org.gtk.GDBus.DocString" value="Array of JSON-serialized layout objects, one per string."/>
             </arg>
