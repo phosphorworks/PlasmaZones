@@ -71,7 +71,7 @@ A=$(geo w)
 read -r AX AY AW AH _ <<< "$A"
 ACX=$((${AX%.*} + ${AW%.*} / 2))
 ACY=$((${AY%.*} + ${AH%.*} / 2))
-echo "== dropped: w $A (centre $ACX,$ACY)"
+echo "== dropped: w $A (center $ACX,$ACY)"
 [ "$V" = 2 ] || stage_fail "w's settle row is not verdict 2 (${V:-no row})"
 { [ $((ACX - DX)) -lt 200 ] && [ $((DX - ACX)) -lt 200 ] && [ $((ACY - DY)) -lt 200 ] && [ $((DY - ACY)) -lt 200 ]; } \
     || stage_fail "the drag did not survive the output removal (w is not at the drop point)"

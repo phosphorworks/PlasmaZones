@@ -255,7 +255,7 @@ bool stageEntries(const QJsonObject& root, QList<StagedEntry>* staged,
                 // is non-empty — decoration's rule, adapted.
                 const bool anyRecognised = !out.timing.isEmpty();
                 if (!anyRecognised) {
-                    qCWarning(lcConfig) << "motionset: timing half carries no recognised field for path" << path
+                    qCWarning(lcConfig) << "motionset: timing half carries no recognized field for path" << path
                                         << "— keys:" << raw.keys();
                     return false;
                 }

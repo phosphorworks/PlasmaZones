@@ -623,7 +623,7 @@ private Q_SLOTS:
         // With the user's consent the set is re-pointed at the new state.
         QVERIFY(c.setOverride(QStringLiteral("editor.snapIn"), {{QStringLiteral("duration"), 999}}));
         QVERIFY2(sets->saveCurrentAsSet(QStringLiteral("Taken"), QStringLiteral("second"), true),
-                 "a confirmed overwrite must be honoured");
+                 "a confirmed overwrite must be honored");
         QCOMPARE(sets->availableSets().size(), 1);
         QVERIFY(c.setOverride(QStringLiteral("editor.snapIn"), {{QStringLiteral("duration"), 1}}));
         QVERIFY(sets->applySet(QStringLiteral("Taken")));

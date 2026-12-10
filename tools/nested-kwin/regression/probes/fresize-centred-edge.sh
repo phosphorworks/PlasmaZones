@@ -42,7 +42,7 @@ cframe() {
 cframe
 echo "before: c1 $X,$Y ${W}x$H | output $OX $OY ${OW}x$OH"
 CENTRE=$((OX + OW / 2))
-[ "$(within $((X + W / 2)) "$CENTRE" 4)" = yes ] || stage_fail "c1 is not centred before the resize ($(geo c1))"
+[ "$(within $((X + W / 2)) "$CENTRE" 4)" = yes ] || stage_fail "c1 is not centered before the resize ($(geo c1))"
 
 # leftdrag DRAG: drag c1's left edge DRAG px left from the middle of its left third and check it
 leftdrag() {
@@ -54,7 +54,7 @@ leftdrag() {
     echo "after a $1 px left-edge drag: c1 $(geo c1)"
     [ "$X $W" != "$x0 $w0" ] || stage_fail "the Meta+right drag did not resize c1 ($g0)"
     check "c1's width against the released $((w0 + $1))" "$(within "$W" $((w0 + $1)) 8)" = yes
-    check "c1 centred on the output ($CENTRE)" "$(within $((X + W / 2)) "$CENTRE" 4)" = yes
+    check "c1 centered on the output ($CENTRE)" "$(within $((X + W / 2)) "$CENTRE" 4)" = yes
 }
 leftdrag 200
 # A second drag from the frame the first left: the re-centre after it must not undo the first.
@@ -74,7 +74,7 @@ echo "after the bottom-edge drag: c1 $(geo c1)"
 [ "$Y $H" != "$Y0 $H0" ] || stage_fail "the Meta+right drag did not resize c1's bottom edge"
 CCENTRE=$((Y0 + H0 / 2))
 check "c1's height against the released $((H0 - UP))" "$(within "$H" $((H0 - UP)) 8)" = yes
-check "c1 centred across the strip ($CCENTRE)" "$(within $((Y + H / 2)) "$CCENTRE" 4)" = yes
+check "c1 centered across the strip ($CCENTRE)" "$(within $((Y + H / 2)) "$CCENTRE" 4)" = yes
 
 DOWN=100
 Y0=$Y
@@ -85,5 +85,5 @@ echo "after the top-edge drag: c1 $(geo c1)"
 [ "$Y $H" != "$Y0 $H0" ] || stage_fail "the Meta+right drag did not resize c1's top edge"
 CCENTRE=$((Y0 + H0 / 2))
 check "c1's height against the released $((H0 - DOWN))" "$(within "$H" $((H0 - DOWN)) 8)" = yes
-check "c1 centred across the strip ($CCENTRE)" "$(within $((Y + H / 2)) "$CCENTRE" 4)" = yes
+check "c1 centered across the strip ($CCENTRE)" "$(within $((Y + H / 2)) "$CCENTRE" 4)" = yes
 finish

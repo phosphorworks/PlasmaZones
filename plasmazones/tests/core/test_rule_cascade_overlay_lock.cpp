@@ -956,7 +956,7 @@ private Q_SLOTS:
         scheme = QStringLiteral("dark");
         const PhosphorZones::ContextGapOverride gaps =
             f.registry->resolveContextGaps(QStringLiteral("DP-1"), 0, QString(), QStringLiteral("snapping"));
-        QVERIFY2(gaps.innerGap.has_value() && *gaps.innerGap == 21, "the gap cache must fold the colour-scheme token");
+        QVERIFY2(gaps.innerGap.has_value() && *gaps.innerGap == 21, "the gap cache must fold the color-scheme token");
         QCOMPARE(f.registry->resolveContextOsdEnabled(QStringLiteral("DP-1"), 0, QString()),
                  std::optional<bool>(false));
         QCOMPARE(f.registry->resolveContextDragSelectorEnabled(QStringLiteral("DP-1"), 0, QString()),
@@ -966,7 +966,7 @@ private Q_SLOTS:
         const PhosphorZones::ContextOverlayOverride overlay =
             f.registry->resolveContextOverlay(QStringLiteral("DP-1"), 0, QString());
         QVERIFY2(overlay.shaderId.has_value() && *overlay.shaderId == QStringLiteral("night-glow"),
-                 "the overlay cache must fold the colour-scheme token");
+                 "the overlay cache must fold the color-scheme token");
         QCOMPARE(f.registry->assignmentEntryForScreen(QStringLiteral("DP-1"), 0, QString()).snappingLayout,
                  QStringLiteral("{dark-layout}"));
 

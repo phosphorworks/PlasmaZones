@@ -180,7 +180,7 @@ void DragTracker::handleWindowClosed(KWin::EffectWindow* window)
         m_interactiveWindow = nullptr;
     }
     if (m_draggedWindow == window) {
-        qCInfo(lcEffect) << "Drag: window closed, cancelled";
+        qCInfo(lcEffect) << "Drag: window closed, canceled";
         // Don't call finishDrag() — it would pass the mid-destruction window pointer
         // through dragStopped, causing use-after-free in callEndDrag's geometry queries.
         // Instead, clear state and emit with nullptr so the receiver skips the snap.

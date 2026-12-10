@@ -127,5 +127,5 @@ fixed)
 *) stage_fail "unknown PZ_FNUDGE_MODE $MODE" ;;
 esac
 echo "== effect log"
-elog "Wayland client|nudging|Centering autotile|Autotile centering|re-asserted|Cancelling KWin" | sed 's/^/    /' | head -20
+elog "Wayland client|nudging|Centering autotile|Autotile centering|re-asserted|Canceling KWin" | sed 's/^/    /' | head -20
 finish

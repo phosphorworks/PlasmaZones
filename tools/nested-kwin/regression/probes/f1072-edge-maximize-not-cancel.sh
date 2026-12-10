@@ -65,7 +65,7 @@ if [ "$(outof "$A")" = Virtual-1 ] && [ "$(maxof "$A")" != 3 ]; then
     stage_fail "m1 is on Virtual-1 but not maximized: KWin's edge maximize did not trigger"
 fi
 check "run 1: the move-finished line's reverted" "$(reverted)" = false
-check "run 1: cancelled endDrag lines for m1" "$(elog "endDrag cancelled: re-tiling [^ ]* for [^ ]*$M1U" | wc -l)" -eq 0
+check "run 1: canceled endDrag lines for m1" "$(elog "endDrag cancelled: re-tiling [^ ]* for [^ ]*$M1U" | wc -l)" -eq 0
 check "run 1: retile calls naming Virtual-0" "$(msgs "$MON" | grep -c "^retile Virtual-0")" -eq 0
 check "run 1: m1 maximized on Virtual-1" "$(maxof "$A")@$(outof "$A")" = "3@Virtual-1"
 
@@ -78,6 +78,6 @@ fake keydown 106 wait 20 keyup 106 wait 40 keydown 106 wait 20 keyup 106 wait 30
 sleep 3
 echo "  m2 $(geo m2)"
 check "control: the move-finished line's reverted" "$(reverted)" = true
-check "control: cancelled endDrag lines for m2" "$(elog "endDrag cancelled: re-tiling [^ ]* for [^ ]*$M2U" | wc -l)" -eq 1
+check "control: canceled endDrag lines for m2" "$(elog "endDrag cancelled: re-tiling [^ ]* for [^ ]*$M2U" | wc -l)" -eq 1
 check "control: retile calls naming Virtual-0" "$(msgs "$MON" | grep -c "^retile Virtual-0")" -eq 1
 finish

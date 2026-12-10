@@ -981,7 +981,7 @@ private Q_SLOTS:
         QVERIFY2(
             registered.size() > 200,
             qPrintable(
-                QStringLiteral("catalogue read yielded only %1 unique (page, anchor) pairs").arg(registered.size())));
+                QStringLiteral("catalog read yielded only %1 unique (page, anchor) pairs").arg(registered.size())));
         // The intersect below is what makes "a catalogue entry may legitimately
         // not exist for a given anchor" safe, but it is also a silent drop: an
         // advanced-gated QML anchor the catalogue forgot entirely disappears
@@ -992,17 +992,17 @@ private Q_SLOTS:
         const QSet<QString> unregisteredAdvanced = expected - registered;
         for (const QString& k : unregisteredAdvanced) {
             if (!kAnchorsWithNoCatalogueEntry.contains(k)) {
-                qWarning() << "advanced in QML but the catalogue registers no entry for it:" << k;
+                qWarning() << "advanced in QML but the catalog registers no entry for it:" << k;
             }
         }
         QVERIFY2(
             (unregisteredAdvanced - kAnchorsWithNoCatalogueEntry).isEmpty(),
-            qPrintable(QStringLiteral("%1 advanced-gated QML anchors have no catalogue entry at all — add the entry, "
+            qPrintable(QStringLiteral("%1 advanced-gated QML anchors have no catalog entry at all — add the entry, "
                                       "or list the anchor in kAnchorsWithNoCatalogueEntry with a reason")
                            .arg((unregisteredAdvanced - kAnchorsWithNoCatalogueEntry).size())));
         for (const QString& k : kAnchorsWithNoCatalogueEntry) {
             QVERIFY2(!registered.contains(k),
-                     qPrintable(QStringLiteral("stale exemption: %1 is registered in the catalogue now").arg(k)));
+                     qPrintable(QStringLiteral("stale exemption: %1 is registered in the catalog now").arg(k)));
         }
 
         expected.intersect(registered);
@@ -1011,16 +1011,16 @@ private Q_SLOTS:
         const QSet<QString> spurious = flagged - expected;
 
         for (const QString& k : missing) {
-            qWarning() << "advanced in QML but NOT flagged in the catalogue:" << k;
+            qWarning() << "advanced in QML but NOT flagged in the catalog:" << k;
         }
         for (const QString& k : spurious) {
-            qWarning() << "flagged in the catalogue but NOT advanced in QML:" << k;
+            qWarning() << "flagged in the catalog but NOT advanced in QML:" << k;
         }
 
         QVERIFY2(missing.isEmpty(),
-                 qPrintable(QStringLiteral("%1 catalogue entries missing advancedOnly").arg(missing.size())));
+                 qPrintable(QStringLiteral("%1 catalog entries missing advancedOnly").arg(missing.size())));
         QVERIFY2(spurious.isEmpty(),
-                 qPrintable(QStringLiteral("%1 catalogue entries flagged in error").arg(spurious.size())));
+                 qPrintable(QStringLiteral("%1 catalog entries flagged in error").arg(spurious.size())));
     }
 
     /// The catalogue↔QML invariant, in the direction nothing else checks.
@@ -1151,16 +1151,16 @@ private Q_SLOTS:
                                       QStringList(found->cbegin(), found->cend()).join(QLatin1String(", ")));
             }
         }
-        QVERIFY2(pairs > 200, qPrintable(QStringLiteral("catalogue read yielded only %1 pairs").arg(pairs)));
+        QVERIFY2(pairs > 200, qPrintable(QStringLiteral("catalog read yielded only %1 pairs").arg(pairs)));
 
         // Reported separately: a missing anchor is a typo or a deleted row,
         // a wrong page is a row that moved. Both land the user on a page with
         // nothing highlighted, but the fix differs.
         QVERIFY2(unknownAnchor.isEmpty(),
-                 qPrintable(QStringLiteral("catalogue entries whose anchor exists in no QML file: %1")
+                 qPrintable(QStringLiteral("catalog entries whose anchor exists in no QML file: %1")
                                 .arg(unknownAnchor.join(QStringLiteral(", ")))));
         QVERIFY2(wrongPage.isEmpty(),
-                 qPrintable(QStringLiteral("catalogue entries whose anchor is not reachable from the page they "
+                 qPrintable(QStringLiteral("catalog entries whose anchor is not reachable from the page they "
                                            "name: %1")
                                 .arg(wrongPage.join(QStringLiteral("; ")))));
     }
@@ -1202,7 +1202,7 @@ private Q_SLOTS:
 
         QVERIFY2(
             unregistered.isEmpty(),
-            qPrintable(QStringLiteral("catalogue registers entries for unregistered page id(s): %1")
+            qPrintable(QStringLiteral("catalog registers entries for unregistered page id(s): %1")
                            .arg(QStringList(unregistered.cbegin(), unregistered.cend()).join(QLatin1String(", ")))));
     }
 
@@ -1300,7 +1300,7 @@ private Q_SLOTS:
             covered.insert(pageId);
         }
         QVERIFY2(covered.size() > 20,
-                 qPrintable(QStringLiteral("catalogue read yielded only %1 page ids").arg(covered.size())));
+                 qPrintable(QStringLiteral("catalog read yielded only %1 page ids").arg(covered.size())));
 
         QStringList silent;
         QStringList staleExemptions;
@@ -1346,7 +1346,7 @@ private Q_SLOTS:
                  qPrintable(QStringLiteral("exempt ids that are no longer registered leaves: %1")
                                 .arg(staleExemptions.join(QLatin1String(", ")))));
         QVERIFY2(silent.isEmpty(),
-                 qPrintable(QStringLiteral("navigable pages with no search catalogue entry: %1")
+                 qPrintable(QStringLiteral("navigable pages with no search catalog entry: %1")
                                 .arg(silent.join(QLatin1String(", ")))));
     }
 

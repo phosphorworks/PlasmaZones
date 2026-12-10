@@ -428,7 +428,7 @@ private Q_SLOTS:
             f.wta->setWindowRegistry(nullptr);
         });
         const QString w = QStringLiteral("dropapp|inst1");
-        QVERIFY2(!f.wta->dropIndicatorRuleParams(w).isEmpty(), "precondition: the rule gives the window a colour");
+        QVERIFY2(!f.wta->dropIndicatorRuleParams(w).isEmpty(), "precondition: the rule gives the window a color");
 
         f.adaptor->beginDrag(w, 100, 100, 400, 300, QStringLiteral("DP-1"), 0);
 

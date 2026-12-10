@@ -190,9 +190,9 @@ bool ProfileStore::readProfileFile(const QString& path, Record* out) const
                 || flat.value(kProfV5LabelsGroup).toObject().contains(kProfV5KeyFontColor);
             if (touchesZoneColors) {
                 qCWarning(lcConfig) << "ProfileStore: profile file" << path
-                                    << "is a version-5 child profile overriding zone colours; their"
-                                    << "snapshot-vs-pick intent needs its parents, so the colour entries are"
-                                    << "dropped and the profile inherits its parent's colours";
+                                    << "is a version-5 child profile overriding zone colors; their"
+                                    << "snapshot-vs-pick intent needs its parents, so the color entries are"
+                                    << "dropped and the profile inherits its parent's colors";
                 flat.remove(kProfV5ColorsGroup);
                 QJsonObject labels = flat.value(kProfV5LabelsGroup).toObject();
                 labels.remove(kProfV5KeyFontColor);

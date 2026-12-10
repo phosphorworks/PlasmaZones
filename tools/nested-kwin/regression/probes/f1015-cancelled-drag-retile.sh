@@ -59,9 +59,9 @@ gesture() {
 # cancelled UUID: the gesture was a cancel KWin reverted, ending in endDrag CancelSnap
 cancelled() {
     elog "Window move finished without button release, reverted= true" | grep -q . \
-        || stage_fail "KWin did not revert the cancelled move of ...${1: -8}"
+        || stage_fail "KWin did not revert the canceled move of ...${1: -8}"
     [ "$(elog "endDrag outcome: [^ ]*$1.*" | grep -o "action= [0-9]*" | head -1)" = "action= 4" ] \
-        || stage_fail "the cancelled drag of ...${1: -8} did not end as CancelSnap"
+        || stage_fail "the canceled drag of ...${1: -8} did not end as CancelSnap"
 }
 
 case "$RUN" in
@@ -131,7 +131,7 @@ bsp)
     else
         gesture t2 escape
         echo "  t2 $(geo t2)"
-        check "control 2: retile calls after cancelling a floating window's drag" "$(ncalls retile)" -eq 0
+        check "control 2: retile calls after canceling a floating window's drag" "$(ncalls retile)" -eq 0
         check "control 2: reapplyWindowGeometry calls" "$(ncalls reapplyWindowGeometry)" -eq 0
     fi
     ;;
