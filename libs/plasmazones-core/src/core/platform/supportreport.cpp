@@ -217,6 +217,8 @@ QString SupportReport::sectionVersion()
         .arg(VERSION_STRING, QDateTime::currentDateTime().toString(Qt::ISODate));
 }
 
+static QByteArray collectEffectStartLines();
+
 QString SupportReport::sectionEnvironment()
 {
     QString out;
@@ -243,7 +245,31 @@ QString SupportReport::sectionEnvironment()
     if (!kfVersion.isEmpty())
         out += QStringLiteral("**KDE Frameworks:** %1\n").arg(kfVersion);
 
+    // The running KWin and the KWin the effect was built against, from the
+    // effect's start line in this boot. The log windows below rarely reach
+    // back to the start of the session, so the line is read on its own.
+    const QString kwin = kwinFromEffectStartLine(QString::fromUtf8(collectEffectStartLines()));
+    out += QStringLiteral("**KWin:** %1\n")
+               .arg(kwin.isEmpty() ? QStringLiteral("unknown (the effect logged no start in this boot)") : kwin);
+
     return out;
+}
+
+QString SupportReport::kwinFromEffectStartLine(const QString& journal)
+{
+    static const QRegularExpression startLine(QStringLiteral(
+        R"re(Running in KWin "?([^" ]+)"? built against KWin "?([^" ]*)"? offscreen texcoords top-down: (true|false))re"));
+    QString found;
+    for (const QString& line : journal.split(QLatin1Char('\n'))) {
+        const QRegularExpressionMatch m = startLine.match(line);
+        if (!m.hasMatch()) {
+            continue;
+        }
+        const QString built = m.captured(2).isEmpty() ? QStringLiteral("unknown") : m.captured(2);
+        found = QStringLiteral("%1 (effect built against KWin %2, offscreen texcoords top-down: %3)")
+                    .arg(m.captured(1), built, m.captured(3));
+    }
+    return found;
 }
 
 QString SupportReport::sectionScreens(const Snapshot& snapshot)
@@ -562,6 +588,30 @@ static QByteArray collectJournal(const QString& identifier, int sinceMinutes)
         raw = runJournalctl(journalctlArgs(identifier, sinceMinutes, true));
     if (QString::fromUtf8(raw).trimmed().isEmpty())
         raw = runJournalctl(journalctlArgs(identifier, sinceMinutes, false, /*userScope=*/false));
+    return raw;
+}
+
+// The KWin effect's start lines ("Running in KWin ...") in the current boot,
+// from the same journals as collectJournal, in the same order.
+static QByteArray collectEffectStartLines()
+{
+    const auto args = [](bool longForm, bool userScope) {
+        QStringList a;
+        if (userScope)
+            a << QStringLiteral("--user");
+        if (longForm)
+            a << QStringLiteral("--identifier=kwin_wayland");
+        else
+            a << QStringLiteral("-t") << QStringLiteral("kwin_wayland");
+        a << QStringLiteral("-b") << QStringLiteral("--grep") << QStringLiteral("Running in KWin")
+          << QStringLiteral("--no-pager") << QStringLiteral("-o") << QStringLiteral("cat");
+        return a;
+    };
+    QByteArray raw = runJournalctl(args(false, true));
+    if (QString::fromUtf8(raw).trimmed().isEmpty())
+        raw = runJournalctl(args(true, true));
+    if (QString::fromUtf8(raw).trimmed().isEmpty())
+        raw = runJournalctl(args(false, false));
     return raw;
 }
 

@@ -161,6 +161,20 @@ public:
     static QString readAndRedactFile(const QString& path, const QString& label,
                                      const QString& lang = QLatin1String("json"));
 
+    /**
+     * @brief The KWin versions from the KWin effect's start line
+     *
+     * The effect logs "Running in KWin X built against KWin Y offscreen
+     * texcoords top-down: Z" when KWin loads it. A package built against one
+     * KWin patch release can run in another, and the two can differ in
+     * behavior (PlasmaZones#110), so the report names both.
+     *
+     * @param journal kwin_wayland journal text, oldest line first
+     * @return "X (effect built against KWin Y, offscreen texcoords top-down: Z)"
+     *         from the newest start line, or an empty string when there is none
+     */
+    static QString kwinFromEffectStartLine(const QString& journal);
+
 private:
     SupportReport() = delete;
 

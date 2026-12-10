@@ -5,6 +5,7 @@
 #include "version.h"
 #include "compositor/effectlogging.h"
 #include "decoration_surfaces.h"
+#include "kwincompat.h"
 
 #include <PhosphorAnimation/AnimationShaderEffect.h> // shaderEffectAppliesToEventPath (peek suppression gate)
 #include <PhosphorAnimation/ProfilePaths.h>
@@ -88,6 +89,12 @@ PlasmaZonesEffect::PlasmaZonesEffect()
     , m_decorationManager(std::make_unique<DecorationManager>(*m_compositorBridge))
 {
     PhosphorProtocol::registerWireTypes();
+    // The KWin that runs the effect can be another patch release than the one
+    // it was built against, and the texcoord orientation follows the running
+    // one (kwincompat.h). A support report reads this line to tell them apart.
+    qCInfo(lcEffect) << "Running in KWin" << QCoreApplication::applicationVersion() << "built against KWin"
+                     << PLASMAZONES_KWIN_BUILD_VERSION
+                     << "offscreen texcoords top-down:" << KWinCompat::offscreenTexcoordsTopDown();
     // The rule vocabulary, before the first rule push from the daemon. The
     // effect resolves the appearance actions and binds the placement
     // exclusion, so it registers every domain, as the daemon does, and the

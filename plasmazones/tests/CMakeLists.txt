@@ -1514,6 +1514,15 @@ target_compile_definitions(test_animation_shader_kwin_bake PRIVATE "PLASMAZONES_
 target_include_directories(test_animation_shader_kwin_bake PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 add_test(NAME test_animation_shader_kwin_bake COMMAND test_animation_shader_kwin_bake)
 
+# The direction of a window-morph leg on the KWin path: the texcoord define
+# that offscreenorientation.h chooses for the running KWin draws a move up as a
+# move up (PlasmaZones#110). Draws through a real offscreen OpenGL context and
+# QSKIPs without a desktop GL 4.5 one, like the bake above.
+add_executable(test_window_morph_direction ui/shaders/test_window_morph_direction.cpp)
+target_link_libraries(test_window_morph_direction PRIVATE Qt6::Test Qt6::Core Qt6::Gui PhosphorAnimation::PhosphorAnimation PhosphorShaders::PhosphorShaders)
+target_include_directories(test_window_morph_direction PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
+add_test(NAME test_window_morph_direction COMMAND test_window_morph_direction)
+
 # The pointer twin: bakes the KWIN-PATH variant of every pointer pack (main
 # fragment with its preamble, buffer passes without one, and the compositor's
 # own vertex stage) through a real offscreen OpenGL context. Every pointer
@@ -1754,6 +1763,13 @@ add_executable(test_wayland_nudge_decisions ui/effect/test_wayland_nudge_decisio
 target_link_libraries(test_wayland_nudge_decisions PRIVATE Qt6::Test Qt6::Core)
 target_include_directories(test_wayland_nudge_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 add_test(NAME test_wayland_nudge_decisions COMMAND test_wayland_nudge_decisions)
+
+# The texcoord orientation of KWin's OffscreenData, from the version of the
+# KWin that runs the effect (offscreenorientation.h, PlasmaZones#110).
+add_executable(test_offscreen_orientation ui/effect/test_offscreen_orientation.cpp)
+target_link_libraries(test_offscreen_orientation PRIVATE Qt6::Test Qt6::Core)
+target_include_directories(test_offscreen_orientation PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
+add_test(NAME test_offscreen_orientation COMMAND test_offscreen_orientation)
 
 # The placement lock of the KeepPlacement rule action (placementlockdecisions.h),
 # one set of decisions for snapping, autotile and scrolling.

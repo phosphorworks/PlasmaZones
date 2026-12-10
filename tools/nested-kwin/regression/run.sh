@@ -35,6 +35,7 @@ REPO="$(cd "$HERE/../../.." && pwd)"
 TABLE='
 f71-strip-counter-own-move f71-strip-counter-own-move.sh 2 XS
 f105-split-keeps-desktop-zones f105-split-keeps-desktop-zones.sh 1 -
+f110-vertical-move-direction f110-vertical-move-direction.sh 1 NS
 f138-session-layout-switch f138-session-layout-switch.sh 1 -
 f138-session-mode-toggle f138-session-mode-toggle.sh 1 -
 f138-session-selector-drop f138-session-selector-drop.sh 1 F
