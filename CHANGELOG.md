@@ -18,6 +18,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - **The Rules page opens again on Qt 6.11**: on Qt 6.11, for example on Fedora 45 and Debian testing, Settings → Rules showed "This page could not be shown". The page used two accessibility states that only Qt 6.12 and later have. On Qt 6.12 and later, screen readers still get those states. ([#100](https://github.com/phosphorworks/PlasmaZones/issues/100))
+- **Shader pack parameters in groups show in full**: on Settings → Decorations → Windows and the other decoration pages, a pack with parameter groups, such as Phosphor Glass, showed its rows cut off at the right edge, with no value and no lock or randomize buttons, and the preview took their width. Now a row in a group has the same layout as a row outside one, and the lock and randomize buttons of the Parameters header, the group headers and the rows are in one column at every window width. ([phosphor-components#10](https://github.com/phosphorworks/phosphor-components/pull/10))
 
 ## [3.6.0] - 2026-12-09
 
