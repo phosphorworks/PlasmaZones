@@ -1044,6 +1044,35 @@ private Q_SLOTS:
         QVERIFY(claimReleasesOn(Claim::MaximizedToEdges, scope));
     }
 
+    // A strip tile's maximize edge (#105). The un-maximize that a departure
+    // hands back is acked after the destination's batch has requested the
+    // maximize again: the commit is the late ack, not a press, and toggling on
+    // it took the maximize back off.
+    void lateMaximizeAck_restoreAckedAfterTheBatchMaximized_true()
+    {
+        QVERIFY(isLateMaximizeAck(/*committedFull=*/false, /*requestedFull=*/true, /*engineFull=*/true));
+    }
+    // The same in the other direction: a maximize acked after a restore was
+    // requested again.
+    void lateMaximizeAck_maximizeAckedAfterARestoreRequest_true()
+    {
+        QVERIFY(isLateMaximizeAck(/*committedFull=*/true, /*requestedFull=*/false, /*engineFull=*/false));
+    }
+    // A press moves the request with the commit, so it still dispatches.
+    void lateMaximizeAck_userMaximize_false()
+    {
+        QVERIFY(!isLateMaximizeAck(/*committedFull=*/true, /*requestedFull=*/true, /*engineFull=*/false));
+    }
+    void lateMaximizeAck_userRestore_false()
+    {
+        QVERIFY(!isLateMaximizeAck(/*committedFull=*/false, /*requestedFull=*/false, /*engineFull=*/true));
+    }
+    // A commit that agrees with the engine is the already-agrees arm's.
+    void lateMaximizeAck_commitAgreesWithTheEngine_false()
+    {
+        QVERIFY(!isLateMaximizeAck(/*committedFull=*/true, /*requestedFull=*/false, /*engineFull=*/true));
+    }
+
     // A Restore commit while KWin still holds the Full request is the late ack
     // of a superseded configure, not the user (F1013).
     void userMonocleUnmaximize_supersededRestoreAck_false()
