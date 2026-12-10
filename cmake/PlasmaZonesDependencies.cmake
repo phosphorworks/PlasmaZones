@@ -72,10 +72,10 @@ set(PLASMAZONES_DEPS phosphor-libs phosphor-engine-libs phosphor-components bran
 # The phosphor-libs commit PlasmaZones builds against (LGPL-2.1-or-later,
 # phosphorworks/phosphor-libs): its rendering, layer-shell, config, screen and
 # rule libraries. A commit, not a release, so VERSION is the commit hash.
-set(PLASMAZONES_DEP_phosphor-libs_VERSION "00b17b576eea51b785d35376eae6d8cccca6e852")
-set(PLASMAZONES_DEP_phosphor-libs_URL "${PHOSPHOR_FORGE}/phosphor-libs/archive/00b17b576eea51b785d35376eae6d8cccca6e852.tar.gz")
-set(PLASMAZONES_DEP_phosphor-libs_FILE "phosphor-libs-00b17b576eea51b785d35376eae6d8cccca6e852.tar.gz")
-set(PLASMAZONES_DEP_phosphor-libs_SHA256 "14ce6b73d00ee7ceb07f402198ecf58cd55d003b1070d664f88e22d650a2bca8")
+set(PLASMAZONES_DEP_phosphor-libs_VERSION "189b20cc8f029e54c4f1b3caa3260908f91d874f")
+set(PLASMAZONES_DEP_phosphor-libs_URL "${PHOSPHOR_FORGE}/phosphor-libs/archive/189b20cc8f029e54c4f1b3caa3260908f91d874f.tar.gz")
+set(PLASMAZONES_DEP_phosphor-libs_FILE "phosphor-libs-189b20cc8f029e54c4f1b3caa3260908f91d874f.tar.gz")
+set(PLASMAZONES_DEP_phosphor-libs_SHA256 "11e7e71666a325178ec39efc73599304e0c52bbde66b8b68fd1f1e8f5e0447f8")
 
 # The phosphor-engine-libs commit (LGPL-2.1-or-later,
 # phosphorworks/phosphor-engine-libs): the placement engines PlasmaZones runs,
@@ -83,10 +83,10 @@ set(PLASMAZONES_DEP_phosphor-libs_SHA256 "14ce6b73d00ee7ceb07f402198ecf58cd55d00
 # engine runtime the daemon embeds. Added as a subproject after phosphor-libs, so
 # it builds on this tree's phosphor-libs and its own pin is not used. A commit, so
 # VERSION is the commit hash.
-set(PLASMAZONES_DEP_phosphor-engine-libs_VERSION "89a702f46e150c28b81940a3481991a41487a8c1")
-set(PLASMAZONES_DEP_phosphor-engine-libs_URL "${PHOSPHOR_FORGE}/phosphor-engine-libs/archive/89a702f46e150c28b81940a3481991a41487a8c1.tar.gz")
-set(PLASMAZONES_DEP_phosphor-engine-libs_FILE "phosphor-engine-libs-89a702f46e150c28b81940a3481991a41487a8c1.tar.gz")
-set(PLASMAZONES_DEP_phosphor-engine-libs_SHA256 "73ab3917f598548ad863f338fd411a90e0947f681f3e87c75518446c31cac43c")
+set(PLASMAZONES_DEP_phosphor-engine-libs_VERSION "7fe4aa1ee69dc325b602732a5c1c58c5a49c07b7")
+set(PLASMAZONES_DEP_phosphor-engine-libs_URL "${PHOSPHOR_FORGE}/phosphor-engine-libs/archive/7fe4aa1ee69dc325b602732a5c1c58c5a49c07b7.tar.gz")
+set(PLASMAZONES_DEP_phosphor-engine-libs_FILE "phosphor-engine-libs-7fe4aa1ee69dc325b602732a5c1c58c5a49c07b7.tar.gz")
+set(PLASMAZONES_DEP_phosphor-engine-libs_SHA256 "d09efa02219cf30f952cf21d9843dd77e1215386950d761e89fed7a1d873e178")
 
 # The phosphor-components commit (LGPL-2.1-or-later,
 # phosphorworks/phosphor-components): the Phosphor.Components QML module the
@@ -94,10 +94,10 @@ set(PLASMAZONES_DEP_phosphor-engine-libs_SHA256 "73ab3917f598548ad863f338fd411a9
 # badges and the shader parameter editor with, and its catalog. Added as a
 # subproject after phosphor-libs, so it builds on this tree's phosphor-libs. A
 # commit, so VERSION is the commit hash.
-set(PLASMAZONES_DEP_phosphor-components_VERSION "841f7f900927c075157fffbbbf9e76c0f9a954c7")
-set(PLASMAZONES_DEP_phosphor-components_URL "${PHOSPHOR_FORGE}/phosphor-components/archive/841f7f900927c075157fffbbbf9e76c0f9a954c7.tar.gz")
-set(PLASMAZONES_DEP_phosphor-components_FILE "phosphor-components-841f7f900927c075157fffbbbf9e76c0f9a954c7.tar.gz")
-set(PLASMAZONES_DEP_phosphor-components_SHA256 "5b5b8e73c912df5217c5e27ad1ea39ff1b03994e2eb41e4c329439793afe88ed")
+set(PLASMAZONES_DEP_phosphor-components_VERSION "858746bd5f1e37df6fe9d68fab75bdd37ddb86d1")
+set(PLASMAZONES_DEP_phosphor-components_URL "${PHOSPHOR_FORGE}/phosphor-components/archive/858746bd5f1e37df6fe9d68fab75bdd37ddb86d1.tar.gz")
+set(PLASMAZONES_DEP_phosphor-components_FILE "phosphor-components-858746bd5f1e37df6fe9d68fab75bdd37ddb86d1.tar.gz")
+set(PLASMAZONES_DEP_phosphor-components_SHA256 "c60a8ebb3db5e688bb82a2a2dbc6b3459b1d66b17339431f0deb18d3431e2d49")
 
 # The suite's branding release (CC-BY-SA-4.0, phosphorworks/branding): the app
 # icons, installed from it with its cmake/PhosphorBranding.cmake. No app keeps
