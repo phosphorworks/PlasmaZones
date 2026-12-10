@@ -3,14 +3,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # f1153-cropped-straddler-move: KWin's Move to Screen of a scrolling column cropped at its output's
-# right edge hands it to the neighbour's strip under the tracked-output test (#1153). Regression
-# row: the old centre test hands this shape over too. The shape #1153 names, a frame centred on
-# its own output beside a column centred on the neighbour, does not hold long enough to stage: the
-# counter-assert re-seats a cropped straddler centred in its column, which puts the frame's centre
+# right edge hands it to the neighbor's strip under the tracked-output test (#1153). Regression
+# row: the old center test hands this shape over too. The shape #1153 names, a frame centered on
+# its own output beside a column centered on the neighbor, does not hold long enough to stage: the
+# counter-assert re-seats a cropped straddler centered in its column, which puts the frame's center
 # where the column's is, and KWin then counts the window on that output already. The unit table
 # (kwinMoveOffStrip) pins that shape. Runner: 2 outputs, flags S.
 # Staging: Virtual-0 and Virtual-1 both scrolling, crop mode on. Virtual-0 holds s1 and s2; s2 is set
-#   900 px wide, s1 1100 px and focused, so s2 reaches past Virtual-0's right edge with its centre
+#   900 px wide, s1 1100 px and focused, so s2 reaches past Virtual-0's right edge with its center
 #   still on Virtual-0.
 #   Step: workspace.sendClientToScreen(s2, Virtual-1).
 # Asserts: one daemon "windowCrossedScreens ... from Virtual-0 to Virtual-1" for s2, no "Countering

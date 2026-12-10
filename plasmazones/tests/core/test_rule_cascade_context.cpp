@@ -1271,7 +1271,7 @@ private Q_SLOTS:
 
         RegistryFixture f = makeRegistryFixture();
 
-        // Any fixed id serves: the rule is recognised by its managed catch-all
+        // Any fixed id serves: the rule is recognized by its managed catch-all
         // shape, never by this value.
         const QUuid baselineGapRuleId(QStringLiteral("{0a5e1b00-0000-4000-8000-000000000004}"));
 

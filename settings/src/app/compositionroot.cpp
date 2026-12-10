@@ -107,7 +107,7 @@ namespace PlasmaZones {
 
 namespace {
 
-// Materialise + register the XDG search dirs for a settings-side shader-pack
+// Materialize + register the XDG search dirs for a settings-side shader-pack
 // registry (animation / surface): system dirs reversed to lowest-priority-first
 // (the loaders reverse-iterate this list and take the first hit, so the LAST
 // dir registered wins, yielding user > sys-high > ... > sys-low once the user
@@ -182,7 +182,7 @@ CompositionRoot::CompositionRoot()
     // `true`. Runs BEFORE m_settings (next) whose constructor load()s and
     // migrates per-screen override keys via idForName — so the very first load
     // canonicalises connector names to EDID instead of silently no-op'ing.
-    // First call initialises the static; later constructions reuse it.
+    // First call initializes the static; later constructions reuse it.
     , m_screenIdResolverReady((ensureScreenIdResolver(), true))
     , m_settings(m_localRuleStore.get(), nullptr)
     , m_hostSettings(&m_settings)
@@ -676,7 +676,7 @@ CompositionRoot::CompositionRoot()
     // General page — its `general` part owns the rendering-backend picker
     // data, the shader frame-rate and audio-spectrum bounds with the cava
     // probe, and the window-filtering bounds. Its startup backend snapshot is captured at ctor
-    // time, so this must run AFTER m_settings is fully initialised (which is
+    // time, so this must run AFTER m_settings is fully initialized (which is
     // guaranteed by it being a value member: the member-init list runs to
     // completion before any of this ctor body does. Declaration position has
     // nothing to do with it — m_localRuleStore is the first member, and says
@@ -699,10 +699,10 @@ CompositionRoot::CompositionRoot()
     // Animation shader registry — settings-side mirror of the daemon's.
     // Both processes scan the same XDG dirs independently; FS watching
     // keeps each in sync without IPC. Mirrors daemon.cpp:setupAnimation
-    // ShaderEffects (XDG search paths + user dir, materialised before
+    // ShaderEffects (XDG search paths + user dir, materialized before
     // registration so the watcher attaches a direct watch).
     m_animationShaderRegistry = new PhosphorAnimationShaders::AnimationShaderRegistry(&m_owner);
-    // The centralised subdir constant matches
+    // The centralized subdir constant matches
     // AnimationsPageController::userShaderDirectoryPath so the two
     // settings-side consumers can never drift apart.
     registerXdgPackDirs(m_animationShaderRegistry, ConfigDefaults::userAnimationsSubdir());
@@ -746,7 +746,7 @@ CompositionRoot::CompositionRoot()
     // compositor's. Scans the same XDG surface pack dirs
     // independently; FS watching keeps each in sync without IPC. Mirrors
     // the animation-shader registry block above (XDG search paths + user
-    // dir, materialised before registration so the watcher attaches a
+    // dir, materialized before registration so the watcher attaches a
     // direct watch).
     m_surfaceShaderRegistry = new PhosphorSurfaceShaders::SurfaceShaderRegistry(&m_owner);
     registerXdgPackDirs(m_surfaceShaderRegistry, ConfigDefaults::userSurfaceSubdir());
@@ -918,7 +918,7 @@ CompositionRoot::CompositionRoot()
     // bookkeeping is needed here. Assignments live in the config as the
     // OverlayShaderTree (Settings::overlayShaderTree — global baseline +
     // per-layout overrides); the Overlays pages edit that tree and resolve
-    // layout names through m_localLayoutManager's catalogue.
+    // layout names through m_localLayoutManager's catalog.
     //
     // The page controller is a `unique_ptr<>` declared after
     // `m_localLayoutManager` (see header), so member-destructor reverse-order

@@ -30,7 +30,7 @@ KCMUtils.SimpleKCM {
         RowLayout {
             // No Layout.fillWidth here: a filling item ignores the horizontal
             // half of Layout.alignment, which left-aligned the icon, heading and
-            // version under a page whose every other element centres itself.
+            // version under a page whose every other element centers itself.
             Layout.topMargin: Kirigami.Units.largeSpacing * 2
             Layout.alignment: Qt.AlignHCenter
             spacing: Kirigami.Units.largeSpacing

@@ -24,9 +24,9 @@ inline constexpr qreal MinCenteringDeltaPx = 3.0;
 
 /// Whether @p commandedOrigin (the top-left of the window's moveResizeGeometry)
 /// is still inside the tile @p zone. A tile apply and every refusing or
-/// oversized commit keep the origin at the zone origin, a centred commit moves
+/// oversized commit keep the origin at the zone origin, a centered commit moves
 /// it right and down by less than half the zone, and a pixel of rounding either
-/// way is tolerated. The far edges are excluded: a gapless neighbour zone
+/// way is tolerated. The far edges are excluded: a gapless neighbor zone
 /// starts exactly there, so a script or KWin move into it reads as leaving this
 /// tile (F536). QRectF::contains counts its edges, so the zone is shifted by one
 /// pixel up and left rather than grown.
@@ -46,7 +46,7 @@ enum class TileHoldVerdict {
 /// tile @p zone. KWin emits no request for a client's own commit, so a commit
 /// that arrives with KWin's moveResizeGeometry (@p commanded) at the committed
 /// size is the client resizing itself. Zen Browser does that right after it
-/// accepts its first tile: it commits its saved size, KWin keeps it centred on
+/// accepts its first tile: it commits its saved size, KWin keeps it centered on
 /// the old frame, and the tile is lost until the next command (issue #1333).
 /// A commanded size that differs from the commit is a request still in flight,
 /// which only KWin or the user can have made (the effect's own commands come

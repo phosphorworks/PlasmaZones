@@ -18,7 +18,7 @@ ShaderTransitionManager::ShaderTransitionManager(PlasmaZonesEffect* effect)
     // (animation shader/timing/curve, opacity, border, layer). Its bound set
     // admits any rule carrying a Tag::Effect action, and such a rule may
     // co-carry a terminal exclusion from another scope (hand-edited
-    // rules.json; the editor's validator blocks saving the shape). Honour
+    // rules.json; the editor's validator blocks saving the shape). Honor
     // only the blanket Exclude and the animation-scoped ExcludeAnimations as
     // walk-stoppers here — a placement- or decoration-scoped exclusion must
     // not cancel animation/appearance resolution, per those actions'
@@ -27,7 +27,7 @@ ShaderTransitionManager::ShaderTransitionManager(PlasmaZonesEffect* effect)
     m_animationRuleEvaluator.useEvaluatorScope(
         PhosphorEngineRules::evaluatorScope(PhosphorEngineRules::Scope::Appearance));
 
-    // The VERDICT evaluator (OpenFullscreen / ScrollFactor) honours the
+    // The VERDICT evaluator (OpenFullscreen / ScrollFactor) honors the
     // BLANKET Exclude only. ExcludeAnimations is deliberately absent: neither
     // verdict is an animation, so a rule saying "no animations for this app"
     // must not stop the walk before the verdict slot fills — which is exactly

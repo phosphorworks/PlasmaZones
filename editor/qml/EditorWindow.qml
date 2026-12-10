@@ -781,7 +781,7 @@ Window {
         width: exitButtonRow.width + Kirigami.Units.gridUnit * 2
         height: Kirigami.Units.gridUnit * 3
         radius: Kirigami.Units.smallSpacing
-        // Tracks hover through a binding: assigning the colour from onEntered/
+        // Tracks hover through a binding: assigning the color from onEntered/
         // onExited would sever this, and the pill would stop following the theme.
         color: exitButtonMouse.containsMouse ? Theme.withAlpha(Kirigami.Theme.highlightColor, 0.3) : Theme.withAlpha(Kirigami.Theme.backgroundColor, 0.9)
         // Focus ring when reached via Tab, frame-contrast hairline otherwise

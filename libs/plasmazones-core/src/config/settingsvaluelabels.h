@@ -32,10 +32,10 @@ enum class ValueKind {
     Enum,
     /// A number, optionally scaled for display and carrying a unit.
     Number,
-    /// A colour string, which the view also renders as a swatch. No key maps
-    /// here yet: the diff view type-sniffs colour-shaped VALUES for its swatch
-    /// (so the colour keys work as Plain), and this kind is reserved for when
-    /// a key needs colour presentation the sniff cannot infer.
+    /// A color string, which the view also renders as a swatch. No key maps
+    /// here yet: the diff view type-sniffs color-shaped VALUES for its swatch
+    /// (so the color keys work as Plain), and this kind is reserved for when
+    /// a key needs color presentation the sniff cannot infer.
     Color,
     /// Ids resolved against LIVE runtime data, which the C++ side cannot see:
     /// the view resolves these the way ActionListView does, and every one of
@@ -80,8 +80,8 @@ struct ValueDescriptor
 /// Presentation rules for config values.
 ///
 /// Lookups are by (group, key) because a token's meaning is key-local: "float"
-/// is "Float on drag" for the tiling drag behaviour and "Float excess" for its
-/// overflow behaviour. A token table keyed on the token
+/// is "Float on drag" for the tiling drag behavior and "Float excess" for its
+/// overflow behavior. A token table keyed on the token
 /// alone would collapse those.
 namespace SettingsValueLabels {
 

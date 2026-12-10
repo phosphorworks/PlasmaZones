@@ -15,10 +15,10 @@
  * Each of these pins a guard that previously survived deletion with the whole
  * suite still green, so each names the production line it fails on:
  *   - the knownFields allowlist, asserted against the STORE, because rawProfile
- *     sanitises on read and would drop a stray key whether or not the writer did
+ *     sanitizes on read and would drop a stray key whether or not the writer did
  *   - the non-string curve type test, without which a numeric becomes an
  *     engaged curve nobody chose
- *   - the value bounds, asserted against the STORE rather than the sanitising
+ *   - the value bounds, asserted against the STORE rather than the sanitizing
  *     reader, so a writer that stopped bounding could not hide behind the read
  *     path
  *
@@ -68,7 +68,7 @@ private Q_SLOTS:
     /// A field outside the allowlist never reaches the STORE.
     ///
     /// Asserted against the stored override rather than through `rawProfile`,
-    /// and that is the whole point: `rawProfile` sanitises on read, so it drops
+    /// and that is the whole point: `rawProfile` sanitizes on read, so it drops
     /// an unknown key whether or not the writer did. A slot phrased against it
     /// would pass with the allowlist deleted, which is exactly the shape this
     /// audit went looking for. What the guard actually prevents is a stray key

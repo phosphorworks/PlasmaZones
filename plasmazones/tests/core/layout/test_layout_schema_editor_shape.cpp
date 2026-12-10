@@ -137,7 +137,7 @@ private Q_SLOTS:
     void fixedZoneOverflowingRecalcGeometryValidates();
 
     /// A fixed zone at a negative offset — the format documents these as
-    /// supported (Zone::fromJson) and computeAbsoluteGeometry honours them.
+    /// supported (Zone::fromJson) and computeAbsoluteGeometry honors them.
     /// The derived relativeGeometry still has to land inside the schema's
     /// range or the gate drops the whole layout on the next read.
     void fixedZoneNegativeOffsetValidates();

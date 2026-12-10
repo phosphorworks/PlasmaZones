@@ -99,7 +99,7 @@ Kirigami.Dialog {
     /// Pre-pruned base list — stable across keystrokes within a single mode.
     /// Titles mode prunes captionless rows (clicking one would yield an empty
     /// leaf value with no fallback); other modes keep every row so the
-    /// delegate can grey out unselectable cells (e.g. "(no desktop file)").
+    /// delegate can gray out unselectable cells (e.g. "(no desktop file)").
     /// Re-derived only when `windowList` or `mode` changes, NOT on every
     /// search keystroke — the search filter below already walks the live
     /// model once per keystroke; without this cache it would walk twice.
@@ -131,7 +131,7 @@ Kirigami.Dialog {
     }
 
     /// Extract the picker value for @p row according to the current mode.
-    /// Centralised here so the title, the filter predicate, the delegate,
+    /// Centralized here so the title, the filter predicate, the delegate,
     /// and the `picked` emit all stay in sync.
     function primaryFor(row) {
         if (!row)

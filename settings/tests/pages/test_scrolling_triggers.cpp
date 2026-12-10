@@ -7,7 +7,7 @@
  *        SnappingTriggers and TilingTriggers.
  *
  * The controller shipped with no tests while both siblings had them. What is
- * pinned here is the behaviour a user can actually reach from the Triggers
+ * pinned here is the behavior a user can actually reach from the Triggers
  * card on Scrolling → Window:
  *
  *   1. The master "always re-insert" toggle round-trips through the stored

@@ -1311,7 +1311,7 @@ void PlasmaZonesEffect::slotWindowMinimizedChanged(KWin::EffectWindow* w)
     // other lifecycle events, so it must animate minimize too. It also
     // fires for BOTH snap and autotile screens — the shader event is
     // screen-mode-independent and the autotile handler's own
-    // minimised-change slot does not fire it (which would otherwise be
+    // minimized-change slot does not fire it (which would otherwise be
     // asymmetric per-screen UX for the same user-configured
     // "WindowMinimize" event).
     //
@@ -1451,7 +1451,7 @@ void PlasmaZonesEffect::slotRunningWindowsRequested()
         // Pull the desktop-file basename from the underlying KWin::Window
         // (EffectWindow doesn't expose desktopFileName directly). Empty for a
         // window without a registered desktop file, which the picker's
-        // DesktopFile mode then greys out.
+        // DesktopFile mode then grays out.
         QString desktopFile;
         if (KWin::Window* kw = w->window()) {
             desktopFile = kw->desktopFileName();
@@ -1460,7 +1460,7 @@ void PlasmaZonesEffect::slotRunningWindowsRequested()
         // A client that sets no app_id, and whose executable KWin cannot read
         // for the fallback (a gamescope binary carrying file capabilities, for
         // one), reaches us with a blank class. Placement still manages it, so
-        // it stays listed: the picker greys out the modes it has no value for
+        // it stays listed: the picker grays out the modes it has no value for
         // and offers its caption to Title mode.
         const RunningWindowsDecisions::Row row = RunningWindowsDecisions::makeRow(rawClass, w->caption(), desktopFile);
         if (!filter.admits(row)) {

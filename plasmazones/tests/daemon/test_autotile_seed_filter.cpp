@@ -150,7 +150,7 @@ private Q_SLOTS:
         //
         // Both arms use the same window with a floating SNAP slot and an empty
         // scrolling slot. Hard-coding snapEngineId() here (the pre-fix
-        // behaviour) passes arm 1 and FAILS arm 2, which is the regression:
+        // behavior) passes arm 1 and FAILS arm 2, which is the regression:
         // a window with no scrolling float verdict would be dropped from the
         // strip seed and lose its column position on every mode swap.
         m_registry->upsert(QStringLiteral("u1"), makeMeta(QStringLiteral("kate"), true));

@@ -11,7 +11,7 @@
  *
  * A decoration set is every per-surface override, captured
  * as one JSON file under `<GenericDataLocation>/phosphor-works/decorationsets`.
- * Pinned behaviour:
+ * Pinned behavior:
  *   - Save / list / apply / remove round-trip, with apply MERGING (surfaces the
  *     set does not cover keep their current chains)
  *   - `active` is a CONTAINMENT check that survives unrelated live overrides

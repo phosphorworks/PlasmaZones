@@ -173,8 +173,8 @@ SettingsFlickable {
         // doesn't get the full vertical envelope), so the page-level
         // instance is the supported pattern here.
         readonly property var windowPicker: windowPickerDialog
-        // Page-level colour picker (see colorParamDialog above), exposed so
-        // ActionRow's colour-param swatch opens it without owning a
+        // Page-level color picker (see colorParamDialog above), exposed so
+        // ActionRow's color-param swatch opens it without owning a
         // delegate-scoped ColorDialog that a rule-list rebuild could tear down.
         readonly property var colorPicker: colorParamDialog
         // Page-level curve editor (see curveParamDialog above).
@@ -182,9 +182,9 @@ SettingsFlickable {
         readonly property string defaultLayoutId: appSettings.defaultLayoutId
         readonly property string defaultAutotileAlgorithm: appSettings.defaultAutotileAlgorithm
         readonly property bool autoAssignAllLayouts: appSettings.autoAssignAllLayouts === true
-        // System highlight / inactive colours (alpha included), proxied from the
-        // real Settings object so ActionRow's border-colour swatch can preview the
-        // "accent" sentinel as the colour the border actually draws — highlight for
+        // System highlight / inactive colors (alpha included), proxied from the
+        // real Settings object so ActionRow's border-color swatch can preview the
+        // "accent" sentinel as the color the border actually draws — highlight for
         // the focused (active) slot, inactive for the unfocused one. Without these
         // the composite would return undefined and the swatch would paint black.
         readonly property color highlightColor: appSettings.highlightColor
@@ -207,7 +207,7 @@ SettingsFlickable {
 
     // Cached `matchFields()` / `actionTypes()` tables — threaded down to every
     // RuleRow's expansion view so the per-row Q_INVOKABLE doesn't fire on every
-    // expand. The authoring catalogue is static, so this is a one-shot read.
+    // expand. The authoring catalog is static, so this is a one-shot read.
     property var matchFieldOptions: page.controller.matchFields()
     property var actionTypeOptions: page.controller.actionTypes()
     // Bumped whenever the underlying model changes so filteredRules re-evaluates
@@ -390,7 +390,7 @@ SettingsFlickable {
     // The tiles also read two inputs that are not rules, through providers
     // the controller calls on every rebuild: the global default assignment (a
     // screen whose rules fill a layout slot but set no engine mode runs the
-    // default's engine) and the colour scheme a ColorScheme condition
+    // default's engine) and the color scheme a ColorScheme condition
     // compares against. Neither change moves a list or the rule model, so
     // each re-runs the tiles here.
     Connections {
@@ -461,7 +461,7 @@ SettingsFlickable {
         runningWindows: page.controller.parts.runningWindows
     }
 
-    // Page-level colour picker for ActionRow's colour-param swatches, exposed
+    // Page-level color picker for ActionRow's color-param swatches, exposed
     // through the appSettings bridge as `colorPicker`. Page-level (not inside
     // the per-param Component) so a modelRevision-driven rule-list rebuild
     // cannot destroy the delegate hosting it while it is open — the same
@@ -586,7 +586,7 @@ SettingsFlickable {
             // `tilesRevision` invalidates this binding whenever the upstream
             // lists (layouts/activities/screens) change — including content-
             // only changes like a layout rename that wouldn't move a length
-            // counter, and when the global default assignment or the colour
+            // counter, and when the global default assignment or the color
             // scheme changes. See the `Connections` blocks on
             // the catalog, the scope and appSettings above for the bump points.
             // `modelRevision` re-runs it on every

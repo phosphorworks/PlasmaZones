@@ -116,7 +116,7 @@ ExpandableRowDelegate {
     /// naming something absent is not a pin the daemon can act on right now:
     /// it either drops the id or defers the claim. The row cannot tell those
     /// two apart, so it does not guess. It drops the badge to its neutral
-    /// flavour and says "not connected" in the subtitle, rather than showing
+    /// flavor and says "not connected" in the subtitle, rather than showing
     /// the confident state pill for a pin nothing has realized.
     readonly property bool outputResolved: {
         var key = row._pinKey(row.headerOutput);
@@ -165,7 +165,7 @@ ExpandableRowDelegate {
 
     // Pinned-monitor badge, only when actually pinned (the subtitle already
     // says "Any monitor" for the unpinned case). MetadataChip is the shared
-    // badge the settings lists use, in its highlighted (state) flavour, which
+    // badge the settings lists use, in its highlighted (state) flavor, which
     // is the same recipe RuleRow's category badge follows.
     MetadataChip {
         visible: row.headerOutput !== ""
@@ -303,7 +303,7 @@ ExpandableRowDelegate {
             // so the value a screen reader reads is the number on screen.
             from: 0
             // The reconciler's DEFAULT desktop cap. It is an authoring
-            // ceiling and nothing more: what the daemon actually honours is
+            // ceiling and nothing more: what the daemon actually honors is
             // the target monitor's own workspace count at the moment it
             // places the workspace, which is typically far lower and which
             // the settings app is never told (see

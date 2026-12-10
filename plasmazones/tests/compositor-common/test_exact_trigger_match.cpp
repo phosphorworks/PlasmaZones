@@ -60,7 +60,7 @@ private Q_SLOTS:
     }
 
     // An all-zero trigger is malformed config, and both matchers skip it.
-    // Honouring it would claim every unmodified event in the session, which
+    // Honoring it would claim every unmodified event in the session, which
     // for the scroll keys means swallowing every plain scroll.
     void allZeroTriggerFailsClosed()
     {

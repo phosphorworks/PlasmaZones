@@ -145,7 +145,7 @@ ComboBox {
         // renders behind the sheet content.
         // `popupType: Popup.Item` pins the popup to in-scene rendering so the
         // KDE / Plasma style can't auto-promote it to a top-level OS window
-        // (the promotion behaviour differs between Qt 6.x style versions and
+        // (the promotion behavior differs between Qt 6.x style versions and
         // would re-trigger the focus-loss regression that closes the host
         // OverlaySheet the moment a real window grabs focus).
         popupType: T.Popup.Item

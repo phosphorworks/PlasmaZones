@@ -172,7 +172,7 @@ PlasmaZonesEffect::ShaderBranchOutcome PlasmaZonesEffect::paintShaderTransitionW
         // glUniform on -1, but the explicit `loc < 0` guard at every
         // call site makes the intent ("only push uniforms the shader
         // actually declared") explicit and survives a future GL
-        // backend that doesn't honour the -1-is-noop convention.
+        // backend that doesn't honor the -1-is-noop convention.
         // iTimeDelta + iFrame are book-keeping that must advance every
         // tick regardless of whether the shader declares the
         // uniforms — they're inputs to the per-leg state machine.
@@ -384,7 +384,7 @@ PlasmaZonesEffect::ShaderBranchOutcome PlasmaZonesEffect::paintShaderTransitionW
                 // iMouse: cursor position in window-local logical
                 // pixels (.xy), with `(-1, -1)` sentinel when the
                 // cursor is outside the window's frame. .zw carry
-                // the same position normalised to surface size,
+                // the same position normalized to surface size,
                 // computed unconditionally from the same xy values
                 // — matches the daemon's animation-shader iMouse
                 // semantics: the `(-1, -1)` sentinel is applied at
@@ -421,13 +421,13 @@ PlasmaZonesEffect::ShaderBranchOutcome PlasmaZonesEffect::paintShaderTransitionW
                 // the honest answer when it leaves is "nowhere". A held
                 // move leg is not a hover: the cursor IS the grab anchor,
                 // it is attached to the window for the whole leg, and a
-                // move pack that centres on it (phosphor-vortex) reads
+                // move pack that centers on it (phosphor-vortex) reads
                 // .zw directly. The pointer still leaves the frame
                 // routinely — KWin clamps the dragged window at the top of
-                // the screen while the pointer keeps travelling, which is
+                // the screen while the pointer keeps traveling, which is
                 // precisely what happens when the user drags UP into the
                 // strip / zone-selector popup — and the sentinel then
-                // teleported the vortex from the cursor to the card centre
+                // teleported the vortex from the cursor to the card center
                 // and pinned it there until the pointer came back down.
                 // Clamp into the frame instead: the grip slides to the
                 // edge the pointer left through and tracks along it,
@@ -532,7 +532,7 @@ PlasmaZonesEffect::ShaderBranchOutcome PlasmaZonesEffect::paintShaderTransitionW
             // only while opacity RULES are loaded, so it cannot be
             // the sole source — config-only opacity would render
             // opaque here. Custom chains and undecorated windows
-            // never honour the setting, so they stay at 1.0 outright.
+            // never honor the setting, so they stay at 1.0 outright.
             // Hoisted above the location tests because BOTH opacity
             // uniforms consume it.
             float winOpacity = 1.0f;
@@ -552,7 +552,7 @@ PlasmaZonesEffect::ShaderBranchOutcome PlasmaZonesEffect::paintShaderTransitionW
                 // self-cross-fade this mirrors winOpacity bit-for-bit — the
                 // old content is this window's past, so the same SetOpacity
                 // verdict covers both sides, and the mirror preserves the
-                // historical single-uniform behaviour. A foreign-source leg
+                // historical single-uniform behavior. A foreign-source leg
                 // (the tab swap) carries the value the capture site resolved
                 // for the OUTGOING tab instead: dimming its snapshot by the
                 // arriving window's opacity dimmed the wrong window whenever
@@ -1094,7 +1094,7 @@ PlasmaZonesEffect::ShaderBranchOutcome PlasmaZonesEffect::paintShaderTransitionW
     // still installed. Tearing it down synchronously here would
     // unredirect the window mid-paint; the current frame would
     // then render UN-redirected and the user would see a
-    // one-frame surface flash before the next frame stabilises.
+    // one-frame surface flash before the next frame stabilizes.
     // Defer the teardown to a queued slot so the current paint
     // cycle still consumes the redirected (final-progress) state,
     // and the unredirect runs before the next paint. The pending-
@@ -1180,7 +1180,7 @@ PlasmaZonesEffect::ShaderBranchOutcome PlasmaZonesEffect::paintShaderTransitionW
     // an installed transition, and the leg is still installed on the expiry
     // frame) and continues the paint chain; the drawWindow override presents
     // the transition's final-progress composite instead, which is the
-    // intended "consume the redirected end state" behaviour.
+    // intended "consume the redirected end state" behavior.
     return ShaderBranchOutcome::Continue;
 }
 

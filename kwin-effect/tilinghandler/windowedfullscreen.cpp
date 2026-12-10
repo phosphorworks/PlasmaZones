@@ -373,7 +373,7 @@ bool TilingHandler::interceptMaximizeRequest(KWin::EffectWindow* w)
     // frameGeometryChanged BEFORE maximizedChanged (on X11 both from inside
     // maximize(), on Wayland both from the commit that answers it, the
     // geometry first), so by the time this runs the window has already been
-    // moved once; cancelling
+    // moved once; canceling
     // moved it a second time, and only then did the batch's placeIn leg
     // animate from wherever the cancel had left it. Two unanimated jumps and a
     // transition starting from the wrong origin, where the Meta+Alt+M path —
@@ -430,7 +430,7 @@ bool TilingHandler::interceptMaximizeRequest(KWin::EffectWindow* w)
     // request order, so the write-back's echo is always the first to land. No write from a USER-DRIVEN toggle
     // reaches here with an entry live: the engine ADOPTS KWin's bit rather than re-writing it
     // (applyMaximizeSuppressed's requested-mode early return), so the batch produces no echo at all. An
-    // ENGINE-driven write can (Meta+Alt+M, or a neighbour's toggle re-resolving this column): its Wayland echo
+    // ENGINE-driven write can (Meta+Alt+M, or a neighbor's toggle re-resolving this column): its Wayland echo
     // agrees with membership, and if it lands inside a button press's round trip with no debt outstanding it is
     // recorded as a press and the reply re-dispatches one unrequested toggle. Bounded to that one, since the
     // re-armed entry starts with pendingPress clear. Accepted residual; the counting is by arrival, not identity, so
@@ -499,7 +499,7 @@ bool TilingHandler::maximizeToggleInFlight(const QString& windowId)
         // provides is time-bounded because a latched one would disable the
         // repair arm for the session, but the user's second click is not
         // something to throw away on a slow round trip. The reply still takes
-        // the entry and honours it; only the suppression lapses.
+        // the entry and honors it; only the suppression lapses.
         if (it->pendingPress) {
             it->armedAtMs = 0;
             return false;
@@ -596,7 +596,7 @@ void TilingHandler::dispatchMaximizeToEdgesToggle(const QString& screenId, const
         // below if this reply issues a write-back of its own; read by reference in the guard, which runs after that
         // write.
         int writeBackEchoesPending = flight.writeBackEchoesPending;
-        // A press that arrived mid-flight is honoured once the first answer has settled, so a fast double-click toggles
+        // A press that arrived mid-flight is honored once the first answer has settled, so a fast double-click toggles
         // twice instead of once.
         //
         // Re-dispatching cannot loop, and the reason is the echo debt, not the order of operations. This guard runs at
@@ -906,9 +906,9 @@ void TilingHandler::applyWindowedFullscreenLayerDemotion(const QString& windowId
     // KWin promotes an active fullscreen window to the ActiveLayer — and
     // keeps it there while the active window sits on ANOTHER output
     // (Window::isActiveFullScreen) — which stacks a windowed-fullscreen
-    // tile above every strip neighbour and above the daemon's own overlay
+    // tile above every strip neighbor and above the daemon's own overlay
     // surfaces. Scrolling then slides the incoming column UNDERNEATH the
-    // tile: seen live as the neighbour "not rendering" and windows
+    // tile: seen live as the neighbor "not rendering" and windows
     // overlapping the fullscreen-presented game. The keep-below flag is
     // the one input belongsToLayer() consults BEFORE the fullscreen
     // promotion, so holding it keeps the tile stacked with its strip.

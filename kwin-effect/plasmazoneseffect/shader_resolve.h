@@ -151,17 +151,17 @@ std::optional<qreal> resolveWindowOpacity(const PhosphorRules::ResolvedActions& 
  * Each field is set only when an enabled rule fills the corresponding slot of
  * @p resolved with a valid param (bool for hideTitleBar/showBorder, an int in
  * the descriptor range for width/radius, a parseable `#AARRGGBB` for the
- * colours). Unset fields mean "no override — fall back to the global
+ * colors). Unset fields mean "no override — fall back to the global
  * snap/autotile border state." Returns `std::nullopt` when no rule fills any
  * slot (including the windowless / empty `resolved` case), so the caller can
  * skip the merge entirely.
  *
  * Applies to ANY matched window (snapped OR floating), mirroring
  * `resolveWindowOpacity`. The bool/int re-reads here mirror the load-time
- * descriptor validators in ruleaction.cpp (defence-in-depth). The colour reads
+ * descriptor validators in ruleaction.cpp (defence-in-depth). The color reads
  * parse via `QColor(QString)`, which accepts the same hex shapes the load-time
  * `hasHexColor` validator admits (`#RGB`, `#RRGGBB`, `#AARRGGBB`) plus named
- * colours; the load boundary stays hex-only, so a named colour can only reach
+ * colors; the load boundary stays hex-only, so a named color can only reach
  * this reader through an in-process path that bypassed load — still safe, since
  * any `QColor::isValid()` result renders fine.
  */
@@ -171,13 +171,13 @@ struct ResolvedWindowAppearance
     std::optional<bool> showBorder;
     std::optional<int> borderWidth;
     std::optional<int> borderRadius;
-    // `activeColor` is the focused colour (from SetBorderColorActive),
+    // `activeColor` is the focused color (from SetBorderColorActive),
     // `inactiveColor` the unfocused one (from SetBorderColorInactive, already
     // defaulted to active when that action was omitted). The accent sentinel has
-    // been resolved to the matching system colour by the time it lands here —
-    // the accent/highlight in activeColor, the inactive colour in inactiveColor.
+    // been resolved to the matching system color by the time it lands here —
+    // the accent/highlight in activeColor, the inactive color in inactiveColor.
     // updateWindowDecoration picks by the window's focus state. A focus-scoped
-    // single-colour rule (matching IsFocused) still works — it just fills
+    // single-color rule (matching IsFocused) still works — it just fills
     // activeColor in its matching state.
     std::optional<QColor> activeColor;
     std::optional<QColor> inactiveColor;
@@ -201,11 +201,11 @@ struct ResolvedWindowAppearance
     }
 };
 
-/// @p accentColor / @p inactiveColor are the live system colours the
+/// @p accentColor / @p inactiveColor are the live system colors the
 /// `BorderColorToken::Accent` sentinel resolves to per focus state: @p accentColor
 /// (the system accent / highlight) fills the focused/active slot, @p inactiveColor
 /// the unfocused/inactive slot. Pass an invalid QColor for either when none is
-/// known (the sentinel then contributes no colour for that state).
+/// known (the sentinel then contributes no color for that state).
 std::optional<ResolvedWindowAppearance> resolveWindowAppearance(const PhosphorRules::ResolvedActions& resolved,
                                                                 const QColor& accentColor, const QColor& inactiveColor);
 

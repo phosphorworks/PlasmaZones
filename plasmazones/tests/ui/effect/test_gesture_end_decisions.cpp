@@ -5,7 +5,7 @@
  * @file test_gesture_end_decisions.cpp
  * @brief The end-of-resize and crossing rules (plasmazoneseffect/gestureenddecisions.h):
  *        when the client has committed the size it was dragged to, what a
- *        held resize crossed, when the neighbour-reflow report is sent, and
+ *        held resize crossed, when the neighbor-reflow report is sent, and
  *        when a frame change moved nothing, and where a size restored
  *        mid-move puts the window, whether a move KWin ended was reverted,
  *        where a pointerless drag's grab point is, how a drag's held
@@ -76,7 +76,7 @@ private Q_SLOTS:
     }
 
     // A frame that kept its top-left and changed only its size has not moved,
-    // so it crosses no screen (F248). One that moved is judged by its centre.
+    // so it crosses no screen (F248). One that moved is judged by its center.
     void sizeOnly_grownFromTheCorner()
     {
         QVERIFY(isSizeOnlyChange(QRectF(0, 0, 800, 600), QRectF(0, 0, 1100, 700)));
@@ -118,7 +118,7 @@ private Q_SLOTS:
         QCOMPARE(frameUnderGrab(QRectF(100, 100, 400, 300), QPointF(600, 50), QSize(200, 100)),
                  QRect(400, 50, 200, 100));
     }
-    // A move KWin put back at its start (Escape) is cancelled; one accepted
+    // A move KWin put back at its start (Escape) is canceled; one accepted
     // elsewhere (Return, a lifted finger) is not (F752).
     void moveReverted_escapeRevertIsCancelled()
     {
@@ -237,7 +237,7 @@ private Q_SLOTS:
         QVERIFY(settleRowKwinOnly(4, 4, false, false, QString(), QStringLiteral("uuid-B")));
         QVERIFY(!settleRowKwinOnly(4, 5, false, false, QString(), QStringLiteral("uuid-B")));
     }
-    // A cancelled drag of a tile the effect floated at its start has the
+    // A canceled drag of a tile the effect floated at its start has the
     // daemon re-emit it: the tiling screen retiles, a strip re-emits the
     // window (F1015).
     void cancelledDragReassert_tilingRetiles()
@@ -255,7 +255,7 @@ private Q_SLOTS:
         QCOMPARE(cancelledDragReassert(true, false, true, true, false), CancelReassert::Retile);
         QCOMPARE(cancelledDragReassert(true, false, true, true, true), CancelReassert::ReapplyWindow);
     }
-    // A drop that was not cancelled, a window floating before the drag (or kept
+    // A drop that was not canceled, a window floating before the drag (or kept
     // tiled by Reorder on its screen), and an untracked window ask for nothing.
     void cancelledDragReassert_otherwiseNothing()
     {

@@ -26,7 +26,7 @@
  * durably written (a non-destructive retire that leaves the original data
  * recoverable from disk), removes the config.json Display.*Disabled* keys,
  * and relocates the QuickLayouts slots to the quicklayouts.json sidecar.
- * These superseding behaviours are asserted alongside the conversion
+ * These superseding behaviors are asserted alongside the conversion
  * fidelity.
  *
  * The animation folds live in test_migration_v3_to_v4_animations.cpp; the
@@ -634,7 +634,7 @@ private Q_SLOTS:
         // so pin the thing that can actually drift instead: the id the
         // migration writes for a (screen, desktop, activity, mode) tuple must
         // be the one the bridge derives for it, or a later run would emit a
-        // duplicate rule beside the user's instead of recognising it.
+        // duplicate rule beside the user's instead of recognizing it.
         const auto ruleIdFor = [&](const QString& screenId, int desktop, const QString& activity, const QString& mode) {
             return CRB::disableRuleIdFor(screenId, desktop, activity, mode).toString();
         };
@@ -802,7 +802,7 @@ private Q_SLOTS:
             "a QuickLayouts slot value must not appear anywhere in rules.json");
     }
 
-    // ─── Idempotency of the superseding behaviour ─────────────────────────
+    // ─── Idempotency of the superseding behavior ─────────────────────────
 
     /// Running the migration a second time after assignments.json is already
     /// retired is a clean no-op: the idempotency guard short-circuits on the

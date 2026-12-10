@@ -218,7 +218,7 @@ SettingsTransfer::SettingsTransfer(Settings& settings, QObject* parent)
 /// sets, which nothing here can do. The refusal wording in importAll
 /// says the same thing in the user's words, because "set up a new profile and
 /// import there" is only honest advice if the user knows their rules and quick
-/// slots are not travelling with the file.
+/// slots are not traveling with the file.
 bool SettingsTransfer::exportAll(const QString& filePath)
 {
     // Reachable from QML: FileUrl.toLocalFile yields an empty string for a URL that

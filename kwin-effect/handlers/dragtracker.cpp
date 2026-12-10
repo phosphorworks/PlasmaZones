@@ -97,7 +97,7 @@ void DragTracker::handleWindowFinishMoveResize(KWin::EffectWindow* w)
 
     // forceEnd() handles a pointer drag's end (LMB release). A move that
     // finishes here ended some other way, and only one KWin reverted is
-    // cancelled: Escape puts the window back at its start rect. Return or
+    // canceled: Escape puts the window back at its start rect. Return or
     // Space accepting a keyboard move, a lifted finger or a tablet tip, and a
     // compositor-ended move keep where the window went (F752). The COMMANDED
     // rect, not the frame: an Escape that undoes a restore-from-maximize

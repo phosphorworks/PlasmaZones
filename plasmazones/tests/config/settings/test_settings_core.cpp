@@ -361,10 +361,10 @@ private Q_SLOTS:
 
     /**
      * A reload that leaves the effective (palette-derived) values unchanged
-     * must stay silent. The zone colours follow the palette by default (empty
+     * must stay silent. The zone colors follow the palette by default (empty
      * theme-fallback sentinel, resolved in the getters), so a themed reload
-     * carries no colour writes at all; a reload of unchanged on-disk state
-     * must fire neither a colour NOTIFY nor settingsChanged.
+     * carries no color writes at all; a reload of unchanged on-disk state
+     * must fire neither a color NOTIFY nor settingsChanged.
      */
     void testLoad_noSignal_whenUnchanged()
     {
@@ -383,7 +383,7 @@ private Q_SLOTS:
 
         settings.load();
 
-        // The reload kept the palette-resolved colour...
+        // The reload kept the palette-resolved color...
         QCOMPARE(settings.highlightColor(), resolvedHighlight);
         // ...without any signal traffic.
         QCOMPARE(spy.count(), 0);
@@ -391,7 +391,7 @@ private Q_SLOTS:
         QCOMPARE(fontColorSpy.count(), 0);
 
         // The pinned leg gives the guard teeth beyond the trivially-default
-        // case: a CONCRETE stored colour reloaded from unchanged disk state
+        // case: a CONCRETE stored color reloaded from unchanged disk state
         // must be equally silent, which is what actually exercises the
         // same-value early-return against a non-default value.
         settings.setHighlightColorRaw(QStringLiteral("#ff123456"));
@@ -405,7 +405,7 @@ private Q_SLOTS:
     }
 
     /**
-     * A pinned zone colour must survive save() → fresh Settings → read-back:
+     * A pinned zone color must survive save() → fresh Settings → read-back:
      * the four keys moved from QMetaType::QColor to QMetaType::QString with
      * a new validator underneath them, so the stored JSON type and the
      * read-side coercion both changed and nothing else round-trips them.
@@ -434,10 +434,10 @@ private Q_SLOTS:
     }
 
     /**
-     * The scrolling drop indicator's two colours are the same theme-fallback
+     * The scrolling drop indicator's two colors are the same theme-fallback
      * pair as the zone quartet, so they owe the same four guarantees: the raw
      * accessor owns the stored sentinel, the resolved getter never serves an
-     * invalid colour, the QColor setter pins through the raw key, and an
+     * invalid color, the QColor setter pins through the raw key, and an
      * INVALID QColor un-pins rather than storing opaque black.
      */
     void testDropIndicatorColorsResolveAndPin()
@@ -449,11 +449,11 @@ private Q_SLOTS:
         QCOMPARE(settings.scrollingDropIndicatorBorderColorRaw(), QString());
         // Following the palette: the resolved value is the live Highlight
         // forced opaque. Read from qGuiApp rather than compared against a
-        // literal — a hardcoded colour here would be a second source of truth
+        // literal — a hardcoded color here would be a second source of truth
         // for the resolution rule. The alpha is forced on the EXPECTATION too,
         // because this file does not control the process palette: a platform
         // theme shipping a translucent Highlight is exactly what the forcing
-        // exists for, so comparing against the raw palette colour would fail
+        // exists for, so comparing against the raw palette color would fail
         // this test in the one environment the production code handles. The
         // forcing itself is pinned against a deliberately translucent palette
         // by dropIndicatorFollowsPaletteOpaquely in
@@ -493,7 +493,7 @@ private Q_SLOTS:
     }
 
     /**
-     * The no-palette fallback colour is spelled twice — ConfigDefaults for the
+     * The no-palette fallback color is spelled twice — ConfigDefaults for the
      * config layer, isettings_detail for the interface's own default bodies —
      * because the dependency runs config→core and neither is constexpr, so no
      * static_assert can pin them. This is that pin, and both spellings' doc
@@ -507,7 +507,7 @@ private Q_SLOTS:
     }
 
     /**
-     * reset() must return the theme-fallback colour keys to the empty sentinel
+     * reset() must return the theme-fallback color keys to the empty sentinel
      * (the schema default), after which the resolved getters follow the palette
      * again. The drop indicator's pair is included because reset() only reaches
      * a group listed in managedGroupNames(), and a group left off that list
@@ -1382,7 +1382,7 @@ private Q_SLOTS:
 
     /**
      * save() prunes a FROZEN default: a stored value equal to the current
-     * schema default, stamped by an older version whose save materialised
+     * schema default, stamped by an older version whose save materialized
      * every declared key. Left in place it would shadow any future default
      * retune (the retuned scrolling shortcut chords were invisible to every
      * install with such a config). The observable value must not change.
@@ -1638,7 +1638,7 @@ private Q_SLOTS:
     }
 
     /// A blob stamped with a foreign schema version is refused whole: nothing
-    /// staged, nothing signalled, and the caller learns about it.
+    /// staged, nothing signaled, and the caller learns about it.
     void testApplyConfigOverlayStaged_refusesForeignVersion()
     {
         IsolatedConfigGuard guard;
@@ -1783,7 +1783,7 @@ private Q_SLOTS:
         // pass over.
         QVERIFY(!exported.keys().isEmpty());
         QCOMPARE(defaults.value(QStringLiteral("_version")), exported.value(QStringLiteral("_version")));
-        // Every key must be value-identical: the zone colours now store the
+        // Every key must be value-identical: the zone colors now store the
         // empty theme-fallback sentinel (their schema default) rather than
         // palette-derived snapshots, so a fresh export has NO legitimate
         // divergence from the defaults blob. Any difference is one serializer

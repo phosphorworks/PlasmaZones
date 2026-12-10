@@ -134,7 +134,7 @@ private Q_SLOTS:
         QCOMPARE(spy.count(), 2);
     }
 
-    // A check queued and then cancelled (EngineRuntime::stop) never runs, so a
+    // A check queued and then canceled (EngineRuntime::stop) never runs, so a
     // change it would have seen is not announced after the teardown, and a
     // check queued afterwards still runs.
     void testScreenStatesChanged_cancelDropsTheQueuedCheck()

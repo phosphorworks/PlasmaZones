@@ -151,7 +151,7 @@ set(plasmazones_settings_SRCS
     src/pages/animationspagecontroller_paths.cpp
     # Shared validate+copy primitive for installing shader packs.
     # Consumed by AnimationsPageController + OverlaysPageController.
-    # Centralises the symlink-rejection + metadata.json safety checks.
+    # Centralizes the symlink-rejection + metadata.json safety checks.
     src/services/shaderpackinstaller.h
     src/services/shaderpackinstaller.cpp
     # Preset library — a sub-service hosted by AnimationsPageController as a
@@ -159,7 +159,7 @@ set(plasmazones_settings_SRCS
     src/stores/animationpresetlibrary.h
     src/stores/animationpresetlibrary.cpp
     # Shared set store (motion, decoration and overlay sets) and the motion-set
-    # domain closures that specialise it.
+    # domain closures that specialize it.
     src/stores/shaderpresetbridge.h
     src/stores/shaderpresetbridge.cpp
     src/stores/shadersetstore.h
@@ -464,7 +464,7 @@ endif()
 # ltrans stage, so in-source diagnostic pragmas cannot reach them (the reported
 # location is outside the pragma region) and whether they fire varies with LTO
 # partitioning. Deterministic, file-scoped treatment: keep this one TU out of
-# LTO so its functions are never re-analysed at link, and silence the same
+# LTO so its functions are never re-analyzed at link, and silence the same
 # false positive class in its own compile.
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     # pages/-qualified: source-file properties key on the resolved path, so the
@@ -550,7 +550,7 @@ qt_add_qml_module(plasmazones-settings
         ${_pz_settings_qml}/components/GlobalSearchField.qml
         ${_pz_settings_qml}/GeneralPage.qml
         ${_pz_settings_qml}/RenderingCard.qml
-        # Snapping, organised by subject (Overlay / Zone Selector / Window),
+        # Snapping, organized by subject (Overlay / Zone Selector / Window),
         # each with a Behavior page. The overlay's own appearance and its
         # shader assignments moved out to Appearance → Overlays (grouped
         # further down). The window border / title-bar appearance AND the
@@ -811,7 +811,7 @@ qt_add_qml_module(plasmazones-settings
         ${_pz_settings_qml}/js/MenuInsert.js
         ${_pz_settings_qml}/js/PresetList.js
         ${_pz_settings_qml}/components/SettingsButtonGroup.qml
-        # The sentinel-fallback colour surface: the inner control (swatch,
+        # The sentinel-fallback color surface: the inner control (swatch,
         # hex, reset) plus the SettingsRow wrapper the settings pages host.
         ${_pz_settings_qml}/components/ThemeFallbackColorControl.qml
         ${_pz_settings_qml}/components/ThemeFallbackColorRow.qml

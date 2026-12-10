@@ -249,7 +249,7 @@ Item {
             }
 
             // onPaint samples highlight, text, background and disabled-text
-            // colours. Every PlatformTheme colour shares the one `colorsChanged`
+            // colors. Every PlatformTheme color shares the one `colorsChanged`
             // notify signal, so this one handler covers all of them.
             Connections {
                 function onColorsChanged() {

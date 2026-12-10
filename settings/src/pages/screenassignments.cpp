@@ -113,7 +113,7 @@ QVariantList stripPreviewFromRects(const QString& screenId, const QJsonArray& ar
     // and the synthetic ids below are keyed on. The raw array index leaves a
     // hole wherever an element is skipped: a four-element payload whose second
     // element is malformed numbered its three tiles 1, 3, 4, so the thumbnail
-    // labelled slots the Snap-to-Zone digits do not address.
+    // labeled slots the Snap-to-Zone digits do not address.
     int emitted = 0;
     for (int i = 0; i < arr.size(); ++i) {
         if (!arr.at(i).isObject()) {
@@ -217,7 +217,7 @@ bool stageableDesktop(int virtualDesktop, const DesktopState& desktops)
     // enforced against a count the daemon actually answered with. The
     // catalog's count falls back to 1 when the read fails, and that fallback
     // is a DISPLAY value, the same contract the disabled-desktop pruner
-    // honours. Enforcing the bound against it would refuse every legitimate
+    // honors. Enforcing the bound against it would refuse every legitimate
     // stage onto desktop 2 and up for as long as the daemon was unreachable,
     // and the refusal is silent (void, no QML feedback), so the user would see
     // their pick simply not take.

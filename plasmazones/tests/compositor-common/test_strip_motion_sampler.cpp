@@ -5,7 +5,7 @@
 // is plain numbers with no KWin types, so this suite drives it directly with a
 // hand-rolled clock, the way test_strip_view_animator drives the animator.
 //
-// The four behaviours pinned here each shipped as an audit finding on the
+// The four behaviors pinned here each shipped as an audit finding on the
 // original inline version of this code, so each test names the failure it
 // prevents rather than just the formula it checks.
 

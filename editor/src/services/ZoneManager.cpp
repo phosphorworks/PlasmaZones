@@ -516,11 +516,11 @@ void ZoneManager::updateZoneAppearance(const QString& zoneId, const QString& pro
         normalizedKey = QString::fromLatin1(::PhosphorZones::ZoneJsonKeys::OverlayDisplayMode);
     }
 
-    // Sets exactly the one property. Seeding the colours when custom colours
+    // Sets exactly the one property. Seeding the colors when custom colors
     // are switched on is the controller's job (EditorController::
     // seedCustomColors), as undoable commands of their own: done here, the
     // undo of switching them OFF re-ran the seed and overwrote the user's
-    // colours with no way back.
+    // colors with no way back.
     zone[normalizedKey] = value;
 
     m_zones.replace(index, zone);
@@ -626,7 +626,7 @@ int ZoneManager::nextAvailableZoneNumber() const
     // as-is; none of them re-run validateZoneNumber. That range check runs only
     // on the Properties spinbox path (user input), so a saturated layout keeps
     // the natural overflow here rather than being blocked, matching the
-    // pre-existing ceiling behaviour.
+    // pre-existing ceiling behavior.
     return candidate;
 }
 

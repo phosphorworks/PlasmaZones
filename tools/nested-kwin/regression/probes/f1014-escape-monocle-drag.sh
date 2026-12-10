@@ -12,7 +12,7 @@
 #   "Window move finished without button release, reverted= true"; m1 and m2 are both maximized
 #   again; m1 does not read floating; the drag ends with endDrag action= 4 (CancelSnap) and the
 #   daemon gets no float send for m1.
-# A FAIL means: the cancelled drag was taken as a drop (ApplyFloat) and m1 left the stack floating.
+# A FAIL means: the canceled drag was taken as a drop (ApplyFloat) and m1 left the stack floating.
 set -u
 NEST="$1"
 LOG="$2"

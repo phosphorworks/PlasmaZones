@@ -15,12 +15,12 @@
 
 namespace PlasmaZones {
 
-// ── v5 → v6: snapping zone colours → theme-fallback strings ─────────────────
+// ── v5 → v6: snapping zone colors → theme-fallback strings ─────────────────
 //
-// The v5 schema stored the four snapping zone colours as concrete colours
+// The v5 schema stored the four snapping zone colors as concrete colors
 // gated by one Snapping.Zones.Colors/UseSystem bool; when the bool was on,
 // the settings layer WROTE palette-derived snapshots into those keys. v6
-// makes the colour keys theme-fallback strings (the scrolling convention:
+// makes the color keys theme-fallback strings (the scrolling convention:
 // EMPTY / absent means "follow the system palette", resolved in the getters)
 // and drops the bool.
 //
@@ -28,7 +28,7 @@ namespace PlasmaZones {
 // spelling and the one v5 compile default this step depends on is frozen here
 // as a file-scope constant, decoupling the migration's stable wire-format
 // contract from the live code (the UseSystem accessors were DELETED on this
-// branch, and the colour key accessors could in principle be renamed later).
+// branch, and the color key accessors could in principle be renamed later).
 
 namespace {
 
@@ -42,18 +42,18 @@ constexpr QLatin1String kV5KeyBorder{"Border"};
 constexpr QLatin1String kV5KeyFontColor{"FontColor"};
 // The v5 compile default for UseSystem: an absent key means "on".
 constexpr bool kV5DefUseSystemColors = true;
-// The v5 compile defaults for the four zone colours, frozen as the exact
+// The v5 compile defaults for the four zone colors, frozen as the exact
 // #AARRGGBB spellings of PhosphorZones::ZoneDefaults at the time of the v6
 // bump (HighlightColor 0,120,212@128; InactiveColor 128,128,128@64;
 // BorderColor 255,255,255@200; LabelFontColor 255,255,255@255). Sparse
 // persistence stored a default-equal pick as key ABSENCE, so with UseSystem
 // off an absent key still meant "pinned to this constant" — the migration
-// must materialise it or the pick silently starts following the palette.
+// must materialize it or the pick silently starts following the palette.
 constexpr QLatin1String kV5DefHighlightHex{"#800078d4"};
 constexpr QLatin1String kV5DefInactiveHex{"#40808080"};
 constexpr QLatin1String kV5DefBorderHex{"#c8ffffff"};
 constexpr QLatin1String kV5DefFontColorHex{"#ffffffff"};
-// The window-appearance colour keys, whose v5 sentinel was the literal
+// The window-appearance color keys, whose v5 sentinel was the literal
 // "accent" (the rule vocabulary's token); v6 spells "follow the system
 // accent" as the same empty sentinel every theme-fallback key uses.
 constexpr QLatin1String kV5WindowsGroup{"Windows"};
@@ -62,11 +62,11 @@ constexpr QLatin1String kV5KeyBorderColorInactive{"BorderColorInactive"};
 constexpr QLatin1String kV5KeyTintColor{"TintColor"};
 constexpr QLatin1String kV5AccentToken{"accent"};
 
-// Parse a v5 colour value the way the v5 reader (JsonGroup::readColor) did:
+// Parse a v5 color value the way the v5 reader (JsonGroup::readColor) did:
 // a #hex / named string via QColor, plus the legacy KConfig "r,g,b[,a]"
 // comma form. Returns an invalid QColor for anything else. The comma form is
 // reachable only from a hand-edited file: the INI conversion step already
-// rewrites comma colours to #AARRGGBB before the chain runs, and JsonBackend
+// rewrites comma colors to #AARRGGBB before the chain runs, and JsonBackend
 // only ever writes hex.
 QColor parseV5Color(const QString& raw)
 {
@@ -104,14 +104,14 @@ QColor parseV5Color(const QString& raw)
     return {};
 }
 
-// Rewrite one colour key in place. Palette-owned (@p systemOn) or unparseable
+// Rewrite one color key in place. Palette-owned (@p systemOn) or unparseable
 // values become the EXPLICIT empty sentinel rather than being removed: in
 // config.json the two are equivalent (the sentinel is the schema default, so
 // the next sparse save prunes the key), but in a sparse profile delta removal
 // means "inherit from the parent" while the explicit sentinel is what
-// actually preserves "follow the palette". A genuine pick is normalised to
+// actually preserves "follow the palette". A genuine pick is normalized to
 // the canonical #AARRGGBB spelling the v6 reader stores. An ABSENT key with
-// UseSystem off is materialised to the frozen v5 default (@p v5DefaultHex):
+// UseSystem off is materialized to the frozen v5 default (@p v5DefaultHex):
 // sparse persistence pruned default-equal picks, and under v5 that absence
 // still resolved to the shipped constant, not to the palette.
 void convertColorKey(QJsonObject& group, QLatin1String key, bool systemOn, QLatin1String v5DefaultHex)
@@ -194,14 +194,14 @@ void ConfigMigration::migrateV5ToV6(QJsonObject& root)
     // config arrives with the bool as an int ("UseSystemColors=0" converts
     // to 0, not false), and the isBool() gate would silently flip an
     // explicit off back to the on default and drop the user's pinned
-    // colours. QVariant::toBool handles the int and string spellings.
+    // colors. QVariant::toBool handles the int and string spellings.
     const bool systemOn = useSystem.isUndefined() ? kV5DefUseSystemColors : useSystem.toVariant().toBool();
 
-    // The stored v5 colours were palette snapshots while UseSystem was on,
+    // The stored v5 colors were palette snapshots while UseSystem was on,
     // so converting them to the explicit sentinel is what preserves the
     // user's intent: the keys keep following the palette. With UseSystem off
-    // they were genuine picks and are kept, normalised to #AARRGGBB, with an
-    // absent key materialised to the frozen v5 default it resolved to.
+    // they were genuine picks and are kept, normalized to #AARRGGBB, with an
+    // absent key materialized to the frozen v5 default it resolved to.
     colors.remove(kV5KeyUseSystem);
     convertColorKey(colors, kV5KeyHighlight, systemOn, kV5DefHighlightHex);
     convertColorKey(colors, kV5KeyInactive, systemOn, kV5DefInactiveHex);
@@ -210,9 +210,9 @@ void ConfigMigration::migrateV5ToV6(QJsonObject& root)
         putGroupBack(root, kV5ColorsGroup, colors);
     }
 
-    // The label font colour rode the SAME Colors-group bool in v5: the
+    // The label font color rode the SAME Colors-group bool in v5: the
     // deleted applySystemColorScheme derived FontColor under that one
-    // toggle, so the cross-group gate here reproduces v5 behaviour.
+    // toggle, so the cross-group gate here reproduces v5 behavior.
     QJsonObject labels = groupObjectAtPath(root, kV5LabelsGroup);
     const QJsonObject labelsBefore = labels;
     convertColorKey(labels, kV5KeyFontColor, systemOn, kV5DefFontColorHex);
@@ -220,15 +220,15 @@ void ConfigMigration::migrateV5ToV6(QJsonObject& root)
         putGroupBack(root, kV5LabelsGroup, labels);
     }
 
-    // Window-appearance colours: the v5 "accent" sentinel becomes the empty
+    // Window-appearance colors: the v5 "accent" sentinel becomes the empty
     // sentinel, written explicitly for the same sparse-delta reason as the
-    // zone colours above (in config.json the next sparse save prunes it).
+    // zone colors above (in config.json the next sparse save prunes it).
     // Sparse pruning makes an on-disk "accent" unlikely, but a hand-edited
     // config can carry it. Concrete hex picks stay VERBATIM — unlike the
     // zone keys these were already stored as strings in v5, so there is no
-    // wire-format change to normalise; the read-side
+    // wire-format change to normalize; the read-side
     // canonicalThemeFallbackColor validator snaps any garbage to the
-    // sentinel like the other colour keys.
+    // sentinel like the other color keys.
     QJsonObject windows = groupObjectAtPath(root, kV5WindowsGroup);
     const QJsonObject windowsBefore = windows;
     for (const QLatin1String key : {kV5KeyBorderColorActive, kV5KeyBorderColorInactive, kV5KeyTintColor}) {

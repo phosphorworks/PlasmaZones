@@ -25,7 +25,7 @@
  * lands at the zone rect with no snap state behind it (reported 2026-08-31,
  * PZ 3.4.3, dual-head).
  *
- * The daemon behaviour was never wrong; the input was. These cases pin the
+ * The daemon behavior was never wrong; the input was. These cases pin the
  * contract from both sides so the compositor-side guard has something
  * explicit to be correct against: a report naming the ASSIGNED screen must
  * leave the snap intact, and only a genuine divergence may unsnap.

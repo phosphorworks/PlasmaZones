@@ -29,7 +29,7 @@ namespace PlasmaZones {
  * @brief The D-Bus binding of WindowTracker: org.phosphor_works.Placement.WindowTracking
  *
  * Every method and signal here is one the interface XML names, with the
- * signature it pins; each method's behaviour is documented on the
+ * signature it pins; each method's behavior is documented on the
  * WindowTracker method of the same name. The binding owns what only the bus
  * has: it admits the compositor-only reports (DbusHelpers::admitCompositorReport,
  * #1155), tells setWindowFloating and setWindowFloatingForScreen whether their

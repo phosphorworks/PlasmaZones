@@ -534,7 +534,7 @@ private Q_SLOTS:
 };
 
 // QTEST_MAIN (not GUILESS) for the same reason as test_scrolling_settings:
-// constructing Settings reaches resolved colour getters that read
+// constructing Settings reaches resolved color getters that read
 // QGuiApplication::palette().
 QTEST_MAIN(TestScrollingZoneSelectorSettings)
 #include "test_scrolling_zone_selector_settings.moc"

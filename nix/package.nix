@@ -262,7 +262,7 @@ stdenv.mkDerivation (finalAttrs: {
     kdePackages.kcoreaddons       # KCoreAddons: KPluginFactory, KAboutData, etc.
     kdePackages.kcmutils          # KCMUtils: KDE System Settings module support
     kdePackages.kglobalaccel      # KGlobalAccel: system-wide keyboard shortcuts
-    kdePackages.kcolorscheme      # KColorScheme: the KWin effect resolves the tab pills' theme colours
+    kdePackages.kcolorscheme      # KColorScheme: the KWin effect resolves the tab pills' theme colors
 
     # ── KWin (for the C++ effect plugin) ─────────────────────────────────────
     # The kwin-effect/ subdirectory compiles a plugin that is loaded directly

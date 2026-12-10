@@ -44,7 +44,7 @@ Kirigami.Dialog {
         workingItalic = selectedItalic;
         workingUnderline = selectedUnderline;
         workingStrikeout = selectedStrikeout;
-        // Re-seeded on every open, not just initialised once: without this a
+        // Re-seeded on every open, not just initialized once: without this a
         // request abandoned with Cancel would still be steering the matching
         // the next time the dialog is opened.
         requestedWeight = selectedWeight;
@@ -373,7 +373,7 @@ Kirigami.Dialog {
                 // this control italic was simply unreachable there, and
                 // browsing onto such a family silently cleared it.
                 //
-                // Safe to honour as asked, because Qt synthesizes an oblique
+                // Safe to honor as asked, because Qt synthesizes an oblique
                 // when a family has no italic face. That is why italic commits
                 // the request while the WEIGHT commits the resolved face: a
                 // weight fallback picks a real nearer face, whereas italic is

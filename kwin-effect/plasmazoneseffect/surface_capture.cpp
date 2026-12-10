@@ -771,7 +771,7 @@ SurfaceFoldPlan PlasmaZonesEffect::planSurfaceFold(KWin::EffectWindow* w, const 
     // The STATE the fold is about to bake in. Focus and rule-opacity are constant
     // between events (the ramp clamps to exactly 0/1 at its ends), so they are cache
     // keys rather than disqualifiers — which is what lets the default `border` chain
-    // cache at all, since that pack mixes its colours on uSurfaceFocused.
+    // cache at all, since that pack mixes its colors on uSurfaceFocused.
     //
     // advanceFocusFade reads the PINNED per-frame clock, so calling it here and again
     // from pushBorderUniforms within the same fold is an exact no-op the second time:

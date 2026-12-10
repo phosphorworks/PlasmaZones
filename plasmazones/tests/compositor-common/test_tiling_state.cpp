@@ -157,7 +157,7 @@ private Q_SLOTS:
     void testDeriveShortNameTrailingDot()
     {
         // Trailing dots are stripped before segment extraction so a typo'd
-        // reverse-DNS like "org.kde." normalises to the same short name as
+        // reverse-DNS like "org.kde." normalizes to the same short name as
         // "org.kde". A string of nothing-but-dots collapses to empty.
         QCOMPARE(::PhosphorIdentity::WindowId::deriveShortName(QStringLiteral("org.kde.")), QStringLiteral("kde"));
         QCOMPARE(::PhosphorIdentity::WindowId::deriveShortName(QStringLiteral("org.kde...")), QStringLiteral("kde"));

@@ -19,7 +19,7 @@ SettingsCard {
     required property QtObject controller
     // Width for the SettingsRow control slot comes from TriggerLabels, which
     // every trigger editor host shares. Below ~640 px of row width the slot
-    // clamp cuts the widget's right edge; shared pre-existing behaviour with
+    // clamp cuts the widget's right edge; shared pre-existing behavior with
     // the tiling twin.
 
     headerText: i18n("Triggers")

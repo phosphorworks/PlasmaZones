@@ -74,8 +74,8 @@ inline bool backdropUsable(const SurfaceMultipassState& state)
 ///
 /// The FRAME rect, deliberately not the expanded rect the canvas itself covers. The expanded
 /// rect is inflated by the shadow band, and on a mixed-DPI layout every window that merely
-/// ABUTS the shared monitor edge overhangs the neighbour with shadow alone. Keying the scale
-/// on that overhang pinned such a window's canvas to the neighbour's HIGHER scale while its
+/// ABUTS the shared monitor edge overhangs the neighbor with shadow alone. Keying the scale
+/// on that overhang pinned such a window's canvas to the neighbor's HIGHER scale while its
 /// visible content sits entirely on the lower-scale output — so the present downsampled the
 /// whole composite (content, text, border) through GL_LINEAR, permanently, for precisely the
 /// windows a zone layout produces (discussion #868, the residual blur after the device-align
@@ -232,7 +232,7 @@ inline bool allocSurfaceTarget(std::unique_ptr<KWin::GLTexture>& tex, std::uniqu
 /// cursor — so they stop being per-frame and the fold becomes cacheable, which is the
 /// whole point. Without this the pause bought nothing under concurrent activity: KWin
 /// paints a window whenever anything overlapping it damages, so a paused animated chain
-/// re-folded on a neighbour's damage with a fresh live clock, paying the full fold cost
+/// re-folded on a neighbor's damage with a fresh live clock, paying the full fold cost
 /// and lurching forward in jumps instead of holding still.
 ///
 /// Note the asymmetry, because it is a real one and it is deliberate. The clock is
@@ -263,7 +263,7 @@ inline bool allocSurfaceTarget(std::unique_ptr<KWin::GLTexture>& tex, std::uniqu
 ///
 /// This function answers only the first group. Treating focus as per-frame is what
 /// disqualified the DEFAULT border pack — phosphor-shader-packs' packs/surface/border/effect.frag mixes its
-/// active and inactive colours on uSurfaceFocused — and with the flagship chain
+/// active and inactive colors on uSurfaceFocused — and with the flagship chain
 /// ["border"] disqualified, both the prefix cache and the whole-composite cache were
 /// dead code for the most common decorated window on the desktop.
 ///
@@ -271,10 +271,10 @@ inline bool allocSurfaceTarget(std::unique_ptr<KWin::GLTexture>& tex, std::uniqu
 /// foldedOpacity record what the cached fold was baked with, and the fold refuses
 /// the cache when they no longer match. A settled bordered window therefore folds
 /// once and then holds; it re-folds across a focus ramp, which is exactly when its
-/// border genuinely changes colour.
+/// border genuinely changes color.
 ///
 /// Everything else on CompiledSurfacePack (uSurfaceSize, uSurfaceScale, the frame
-/// rect, custom params and colours) is fixed for a given size and parameter set, and
+/// rect, custom params and colors) is fixed for a given size and parameter set, and
 /// all of those already force a realloc or an explicit invalidation when they move.
 ///
 /// Deliberately introspective, never keyed on a pack id: the compiled shader's

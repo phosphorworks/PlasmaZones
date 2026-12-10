@@ -31,7 +31,7 @@ struct RenderOptions
     AudioMock* audio = nullptr; ///< Per-frame spectrum source. Borrowed.
     FrameSink* sink = nullptr; ///< Per-frame output destination. The sink owns the
                                ///< output-size resize (PNG and ffmpeg sinks both
-                               ///< honour --output-size); the renderer hands it
+                               ///< honor --output-size); the renderer hands it
                                ///< unscaled frames at @c resolution. Borrowed.
 
     /// Pin one zone as the only highlighted zone for every frame, selected by
@@ -50,7 +50,7 @@ struct RenderOptions
     /// pointer tail every position uniform is zero, so a click pack correctly
     /// paints nothing and the render comes out empty. The zone schedule, the
     /// zone extension and the labels texture are all inert in this mode: the
-    /// pack is the only thing on the canvas, over the window's clear colour.
+    /// pack is the only thing on the canvas, over the window's clear color.
     PointerDriveOptions pointer;
 
     /// Animation-pack mode. When `animation.enabled`, the renderer plays one

@@ -7,7 +7,7 @@
 // with tiledWindows()). Rather than drive the full screen-geometry + retile
 // machinery, these inject a known layout via setCalculatedZones() so the
 // geometry under test is exact and deterministic — the engine must then pick
-// neighbours spatially, not by list index (the reported bug, where "right" and
+// neighbors spatially, not by list index (the reported bug, where "right" and
 // "down" were the same index+1 operation).
 
 #include <QCoreApplication>
@@ -72,7 +72,7 @@ NavigationContext ctx(const QString& windowId)
     return NavigationContext{windowId, kScreen};
 }
 
-/// Test resolver: no neighbour outputs, and a simple linear desktop grid
+/// Test resolver: no neighbor outputs, and a simple linear desktop grid
 /// (right = next desktop, left = previous), so cross-desktop navigation can be
 /// driven headlessly without a live KWin VirtualDesktopManager.
 class FakeCrossSurfaceResolver : public PhosphorEngine::ICrossSurfaceResolver
@@ -143,9 +143,9 @@ void TestNavigationCrossSurface::focusRight_fromLeftColumn_picksWindowToTheRight
 
     QCOMPARE(activateSpy.count(), 1);
     // win1 is the full-height left tile; win2 (top-right) and win3 (bottom-right)
-    // are BOTH genuine right-neighbours — equal horizontal gap and, because win1's
-    // vertical centre sits exactly on the win2/win3 boundary, equal perpendicular
-    // centre distance. That is a true geometric tie, so either right-column window
+    // are BOTH genuine right-neighbors — equal horizontal gap and, because win1's
+    // vertical center sits exactly on the win2/win3 boundary, equal perpendicular
+    // center distance. That is a true geometric tie, so either right-column window
     // is a correct answer (the exact pick is the lower-index tie-break, an
     // implementation detail not worth pinning). The only wrong answer is win1.
     const QString target = activateSpy.takeFirst().at(0).toString();
@@ -187,7 +187,7 @@ void TestNavigationCrossSurface::swap_exchangesWithSpatialNeighbour()
     const QString win3 = before.at(2);
 
     // Swap the top-right window "down": it must exchange with the bottom-right
-    // window (its geometric down neighbour), not whatever sits at index+1.
+    // window (its geometric down neighbor), not whatever sits at index+1.
     engine->swapFocusedInDirection(QStringLiteral("down"), ctx(win2));
 
     const QStringList after = state->tiledWindows();
@@ -253,7 +253,7 @@ struct TwoOutputFixture
 
 void TestNavigationCrossSurface::crossOutput_focusTowardNonAutotileOutput_defersCrossModeFocus()
 {
-    // DP-2 is a non-autotile (snap/scrolling) neighbour: the same-mode probe
+    // DP-2 is a non-autotile (snap/scrolling) neighbor: the same-mode probe
     // holds no state for it and answers empty, so the focus defers to the
     // daemon via crossModeFocusRequested — the parity twin of the scroll
     // engine's cross-mode focus arm. A handler that activates sets the
@@ -301,7 +301,7 @@ void TestNavigationCrossSurface::crossOutput_focusTowardNonAutotileOutput_defers
 
 void TestNavigationCrossSurface::crossOutput_focusTowardNonAutotileOutput_unhandledFallsThrough()
 {
-    // Same shape, but no handler sets the out-param (an empty neighbour
+    // Same shape, but no handler sets the out-param (an empty neighbor
     // surface is an everyday state for a focus): the verb must NOT announce a
     // crossing that never happened — it falls through to the boundary refusal.
     PhosphorScreens::FakePhysicalScreenSource provider;
@@ -433,7 +433,7 @@ void TestNavigationCrossSurface::entryWindowForCrossing_picksEdgeTileFacingSourc
 
 void TestNavigationCrossSurface::crossOutput_swapTowardNonAutotileOutput_emitsCrossModeSwap()
 {
-    // DP-2 is a SNAP (non-autotile) neighbour. An autotile SWAP toward it is a
+    // DP-2 is a SNAP (non-autotile) neighbor. An autotile SWAP toward it is a
     // cross-MODE swap: crossOutputMove must emit crossModeSwapRequested (the
     // daemon does the two-way exchange) — NOT crossModeMoveRequested.
     PhosphorScreens::FakePhysicalScreenSource provider;
@@ -473,7 +473,7 @@ void TestNavigationCrossSurface::crossOutput_swapTowardNonAutotileOutput_emitsCr
 void TestNavigationCrossSurface::crossOutput_moveTowardNonAutotileOutput_doesNotStrandWindow()
 {
     // Two side-by-side outputs, but only DP-1 is autotile-managed. The
-    // CrossSurfaceResolver returns DP-2 as the geometric right-neighbour (it has
+    // CrossSurfaceResolver returns DP-2 as the geometric right-neighbor (it has
     // no mode knowledge), so moving a2 "right" reaches crossOutputMove with a
     // NON-autotile (snap) destination. This is a cross-MODE move: the engine must
     // NOT migrate its own tiling state (that would strand a2 — re-keyed to a
@@ -581,7 +581,7 @@ void TestNavigationCrossSurface::crossOutput_moveFloatRuledTiledWindow_towardFul
 
     // And the refusal must be REPORTED as one. A success OSD for a move that did
     // not happen (or that floated the window) is the user-visible half of the bug:
-    // no neighbour desktop is resolvable here either, so the feedback is the
+    // no neighbor desktop is resolvable here either, so the feedback is the
     // no_neighbor refusal.
     QVERIFY(!feedbackSpy.isEmpty());
     bool reportedSuccess = false;
@@ -777,7 +777,7 @@ void TestNavigationCrossSurface::crossVirtualScreen_focusRight_crossesToSiblingV
 {
     // Virtual screens are standardised first-class outputs: one physical
     // monitor split into two virtual screens. Cross-output navigation must
-    // treat the sibling virtual screen as the neighbour output — the resolver
+    // treat the sibling virtual screen as the neighbor output — the resolver
     // iterates effectiveScreenIds() (which yields the vs IDs) and reads their
     // virtual geometry, exactly like physical outputs.
     const QString physId = QStringLiteral("DP-1");
@@ -836,7 +836,7 @@ void TestNavigationCrossSurface::crossDesktop_focusRight_activatesEntryWindowOnN
     const QStringList wins = d1->tiledWindows();
 
     // Focus right from the rightmost window on desktop 1: no in-surface
-    // neighbour, no neighbour output → cross to desktop 2's entry window.
+    // neighbor, no neighbor output → cross to desktop 2's entry window.
     QSignalSpy activateSpy(engine.get(), &AutotileEngine::activateWindowRequested);
     engine->focusInDirection(QStringLiteral("right"), ctx(wins.at(1)));
     QCOMPARE(activateSpy.count(), 1);
@@ -907,7 +907,7 @@ void TestNavigationCrossSurface::crossDesktop_moveToSnapTargetDesktop_emitsCross
 
     // resolver before engine: the engine keeps it as a raw pointer, and locals
     // are destroyed in reverse declaration order.
-    FakeCrossSurfaceResolver resolver; // right → next desktop; no neighbour output
+    FakeCrossSurfaceResolver resolver; // right → next desktop; no neighbor output
     std::unique_ptr<AutotileEngine> engine(
         new AutotileEngine(registry.get(), nullptr, nullptr, PlasmaZones::TestHelpers::testRegistry()));
     engine->setAutotileScreens({kScreen});
@@ -958,8 +958,8 @@ void TestNavigationCrossSurface::crossDesktop_swapRight_doesNotRelocate()
 void TestNavigationCrossSurface::crossDesktop_focusLeft_atGridEdge_doesNotActivate()
 {
     // Desktop 1 is the left edge of the grid: FakeCrossSurfaceResolver returns 0
-    // ("no neighbour") for "left" there. Focusing left from the leftmost window
-    // has no in-surface neighbour, no neighbour output, and no neighbour desktop
+    // ("no neighbor") for "left" there. Focusing left from the leftmost window
+    // has no in-surface neighbor, no neighbor output, and no neighbor desktop
     // — nothing may be activated.
     // resolver before engine: the engine keeps it as a raw pointer, and locals
     // are destroyed in reverse declaration order.
@@ -979,7 +979,7 @@ void TestNavigationCrossSurface::crossDesktop_focusLeft_atGridEdge_doesNotActiva
 
 void TestNavigationCrossSurface::crossDesktop_moveLeft_atGridEdge_doesNotRequestKWinMove()
 {
-    // At the grid's left edge there is no neighbour output and no neighbour
+    // At the grid's left edge there is no neighbor output and no neighbor
     // desktop, so a MOVE must leave the window untouched — neither a KWin desktop
     // move nor an output-move marker fires. (Drives moveFocusedInDirection, the
     // action this test is named for; swap-at-the-desktop-boundary no-op is covered

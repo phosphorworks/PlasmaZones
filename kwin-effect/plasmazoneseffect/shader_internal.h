@@ -31,7 +31,7 @@ enum class ShaderStage;
 namespace PlasmaZones::ShaderInternal {
 
 /// Save/restore the global GL state the offscreen decoration folds perturb —
-/// blend enable + separate blend funcs, viewport, clear colour, active texture
+/// blend enable + separate blend funcs, viewport, clear color, active texture
 /// unit. The folds (renderSurfaceChainComposite, which inlines the buffer
 /// passes, plus the snapshot captures) run offscreen passes plus a nested
 /// effects->drawWindow immediately BEFORE KWin's on-screen draw of the same
@@ -111,7 +111,7 @@ QByteArray injectKwinDefineAfterVersion(const QString& source, PhosphorShaders::
                                         const QString& extraDefines = {});
 
 /// The `phosphorFinalizeColor` splice that converts a shader's sRGB output into the
-/// render target's colour description on the compositor: KWin's
+/// render target's color description on the compositor: KWin's
 /// colormanagement.glsl plus the `PHOSPHOR_FINALIZE_COLOR` override the shared
 /// uniform headers default to identity. Spliced after `#version` by every
 /// pass that authors NEW sRGB content (window animations, pointer packs), and
@@ -125,7 +125,7 @@ const QString& kwinFinalizeColorBlock();
 /// PNG/JPG/etc. decode via `QImageReader`, `.svg` / `.svgz` rasterise via
 /// `QSvgRenderer` at @p svgMaxDim max-axis. Both branches are held to a 16 MiB
 /// byte budget (RGBA8 at 2048 squared), the raster one during decode via
-/// setScaledSize so an oversized file never materialises at full resolution
+/// setScaledSize so an oversized file never materializes at full resolution
 /// inside the compositor process, the SVG one after the per-axis cap, which on
 /// its own does not bound a near-square doc. Same two BUDGETS and the same values
 /// as the daemon's ShaderEffect::loadUserTextureFile. Not necessarily the same
@@ -462,7 +462,7 @@ static_assert(kSurfaceAudioUnit > kSurfaceBackdropUnit,
 inline constexpr int kSurfaceUserTextureBaseUnit = kSurfaceAudioUnit + 1;
 static_assert(kSurfaceUserTextureBaseUnit > kSurfaceAudioUnit,
               "surface user textures must sit above the audio unit — the fold binds both in the same pass");
-// The one assert in this block that can actually fail. Its neighbours each
+// The one assert in this block that can actually fail. Its neighbors each
 // compare a constant with the one it was DEFINED as plus one, so they hold by
 // construction and pin nothing; they are kept because they document intent, but
 // they should not be read as coverage. This one relates the map to a limit

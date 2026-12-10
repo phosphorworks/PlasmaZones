@@ -360,7 +360,7 @@ private Q_SLOTS:
         // monitor default (level 4).
         QCOMPARE(mgr->layoutForScreen(screen, 1, playActivity)->name(), QStringLiteral("MonitorDefault"));
 
-        // Empty activity (e.g. ActivityManager not initialised) skips
+        // Empty activity (e.g. ActivityManager not initialized) skips
         // the activity level and lands on the monitor default.
         QCOMPARE(mgr->layoutForScreen(screen, 1, QString())->name(), QStringLiteral("MonitorDefault"));
     }
@@ -947,7 +947,7 @@ private Q_SLOTS:
     {
         // The other three batch families. All four share applyBatchAssignments
         // and one shouldSkipLayoutAssignment predicate, so this is structural
-        // rather than four independent behaviours — but each family decides
+        // rather than four independent behaviors — but each family decides
         // its own key shape and its own drop set, and only the Screen family
         // was pinned. The same clear-then-rebuild hazard applies to each: a
         // value the validation skips DELETES the stored rule.
@@ -1238,7 +1238,7 @@ private Q_SLOTS:
     // LayoutId::makeAutotileId's empty-algorithm handling, activeLayoutId()
     // returned empty for this entry — the cascade visitors in
     // assignmentIdForScreen / assignmentEntryForScreen rejected it, and
-    // modeForScreen wrongly reported Snapping. Pin the correct behaviour so
+    // modeForScreen wrongly reported Snapping. Pin the correct behavior so
     // a future change to makeAutotileId doesn't silently regress the KCM
     // mode-only workflow again.
     void testAssignmentEntry_modeOnlyAutotile_cascadeAccepts()
@@ -1270,7 +1270,7 @@ private Q_SLOTS:
         // The Monitors-page mode-only Snapping pin (staged when leaving
         // Scrolling while the context suppresses the default layout) must
         // be cascade-VISIBLE despite its empty activeLayoutId. The
-        // discriminator: an autotile-flavoured default tier — without the
+        // discriminator: an autotile-flavored default tier — without the
         // hasExplicitSnappingModePin carve-out the empty-id rejection falls
         // through to the default and reports Autotile.
         QScopedPointer<PhosphorZones::LayoutRegistry> mgr(createManager());
@@ -1374,7 +1374,7 @@ private Q_SLOTS:
     void testBatch_desktopRoundTrip_preservesModeOnlyPin()
     {
         QScopedPointer<PhosphorZones::LayoutRegistry> mgr(createManager());
-        // An autotile-flavoured default tier, so a lost pin reads back as
+        // An autotile-flavored default tier, so a lost pin reads back as
         // Autotile rather than coinciding with Snapping by default.
         mgr->setDefaultAutotileAlgorithmProvider([] {
             return QStringLiteral("bsp");

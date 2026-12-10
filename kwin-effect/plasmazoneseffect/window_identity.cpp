@@ -209,7 +209,7 @@ void PlasmaZonesEffect::pushWindowMetadata(KWin::EffectWindow* w, bool includeEx
     }
     if (includeExtended) {
         // The empty screenId makes ruleQueryFor derive the whole screen shape
-        // (orientation, width, height, aspect-ratio token) from the centre
+        // (orientation, width, height, aspect-ratio token) from the center
         // output, and this snapshot then marshals none of it — a knowingly
         // discarded by-product of reusing the shared builder, not a missing
         // field: the daemon has no metadata key for any of the four and

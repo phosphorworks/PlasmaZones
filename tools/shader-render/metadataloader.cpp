@@ -29,7 +29,7 @@ constexpr QLatin1String kDefaultFragmentShaderFilename{"effect.frag"};
 constexpr QLatin1String kDefaultVertexShaderFilename{"zone.vert"};
 
 // Resolve a relative path against the metadata directory. Empty paths come
-// back unchanged; everything else gets normalised through QDir::cleanPath so
+// back unchanged; everything else gets normalized through QDir::cleanPath so
 // `../foo.frag`-style entries don't show up as `…/dir/../foo.frag` in logs and
 // duplicate-detection.
 //
@@ -180,8 +180,8 @@ bool loadShaderMetadata(const QString& metadataPath, ShaderMetadata& out)
 
     // Buffer/wallpaper fields come from the daemon's own parser rather than a
     // hand-maintained re-read of the JSON: parsePackMetadata applies the same
-    // normalisations the daemon applies (bufferScale clamping, wrap/filter
-    // token normalisation, buffer-path resolution, and the single-pass
+    // normalizations the daemon applies (bufferScale clamping, wrap/filter
+    // token normalization, buffer-path resolution, and the single-pass
     // coherence reset that forces all buffer state — including depthBuffer
     // and halfFloatBuffers — back to defaults for a non-multipass pack), so
     // the preview cannot drift from the daemon's assembly.
@@ -222,7 +222,7 @@ bool loadShaderMetadata(const QString& metadataPath, ShaderMetadata& out)
             }
             out.userTextures[p.slot] = resolveRelative(metadataDir, p.defaultValue.toString());
             // ParameterInfo.wrap is empty when metadata omits the field; the
-            // renderer's texture setup expects a concrete mode, so normalise
+            // renderer's texture setup expects a concrete mode, so normalize
             // to the daemon's "clamp" default at the seam.
             out.userTextureWraps[p.slot] = p.wrap.isEmpty() ? QStringLiteral("clamp") : p.wrap;
         } else {

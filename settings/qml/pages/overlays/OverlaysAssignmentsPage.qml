@@ -113,7 +113,7 @@ SettingsFlickable {
             assignmentPath: ""
             // Deliberately uncontexted and lower-case to match the identical
             // string the coverage chip and the browser already use, so the
-            // three surfaces share one catalogue entry and its translations.
+            // three surfaces share one catalog entry and its translations.
             cardLabel: i18n("Global default")
             isBaseline: true
         }

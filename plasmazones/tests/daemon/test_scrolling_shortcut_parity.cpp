@@ -197,7 +197,7 @@ private Q_SLOTS:
                 continue;
             }
             // Same legacy-id exemption as list 2: the promoted mode-neutral
-            // row keeps its scroll_-prefixed on-disk id but is catalogued
+            // row keeps its scroll_-prefixed on-disk id but is cataloged
             // under General/"all", pinned by its own slot below.
             if (id == QLatin1String(PlasmaZones::ShortcutIds::kIdSwitchFocusFloatTiling)) {
                 continue;
@@ -220,7 +220,7 @@ private Q_SLOTS:
     /// Q_PROPERTY, proving the loss matters. This slot restores the four
     /// legs for that one row: schema key, Settings Q_PROPERTY (the bridge
     /// to the D-Bus registry contract test), registration table, and a
-    /// catalogued cheatsheet row.
+    /// cataloged cheatsheet row.
     void globalPromotedRowKeepsFourWayParity()
     {
         IsolatedConfigGuard guard;

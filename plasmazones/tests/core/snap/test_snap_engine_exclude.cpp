@@ -290,7 +290,7 @@ private Q_SLOTS:
         QVERIFY(!engine.isWindowExcluded(QStringLiteral("app|zero-thresh")));
 
         // No provider → no frame size is known, so the size threshold is not
-        // applied (the appId-only fallback, preserving historical behaviour).
+        // applied (the appId-only fallback, preserving historical behavior).
         m_settings->setMinimumWindowWidth(200);
         m_settings->setMinimumWindowHeight(150);
         engine.setExclusionQueryProvider({});
@@ -492,8 +492,8 @@ private Q_SLOTS:
     }
 
     // ── Cross-mode handoff (Phase 3): the entry zone a window enters when it
-    //    crosses onto a snap neighbour is the edge zone facing back toward the
-    //    source (crossing "right" → the neighbour's LEFT-edge zone). ────────────
+    //    crosses onto a snap neighbor is the edge zone facing back toward the
+    //    source (crossing "right" → the neighbor's LEFT-edge zone). ────────────
     void testEntryZoneForCrossing_facingEdge()
     {
         // Minimal adjacency stub: records the (direction, screen) it is asked for
@@ -518,7 +518,7 @@ private Q_SLOTS:
         SnapEngine engine(nullptr, m_wts, nullptr, nullptr, nullptr);
         engine.setZoneAdjacencyResolver(&adj);
 
-        // Crossing RIGHT enters the neighbour from its LEFT edge.
+        // Crossing RIGHT enters the neighbor from its LEFT edge.
         QCOMPARE(engine.entryZoneForCrossing(QStringLiteral("right"), QStringLiteral("DP-2")),
                  QStringLiteral("entry:left"));
         QCOMPARE(adj.lastDirection, QStringLiteral("left"));

@@ -285,7 +285,7 @@ void TestStripViewAnimator::anAxisFlipCancelsRatherThanRetargets()
     QVERIFY2(m_animator->isAnimatingOn(stripA()), "precondition: a horizontal leg is mid-flight");
 
     // The rotation lands. A new batch arrives on the other axis. The flip
-    // arm damages the output BEFORE cancelling (the offset the dying leg was
+    // arm damages the output BEFORE canceling (the offset the dying leg was
     // contributing vanishes with the cancel, and nothing else repaints the
     // stale frame away) — pinned by the repaint count, which deleting that
     // arm's request left unchanged before this.
@@ -295,7 +295,7 @@ void TestStripViewAnimator::anAxisFlipCancelsRatherThanRetargets()
     latch();
 
     // The new leg runs on the new axis, and it starts from the flip rather
-    // than from wherever the cancelled horizontal leg had reached: a fresh
+    // than from wherever the canceled horizontal leg had reached: a fresh
     // 300 delta means a 300 offset, not 300 plus the old leg's remainder.
     QCOMPARE(m_animator->offsetFor(stripA()), QPointF(0.0, 300.0));
     QCOMPARE(m_animator->offsetAlongAxis(stripA()), 300.0);
@@ -410,7 +410,7 @@ void TestStripViewAnimator::missingClockLeavesViewAtRest()
     QVERIFY(!m_animator->isAnimatingOn(stripA()));
 
     // The clock can also go away UNDER a live leg (hotplug race): the
-    // no-clock arm damages the output before cancelling, because the leg's
+    // no-clock arm damages the output before canceling, because the leg's
     // dying offset would otherwise stay on the last presented frame with
     // nothing scheduled to repaint it. Pinned by the repaint count, like the
     // axis flip's twin arm.

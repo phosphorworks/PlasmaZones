@@ -510,7 +510,7 @@ void TestLuauTileAlgorithm::singleWindowGateControlsTileForLoneWindow()
     // The same script body, toggled only by the supportsSingleWindow flag. Its
     // tile() always returns a distinctive small centered rect. Without the flag,
     // calculateZones fills the work area for a lone window and tile() is never
-    // honoured; with it, tile() owns the single-window geometry.
+    // honored; with it, tile() owns the single-window geometry.
     const QString body = QStringLiteral(R"LUA(
         return {
             metadata = { id = "%1", name = "Single", supportsSingleWindow = %2 },
@@ -542,7 +542,7 @@ void TestLuauTileAlgorithm::singleWindowGateControlsTileForLoneWindow()
     QCOMPARE(filled.size(), 1);
     QCOMPARE(filled[0], QRect(0, 0, 1000, 1000));
 
-    // Opted in: tile() runs for the lone window and its centered rect is honoured.
+    // Opted in: tile() runs for the lone window and its centered rect is honored.
     const QString optedInPath =
         writeTempScript(m_tmp, QStringLiteral("sw-on.luau"), body.arg(QStringLiteral("sw-on"), QStringLiteral("true")));
     LuauTileAlgorithm optedIn(optedInPath, m_watchdog);

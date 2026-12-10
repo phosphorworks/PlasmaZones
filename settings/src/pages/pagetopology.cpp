@@ -311,7 +311,7 @@ const QHash<QString, Settings::ConfigKeyList>& pageOwnedConfigKeys()
         {QStringLiteral("scrolling-columns"), PhosphorControl::configKeys(scrollingColumnsPageEntries())},
         // The Tabs leaf owns the whole Scrolling.TabIndicator subtree and
         // nothing else, so its per-page Reset covers the indicator's
-        // visibility, layout and colours together rather than leaving a third
+        // visibility, layout and colors together rather than leaving a third
         // of it behind. Its data lists every key of the subtree for that reason;
         // the one-owner invariant holds because no other page OWNS the group.
         // ScrollingSimplePage surfaces three of these keys, but a simple page
@@ -399,7 +399,7 @@ const QHash<QString, QStringList>& simplePageBackingPages()
     // Assist, the whole window-handling card and focus from Window →
     // Behavior. tiling-simple surfaces the algorithm picker and its
     // per-algorithm slots from Algorithm, plus the whole window-handling
-    // card (placement, drag and overflow behaviour, sticky handling, smart
+    // card (placement, drag and overflow behavior, sticky handling, smart
     // gaps, restore-on-login) and focus from Window. scrolling-simple surfaces
     // the default column width from Columns, the tab indicator's enable /
     // style / position from Tabs, plus the Strip direction card, view

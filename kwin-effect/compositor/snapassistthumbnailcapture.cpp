@@ -207,7 +207,7 @@ void SnapAssistThumbnailCapture::markRecentlyPosted(const QUuid& handle, QSize b
         // Re-mark: bump to MRU so a re-posted handle (which the daemon
         // also just promoted via QCache::insert) stays at the head of
         // the order queue. The previous "leave queue position alone"
-        // behaviour drifted re-posted handles out of the dedup window
+        // behavior drifted re-posted handles out of the dedup window
         // in first-post order even though the daemon would never evict
         // them, causing wasted re-captures. The daemon holds the latest
         // post, which is at least this box when the re-capture was
@@ -294,9 +294,9 @@ QImage SnapAssistThumbnailCapture::grabWindowImage(KWin::EffectWindow* w, QSize 
 
     QImage result;
     {
-        // Snapshot + restore blend/viewport/clear-colour/scissor state around
+        // Snapshot + restore blend/viewport/clear-color/scissor state around
         // the offscreen pass. This capture runs between frames, so any state
-        // it leaks (the (0,0,0,0) clear colour, a flipped scissor from the
+        // it leaks (the (0,0,0,0) clear color, a flipped scissor from the
         // nested drawWindow) is inherited by the NEXT real compositor frame —
         // the same state-leak class every other offscreen capture site in
         // this effect guards against.
@@ -330,7 +330,7 @@ QImage SnapAssistThumbnailCapture::grabWindowImage(KWin::EffectWindow* w, QSize 
                 // item may have no renderable content and drawWindow writes
                 // nothing — every sibling offscreen capture site holds one.
                 KWin::ItemEffect keepRenderable(w->windowItem());
-                // Neutralise a decoration present shader whose composite does not
+                // Neutralize a decoration present shader whose composite does not
                 // exist for this candidate, and restore it after the draw. See
                 // setCaptureDrawGuard: the fold never runs on this path.
                 auto restoreShader = qScopeGuard(enterCaptureDraw(w));
@@ -441,9 +441,9 @@ std::unique_ptr<KWin::GLTexture> SnapAssistThumbnailCapture::renderWindowToExpor
 
     // Same state-leak guard as grabWindowImage — this path additionally runs
     // a blit, which touches read/draw framebuffer bindings the push/pop stack
-    // restores, but blend/scissor/clear-colour still need the snapshot.
+    // restores, but blend/scissor/clear-color still need the snapshot.
     const ShaderInternal::ScopedGlState glStateGuard;
-    // The guard SNAPSHOTS scissor state, it does not neutralise it: an
+    // The guard SNAPSHOTS scissor state, it does not neutralize it: an
     // enabled scissor inherited from the previous compositor frame would
     // clip our clears, the nested drawWindow AND the blit. Disable it for
     // the offscreen pass (the guard restores the enable state on exit) —
@@ -514,7 +514,7 @@ std::unique_ptr<KWin::GLTexture> SnapAssistThumbnailCapture::renderWindowToExpor
     // comment there); m_capturingSnapshot stays untouched here for the same
     // keep-decorations reason.
     KWin::ItemEffect keepRenderable(w->windowItem());
-    // Same neutralise-and-restore as grabWindowImage, and for the same reason.
+    // Same neutralize-and-restore as grabWindowImage, and for the same reason.
     auto restoreShader = qScopeGuard(enterCaptureDraw(w));
     KWin::WindowPaintData data;
     QElapsedTimer stage;
@@ -1070,7 +1070,7 @@ void SnapAssistThumbnailCapture::postThumbnailDmabuf(const Pending& p, const Dma
                          } else if (!reply.value()) {
                              qCDebug(lcSnapAssistCapture)
                                  << "setWindowThumbnailDmabuf rejected by daemon for" << p.internalId.toString();
-                             // Honour the queue generation, mirroring attemptCapture's stale
+                             // Honor the queue generation, mirroring attemptCapture's stale
                              // check: a rejection reply landing after captureCandidates
                              // replaced the queue must not re-inject its stale candidate into
                              // the fresh queue (the new list may even contain the same

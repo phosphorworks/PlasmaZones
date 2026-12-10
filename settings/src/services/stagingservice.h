@@ -120,7 +120,7 @@ public:
     /// cleared and the unsaved badge dropped as though it had saved — and the
     /// refusal is reachable in one session, by deleting a template on the
     /// Layouts page while a Monitors-page pick is still staged. Left unset
-    /// (fixtures, embedders) the pre-check is skipped and the old behaviour
+    /// (fixtures, embedders) the pre-check is skipped and the old behavior
     /// stands.
     ///
     /// What a refusal does, precisely, because two earlier readings of this

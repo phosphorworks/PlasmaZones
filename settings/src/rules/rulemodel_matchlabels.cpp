@@ -108,7 +108,7 @@ QString leafLabel(const MatchExpression::Predicate& predicate, const RuleModel::
                        RuleAuthoring::orientationLabel(predicate.value.toString()));
     }
 
-    // Colour scheme: same closed-vocabulary treatment via the shared table.
+    // Color scheme: same closed-vocabulary treatment via the shared table.
     if (predicate.field == Field::ColorScheme) {
         return compose(RuleModel::fieldLabel(predicate.field),
                        RuleAuthoring::colorSchemeLabel(predicate.value.toString()));

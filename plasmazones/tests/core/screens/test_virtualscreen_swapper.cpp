@@ -229,7 +229,7 @@ private Q_SLOTS:
     void rotate_threeSplit_clockwise()
     {
         // 3-VS horizontal strip — the 1D fallback in computeCwRingOrder
-        // sorts left→right (ascending x), so the ring is [Left, Centre,
+        // sorts left→right (ascending x), so the ring is [Left, Center,
         // Right]. CW rotate in that ring means each VS inherits the region
         // of its successor, i.e. content shifts one slot leftward and the
         // leftmost wraps around to the rightmost slot. This matches the
@@ -250,10 +250,10 @@ private Q_SLOTS:
         QCOMPARE(swapper.rotate(physId, /*clockwise=*/true), Result::Ok);
 
         const PhosphorScreens::VirtualScreenConfig after = settings.virtualScreenConfig(physId);
-        // Ring order [Left, Centre, Right]; CW rotate (each inherits
-        // successor's region): Left ← Centre, Centre ← Right, Right ← Left.
-        QCOMPARE(after.screens[0].region, r1); // Left slot gets old Centre
-        QCOMPARE(after.screens[1].region, r2); // Centre slot gets old Right
+        // Ring order [Left, Center, Right]; CW rotate (each inherits
+        // successor's region): Left ← Center, Center ← Right, Right ← Left.
+        QCOMPARE(after.screens[0].region, r1); // Left slot gets old Center
+        QCOMPARE(after.screens[1].region, r2); // Center slot gets old Right
         QCOMPARE(after.screens[2].region, r0); // Right slot gets old Left
     }
 
@@ -435,7 +435,7 @@ private Q_SLOTS:
         const QString physId = QStringLiteral("DP-1");
         Settings settings;
 
-        // Row heights 0.4990 + 0.5010 → row centres at y=0.2495 and y=0.7505,
+        // Row heights 0.4990 + 0.5010 → row centers at y=0.2495 and y=0.7505,
         // Δy = 0.501, far outside the 1e-3 collinearity epsilon.
         PhosphorScreens::VirtualScreenConfig cfg;
         cfg.physicalScreenId = physId;

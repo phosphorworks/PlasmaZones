@@ -18,7 +18,7 @@
  * pinning — the failure is silent detachment, and every assertion here has to
  * reach past the resolved profile to see it.
  *
- * Pinned behaviour:
+ * Pinned behavior:
  *   - the predicate is about the RESOLVED pack's declared ids, not about which
  *     pack authored the values, so re-pointing the ancestor back un-stales them
  *   - a path that owns a pack is never stale (its values match by construction)

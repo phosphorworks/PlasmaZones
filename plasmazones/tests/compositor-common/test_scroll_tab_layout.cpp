@@ -51,7 +51,7 @@ ScrollTabIndicator makeIndicator(const QRect& rect, int position, int tabCount)
 }
 
 /// One indicator style with the shipped spacing defaults and a theme that
-/// resolves to opaque colours, so a rasterised segment is unambiguously
+/// resolves to opaque colors, so a rasterised segment is unambiguously
 /// non-transparent. @p style is the raw setting value: 0 is the title chips,
 /// 1 is the segment bar. Several tests below pass 0, so this is NOT a
 /// bar-only helper.
@@ -239,7 +239,7 @@ void TestScrollTabLayout::extremeOverflowNeverEscapesRect()
     // Short enough that the tail of the run is clipped away entirely. Clipped
     // tabs come back as empty rects (neither drawn nor clickable), which is
     // what the QML delegate's clip did; what must never happen is a hit rect
-    // reaching past the indicator onto the neighbouring window.
+    // reaching past the indicator onto the neighboring window.
     const QRect rect(40, 40, 10, 20);
     for (int style : {0, 1}) {
         const auto hits = ScrollTabRaster::layoutPills(makeIndicator(rect, 2, 20), makeStyle(style, 0));
@@ -293,7 +293,7 @@ void TestScrollTabLayout::rasteriseSmoke()
     QCOMPARE(image.height(), int(std::ceil(rect.height() * dpr)));
 
     // The active segment is the first one, filled with the theme highlight.
-    // Its centre, converted from absolute logical to device pixels, must carry
+    // Its center, converted from absolute logical to device pixels, must carry
     // paint rather than the transparent fill.
     const auto hits = ScrollTabRaster::layoutPills(indicator, tabStyle);
     QCOMPARE(hits.size(), 2);
@@ -316,7 +316,7 @@ void TestScrollTabLayout::rasteriseSmoke()
     QCOMPARE(image.pixelColor(x, y).alpha(), 255);
     // One and a half logical px inside the indicator's top edge: inside the
     // two-px chip inset and clear of the half-covered outermost row, so it is
-    // pill and never chip. Sampled at the centre of the logical pixel so the
+    // pill and never chip. Sampled at the center of the logical pixel so the
     // reading does not depend on the scale.
     const int bandX = int((centre.x() + 0.5) * dpr);
     const int bandY = int(1.5 * dpr);
@@ -370,7 +370,7 @@ void TestScrollTabLayout::chipLabelFitsInsideTheChip()
     //
     // Read off the INACTIVE chip. Its fill is fully transparent, so inside its
     // rect the only two things on the image are the pill backdrop
-    // (themeBackground at 0.85, a light grey) and the label drawn in themeText
+    // (themeBackground at 0.85, a light gray) and the label drawn in themeText
     // (near-black). That turns "is this pixel label ink?" into a plain darkness
     // test with no dependence on which glyphs a given system renders.
     // This is the one test in the file that needs a real typeface: it reads
@@ -424,7 +424,7 @@ void TestScrollTabLayout::chipLabelFitsInsideTheChip()
     QVERIFY2(middleInk > 0,
              "no label ink in the middle of the chip: the font produced no glyphs, so the fit is unverified");
 
-    // The fit's actual claim. The label's line box is centred in the chip and
+    // The fit's actual claim. The label's line box is centered in the chip and
     // is at most the chip's thickness less the two-px margin, so the chip's own
     // first and last rows carry pill backdrop and never a glyph.
     QCOMPARE(inkInRow(chip.top()), 0);

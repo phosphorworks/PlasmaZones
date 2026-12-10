@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Bound component behaviour: the Repeater delegates below read their own
+// Bound component behavior: the Repeater delegates below read their own
 // required properties and the page's members by id, never through an
 // unqualified outer-scope lookup, which is what lets the nested controls read
 // `slotDelegate.*` and `verbDelegate.*` unambiguously.

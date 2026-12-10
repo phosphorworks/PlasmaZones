@@ -3,7 +3,7 @@
 
 /**
  * @file test_scrolling_adaptor.cpp
- * @brief Behaviour of ScrollingService, the org.phosphor_works.Placement.Scrolling surface.
+ * @brief Behavior of ScrollingService, the org.phosphor_works.Placement.Scrolling surface.
  *
  * The contract-sync test covers the XML's SHAPE only — that the declared
  * methods and signals exist with the right signatures. What it cannot check
@@ -70,13 +70,13 @@
  *     either, though that one is the relay's own null guard rather than the
  *     disconnect — see the note in testClearedEngine_stopsRelayingSignals.
  * 18. (moved to test_scrolling_adaptor_verbs.cpp: scrollView's gates,
- *     step arithmetic and repeat behaviour.)
+ *     step arithmetic and repeat behavior.)
  * 19. stripContextChanged relays a context switch to the bus, stays silent on
  *     a re-push of the same context, and carries a different epoch for a
  *     different one. clearEngine severs it: that relay is a bare forward with
  *     no engine test, so the disconnect is load-bearing rather than defence
  *     in depth.
- * 20. The focus-follows-mouse blocked-window list and the behaviour map
+ * 20. The focus-follows-mouse blocked-window list and the behavior map
  *     publish independently: moving one leaves the other's value and signal
  *     alone, both are sorted and de-duplicated at the boundary, and each has
  *     its own emit-on-change gate.
@@ -237,7 +237,7 @@ private Q_SLOTS:
         // numbering does not COLLAPSE when tiles share a column: each
         // visible window keeps its own distinct sequential number (per-column
         // ordinals were the old model; they rendered duplicate labels).
-        // Focus the LEFT column first: consume pulls the neighbour to its
+        // Focus the LEFT column first: consume pulls the neighbor to its
         // right into the active column, so with the last-opened window active
         // there is nothing to its right and the call is a no-op.
         m_engine->windowFocused(QStringLiteral("app|a"), QStringLiteral("DP-1"));
@@ -835,7 +835,7 @@ private Q_SLOTS:
     }
 
     // The focus-follows-mouse scroll cap's blocked-window list rides its own
-    // property rather than a fourth key on the behaviour map, and the reason is
+    // property rather than a fourth key on the behavior map, and the reason is
     // the update rate: the daemon re-derives it on every relayout of a capped
     // screen, while the map answers settings and rules. So what has to hold is
     // that publishing one leaves the other completely alone, and that a

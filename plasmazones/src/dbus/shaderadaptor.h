@@ -25,7 +25,7 @@ namespace PlasmaZones {
  * @brief The D-Bus binding of ShaderService: org.phosphor_works.Placement.Shader
  *
  * Every method, property and signal here is one the interface XML names, with
- * the signature it pins; each one's behaviour is documented on the
+ * the signature it pins; each one's behavior is documented on the
  * ShaderService member of the same name. The binding forwards and relays
  * the service's signals.
  */

@@ -64,7 +64,7 @@ constexpr int kMaxPresetIdChars = 1024;
 /// every reader then ignores. Decoration refuses that class by parsing its payload
 /// into a typed profile and judging the RESULT (decorationpagecontroller_sets.cpp);
 /// `Profile::fromJson` needs a CurveRegistry this domain has no handle on, so
-/// the same guarantee is had here by requiring a recognised field rather than
+/// the same guarantee is had here by requiring a recognized field rather than
 /// by duplicating the type rules.
 const QSet<QString>& knownTimingFields()
 {
@@ -234,7 +234,7 @@ bool stageEntries(const QJsonObject& root, QList<StagedEntry>* staged,
             out.shader = shader.toVariantMap();
         }
         // Whatever is left is the timing half, in exactly the shape one
-        // entry's `profile` takes in the timing tree, pruned to the recognised
+        // entry's `profile` takes in the timing tree, pruned to the recognized
         // fields rather than taken verbatim. What is
         // left after this is exactly what the write stores, because the
         // persistence boundary applies the same allowlist — so a hand-edited
@@ -381,7 +381,7 @@ ShaderSetStore::Config makeConfig(std::function<QVariantMap()> readTimings, std:
         // Capturing only stored overrides meant a user on defaults saved a set
         // that was nearly empty (or was told there was nothing to capture on a
         // setup that visibly animates), and applying it left a recipient's own
-        // customisation of those legs standing, so the set did not reproduce
+        // customization of those legs standing, so the set did not reproduce
         // the sender's look at all.
         //
         // A path that already emitted above is skipped, so a deliberate

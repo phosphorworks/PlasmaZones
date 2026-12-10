@@ -414,7 +414,7 @@ private Q_SLOTS:
     }
 
     // =========================================================================
-    // Preview honours per-algorithm custom params
+    // Preview honors per-algorithm custom params
     // =========================================================================
 
     // previewFromAlgorithm() must feed the algorithm's saved custom params into

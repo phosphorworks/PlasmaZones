@@ -16,7 +16,7 @@
  * tiled-entry branch set windowId/x/y/w/h but never screenId, so every
  * mode-change retile emitted a batch where all entries failed validation
  * and the effect aborted with "all N entries invalid — aborting". The
- * existing test_dbus_validation pinned the validator's behaviour but
+ * existing test_dbus_validation pinned the validator's behavior but
  * never exercised a real producer, so the bug slipped through.
  *
  * This test mirrors TilingService::relayTileRequestsJson's parse logic

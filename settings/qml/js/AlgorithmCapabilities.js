@@ -10,7 +10,7 @@
 // to implement this scan independently — including a hardcoded
 // "three-column || centered-master" fallback for centerLayout, in two places.
 // That is domain knowledge about specific algorithms living in QML, duplicated,
-// and it drifts the moment a new centre-layout algorithm ships. The C++
+// and it drifts the moment a new center-layout algorithm ships. The C++
 // catalog already carries every capability flag (see algorithmservice.cpp,
 // which sets centerLayout unconditionally from the algorithm), so the id-based
 // fallback only ever fired in the window before availableAlgorithms populates,
@@ -56,7 +56,7 @@ function producesOverlappingZones(caps) {
     return caps ? caps.producesOverlappingZones === true : false;
 }
 
-/// True when the algorithm's primary area is a CENTRE column rather than a
+/// True when the algorithm's primary area is a CENTER column rather than a
 /// master area, which changes the ratio/count row labels. Read straight from
 /// the catalog — never inferred from the algorithm id.
 function centerLayout(caps) {

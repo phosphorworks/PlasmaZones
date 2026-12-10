@@ -154,10 +154,10 @@ Rectangle {
             }
         }
 
-        // Re-resolve the cached stroke colour when the palette changes, so a
-        // light/dark switch doesn't leave the curve in the old highlight colour.
-        // Every PlatformTheme colour shares the one `colorsChanged` notify
-        // signal — there is no per-colour signal to connect to.
+        // Re-resolve the cached stroke color when the palette changes, so a
+        // light/dark switch doesn't leave the curve in the old highlight color.
+        // Every PlatformTheme color shares the one `colorsChanged` notify
+        // signal — there is no per-color signal to connect to.
         Connections {
             function onColorsChanged() {
                 canvas.repaintCurve();

@@ -182,7 +182,7 @@ void PlasmaZonesEffect::wireOutputChangeHandlers(KWin::EffectWindow* w)
             }
             // A window being resized stays on the screen it started on until
             // the resize ends, where drainResizeHold settles it once (F486):
-            // KWin moves its output by the frame centre on every resize step.
+            // KWin moves its output by the frame center on every resize step.
             // The stamp is not written either, so a resize that crosses and
             // comes back has crossed nothing. A move tail is held the same way
             // until drainMoveTail (F751).
@@ -191,7 +191,7 @@ void PlasmaZonesEffect::wireOutputChangeHandlers(KWin::EffectWindow* w)
             }
             // A client that grew or shrank in place has not moved (F1007, the
             // output twin of F248): KWin re-picks the output by the frame's
-            // centre, which an oversized frame can carry over the edge. The
+            // center, which an oversized frame can carry over the edge. The
             // window stays where KWin put it and on the screen it was tracked
             // on, as the virtual-screen arm below does.
             if (!safeW->isUserMove() && m_sizeOnlyFrames.value(safeW) == QRectF(safeW->frameGeometry())) {
@@ -257,8 +257,8 @@ void PlasmaZonesEffect::wireOutputChangeHandlers(KWin::EffectWindow* w)
             // Daemon-driven geometry applies must not be mistaken for user
             // moves (symmetric with the frameGeometryChanged VS-crossing
             // handler below): the apply's own pre-seed and bookkeeping place
-            // the window. A parked strip column whose frame centre lands on
-            // the neighbouring output is not what this guards: the screen
+            // the window. A parked strip column whose frame center lands on
+            // the neighboring output is not what this guards: the screen
             // answers from the engine for a strip tile (above), so that hop
             // reads as no crossing either way. The tile apply tracks a daemon
             // arrival this hides itself (TilingHandler::adoptsDaemonArrival).
@@ -381,7 +381,7 @@ void PlasmaZonesEffect::wireOutputChangeHandlers(KWin::EffectWindow* w)
             // A client that only changed its size has not moved (F248): an
             // oversized ack of a snap apply grows the frame from the zone's
             // corner, and an application resizing itself does the same, and
-            // either can carry the centre over a virtual-screen edge.
+            // either can carry the center over a virtual-screen edge.
             if (!safeW->isUserMove()
                 && GestureEndDecisions::isSizeOnlyChange(oldGeometry, QRectF(safeW->frameGeometry()))) {
                 return;

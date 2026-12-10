@@ -12,15 +12,15 @@ import org.kde.kirigami as Kirigami
  * those triggers arm.
  *
  * Deliberately mirrors the snapping zone overlay's appearance vocabulary
- * (Snapping → Overlay → Appearance): a fill colour, a border colour, a fill
+ * (Snapping → Overlay → Appearance): a fill color, a border color, a fill
  * opacity, a border width and a corner radius, with the same bounds. The two
  * highlights answer the same question — "which space is about to receive this
  * window?" — so a user who has tuned one should find the other already
  * speaking their language.
  *
  * What it does NOT borrow from that page: labels, zone numbers and the
- * active/inactive colour pair. There is no text in a drop indicator, and
- * exactly one drop target at a time, so there is no inactive state to colour.
+ * active/inactive color pair. There is no text in a drop indicator, and
+ * exactly one drop target at a time, so there is no inactive state to color.
  *
  * The layout itself is not configurable, unlike the tab indicator's. The rect
  * comes from the engine's own layout math and cannot be positioned
@@ -29,7 +29,7 @@ import org.kde.kirigami as Kirigami
 SettingsCard {
     id: root
 
-    /// The page-level ColorDialog, shared by both colour rows. Deliberately
+    /// The page-level ColorDialog, shared by both color rows. Deliberately
     /// `var` rather than a typed Dialog, matching ThemeFallbackColorRow's own
     /// picker property: the row duck-types anything exposing accepted /
     /// rejected / selectedColor / open(), and typing it here would drag a
@@ -47,7 +47,7 @@ SettingsCard {
     collapsible: true
     // The master switch lives in the card HEADER (like the Borders and
     // Opacity-and-tint cards), not as a body row: search deep-links to the
-    // colour rows below land on the invisible-target fallback while the
+    // color rows below land on the invisible-target fallback while the
     // indicator is off, and that fallback scrolls to and pulses the card
     // header on the assumption its toggle is what un-hides the target.
     showToggle: true
@@ -68,7 +68,7 @@ SettingsCard {
             description: i18n("Color filling the space the window will land in. Follows the color scheme unless you pick one.")
 
             storedColor: root.controller.values.scrollingDropIndicatorColor
-            // The RESOLVED colour, not Kirigami.Theme's own highlight: Settings
+            // The RESOLVED color, not Kirigami.Theme's own highlight: Settings
             // owns the fallback now (resolvedSystemColor), and previewing a
             // second resolution here could show a swatch the indicator never
             // paints. Its NOTIFY rides the palette-change fan-out, so the
@@ -78,11 +78,11 @@ SettingsCard {
             picker: root.picker
             onColorChosen: function (hex) {
                 // The FILL alpha is owned by the opacity slider below (the
-                // paint path replaces the colour's own alpha with it), so
+                // paint path replaces the color's own alpha with it), so
                 // store the pick opaque like the snapping fill rows do —
                 // otherwise the swatch previews a transparency the
                 // indicator never draws. The border row keeps its alpha:
-                // it has no slider, so the colour's alpha is its single
+                // it has no slider, so the color's alpha is its single
                 // control.
                 root.controller.values.scrollingDropIndicatorColor = hex === dropFillColorRow.sentinel ? hex : "#FF" + hex.slice(3);
             }
@@ -113,7 +113,7 @@ SettingsCard {
             description: i18n("Color of the indicator's edge. Follows the color scheme unless you pick one.")
 
             storedColor: root.controller.values.scrollingDropIndicatorBorderColor
-            // See the fill row: the resolved colour, which is opaque so an
+            // See the fill row: the resolved color, which is opaque so an
             // unset border previews as solid as it draws.
             themeColor: appSettings.scrollingDropIndicatorBorderColor
             picker: root.picker

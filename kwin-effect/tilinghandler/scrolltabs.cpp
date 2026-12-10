@@ -6,7 +6,7 @@
 // The scroll engine resolves where each tabbed column's indicator sits and
 // which tabs it holds; that structural payload arrives here over D-Bus
 // (scrollTabStripsChanged). Everything else a pill needs — its title, whether
-// it is urgent, which colours a window rule gave it — the effect either
+// it is urgent, which colors a window rule gave it — the effect either
 // already knows (captions, demandsAttention) or queries once and caches
 // (scrollTabColors). This file turns the two into ScrollTabIndicator models
 // and hands them to the effect's ScrollTabIndicatorPainter, which rasterises
@@ -222,8 +222,8 @@ void TilingHandler::fillScrollTabTheme(ScrollTabIndicatorStyle& style)
     // rendering saw through Kirigami. The effect has no QML engine, so
     // Kirigami.Theme itself is out of reach; instead the values come from the
     // same sources Kirigami's desktop platform plugin reads them from. The five
-    // colours are KColorScheme's View set (Kirigami's Theme.View is the
-    // default colour set for an overlay, and highlight / highlightedText /
+    // colors are KColorScheme's View set (Kirigami's Theme.View is the
+    // default color set for an overlay, and highlight / highlightedText /
     // text / background / negativeText are its Selection and View roles); the
     // spacing units derive exactly as Kirigami::Platform::Units does for the
     // desktop style: gridUnit is the general font's line height,
@@ -325,7 +325,7 @@ void TilingHandler::slotScrollTabStripsChanged(const QString& screenId, const QS
 void TilingHandler::dropScrollTabColorsForUnindexed(const QList<QString>& indexedBefore)
 {
     // A window that stopped being a tab anywhere (untabbed, hidden by
-    // hideWhenSingleTab, moved to a plain column) loses its cached colour
+    // hideWhenSingleTab, moved to a plain column) loses its cached color
     // verdict, so that when it is tabbed again the rebuild re-queries. The
     // daemon's targeted title relay is gated on the window being a tab in its
     // cached strips, so a retitle in the un-tabbed interval reaches us as
@@ -408,9 +408,9 @@ void TilingHandler::slotScrollTabColorsChanged(const QString& windowId, const QV
         // Broadcast: every verdict may have moved. Re-query every window we
         // hold a verdict for (or are already asking about) WITHOUT dropping
         // the cached answers first: a dropped cache repaints every
-        // rule-coloured pill in its theme colour for the length of a D-Bus
+        // rule-colored pill in its theme color for the length of a D-Bus
         // round trip, once per rules save, which was a visible flash. The
-        // stale-but-right-looking colour stays until its fresh reply lands.
+        // stale-but-right-looking color stays until its fresh reply lands.
         // The generation bump makes any reply still in flight from BEFORE
         // this broadcast inert, so an old verdict cannot land after the new
         // one and latch.
@@ -488,7 +488,7 @@ void TilingHandler::queryScrollTabColors(const QString& windowId)
                     // on the broadcast path the OLD verdict is still cached
                     // (re-queried in place, by design) and would otherwise be
                     // held until the next broadcast. The painter's model is
-                    // deliberately NOT rebuilt here: the pushed colours stay
+                    // deliberately NOT rebuilt here: the pushed colors stay
                     // painted until the next rebuild re-asks, because a
                     // rebuild from this arm would re-dispatch, error again
                     // and loop. Bounded by the serviceRegistered gate above:
@@ -620,7 +620,7 @@ void TilingHandler::rebuildScrollTabIndicators(const QString& screenId)
     style.urgentColor = m_effect->m_cachedTabIndicatorUrgentColor;
     fillScrollTabTheme(style);
     // Context-rule overrides for THIS screen layer over the global settings,
-    // per key: a rule that only sets the active colour leaves the style, gaps
+    // per key: a rule that only sets the active color leaves the style, gaps
     // and radius at their global values. Same precedence the daemon applied
     // when it pushed these to QML (override wins over setting wins over
     // theme), now resolved where the pills are drawn. The ints are guarded
@@ -731,7 +731,7 @@ void TilingHandler::rebuildScrollTabIndicators(const QString& screenId)
         qCDebug(lcStripDiag) << "tab band" << strip << "bounds" << after;
         // Damage the union: the old rect must be repainted away and the new
         // one painted in, and the painter's own blit damages nothing. Only on
-        // a real change: most rebuilds (a colour reply, a caption tick on
+        // a real change: most rebuilds (a color reply, a caption tick on
         // another screen's tab, a palette event) verify as no-ops in the
         // painter and must not cost a recomposite.
         QRect damage = before.isValid() ? before : after;
@@ -980,7 +980,7 @@ void TilingHandler::updateScrollTabHover(const QPointF& pos)
         // pill-bearing output. Every hit rect is a subset of boundsFor (the
         // raster intersects each hit with its own indicator rect), and
         // setHover resolves no pill for a position outside them either way,
-        // so skipping the probe off-band is behaviour-preserving. boundsFor
+        // so skipping the probe off-band is behavior-preserving. boundsFor
         // is offset-free while the pointer is in view space, hence the
         // translate, per band.
         // Inflated by one: pillAt's hit test is float-inclusive at the far

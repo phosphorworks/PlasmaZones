@@ -44,7 +44,7 @@ namespace PlasmaZones {
 ///     <pattern>` matcher with a terminal `Exclude` action, matching the
 ///     shape the legacy runtime bridge produced (see
 ///     `appendExclusionRulesFromStash` in configmigration.cpp for the
-///     builder) so an upgrading user's exclusion behaviour is preserved.
+///     builder) so an upgrading user's exclusion behavior is preserved.
 ///     The standalone
 ///     "Exclusions" settings page disappears; the three global window-filtering
 ///     knobs (excludeTransientWindows / minimumWindowWidth /
@@ -98,7 +98,7 @@ namespace PlasmaZones {
 /// touching the config root needs a version bump.
 /// v5: the per-mode Snapping/Tiling appearance and gap settings fold into the
 ///     unified Windows / Gaps groups (see migrateV4ToV5).
-/// v6: the snapping zone colours and the Windows border/tint colours become
+/// v6: the snapping zone colors and the Windows border/tint colors become
 ///     theme-fallback strings (EMPTY means "follow the system palette"); the
 ///     Snapping.Zones.Colors/UseSystem bool and the "accent" token default
 ///     are retired (see migrateV5ToV6).
@@ -204,7 +204,7 @@ public:
     /// Declared ahead of the runners below because they take it as a
     /// parameter. Deliberately NOT defaulted anywhere: importing this
     /// machine's loose files into a document is only correct when the document
-    /// IS this machine's config, and a default made that the silent behaviour
+    /// IS this machine's config, and a default made that the silent behavior
     /// of any new call site. Every caller states which it has.
     enum class ExternalImports {
         Enabled,
@@ -329,7 +329,7 @@ public:
     /// `configRoot`, so the migrated rules fall back to compile defaults. The
     /// global default engine/layout is resolved at runtime from settings, not
     /// from a rule, so no catch-all placeholder is written. This is accepted
-    /// degradation — no regression versus the pre-PR behaviour — and is
+    /// degradation — no regression versus the pre-PR behavior — and is
     /// intentionally not treated as a failure.
     ///
     /// @param jsonPath Path to config.json (assignments.json / rules.json
@@ -338,7 +338,7 @@ public:
     static bool finalizeV4Conversion(const QString& jsonPath);
 
     /// v4 → v5 schema step. The v4 schema stored per-mode (separate Snapping vs
-    /// Tiling) window appearance (borders, title bars, colours) and gap settings
+    /// Tiling) window appearance (borders, title bars, colors) and gap settings
     /// in config.json; v5 unifies the global per-mode values into two config
     /// groups that apply to both modes: `Windows` (appearance) and `Gaps`. This
     /// step reads the v4 groups (`Snapping.Appearance.*`, `Snapping.Gaps`, and
@@ -357,17 +357,17 @@ public:
     static void migrateV4ToV5(QJsonObject& root);
 
     /// v5 → v6 schema step. The v5 schema stored the four snapping zone
-    /// colours (`Snapping.Zones.Colors/{Highlight,Inactive,Border}` and
-    /// `Snapping.Zones.Labels/FontColor`) as concrete colours gated by one
+    /// colors (`Snapping.Zones.Colors/{Highlight,Inactive,Border}` and
+    /// `Snapping.Zones.Labels/FontColor`) as concrete colors gated by one
     /// `Snapping.Zones.Colors/UseSystem` bool; when the bool was on, the
-    /// settings layer WROTE palette-derived colours into those keys. v6 makes
-    /// them theme-fallback strings (the scrolling colour convention): EMPTY
+    /// settings layer WROTE palette-derived colors into those keys. v6 makes
+    /// them theme-fallback strings (the scrolling color convention): EMPTY
     /// means "follow the system palette", resolved in the getters, and the
-    /// bool is gone. This step removes the four colour keys when UseSystem
+    /// bool is gone. This step removes the four color keys when UseSystem
     /// was on (or absent — its v5 default was true), since their stored
     /// values were palette snapshots rather than user picks; keeps the hex
     /// strings verbatim when it was off; and strips the UseSystem key either
-    /// way. The window-appearance colours
+    /// way. The window-appearance colors
     /// (`Windows/{BorderColorActive,BorderColorInactive,TintColor}`) adopt
     /// the same empty sentinel: a stored `"accent"` token (their v5 sentinel)
     /// is removed so the key falls back to following the system accent.

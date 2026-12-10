@@ -83,7 +83,7 @@ void TilingHandler::saveAndRecordPreTileGeometry(const QString& windowId, const 
     // position that no longer means anything for it, and because this early
     // return never expired it, that entry was pinned for the window's whole
     // life — the reader could only ever be handed a foreign rect, however far
-    // the window travelled. Re-home instead: drop the stale entry and let the
+    // the window traveled. Re-home instead: drop the stale entry and let the
     // capture below file a fresh one under the current output. Still exactly
     // one entry per window, which is what the all-bucket reader needs.
     //
@@ -237,7 +237,7 @@ void TilingHandler::requestDaemonPreTileRestore(KWin::EffectWindow* w, const QSt
                 // resolved the screen while the engine-authoritative override was
                 // still live, and by now the same loop iteration has demoted the
                 // window's tracking, so a re-resolve of a parked (off-canvas) frame
-                // can positionally land on a neighbouring output — skipping the
+                // can positionally land on a neighboring output — skipping the
                 // restore and stranding the window at its parked rect.
                 if (!isOnOwnOutputCurrentDesktop(safeW.data()) || !safeW->isOnCurrentActivity()
                     || m_notifiedWindows.contains(windowId) || m_managedScreens.contains(capturedScreenId)
@@ -269,7 +269,7 @@ void TilingHandler::requestDaemonPreTileRestore(KWin::EffectWindow* w, const QSt
                     // exactly when a stale absolute rect is most likely, and the
                     // guard above then does not run at all. Fall back to the
                     // origin validation the INGEST side of this same data
-                    // already performs: a rect whose centre is on no connected
+                    // already performs: a rect whose center is on no connected
                     // output would park the window where nothing can show it.
                     qCDebug(lcEffect) << "Desktop switch: declining daemon pre-tile rect for" << windowId << "— rect"
                                       << restoreRect << "is on no connected output (captured screen" << capturedScreenId
@@ -524,7 +524,7 @@ void TilingHandler::payOwedFreePlacement(KWin::EffectWindow* w, const QString& w
         return;
     }
     // The stash is this monitor's, but from before the monitor moved if its
-    // centre is off it now: then it keeps its size only (F807).
+    // center is off it now: then it keeps its size only (F807).
     if (target) {
         const KWin::LogicalOutput* const output = m_effect->outputForScreenId(screenId);
         const QRectF placed = PlasmaZones::PreTileDecisions::applicablePreTileRect(
@@ -535,7 +535,7 @@ void TilingHandler::payOwedFreePlacement(KWin::EffectWindow* w, const QString& w
     if (!target && KWin::effects) {
         // No rect from this monitor. A frame on no output at all (a strip
         // column parked off the viewport) is brought onto the window's own
-        // output at its size, centred in the work area (F364).
+        // output at its size, centered in the work area (F364).
         const QRect frame = w->frameGeometry().toRect();
         const QList<KWin::LogicalOutput*> outputs = KWin::effects->screens();
         const bool onAnOutput = std::any_of(outputs.cbegin(), outputs.cend(), [&frame](const auto* output) {

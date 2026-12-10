@@ -10,7 +10,7 @@
 // that same table rather than being a new concern: the font weight's clamp
 // is only legible beside the tab-indicator enum rows it must not be
 // confused with, and the family's deliberately absent validator is the
-// counterpart of the colour trio's present one two blocks above. If a
+// counterpart of the color trio's present one two blocks above. If a
 // genuinely separate concern lands, it takes a sibling rather than growing
 // this.
 
@@ -25,7 +25,7 @@
  *   - Shift+symbol default spellings, which can never fire on Wayland
  *     because KWin consumes Shift in the keysym translation (see the
  *     toggleCheatsheetShortcut rationale in configdefaults.h).
- * Plus the scrolling enum keys' fall-back-to-default validator behaviour
+ * Plus the scrolling enum keys' fall-back-to-default validator behavior
  * (validIntOr, NOT clamp — an out-of-range stored value must not silently
  * become the nearest enumerator), the numeric-range backstops that DO clamp
  * (preset indices, the fixed window height, the adjust-step percents), and
@@ -477,7 +477,7 @@ private Q_SLOTS:
             QCOMPARE(entry->defaultValue.toBool(), pair.second);
         }
 
-        // The colours carry canonicalThemeFallbackColor (not a closed set —
+        // The colors carry canonicalThemeFallbackColor (not a closed set —
         // EMPTY is the meaningful "follow the theme" value). Pin the
         // validator like the drop-indicator loop below does: it is the DISK
         // path's only guard, and without these compares deleting it from the
@@ -489,7 +489,7 @@ private Q_SLOTS:
             {ConfigDefaults::urgentColorKey(), ConfigDefaults::scrollingTabIndicatorUrgentColor()},
         };
         // Accumulate failures rather than QVERIFY-ing in the loop: an
-        // in-loop abort would silently skip every later colour key (the
+        // in-loop abort would silently skip every later color key (the
         // known data-loop trap the transition-table test documents).
         QStringList colourFailures;
         for (const auto& [colorKey, defaultColour] : colourPins) {
@@ -572,7 +572,7 @@ private Q_SLOTS:
         // upstream moves both or fails here.
         QCOMPARE(dropRadius->defaultValue.toInt(), int(PhosphorZones::ZoneDefaults::BorderRadius));
 
-        // Both colours default EMPTY, which is the "follow the colour scheme"
+        // Both colors default EMPTY, which is the "follow the color scheme"
         // sentinel — the one value a QColor round-trip could not carry, and
         // the reason these two are stored as free-form strings.
         // Accumulated like the tab loop above, for the same in-loop-abort
@@ -589,10 +589,10 @@ private Q_SLOTS:
                                     .arg(colourKey, dropColour->defaultValue.toString());
             }
             // The DISK path's only guard. The D-Bus setter refuses an
-            // unparseable colour, but a hand-edited config never goes through
+            // unparseable color, but a hand-edited config never goes through
             // it and reaches QML as an invalid QColor, which Qt paints BLACK
             // rather than falling back to the scheme. Junk must come back as
-            // the empty sentinel, and both the sentinel and a real colour
+            // the empty sentinel, and both the sentinel and a real color
             // must survive untouched.
             if (!dropColour->validator) {
                 dropFailures << QStringLiteral("%1: no validator attached").arg(colourKey);
@@ -915,7 +915,7 @@ private Q_SLOTS:
         QVERIFY(triggers && triggers->validator);
         QCOMPARE(triggers->defaultValue, ConfigDefaults::scrollingDragInsertTriggers());
         // canonicalTriggerList is the shared validator the snapping and
-        // tiling trigger lists use, and its two load-bearing behaviours are
+        // tiling trigger lists use, and its two load-bearing behaviors are
         // dropping malformed entries rather than coercing them (a string
         // element must not become a phantom {0,0} trigger that matches every
         // bare drag) and capping the list length. Both asserted here because
@@ -1089,7 +1089,7 @@ private Q_SLOTS:
     /// only when the stored thickness is one the user never chose.
     ///
     /// The two styles want wildly different thicknesses out of one key: a bar
-    /// is a few pixels of colour, a chip has to hold a title. Without the
+    /// is a few pixels of color, a chip has to hold a title. Without the
     /// re-seed a style flip leaves a 28 px bar (a stripe) or a 4 px chip run
     /// (no readable title), which is what the setting looks broken as. The
     /// preservation half matters just as much: a deliberate thickness must
@@ -1691,7 +1691,7 @@ private Q_SLOTS:
         // guard redirects, so this is the file Settings itself writes.
         const QString configFile = ConfigDefaults::configFilePath();
         {
-            // Materialise a real config file, then hand-edit the pair into it
+            // Materialize a real config file, then hand-edit the pair into it
             // exactly as a user or a shared blob could. Going through the
             // setters is impossible by construction: they are what maintains
             // the invariant this repair exists to restore.
@@ -1769,7 +1769,7 @@ private Q_SLOTS:
 };
 
 // QTEST_MAIN (not GUILESS): several tests construct Settings, whose resolved
-// zone-colour GETTERS read QGuiApplication::palette() (resolution is lazy;
+// zone-color GETTERS read QGuiApplication::palette() (resolution is lazy;
 // the load path itself no longer touches the palette), and the schema
 // assertions compare against palette-derived resolutions.
 QTEST_MAIN(TestScrollingSettings)

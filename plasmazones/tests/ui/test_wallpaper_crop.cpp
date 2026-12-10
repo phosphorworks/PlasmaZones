@@ -255,11 +255,11 @@ private Q_SLOTS:
     {
         const QSize wp(3840, 2160);
         const QRect phys(0, 0, 1920, 1080); // same aspect: cover is the whole image
-        const QRect sub(480, 270, 960, 540); // centred quarter
+        const QRect sub(480, 270, 960, 540); // centered quarter
 
         const auto slice = ShaderRegistry::wallpaperSliceNormalized(wp, phys, sub);
         QVERIFY(slice.has_value());
-        // The centred quarter of a same-aspect screen is the centred quarter of
+        // The centered quarter of a same-aspect screen is the centered quarter of
         // the image, in normalized coords.
         QVERIFY(qFuzzyCompare(slice->x() + 1.0, 0.25 + 1.0));
         QVERIFY(qFuzzyCompare(slice->y() + 1.0, 0.25 + 1.0));
@@ -326,7 +326,7 @@ private Q_SLOTS:
         const auto slice = ShaderRegistry::wallpaperSliceNormalized(wp, phys, sub);
         QVERIFY(slice.has_value());
         // Cover fit of a 3.55:1 image onto a 16:9 screen crops the sides, so the
-        // slice is the centred half, NOT the whole texture. Sampling the whole
+        // slice is the centered half, NOT the whole texture. Sampling the whole
         // texture here is exactly the stretch this avoids.
         QVERIFY(qFuzzyCompare(slice->width() + 1.0, 0.5 + 1.0));
         QVERIFY(qFuzzyCompare(slice->x() + 1.0, 0.25 + 1.0));

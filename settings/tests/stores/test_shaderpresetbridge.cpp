@@ -10,7 +10,7 @@
  * is covered by libs/phosphor-shaders/tests/test_shaderpresets.cpp. This file
  * covers the WRITE half, which is this class and nothing else.
  *
- * Pinned behaviour:
+ * Pinned behavior:
  *   - save / list / update / rename / delete round-trip through real files
  *   - the id is a minted UUID with no braces, and a rename does NOT move it,
  *     which is what keeps assignments pointing at a renamed preset working
@@ -288,7 +288,7 @@ void TestShaderPresetBridge::anUnusableDeclaredIdFallsBackToTheFileStem()
     // file: `ShaderPreset::fromJson` falls back to the filename STEM, which is a real
     // path component by construction and so cannot escape, and the preset stays
     // loadable instead of vanishing over a bad `id` field. That fallback is the
-    // behaviour under test here, because it is what makes the escaping id unreachable.
+    // behavior under test here, because it is what makes the escaping id unreachable.
     const QString dir = m_bridge->presetDirectory();
     QVERIFY(QDir().mkpath(dir));
     QVERIFY(writeFile(dir + QStringLiteral("/escaping.json"), QStringLiteral(R"({

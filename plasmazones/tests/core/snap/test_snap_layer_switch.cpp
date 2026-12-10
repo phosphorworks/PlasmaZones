@@ -136,7 +136,7 @@ private Q_SLOTS:
         QCOMPARE(feedback.at(3).toString(), kSnapped);
         QCOMPARE(feedback.at(4).toString(), kFloat);
 
-        // The compositor honours the activation.
+        // The compositor honors the activation.
         engine.windowFocused(kFloat, kScreen);
         nav.m_activeWindow = kFloat;
 

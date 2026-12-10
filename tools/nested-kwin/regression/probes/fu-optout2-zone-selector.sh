@@ -35,7 +35,7 @@ WU=$(uuid w)
 W="org.pz.plain|$WU"
 # edgedrag SCREEN: a plain Meta+left drag of w (no snap trigger: with the trigger held the zone
 # overlay takes priority and the daemon dismisses the selector, so it is only offered on a drag
-# without it) from its centre to SCREEN's top edge, held there, slid 160 px along the edge (so
+# without it) from its center to SCREEN's top edge, held there, slid 160 px along the edge (so
 # the selector's hit-test logs again), held, then dropped in SCREEN's middle
 edgedrag() {
     local sx sy sw sh cx cy ex ey

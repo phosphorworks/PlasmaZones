@@ -148,7 +148,7 @@ void RuleController::setCurveLabelResolver(const QJSValue& resolver)
     // reads it live on every call and never captures it. So this assignment IS
     // the install, the swap AND the clear: passing a non-callable value leaves
     // the lookup wired but makes it return the raw wire string, which is the
-    // documented "raw value shown" behaviour. There is deliberately no
+    // documented "raw value shown" behavior. There is deliberately no
     // `else { setCurveLabelLookup({}); }` branch — clearing the lookup would be
     // a second way to spell the same outcome, and one the live re-read below
     // already covers.

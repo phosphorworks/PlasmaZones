@@ -86,7 +86,7 @@ QString surfacePathLabel(const QString& path)
 
 QString DecorationPageController::userShaderDirectoryPath() const
 {
-    // cleanPath normalises any stray double-slash — same defensive shape as
+    // cleanPath normalizes any stray double-slash — same defensive shape as
     // AnimationsPageController::userShaderDirectoryPath.
     const QString base = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
     return QDir::cleanPath(base + ConfigDefaults::userSurfaceSubdir());

@@ -16,7 +16,7 @@ import "../../js/AlgorithmCapabilities.js" as AlgoCaps
  * tiles your windows (picker + live preview + description), how wide the
  * master area is, and how many windows tile. The shared
  * TilingWindowHandlingCard and TilingFocusCard follow, so placement,
- * drag/overflow behaviour, smart gaps and focus policy are all here too —
+ * drag/overflow behavior, smart gaps and focus policy are all here too —
  * the same components the advanced Window page hosts. Left to advanced
  * mode: ratio step size, master count, custom script parameters and the
  * per-monitor overrides.

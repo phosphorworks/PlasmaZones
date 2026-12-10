@@ -129,7 +129,7 @@ bool StagingService::flushAssignmentsToDaemon(const std::function<bool(const QSt
                         << "template="
                         << (s.scrollingTemplateId.has_value() ? *s.scrollingTemplateId : QStringLiteral("(none)"));
 
-        // Normalise the tiling id — callers may store either the raw algo id
+        // Normalize the tiling id — callers may store either the raw algo id
         // or the `autotile:` prefixed form; the D-Bus surface wants the raw id.
         const auto normTile = [](const QString& val) {
             return PhosphorLayout::LayoutId::isAutotile(val) ? PhosphorLayout::LayoutId::extractAlgorithmId(val) : val;

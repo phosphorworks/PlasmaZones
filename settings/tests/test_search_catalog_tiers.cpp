@@ -3,17 +3,17 @@
 
 /**
  * @file test_search_catalog_tiers.cpp
- * @brief Keeps the search catalogue's advanced-only flags in step with the QML.
+ * @brief Keeps the search catalog's advanced-only flags in step with the QML.
  *
  * A row's advanced-mode tier is declared in QML (`advancedOnly: true`, or a
  * `visible:` binding gated on `advancedMode`). The global search index is built
  * from the metadata of the modules (settings/modules/<module>.json) before any
  * page is instantiated, so it cannot read that declaration at runtime — the QML anchor registry is per-page and
  * only populates once a page is built. The flag therefore has to be mirrored
- * into the catalogue by hand, and a hand-mirrored fact drifts.
+ * into the catalog by hand, and a hand-mirrored fact drifts.
  *
  * This test removes the drift: it parses the QML for anchors that sit inside an
- * advanced-gated block, reads the catalogue for the entries carrying
+ * advanced-gated block, reads the catalog for the entries carrying
  * `"AdvancedOnly": true`, and fails when the two disagree in either direction. Getting
  * it wrong is user-visible both ways: a missing flag skips the search UI's
  * automatic switch to advanced mode, so a simple-mode activation reveals a
@@ -95,7 +95,7 @@ const QHash<QString, QString>& qmlFileIndex(const QString& qmlDir)
 }
 
 /// Strip line comments only. Block comments are deliberately KEPT: the
-/// catalogue marks the flag with an argument annotation (`/*advancedOnly=*/`),
+/// catalog marks the flag with an argument annotation (`/*advancedOnly=*/`),
 /// so removing block comments would erase the very marker this test reads.
 QString stripLineComments(const QString& src)
 {
@@ -106,7 +106,7 @@ QString stripLineComments(const QString& src)
         // URL literal. AboutPage.qml has `u.startsWith("https://") ... ) {`,
         // where that would delete the line's opening brace and leave the
         // caller's brace stack off by one for the entire rest of the file.
-        // Escapes are honoured so a literal \" cannot end the span early.
+        // Escapes are honored so a literal \" cannot end the span early.
         //
         // Backticks are NOT quotes here. No file under qml/settings holds a
         // JS template literal, and the backticks that do appear (well over a
@@ -211,7 +211,7 @@ bool declaresAdvancedGate(const QString& body)
     // The reference to advancedMode must be POSITIVE. `visible:
     // !settingsController.advancedMode` is a simple-mode-only row, the exact
     // opposite tier, and a loose match would classify it as advanced and then
-    // demand the wrong catalogue flag. The lookbehinds reject a match whose
+    // demand the wrong catalog flag. The lookbehinds reject a match whose
     // dotted path starts right after `!` or `!(`, and force the match to begin
     // at the head of that path so `!foo.advancedMode` cannot be re-matched from
     // `advancedMode` alone.
@@ -249,7 +249,7 @@ QSet<QString> advancedAnchorsIn(const QString& qmlPath)
     return out;
 }
 
-/// Map a QML file to the page id whose entries the catalogue registers for it.
+/// Map a QML file to the page id whose entries the catalog registers for it.
 /// Only the pages that host advanced-gated anchors need an entry, and
 /// everyAdvancedGatedPageIsInTheMap asserts the converse so a third page
 /// growing a gate cannot escape catalogueTiersMatchTheQml silently.
@@ -318,7 +318,7 @@ QSet<QString> hostingPageFilesOf(const QString& qmlDir, const QString& component
 }
 
 /// Every anchor literal declared in @p qmlPath, gated or not. The tier walk
-/// above only wants the advanced-gated subset; the catalogue↔QML existence
+/// above only wants the advanced-gated subset; the catalog↔QML existence
 /// check wants all of them.
 ///
 /// Matches any `<something>Anchor:` property, not just `searchAnchor:`: the
@@ -343,7 +343,7 @@ QSet<QString> allAnchorsIn(const QString& qmlPath)
 /// Sliced to the FUNCTION BODY rather than scanned whole-file: the same file
 /// also holds the category-id tables and reveal-target maps, so non-navigable
 /// ids (placement, snapping, animations, the *-cat headers) would count as
-/// known — and a catalogue entry addressed at a category also passes hasPage()
+/// known — and a catalog entry addressed at a category also passes hasPage()
 /// at runtime, then navigates into an empty page body, which is the exact dead
 /// result class the callers catch. Comments are stripped BEFORE the slice, so a
 /// commented-out id cannot count as navigable.
@@ -374,7 +374,7 @@ QSet<QString> validPageIds(QString* why)
     }
     // Guard against the slice silently collapsing: validPageNames has about 50
     // entries, so a near-zero count means the parse broke, not that the
-    // catalogue is clean.
+    // catalog is clean.
     if (out.size() <= 20) {
         *why = QStringLiteral("validPageNames slice yielded only %1 ids").arg(out.size());
         return {};
@@ -763,9 +763,9 @@ private Q_SLOTS:
         // contribute at least one; that is a derived invariant, not a magic
         // number, and it localises the failure to the file that broke.
         //
-        // Deliberately NOT cross-checked against the catalogue's
+        // Deliberately NOT cross-checked against the catalog's
         // advancedOnly=true row count: those two sets are not in a containment
-        // relation. A catalogue row is also advanced-only when it sits on an
+        // relation. A catalog row is also advanced-only when it sits on an
         // AdvancedOnly PAGE or comes from crossFileAdvanced(), neither of which
         // shows up as a per-row `advancedOnly` in these two QML files.
         for (auto it = qmlFileToPageId().cbegin(); it != qmlFileToPageId().cend(); ++it) {
@@ -890,7 +890,7 @@ private Q_SLOTS:
         // anchor lives in the card, the `advancedOnly: true` on the host's
         // instantiation of it), a gate the per-file parser cannot see. Nothing
         // else ties that claim back to the QML, so deleting the gate from the
-        // host would silently let the catalogue keep hiding a now-simple-
+        // host would silently let the catalog keep hiding a now-simple-
         // reachable setting with the suite still green. Pin it: every hosting
         // instantiation named in the map must still carry the gate.
         //
@@ -949,7 +949,7 @@ private Q_SLOTS:
 
     void catalogueTiersMatchTheQml()
     {
-        // Every (page, anchor) the catalogue marks advanced-only.
+        // Every (page, anchor) the catalog marks advanced-only.
         const QList<CatalogueEntry> entries = catalogueEntries();
         QSet<QString> flagged;
         for (const CatalogueEntry& entry : entries) {
@@ -967,24 +967,24 @@ private Q_SLOTS:
             }
         }
 
-        // A catalogue entry may legitimately not exist for a given anchor, so
-        // only compare against anchors the catalogue actually registers.
+        // A catalog entry may legitimately not exist for a given anchor, so
+        // only compare against anchors the catalog actually registers.
         QSet<QString> registered;
         for (const CatalogueEntry& entry : entries) {
             registered.insert(entry.page + QLatin1Char('/') + entry.anchor);
         }
         // Vacuity guard: `registered` is the intersection basis, so if the
-        // catalogue stops being read it comes back empty, the intersect empties
+        // catalog stops being read it comes back empty, the intersect empties
         // `expected`, and both assertions below pass having compared nothing.
         // Floor at 200 against a measured count well past 250, far enough
-        // below it that an ordinary catalogue prune cannot trip it.
+        // below it that an ordinary catalog prune cannot trip it.
         QVERIFY2(
             registered.size() > 200,
             qPrintable(
                 QStringLiteral("catalog read yielded only %1 unique (page, anchor) pairs").arg(registered.size())));
-        // The intersect below is what makes "a catalogue entry may legitimately
+        // The intersect below is what makes "a catalog entry may legitimately
         // not exist for a given anchor" safe, but it is also a silent drop: an
-        // advanced-gated QML anchor the catalogue forgot entirely disappears
+        // advanced-gated QML anchor the catalog forgot entirely disappears
         // from `missing` instead of being reported. Pin the drop set so the
         // exemption is a decision on the record rather than a side effect, and
         // guard it in both directions so it cannot rot.
@@ -1023,10 +1023,10 @@ private Q_SLOTS:
                  qPrintable(QStringLiteral("%1 catalog entries flagged in error").arg(spurious.size())));
     }
 
-    /// The catalogue↔QML invariant, in the direction nothing else checks.
+    /// The catalog↔QML invariant, in the direction nothing else checks.
     /// catalogueTiersMatchTheQml compares TIERS for pairs that exist on both
     /// sides; everyCataloguePageIdIsRegistered checks the page id alone. Neither
-    /// asks whether a catalogue entry's ANCHOR actually exists on the page it
+    /// asks whether a catalog entry's ANCHOR actually exists on the page it
     /// names. A stale or mistyped anchor still produces a search hit that
     /// navigates to the right page and then highlights nothing, with no warning
     /// anywhere — and the anchor sets move every time a card is split or a row
@@ -1123,7 +1123,7 @@ private Q_SLOTS:
             qInfo() << "anchor-bearing components with no static host:" << unhostedComponents;
         }
 
-        // Every (pageId, anchor) the catalogue registers.
+        // Every (pageId, anchor) the catalog registers.
         QStringList unknownAnchor;
         QStringList wrongPage;
         int pairs = 0;
@@ -1165,7 +1165,7 @@ private Q_SLOTS:
                                 .arg(wrongPage.join(QStringLiteral("; ")))));
     }
 
-    /// Every pageId the catalogue registers must be a page the app registers.
+    /// Every pageId the catalog registers must be a page the app registers.
     /// SearchController::classifyMode now DROPS entries whose pageId is unknown
     /// to the registry (they produced results that navigated nowhere), so a
     /// stale id here is no longer a dead link — it is a setting that silently
@@ -1189,7 +1189,7 @@ private Q_SLOTS:
                 unregistered.insert(pageId);
             }
         }
-        // Vacuity guard: a catalogue that stops being read must fail loudly
+        // Vacuity guard: a catalog that stops being read must fail loudly
         // rather than validate nothing.
         QVERIFY2(keywordIds.size() > 20, // vacuity guard
                  qPrintable(QStringLiteral("page keywords read for only %1 ids").arg(keywordIds.size())));
@@ -1263,16 +1263,16 @@ private Q_SLOTS:
                                 .arg(unreachable.join(QLatin1String(", ")))));
     }
 
-    /// The MISSING DIRECTION. Every other slot here walks catalogue → app:
+    /// The MISSING DIRECTION. Every other slot here walks catalog → app:
     /// each registered entry must name a page that exists, and each anchor
-    /// must exist on its page. Nothing walked app → catalogue, so a page could
+    /// must exist on its page. Nothing walked app → catalog, so a page could
     /// be registered, navigable, and rendered while contributing nothing to
     /// search — unreachable by typing its own subject, with every existing
     /// assertion still green. That is exactly how the overlay assignments page
     /// shipped: registered, reachable by clicking, and invisible to search.
     ///
     /// Deliberately NOT a count floor. A floor is the vacuity shape that let
-    /// this through in the first place: the catalogue has hundreds of entries,
+    /// this through in the first place: the catalog has hundreds of entries,
     /// so one page contributing zero moves no total anyone would notice.
     void everyNavigableLeafPageHasCatalogueContent()
     {
@@ -1290,7 +1290,7 @@ private Q_SLOTS:
         // in searchcatalog.cpp.
         const QSet<QString> exempt{QStringLiteral("about")};
 
-        // Every id the catalogue mentions in any of its three registration
+        // Every id the catalog mentions in any of its three registration
         // forms. A page needs only one to be findable.
         QSet<QString> covered;
         for (const CatalogueEntry& entry : catalogueEntries()) {
@@ -1354,7 +1354,7 @@ private Q_SLOTS:
     /// warning (PageRegistry::registerPage: duplicate id, unknown parent), and
     /// the page then just is not in the sidebar. validateCounterparts covers
     /// counterparts only at runtime, as another warning. No test builds the
-    /// real catalogue, so pin its shape from the registration source:
+    /// real catalog, so pin its shape from the registration source:
     ///   * every parent is QString() or an id registered by an EARLIER call
     ///     (the registry has no forward references);
     ///   * no id is registered twice;

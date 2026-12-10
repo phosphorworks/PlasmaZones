@@ -399,7 +399,7 @@ private Q_SLOTS:
         QVERIFY2(!f.snapHoldsOn(w, QStringLiteral("DP-1")), "nothing may stay on the monitor the window left");
     }
 
-    // The drop-indicator colours a window's rules give it reach the overlay
+    // The drop-indicator colors a window's rules give it reach the overlay
     // for the drag. beginDrag's own reset clears the overrides, so the push
     // has to come after it: pushed ahead, the drag held an empty map from its
     // first tick on.
@@ -750,7 +750,7 @@ private Q_SLOTS:
         QVERIFY(f.tiling->hasDragInsertPreview());
     }
 
-    // The Reorder drag behaviour arms the reorder latch at beginDrag for a
+    // The Reorder drag behavior arms the reorder latch at beginDrag for a
     // tile, and the first tick begins the preview. beginDrag carries no
     // modifiers, so it leaves the begin to that tick, which can see a
     // keep-out trigger (#1162). A drop no tick reached puts the tile back
@@ -857,7 +857,7 @@ private Q_SLOTS:
 
     // A tile dragged under "always re-insert" with the keep-out trigger held
     // from the drag's start is never detached: no preview begins at
-    // beginDrag or on the tick, so the neighbours do not reflow twice, and
+    // beginDrag or on the tick, so the neighbors do not reflow twice, and
     // the drop floats it.
     void activeDrag_alwaysOnKeepOutFromTheStartNeverDetachesATile()
     {

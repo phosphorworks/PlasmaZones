@@ -212,7 +212,7 @@ private Q_SLOTS:
 
     /**
      * Zone span toggle mode (#563) is opt-in: the default must be false so the
-     * span modifier keeps its hold-to-span behaviour unless the user enables it.
+     * span modifier keeps its hold-to-span behavior unless the user enables it.
      */
     void testZoneSpanToggleMode_default_isFalse()
     {

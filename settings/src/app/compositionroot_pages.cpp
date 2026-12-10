@@ -238,7 +238,7 @@ void CompositionRoot::buildApplicationController()
     regVirtual(QStringLiteral("about"), QString(), QStringLiteral("AboutPage.qml"), QStringLiteral("help-about"));
 
     // Placement children — the three placement modes. They keep their own
-    // drill-down behaviour (collapsible=false) and their inline enable
+    // drill-down behavior (collapsible=false) and their inline enable
     // toggles. In simple mode the flat rail keeps each mode as an expandable
     // header row of its own (a multi-leaf drill parent no longer dissolves —
     // see SidebarRows' flat walk), so Main.qml's trailing delegate keys the
@@ -251,8 +251,8 @@ void CompositionRoot::buildApplicationController()
     regVirtual(QStringLiteral("scrolling"), QStringLiteral("placement"), QString(),
                QStringLiteral("distribute-horizontal-equal"));
 
-    // Snapping children — organised by SUBJECT, one leaf each for the drag
-    // Overlay's behaviour, the edge Zone Selector popup and the snapped Window,
+    // Snapping children — organized by SUBJECT, one leaf each for the drag
+    // Overlay's behavior, the edge Zone Selector popup and the snapped Window,
     // plus a shared Configuration category. The simple page, Overlay and
     // Window are ConfigPages that share the triggers part. Zone Selector is a
     // per-monitor ConfigPage, and Layouts binds none. The overlay's look is
@@ -292,7 +292,7 @@ void CompositionRoot::buildApplicationController()
             /*passesContext=*/true);
 
     // Zone Selector is a single top leaf under Snapping (not split into
-    // Behavior/Appearance): its behaviour is just the enable toggle + trigger
+    // Behavior/Appearance): its behavior is just the enable toggle + trigger
     // distance, too small to warrant its own page. Structurally parallel to
     // Tiling's Algorithm leaf.
     regPage(m_snappingZoneSelectorPage, QStringLiteral("snapping"),
@@ -320,7 +320,7 @@ void CompositionRoot::buildApplicationController()
             /*collapsible=*/false, /*divider=*/false, AdvancedOnly, /*counterpartId=*/QString(),
             /*passesContext=*/true);
     // (The overlay shader pages are registered under Appearance → Overlays.)
-    // Tiling children — organised by subject (Window / Algorithm / Configuration)
+    // Tiling children — organized by subject (Window / Algorithm / Configuration)
     // to match the snapping reorg. Tiling has no drag-overlay or selector popup,
     // so its only interaction surface (the drag-insert indicator) folds into
     // the Window leaf; the layout algorithm is its own top leaf, and gaps live
@@ -678,7 +678,7 @@ void CompositionRoot::buildApplicationController()
     // declared later), and nothing downstream checks them: a typo silently
     // sends every affected mode flip and deep link to the fallback page and
     // looks exactly like correct operation. Check once now that the whole
-    // catalogue is in, so the mistake surfaces as a startup warning.
+    // catalog is in, so the mistake surfaces as a startup warning.
     if (!m_app->registry()->validateCounterparts()) {
         qCWarning(lcCore) << "Page counterpart declarations are inconsistent — mode flips and deep links from the "
                              "affected pages will fall back instead of redirecting. See the warnings above.";

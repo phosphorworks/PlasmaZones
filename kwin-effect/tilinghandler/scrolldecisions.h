@@ -49,7 +49,7 @@ struct WfsDecision
 ///
 /// A switch with no default rather than an array indexed by the enum: a new
 /// arm is then a compiler warning here instead of a silently wrong label (or,
-/// with an array, a read past the end). Same reasoning as the labelled
+/// with an array, a read past the end). Same reasoning as the labeled
 /// no-default arms in the strip's height resolver.
 inline const char* wfsActionName(WfsAction action)
 {
@@ -337,7 +337,7 @@ inline constexpr bool counterAssertsByPosition(bool outOfViewEntry, bool wayland
 }
 
 /// Where a position-only counter seats a frame of size @p live in @p column:
-/// centred, with the shift clamped at zero so a frame larger than its column
+/// centered, with the shift clamped at zero so a frame larger than its column
 /// stays at the column's origin. The same centring the offered-column pass in
 /// the frame hook and the paint resolver (scrollVisualTranslationFor) apply,
 /// so the three agree on where the window sits.
@@ -353,7 +353,7 @@ inline QPoint reseatOrigin(const QRect& column, const QSize& live)
 /// The cache (`m_scrollOfferedColumn`) exists to end a few-pixel size
 /// renegotiation with clients that enforce their own geometry: once such a
 /// client has answered for a given column SIZE, the batch offers the size it
-/// actually holds, centred in the column, which is a pure move it cannot
+/// actually holds, centered in the column, which is a pure move it cannot
 /// renegotiate. Extracted here because the whole defect it caused was a
 /// MISSING TERM in an inline guard, which is the one shape a truth table
 /// catches and a reviewer does not.
@@ -362,7 +362,7 @@ inline QPoint reseatOrigin(const QRect& column, const QSize& live)
 ///                  monocle, or windowed fullscreen. Never carried forward:
 ///                  in those the gap between the declared rect and the
 ///                  client's preference is the whole point of the state, so
-///                  honouring the client commits a maximized window at its
+///                  honoring the client commits a maximized window at its
 ///                  pre-maximize size in the middle of the screen. (The
 ///                  mechanism's own premise — that the difference is a few
 ///                  pixels of renegotiation — is simply false for them.)
@@ -655,7 +655,7 @@ inline bool putsBackKWinResize(const KWinResizePutBackGates& gates)
 /// one, the column while the client's answer to it is owed, because the frame
 /// is then the one the strip's resize is replacing, and otherwise @p frame,
 /// the frame the client settled on before the request: the answer the strip
-/// already holds, the column or a size it carried centred in the column. A
+/// already holds, the column or a size it carried centered in the column. A
 /// Foreign answer, or an empty frame (a mid-unmap commit), puts back nothing.
 ///
 /// The frame is taken and given back exact, never through QRectF::toRect,
@@ -902,7 +902,7 @@ enum class ClaimScope {
 /// Whether @p claim releases on @p scope.
 ///
 /// Every blank below is decided, and its reason is at its case or on the
-/// scope. Changing one is a behaviour change and needs its own argument.
+/// scope. Changing one is a behavior change and needs its own argument.
 inline constexpr bool claimReleasesOn(Claim claim, ClaimScope scope)
 {
     switch (scope) {
@@ -1056,7 +1056,7 @@ struct KWinMoveOffStripFacts
     QRectF frame;
     /// the output of the window's tracked strip screen; invalid when it has none
     QRectF trackedOutput;
-    /// the output under the centre of the rect the strip last gave the window
+    /// the output under the center of the rect the strip last gave the window
     /// (commanded, or the offered column)
     QRectF centreOutput;
     /// no screen change is settling and the strip's output has not moved since
@@ -1078,14 +1078,14 @@ struct KWinMoveOffStripFacts
 /// its output's edge still intersects it.
 ///
 /// The strip's output is the TRACKED one while the coordinates hold. A tile
-/// cropped at its output's edge can have the centre of its strip rect on the
-/// neighbour, and measured against that centre a move onto the neighbour never
+/// cropped at its output's edge can have the center of its strip rect on the
+/// neighbor, and measured against that center a move onto the neighbor never
 /// left it (#1153), while a resize that stays on its own output read as a move
 /// off it. While a screen change settles or the output has moved since the
 /// strip's batch, the output's geometry is live but the strip's rects and the
 /// tracked screen were measured where the outputs used to be, so the frame
-/// must miss the centre's output as well, which is never more willing than the
-/// centre lookup alone. With no tracked output the centre's answer stands.
+/// must miss the center's output as well, which is never more willing than the
+/// center lookup alone. With no tracked output the center's answer stands.
 inline bool isKWinMoveOffStrip(const KWinMoveOffStripFacts& f)
 {
     if (f.markerArmed || f.parked || f.userMove || !f.frame.isValid()) {

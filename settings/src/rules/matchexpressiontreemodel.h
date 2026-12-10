@@ -53,7 +53,7 @@ public:
         FieldWireRole,
         /// Leaf only — the operator's wire string (e.g. "appIdMatches").
         OpWireRole,
-        /// Leaf only — the raw match value, serialised as it was loaded.
+        /// Leaf only — the raw match value, serialized as it was loaded.
         ValueRole,
         /// True iff this node is the last child of its parent. The QML
         /// delegate terminates the parent-column connector line at the

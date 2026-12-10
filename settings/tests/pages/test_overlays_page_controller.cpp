@@ -7,7 +7,7 @@
  *
  * The controller edits the OverlayShaderTree carried by ISettings: one
  * global baseline (path "") plus flat per-layout-UUID overrides. Pinned
- * behaviour:
+ * behavior:
  *   - hasOverride / rawShaderProfile / resolvedShaderProfile distinguish a
  *     direct override from the inherited baseline, and "" from a layout
  *   - setShaderOverride engages the baseline arm for "" and the override

@@ -114,7 +114,7 @@ QVariantMap AnimationsPageController::rawProfile(const QString& path) const
 {
     if (!isValidEventPath(path))
         return {};
-    // Sanitised, not raw. QML reads BOTH this and `resolvedProfile` for one
+    // Sanitized, not raw. QML reads BOTH this and `resolvedProfile` for one
     // card: this one decides which fields the event owns (and so whether the
     // revert link shows), `resolvedProfile` supplies the number beside it.
     // Leaving it unsanitised made an override with a rejected field render as

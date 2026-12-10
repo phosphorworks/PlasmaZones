@@ -44,7 +44,7 @@ SettingsCard {
     /// which measures visual children: `data` also accepts non-Item objects
     /// (Timer, Connections) that never reach `children`, which would leave a
     /// populated slot measuring as empty. Both current hosts append only
-    /// visual rows, so this is behaviour-preserving, and a consumer that
+    /// visual rows, so this is behavior-preserving, and a consumer that
     /// tries to append a non-visual object now fails loudly at load instead
     /// of silently landing in a slot that stays collapsed.
     default property alias extraContent: extraColumn.children

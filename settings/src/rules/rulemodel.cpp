@@ -462,7 +462,7 @@ RuleModel::Section RuleModel::sectionFor(const Rule& rule)
         // Monitor & Layout means a rule scoped to a screen and to what runs on
         // it. ColorScheme is the one context field that says nothing about a
         // screen — it matches a system-wide light/dark state — so a rule whose
-        // whole match is the colour scheme would file under a monitor heading
+        // whole match is the color scheme would file under a monitor heading
         // while naming no monitor. No curated section describes it, so it goes
         // to Advanced / Custom. Activity is handled above. Every other context
         // field describes a screen, so the set is derived from the field table

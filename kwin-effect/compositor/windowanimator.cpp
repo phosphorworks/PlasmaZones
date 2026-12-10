@@ -590,7 +590,7 @@ QMarginsF WindowAnimator::expandedPadding(KWin::EffectWindow* window,
     // (large scrolling-engine column moves) inflates the derived margins by
     // the travel distance. The qMax(0.0, ...) floor makes the error one-sided
     // — bounds only GROW, so the per-output transformed-windows flag can be
-    // over-set on a neighbouring output but never missed.
+    // over-set on a neighboring output but never missed.
     const QRectF expanded = (window && !window->isDeleted()) ? QRectF(window->expandedGeometry()) : anim.to();
 
     const QRectF frameGeo = anim.to();
@@ -601,7 +601,7 @@ QMarginsF WindowAnimator::expandedPadding(KWin::EffectWindow* window,
     // anim.bounds() describes. bounds() is the union of the from/to rects, but
     // the transform translates the window at its FINAL size to every position
     // along that sweep, so the drawn rect can reach past the union — a snap
-    // travelling LEFT into a larger zone draws (old position + final width),
+    // traveling LEFT into a larger zone draws (old position + final width),
     // which for from(1000,0 400x300) → to(0,0 1200x900) overruns the union's
     // right edge by 800px. Undamaged, that band keeps whatever was under it and
     // the window trails.

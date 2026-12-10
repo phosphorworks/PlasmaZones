@@ -61,7 +61,7 @@ namespace {
 /// Canonical form of one path's comparable stored state, as a stable byte
 /// string. Built from a QJsonObject rather than by concatenating values so key
 /// ordering is the object's own (sorted) order and two paths holding the same
-/// values always serialise identically.
+/// values always serialize identically.
 QByteArray comparableStateKey(const QVariantMap& profile, const QVariantMap& shader, bool compareCurve)
 {
     QJsonObject compared;
@@ -358,7 +358,7 @@ int AnimationsPageController::clearFieldOnPaths(const QStringList& rawPaths, con
     // Allowlisted rather than passed through to the JSON: this removes a key
     // from a file, and the only two fields a card's revert links own are the
     // timing pair. Anything else reaching here would be a caller bug, and
-    // silently honouring it could strip a motion set's fields.
+    // silently honoring it could strip a motion set's fields.
     if (field != QLatin1String(PhosphorAnimation::Profile::JsonFieldCurve)
         && field != QLatin1String(PhosphorAnimation::Profile::JsonFieldDuration)) {
         qCWarning(lcConfig) << "clearFieldOnPaths: refusing to clear unrecognised field" << field;
@@ -928,7 +928,7 @@ int AnimationsPageController::shaderOverrideDescendantCountForPaths(const QStrin
     for (const QString& path : distinctPaths(rawPaths)) {
         // Gated like every other group reader. The per-path accessor lacks this
         // check, but an invalid path yields an empty list there anyway, so the
-        // gate is a skip rather than a behaviour change.
+        // gate is a skip rather than a behavior change.
         if (!isValidEventPath(path))
             continue;
         const QStringList found = collectShaderOverrideDescendants(tree, path);
@@ -949,7 +949,7 @@ bool AnimationsPageController::anyPathOwnsShaderPack(const QStringList& rawPaths
         if (!tree.hasOverride(path))
             continue;
         // By value, not by reference. Lifetime extension DOES cover a reference
-        // bound to a member subobject of a prvalue in an initialisation, so the
+        // bound to a member subobject of a prvalue in an initialization, so the
         // reference form was correct — but it is a rule easy to lose in a
         // refactor (grow the initialiser a call in between, or have
         // `directOverride` start returning a reference, and it stops holding).
@@ -1089,7 +1089,7 @@ int AnimationsPageController::divergentPathCount(const QString& primaryPath, con
         const QVariantMap shader = (supportsShaderLeg(path) && tree.hasOverride(path))
             ? shaderProfileToMap(tree.directOverride(path))
             : QVariantMap();
-        // Same sanitising rawProfile() applies, taken from the hoisted tree so
+        // Same sanitizing rawProfile() applies, taken from the hoisted tree so
         // the comparison key is identical either way.
         const QVariantMap timing =
             isValidEventPath(path) ? sanitizedProfileMap(treeProfileForPath(timingTree, path)) : QVariantMap();

@@ -39,9 +39,9 @@ QColor withAlpha(QColor color, qreal alpha)
 /// Alpha-weighted linear blend, @p t of the way from @p from to @p to: the
 /// result is what compositing @p to over @p from at opacity @p t looks like.
 /// Used only for the hover tint. A plain per-channel mix is wrong here
-/// because the inactive chip colour is FULLY TRANSPARENT (#00000000): mixing
+/// because the inactive chip color is FULLY TRANSPARENT (#00000000): mixing
 /// its black RGB into the highlight gave a tint that was one fifth of the
-/// highlight's alpha AND one fifth of its colour, i.e. five times too dark
+/// highlight's alpha AND one fifth of its color, i.e. five times too dark
 /// once QPainter premultiplied it. Weighting each operand's RGB by its own
 /// alpha makes a transparent `from` contribute nothing but transparency.
 QColor blend(const QColor& from, const QColor& to, qreal t)
@@ -76,12 +76,12 @@ qreal tabRadius(const ScrollTabIndicatorStyle& style, qreal thickness)
     return std::min(qreal(style.cornerRadius), half);
 }
 
-/// Colour for @p pill, resolving the same tiers the QML did: the window
-/// rule's own colour, then the config/context colour, then the theme.
+/// Color for @p pill, resolving the same tiers the QML did: the window
+/// rule's own color, then the config/context color, then the theme.
 /// Urgency outranks the active highlight (a tab already in view needs no
 /// highlight, whereas an urgent one the user cannot see is the whole point).
 /// @p forBar picks the style-specific inactive fallback: a bar segment needs a
-/// visible resting colour because the run IS the widget, while an inactive
+/// visible resting color because the run IS the widget, while an inactive
 /// chip is transparent and reads against the pill behind it.
 ///
 /// The four THEME fallbacks (active = highlight, urgent = negativeText,
@@ -118,7 +118,7 @@ QColor resolveTabColor(const ScrollTabPill& pill, const ScrollTabIndicatorStyle&
     // deliberately subtle — a fifth of the way to the highlight — so a
     // hovered inactive tab reads as "reachable" without being mistaken for
     // the active one. Active and urgent tabs are left alone: they already
-    // carry the strongest colours in the widget, and tinting them toward the
+    // carry the strongest colors in the widget, and tinting them toward the
     // highlight would either do nothing or weaken the urgent signal.
     return blend(inactive, style.themeHighlight, 0.2);
 }
@@ -283,7 +283,7 @@ struct FittedLabel
 /// ratio is MEASURED from this very font at its own size, used to land the
 /// first guess, and then the guess is checked by measurement and walked down
 /// until it really fits. The walk terminates: every step decrements, and the
-/// floor is 1px. A font that cannot honour pixelSize at all (a bitmap face)
+/// floor is 1px. A font that cannot honor pixelSize at all (a bitmap face)
 /// walks to that floor and is then clipped by the indicator clip rect, which
 /// is the same outcome the un-fitted code had.
 ///
@@ -411,10 +411,10 @@ QImage rasterisePatch(const QVector<ScrollTabIndicator>& indicators, const Scrol
     // pixels to land on the device grid.
     const QRectF bounds(logicalOrigin, QSizeF(deviceSize.width() / dpr, deviceSize.height() / dpr));
     // ARGB32_Premultiplied is not a preference: QPainter's source-over
-    // compositing is DEFINED for premultiplied targets, and every colour here
+    // compositing is DEFINED for premultiplied targets, and every color here
     // is potentially translucent (the pill background at 0.85, the hairline
     // border at 0.2, an inactive bar segment at 0.35, a fully transparent
-    // inactive chip). Rasterising straight-alpha would produce wrong colours
+    // inactive chip). Rasterising straight-alpha would produce wrong colors
     // at every partially-covered antialiased edge. The blit then uses the
     // matching premultiplied blend func, so the format is load-bearing at
     // both ends.
@@ -458,7 +458,7 @@ QImage rasterisePatch(const QVector<ScrollTabIndicator>& indicators, const Scrol
         // Both styles fill the resolved rect exactly, and a rect too short
         // for its tab count produces a run LONGER than the rect (every share
         // floors at 1px). Clipping is what keeps that overflow off the
-        // neighbouring window, exactly as the QML delegate's clip did.
+        // neighboring window, exactly as the QML delegate's clip did.
         painter.setClipRect(indicator.rect);
         painter.setPen(Qt::NoPen);
 
@@ -488,7 +488,7 @@ QImage rasterisePatch(const QVector<ScrollTabIndicator>& indicators, const Scrol
         const ChipMetrics chip = chipMetricsOf(axes);
         const qreal pillRadius = tabRadius(style, axes.shortExtent);
         // The 1px border is a deliberate hairline. Qt Quick draws a
-        // Rectangle's border fully INSIDE its bounds, while QPainter centres
+        // Rectangle's border fully INSIDE its bounds, while QPainter centers
         // a pen on the path, so the path is inset by half the pen width to
         // land in the same pixels.
         const QRectF pillRect = QRectF(indicator.rect).adjusted(0.5, 0.5, -0.5, -0.5);
@@ -541,7 +541,7 @@ QImage rasterisePatch(const QVector<ScrollTabIndicator>& indicators, const Scrol
             // direction follows Qt's own vertical-tab convention:
             // bottom-to-top on a left edge, top-to-bottom on a right one, so
             // the text always leans away from the window it labels. Rotation
-            // is about the label's centre, which is the chip's centre.
+            // is about the label's center, which is the chip's center.
             const qreal angle = !axes.vertical ? 0.0 : (axes.leftEdge ? -90.0 : 90.0);
             painter.save();
             painter.translate(rect.center());
@@ -556,7 +556,7 @@ QImage rasterisePatch(const QVector<ScrollTabIndicator>& indicators, const Scrol
             // still draws in exactly the same place, in both orientations;
             // only the boundary moves, and only bearing ink can appear in the
             // margin. Qt::TextDontClip is deliberately NOT used: that would
-            // also let a mis-measured elide spill across the neighbouring
+            // also let a mis-measured elide spill across the neighboring
             // chip. Widened on the text axis only — the vertical extent is the
             // fitted line box, and growing it would defeat the fit.
             const qreal clipSlack = height;

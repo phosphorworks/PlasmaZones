@@ -85,7 +85,7 @@ public:
 
     /// The current live USER rule subset (non-managed), and a sink that stages a
     /// resolved user rule subset into the settings app's Rules page. Optional —
-    /// when unset the profile carries no rules (Phase 1 behaviour / config-only
+    /// when unset the profile carries no rules (Phase 1 behavior / config-only
     /// tests).
     using RulesFn = std::function<QList<PhosphorRules::Rule>()>;
     using ApplyRulesFn = std::function<void(const QList<PhosphorRules::Rule>& /*userRules*/)>;

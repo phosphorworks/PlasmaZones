@@ -79,7 +79,7 @@ class AnimationPreviewController : public QObject
     Q_PROPERTY(int previewRevision READ previewRevision NOTIFY previewRevisionChanged)
 
 public:
-    /// The live DecorationPreviewCard's colour roles, handed over by the
+    /// The live DecorationPreviewCard's color roles, handed over by the
     /// pane (setSceneColors) so the composed scene textures paint the same
     /// stand-in window the card classes stage. Invalid members fall back
     /// to QPalette approximations in the painter.
@@ -121,7 +121,7 @@ public:
     /// Advance the move-class simulation by one pane frame and upload its
     /// products: the 15 ms trail ring (phosphor-vortex's ghosts) and the
     /// wobble lattice, stepped through the same mesh_sim spring integrator
-    /// the compositor runs, gripped at the titlebar's centre (where a real
+    /// the compositor runs, gripped at the titlebar's center (where a real
     /// drag holds the window). @p x/y/w/h is
     /// the card's rect in field coordinates and @p dtMs the frame delta.
     /// Re-seeds itself when the item changes or the card teleports (the
@@ -144,7 +144,7 @@ public:
     Q_INVOKABLE void driveFrameClock(QQuickItem* item, qreal dtMs);
 
     /// Push the transition-class scalars for the current clock frame onto
-    /// an already-configured item's uniform extension. Recognised keys:
+    /// an already-configured item's uniform extension. Recognized keys:
     /// `switchDelta` / `stripMotion` (vector4d), `stripAxis` (vector2d),
     /// `stripRect` / `fromRect` / `toRect` / `iconRect` (rect),
     /// `oldWindowOpacity` (number), `hasOldWindow` (bool). Absent keys are left as they are;
@@ -158,12 +158,12 @@ public:
     /// move packs an old-window snapshot (slot 3). Call AFTER
     /// configurePreviewItem — setShaderParams re-parses texture slots.
     /// The images are composed once and cached per wallpaper.
-    /// Hand over the Kirigami theme colours the live DecorationPreviewCard
+    /// Hand over the Kirigami theme colors the live DecorationPreviewCard
     /// paints with (title bar, its text, card body, text rules, the accent
-    /// block), so the composed scene textures use the SAME colours in the
+    /// block), so the composed scene textures use the SAME colors in the
     /// user's actual theme instead of QPalette approximations — the accent
     /// especially has no QPalette role at all. Call before
-    /// bindClassTextures; a colour change invalidates the scene caches, so
+    /// bindClassTextures; a color change invalidates the scene caches, so
     /// re-binding after a theme switch recomposes.
     Q_INVOKABLE void setSceneColors(const QColor& titleBar, const QColor& titleText, const QColor& body,
                                     const QColor& rule, const QColor& accent);
@@ -207,7 +207,7 @@ public:
 
     /// Absolute path to the user's current desktop wallpaper, or empty when
     /// it cannot be resolved. Drawn behind the stand-in card so a transition
-    /// is judged against a desktop rather than flat grey. Same resolver the
+    /// is judged against a desktop rather than flat gray. Same resolver the
     /// zone and decoration previews use, so all three agree on what "the
     /// desktop" is.
     Q_INVOKABLE QString wallpaperPath() const;

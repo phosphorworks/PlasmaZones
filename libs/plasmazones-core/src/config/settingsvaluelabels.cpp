@@ -499,7 +499,7 @@ QString displayText(const QString& group, const QString& key, const QVariant& va
         return PhosphorI18n::tr("%1 %2", "a number followed by its unit").arg(number, descriptor.unit);
     }
     default:
-        // Ids, triggers, shortcuts, colours and plain values are the view's to
+        // Ids, triggers, shortcuts, colors and plain values are the view's to
         // render — it has the live data and the swatch.
         return {};
     }

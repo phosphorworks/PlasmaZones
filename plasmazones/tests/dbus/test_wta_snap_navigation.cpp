@@ -50,7 +50,7 @@ private Q_SLOTS:
         QVERIFY(!left || !f.snap->holdsWindowInState(w, left));
     }
 
-    // A tiling neighbour output takes the window before the next desktop is
+    // A tiling neighbor output takes the window before the next desktop is
     // tried (F841).
     void tilingNeighbourOutputIsTriedBeforeTheDesktop()
     {

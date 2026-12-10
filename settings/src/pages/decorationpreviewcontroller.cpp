@@ -43,7 +43,7 @@ namespace {
 /// own declared range — but the writeback is not identical: this always writes a double,
 /// where the library's clamp keeps an integral variant integral and rounds toward the
 /// interval. Safe here because nothing on the preview path branches on the variant type
-/// (non-colour params reach float slots through translateSurfaceParams, and
+/// (non-color params reach float slots through translateSurfaceParams, and
 /// paddingRequest reads toDouble), and stated rather than implied so the next reader does
 /// not take the two for byte-identical.
 QVariantMap clampToDeclaredRanges(const PhosphorSurfaceShaders::SurfaceShaderEffect& effect, QVariantMap params)
@@ -64,7 +64,7 @@ QVariantMap clampToDeclaredRanges(const PhosphorSurfaceShaders::SurfaceShaderEff
             // past the clamp entirely. The profile tree round-trips through JSON and
             // a hand-edited config can hold "24" for a float param, which is exactly
             // the typo'd-or-hostile case this clamp exists for. Parsed rather than
-            // assumed, so a colour ("#ff0000") or an enum token still falls through
+            // assumed, so a color ("#ff0000") or an enum token still falls through
             // untouched, and Bool stays excluded as before.
             bool ok = false;
             value = it.value().toString().toDouble(&ok);
@@ -100,8 +100,8 @@ DecorationPreviewController::DecorationPreviewController(PhosphorSurfaceShaders:
     , m_settings(settings)
 {
     // Everything a composed preview depends on without being handed it as an
-    // argument. previewChain resolves theme colours per call and looks the pack
-    // up in the registry, so a colour-scheme change, a highlight-colour change
+    // argument. previewChain resolves theme colors per call and looks the pack
+    // up in the registry, so a color-scheme change, a highlight-color change
     // or a pack installed while a preview is open all leave it showing stale
     // output until the user reopens the dialog.
     //
@@ -115,16 +115,16 @@ DecorationPreviewController::DecorationPreviewController(PhosphorSurfaceShaders:
         connect(m_registry, &PhosphorSurfaceShaders::SurfaceShaderRegistry::effectsChanged, this,
                 &DecorationPreviewController::bumpPreviewRevision);
         // The second tick, and deliberately not folded into bumpPreviewRevision:
-        // that one also fires on a palette or colour change, where re-baking every
+        // that one also fires on a palette or color change, where re-baking every
         // stage would be pure waste. Only a committed rescan can have changed a
         // pack's shader SOURCE, which is the case recomposing the chain misses.
         connect(m_registry, &PhosphorSurfaceShaders::SurfaceShaderRegistry::effectsChanged, this,
                 &DecorationPreviewController::bumpDecorationReloadGeneration);
     }
     if (auto* app = qGuiApp) {
-        // The palette is the fallback for both colours AND the source of the
+        // The palette is the fallback for both colors AND the source of the
         // window background and foreground the theme-neutral resolver lerps
-        // between, so a colour-scheme switch moves a preview even when the
+        // between, so a color-scheme switch moves a preview even when the
         // user's own highlight/inactive overrides are set.
         //
         // Watched as an event rather than through QGuiApplication's
@@ -210,9 +210,9 @@ QVariantList DecorationPreviewController::previewChain(const QString& packId, co
         return chain;
     }
 
-    // Theme colours resolved exactly as OverlayService::applyDecoration does,
+    // Theme colors resolved exactly as OverlayService::applyDecoration does,
     // from the live palette plus the user's highlight / inactive settings, so a
-    // theme-reactive pack previews in the colours it will actually render in
+    // theme-reactive pack previews in the colors it will actually render in
     // rather than in its raw metadata defaults.
     // Parameters are used AS DECLARED — no scaling to stand in for a larger
     // real window. The preview composes on a fixed canvas
@@ -339,7 +339,7 @@ QVariant DecorationPreviewController::audioSpectrumVariant() const
 void DecorationPreviewController::startAudioCapture()
 {
     // A host asking for capture is remembered even when the request cannot be
-    // honoured right now (visualizer off, CAVA missing), so the setting
+    // honored right now (visualizer off, CAVA missing), so the setting
     // becoming true later resumes for a preview that is still open.
     m_captureRequested = true;
     if (m_audio && m_audio->isRunning()) {

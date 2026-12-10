@@ -5,18 +5,18 @@
  * @file test_migration_v5_to_v6.cpp
  * @brief Unit tests for the v5 → v6 schema migration (config → config).
  *
- * v5 stored the four snapping zone colours as concrete colours gated by one
+ * v5 stored the four snapping zone colors as concrete colors gated by one
  * Snapping.Zones.Colors/UseSystem bool; while the bool was on, the settings
  * layer wrote palette-derived SNAPSHOTS into the keys. v6 turns the keys into
  * theme-fallback strings (EMPTY = "follow the system palette") and drops the
  * bool. The migration must:
- *   - convert the colour keys to the EXPLICIT empty sentinel when UseSystem
+ *   - convert the color keys to the EXPLICIT empty sentinel when UseSystem
  *     was on (or absent, its v5 default): in config.json that is equivalent
  *     to removal (the sentinel is the schema default, pruned on the next
  *     sparse save), but in a sparse profile delta removal would mean
  *     "inherit from the parent" instead of "follow the palette";
- *   - keep the colour keys verbatim (normalised to #AARRGGBB) when UseSystem
- *     was off, materialising an ABSENT key to the frozen v5 default it
+ *   - keep the color keys verbatim (normalized to #AARRGGBB) when UseSystem
+ *     was off, materializing an ABSENT key to the frozen v5 default it
  *     resolved to (sparse persistence pruned default-equal picks);
  *   - coerce a non-bool UseSystem (an INI-era int 0/1) instead of silently
  *     falling back to the on default;
@@ -68,7 +68,7 @@ private:
         return QJsonDocument::fromJson(f.readAll()).object();
     }
 
-    /// A v5 config carrying the zone-colour groups plus a sibling key in each
+    /// A v5 config carrying the zone-color groups plus a sibling key in each
     /// parent so ancestor pruning can be observed precisely.
     QJsonObject makeV5Config(const QJsonObject& colors, const QJsonObject& labels)
     {
@@ -134,7 +134,7 @@ private Q_SLOTS:
         // the next bump is not a v5→v6 concern (test_profilestore keeps the
         // single deliberate literal-pin tripwire).
         QCOMPARE(after.value(QStringLiteral("_version")).toInt(), ConfigSchemaVersion);
-        // Every colour was a palette snapshot: each key becomes the EXPLICIT
+        // Every color was a palette snapshot: each key becomes the EXPLICIT
         // empty sentinel (delta-safe spelling of "follow the palette"); the
         // Labels group keeps the unrelated FontFamily key.
         const QJsonObject colorsOut = colorsAfter(after);
@@ -163,7 +163,7 @@ private Q_SLOTS:
         const QJsonObject after = readJson(ConfigDefaults::configFilePath());
         // An absent UseSystem meant "on" in v5, so the snapshot becomes the
         // explicit sentinel. The absent Inactive/Border keys stay absent:
-        // with the palette owning them there is nothing to materialise.
+        // with the palette owning them there is nothing to materialize.
         const QJsonObject colorsOut = colorsAfter(after);
         QCOMPARE(colorsOut.value(QStringLiteral("Highlight")).toString(), QString());
         QVERIFY(colorsOut.contains(QStringLiteral("Highlight")));
@@ -196,7 +196,7 @@ private Q_SLOTS:
         QJsonObject colors;
         colors.insert(QStringLiteral("UseSystem"), false);
         colors.insert(QStringLiteral("Highlight"), QStringLiteral("#80112233"));
-        // A legacy KConfig comma form must be normalised, not dropped.
+        // A legacy KConfig comma form must be normalized, not dropped.
         colors.insert(QStringLiteral("Border"), QStringLiteral("82,148,226,200"));
         // Garbage cannot survive as a stored value: it snaps to the explicit
         // sentinel rather than painting black at resolve time.
@@ -224,7 +224,7 @@ private Q_SLOTS:
         // Sparse persistence stored a pick that equalled the shipped default
         // as key ABSENCE. Under v5 that absence still resolved to the
         // concrete constant with UseSystem off — the migration must
-        // materialise the frozen v5 defaults or the deliberate opt-out
+        // materialize the frozen v5 defaults or the deliberate opt-out
         // silently starts following the palette (the classic victim is an
         // opaque-white label font turning near-black on a light scheme).
         QJsonObject colors;
@@ -312,7 +312,7 @@ private Q_SLOTS:
     void testAlreadyV6_versionGateIsNoOp()
     {
         IsolatedConfigGuard guard;
-        // A v6 config whose Colors group holds a pinned colour and, oddly, a
+        // A v6 config whose Colors group holds a pinned color and, oddly, a
         // stray UseSystem key: the chain runner's version gate must
         // short-circuit so nothing is rewritten.
         QJsonObject colors;

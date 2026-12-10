@@ -75,7 +75,7 @@ void quadTexcoordHandedness(const KWin::WindowQuad& srcQuad, double& uAtLeft, do
 }
 
 // Snapshot texture sizing shared by the raw capture and the tab-swap seed.
-// The snapshot is sampled by normalised uv, so downscaling via a reduced
+// The snapshot is sampled by normalized uv, so downscaling via a reduced
 // capture scale costs only resolution (no distortion) — the cap keeps the
 // texture within GL limits and bounds the transient memory of an oversized
 // window. Normal windows (≤ output size) never hit it; it's a guard against
@@ -87,7 +87,7 @@ struct SnapshotExtent
 };
 
 // Wrap mode for the old-content snapshot textures. CLAMP_TO_BORDER (default
-// border colour: transparent black), NOT CLAMP_TO_EDGE.
+// border color: transparent black), NOT CLAMP_TO_EDGE.
 //
 // A surface-extent morph samples the pad ring OUTSIDE the card, and oldColor()
 // addresses the snapshot there at t outside [0,1]. For a Wayland client the
@@ -97,7 +97,7 @@ struct SnapshotExtent
 // smeared the outermost row of window pixels across the whole ring — streaked
 // edges on every animated resize, on exactly the client class whose ring has
 // no shadow to hide under. A transparent border reproduces the Wayland
-// behaviour for free. Cost: GL_LINEAR blends the card's outermost half-texel
+// behavior for free. Cost: GL_LINEAR blends the card's outermost half-texel
 // against transparent for a margin-less snapshot, which is strictly better
 // than the smear it replaces.
 //
@@ -354,7 +354,7 @@ void PlasmaZonesEffect::captureOldWindowSnapshot(ShaderTransition& transition, K
                                             .toRect();
                     KWin::GLFramebuffer srcFbo(comp);
                     if (!srcPx.isEmpty() && !dstPx.isEmpty() && srcFbo.valid()) {
-                        // The clear and the blit both honour scissor, and this
+                        // The clear and the blit both honor scissor, and this
                         // runs mid scene-walk; the ScopedGlState guard above
                         // restores the enable state.
                         glDisable(GL_SCISSOR_TEST);
@@ -729,7 +729,7 @@ void PlasmaZonesEffect::apply(KWin::EffectWindow* window, int mask, KWin::Window
             const qreal pad = bit->outerPadding;
             // The canvas the fold ACTUALLY produced, not a second derivation of it.
             // SurfaceMultipassState::canvasGeo is the single source for this quantity
-            // (see its doc), and the layer-rect remap above already honours it: present
+            // (see its doc), and the layer-rect remap above already honors it: present
             // the composite on the rect it was composited into, or a window whose
             // geometry moved after the fold gets its decoration drawn against a canvas
             // the texture does not match. The live derivation stays as the fallback for
@@ -975,7 +975,7 @@ void PlasmaZonesEffect::apply(KWin::EffectWindow* window, int mask, KWin::Window
         // FRAME-relative — so cuv runs past [0,1] into the halo band, which
         // surfaceColor()'s iLayerRectInTexture remap (also frame-anchored)
         // resolves into the composite's margin. With no decoration the
-        // canvas equals the frame and this reduces to the old behaviour.
+        // canvas equals the frame and this reduces to the old behavior.
         QRectF gridRect = frameRect;
         if (const auto lsIt = m_surfaceMultipass.find(frozenWindowId);
             lsIt != m_surfaceMultipass.end() && lsIt->second.canvasGeo.isValid() && !lsIt->second.canvasGeo.isEmpty()) {

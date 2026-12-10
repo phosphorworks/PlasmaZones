@@ -33,7 +33,7 @@ public:
 /**
  * @brief Output kinds the tool understands.
  *
- * Centralised here so `makeFrameSink` and the ffmpeg argument builder share
+ * Centralized here so `makeFrameSink` and the ffmpeg argument builder share
  * one source of truth for extension → format mapping. Adding a format means
  * touching this enum and the `formatFromExtension` / sink dispatch — nowhere
  * else.

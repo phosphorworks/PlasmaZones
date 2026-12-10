@@ -5,7 +5,7 @@
  * @file test_animations_shader_overrides.cpp
  * @brief AnimationsPageController shader-override tests.
  *
- * Pinned behaviour:
+ * Pinned behavior:
  *   - setShaderOverride round-trip through Settings/ShaderProfileTree
  *   - setShaderOverride emits pendingChangesChanged on every mutation
  *     (set, clear, repeated picks, empty-effect-clear shorthand)
@@ -127,7 +127,7 @@ private Q_SLOTS:
         QVERIFY(c.setShaderOverride(PP::OsdShow, QString(), {}));
         QCOMPARE(spy.count(), 1);
         // Engaged-empty sentinel: `effectId` is engaged but the value is
-        // an empty string, signalling "explicitly no shader" (blocks
+        // an empty string, signaling "explicitly no shader" (blocks
         // parent-inheritance cascade).
         const QVariantMap raw = c.rawShaderProfile(PP::OsdShow);
         QVERIFY2(!raw.isEmpty(), "engaged-empty disable sentinel must persist a profile entry");

@@ -26,7 +26,7 @@ namespace PlasmaZones {
  * @brief The D-Bus binding of LayoutService: org.phosphor_works.Placement.LayoutRegistry
  *
  * Every method, property and signal here is one the interface XML names, with
- * the signature it pins; each one's behaviour is documented on the
+ * the signature it pins; each one's behavior is documented on the
  * LayoutService member of the same name. The binding forwards and relays
  * the service's signals.
  *

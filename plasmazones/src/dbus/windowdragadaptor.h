@@ -28,7 +28,7 @@ namespace PlasmaZones {
  *
  * Every method and signal here is one the interface XML names, with the
  * signature it pins, plus clearForCompositorReconnect, which the effect calls
- * at shutdown although the XML does not list it. Each method's behaviour is
+ * at shutdown although the XML does not list it. Each method's behavior is
  * documented on the DragResolver method of the same name. The binding owns
  * what only the bus has: it admits the compositor-only reports
  * (DbusHelpers::admitCompositorReport, #1155), names the bus caller as a drop

@@ -5,7 +5,7 @@
  * @file test_preset_registry_wiring.cpp
  * @brief `OverlayService::setPresetRegistry` must APPLY at set time, not only subscribe.
  *
- * The behaviour: the animator's per-role shader configs hold parameters flattened
+ * The behavior: the animator's per-role shader configs hold parameters flattened
  * against whichever preset registry was live when they were last built. The only other
  * thing that rebuilds them is `setSettings`, whose entire body sits behind
  * `if (m_settings != settings)` — and m_settings is ctor-owned while stop() never resets
@@ -13,13 +13,13 @@
  * an apply at set time the second init left the OSD and popup show/hide legs tuned
  * against a destroyed store until a presetsChanged or a tree edit happened to arrive.
  *
- * Why this is a source scrape rather than a behaviour test, stated plainly because the
+ * Why this is a source scrape rather than a behavior test, stated plainly because the
  * limitation is real: the apply fires ONLY on a second init (on the first, m_settings is
  * still null when setupShaderPresets runs), and standing up an OverlayService in a
  * fixture is not currently possible — its constructor requires a QGuiApplication, builds
  * a Wayland transport and a screen provider, and nothing in tests constructs one
  * (only helpers/StubOverlayService.h, which implements the interface rather than the
- * class). So this pins a textual pattern, not a behaviour: it is brittle against
+ * class). So this pins a textual pattern, not a behavior: it is brittle against
  * renaming, and it cannot see whether the call is reached, only that it is there.
  *
  * It is here because the defect class is severe and silent (stale tuning on every
@@ -89,7 +89,7 @@ QString functionBody(const QString& source, const QString& signature)
 /// opening brace is depth 1.
 ///
 /// Needed because `setPresetRegistry` calls applyShaderProfilesToAnimator TWICE: once at
-/// set time, which is the behaviour this file pins, and once inside the presetsChanged
+/// set time, which is the behavior this file pins, and once inside the presetsChanged
 /// lambda, which is several levels deeper. A plain `contains` is satisfied by the lambda
 /// alone — verified by deleting the set-time call and watching the naive check pass.
 QList<int> depthsOf(const QString& body, const QString& needle)

@@ -49,7 +49,7 @@ class PlasmaZonesEffect;
 /// and plain translucency have their backdrop; KWin's Blur effect is
 /// refused on every window inside the band for the pass (paintWindow
 /// forwards PAINT_WINDOW_TRANSFORMED, which BlurEffect::shouldBlur
-/// honours), as it already is on any translated window. At the band's
+/// honors), as it already is on any translated window. At the band's
 /// bottom edge paintWindow calls snapshotBelowCapture(), which copies that
 /// below-strip content into a second texture (uBelow) and zeroes the
 /// capture's alpha before the columns paint over it. Windows stacked ABOVE
@@ -308,7 +308,7 @@ private:
         int iStripMotionLoc = -1;
         int iStripAxisLoc = -1;
         int iStripRectLoc = -1;
-        // Filled with -1 rather than left value-initialised: `{}` would
+        // Filled with -1 rather than left value-initialized: `{}` would
         // default every slot to 0, a VALID location — see the identical note
         // on CompiledDesktopShader.
         std::array<int, PhosphorAnimationShaders::AnimationShaderContract::kMaxCustomParams> customParamsLoc =

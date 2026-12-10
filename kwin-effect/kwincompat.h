@@ -14,7 +14,7 @@
 //      contract is that the effect stops rendering immediately. 6.7 cannot report
 //      failure at all, so the wrappers below answer true there: on 6.7 the
 //      failure-handling arms in this tree are simply never taken, which is exactly
-//      the behaviour 6.7 had before any of this existed.
+//      the behavior 6.7 had before any of this existed.
 //
 //   2. RenderDevice is a NEW type. 6.7 has no render-device concept whatsoever —
 //      neither the class nor RenderView::renderDevice() exists there — so on 6.7
@@ -213,7 +213,7 @@ namespace PlasmaZones::KWinCompat {
 /// ignores the device; 6.8 keys them by device, and passing the wrong one draws
 /// with another GPU's renderer. Callers pass the device of the pass they are in.
 ///
-/// The one place the two versions differ in BEHAVIOUR rather than just in
+/// The one place the two versions differ in BEHAVIOR rather than just in
 /// signature: on 6.8 a null device yields a null renderer, while on 6.7 the same
 /// call always returns the scene's only renderer. A caller's null-renderer arm is
 /// therefore reachable on 6.8 alone and a 6.7 build can never exercise it, so it

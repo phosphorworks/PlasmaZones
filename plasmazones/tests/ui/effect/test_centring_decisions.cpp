@@ -20,7 +20,7 @@ class TestCentringDecisions : public QObject
     Q_OBJECT
 
 private:
-    // A 400x300 tile at (100, 50), with gapless neighbours to its right at
+    // A 400x300 tile at (100, 50), with gapless neighbors to its right at
     // (500, 50) and below at (100, 350).
     static QRectF zone()
     {
@@ -34,13 +34,13 @@ private Q_SLOTS:
         QVERIFY(commandStillInTile(zone(), QPointF(100.0, 50.0)));
     }
 
-    // A client that committed 300x200 is centred at (150, 100), inside.
+    // A client that committed 300x200 is centered at (150, 100), inside.
     void centredOrigin_inside()
     {
         QVERIFY(commandStillInTile(zone(), QPointF(150.0, 100.0)));
     }
 
-    // A move into the gapless neighbour to the right lands exactly on this
+    // A move into the gapless neighbor to the right lands exactly on this
     // zone's right edge. The old witness grew the zone by a pixel on every
     // side and read it as still in this tile.
     void gaplessRightNeighbourOrigin_outside()
@@ -48,13 +48,13 @@ private Q_SLOTS:
         QVERIFY(!commandStillInTile(zone(), QPointF(500.0, 50.0)));
     }
 
-    // The same for the gapless neighbour below.
+    // The same for the gapless neighbor below.
     void gaplessBelowNeighbourOrigin_outside()
     {
         QVERIFY(!commandStillInTile(zone(), QPointF(100.0, 350.0)));
     }
 
-    // A neighbour one pixel away also sat inside the old grown zone.
+    // A neighbor one pixel away also sat inside the old grown zone.
     void onePixelGapNeighbour_outside()
     {
         QVERIFY(!commandStillInTile(zone(), QPointF(501.0, 50.0)));
@@ -92,7 +92,7 @@ private Q_SLOTS:
 
     // Zen Browser's launch (#1333): it took its 1912x1166 tile at (4, 30),
     // then committed its saved 864 px width with no configure, and KWin kept
-    // it centred on the old frame at (528, 30). KWin's commanded rect follows
+    // it centered on the old frame at (528, 30). KWin's commanded rect follows
     // the commit, so this is the client's own resize: the tile goes back.
     void tileHold_clientShrankItself_reasserts()
     {

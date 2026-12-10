@@ -96,7 +96,7 @@ const KWin::LogicalOutput* centreScreenOutput(KWin::EffectWindow* w)
     if (!w) {
         return nullptr;
     }
-    // Position-resolved output (screenAt on the frame centre), NOT w->screen():
+    // Position-resolved output (screenAt on the frame center), NOT w->screen():
     // KWin can assign a window the wrong one of two identical-model outputs
     // (discussion #724).
     const QPointF centreF = w->frameGeometry().center();
@@ -146,7 +146,7 @@ PhosphorRules::WindowQuery ruleQueryFor(KWin::EffectWindow* w, const QString& sc
     }
     // Engine mode (context field) — derived from the snapped / tiled state above
     // so a per-mode rule (`Mode Equals "tiling"`) resolves this window's border /
-    // title / colour the same way the daemon resolves its per-mode gaps. A
+    // title / color the same way the daemon resolves its per-mode gaps. A
     // floating (unmanaged) window has no mode, so the mode is left unstamped —
     // which is NOT inert in both polarities: the registered Mode field has an
     // empty default, so valueForField hands the evaluator an ENGAGED empty
@@ -175,11 +175,11 @@ PhosphorRules::WindowQuery ruleQueryFor(KWin::EffectWindow* w, const QString& sc
     query.screenId = screenId;
     // The shape of the window's screen (orientation, size, aspect ratio), so a
     // window rule can match those fields the same way a context rule does.
-    // Only derived from the frame centre when the caller has no screen id to
-    // offer: a centre-resolved output is wrong for a scroll strip's off-screen
+    // Only derived from the frame center when the caller has no screen id to
+    // offer: a center-resolved output is wrong for a scroll strip's off-screen
     // parked windows, so a caller that HAS an id (the effect's ruleQuery()
     // funnel) derives the fields from that id instead and only falls back to
-    // the centre when the id resolves to no output.
+    // the center when the id resolves to no output.
     if (screenId.isEmpty()) {
         stampScreenShape(query, outputPixelSize(centreScreenOutput(w)));
     }
@@ -312,10 +312,10 @@ PhosphorRules::WindowQuery ruleQueryFor(KWin::EffectWindow* w, const QString& sc
     // KNOWN SELF-FEED HAZARD, unresolved: hasDecoration is rule OUTPUT
     // (SetHideTitleBar reaches KWin::Window::setNoBorder through the
     // decoration bridge) stamped back in as rule INPUT with no snapshot
-    // substitution — the exact shape applyOwnLayerFlags neutralises for the
+    // substitution — the exact shape applyOwnLayerFlags neutralizes for the
     // layer flags. Whether it actually oscillates depends on whether
     // setNoBorder(true) flips EffectWindow::hasDecoration(), which is
-    // KWin-version behaviour this code cannot verify statically. Do not
+    // KWin-version behavior this code cannot verify statically. Do not
     // scope a SetHideTitleBar rule on HasDecoration; a substitution needs a
     // pre-rule snapshot sourced from the DecorationManager's restore state
     // if this ever bites in practice. Its change edge refreshes only the

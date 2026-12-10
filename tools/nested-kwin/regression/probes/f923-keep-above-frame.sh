@@ -74,7 +74,7 @@ read -r X Y W H <<< "$(rect "$G")"
 CX=$((${X%.*} + ${W%.*} / 2))
 CY=$((${Y%.*} + ${H%.*} / 2))
 mmark "$MON"
-# KEY_LEFTMETA = 125: Meta+right drag from the centre is KWin's modifier resize.
+# KEY_LEFTMETA = 125: Meta+right drag from the center is KWin's modifier resize.
 fake abs "$CX" "$CY" wait 100 keydown 125 wait 50 down right wait 100 \
     path "$CX" "$CY" $((CX + 120)) $((CY + 80)) 15 20 wait 150 up right wait 50 keyup 125
 sleep 1.5

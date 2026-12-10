@@ -133,7 +133,7 @@ def prose_problems(s: str) -> list[str]:
     # must see verbatim. Strip once, up front, and test every arm against the
     # stripped copy.
     without_code = re.sub(r"`[^`]*`", "", s)
-    # NORMALISE the entity before the carve-out, not just before the test that finds it.
+    # NORMALIZE the entity before the carve-out, not just before the test that finds it.
     # The arm below looked for either spelling but is_title_separator splits on the literal
     # dash only, so "%1 &mdash; %2" yielded ONE part, failed the len==2 test and was
     # reported — a false positive on a shape CLAUDE.md explicitly allows.

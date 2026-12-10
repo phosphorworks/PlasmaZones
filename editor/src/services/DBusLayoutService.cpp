@@ -41,7 +41,7 @@ QString DBusLayoutService::loadLayout(const QString& layoutId)
         // Composed from the two strings this file already has rather than
         // re-worded into one: errorOccurred is now relayed verbatim, so a bare
         // "Layout ID cannot be empty" would toast with no hint of what failed,
-        // while re-wording the source would re-key the catalogue entry and drop
+        // while re-wording the source would re-key the catalog entry and drop
         // the translations all seven languages already have for both halves.
         Q_EMIT errorOccurred(
             PhosphorI18n::tr("Failed to load layout: %1").arg(PhosphorI18n::tr("Layout ID cannot be empty")));

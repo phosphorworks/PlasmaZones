@@ -131,7 +131,7 @@ Q_SIGNALS:
 
 private:
     /**
-     * @brief Authorise the caller of @ref setSnapAssistThumbnail and
+     * @brief Authorize the caller of @ref setSnapAssistThumbnail and
      *        @ref setWindowThumbnailDmabuf.
      *
      * The thumbnail-injection methods are a UI-spoofing primitive in the
@@ -153,7 +153,7 @@ private:
      *
      * A refused caller is answered with an AccessDenied error, so the slot's
      * own return value never reaches it. A direct (non-D-Bus) call has no
-     * remote peer to authorise and passes.
+     * remote peer to authorize and passes.
      *
      * @return true if the sender has been authenticated as kwin.
      */

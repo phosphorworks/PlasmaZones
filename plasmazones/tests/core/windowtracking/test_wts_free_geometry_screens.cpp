@@ -8,10 +8,10 @@
  * Two outputs side by side: DP-1 2560x1440 at the origin and DP-2 1920x1080
  * to its right, staged headlessly through FakePhysicalScreenSource. The
  * float-back read used to finish with the generic rescue, which measures each
- * virtual screen with a flat 100 px floor and re-centres by the nearest
- * screen centre. A window smaller than the floor, or one across a
+ * virtual screen with a flat 100 px floor and re-centers by the nearest
+ * screen center. A window smaller than the floor, or one across a
  * virtual-screen edge, read as off-screen and was clamped into one half or
- * onto the neighbouring monitor.
+ * onto the neighboring monitor.
  *
  * The same spots are kept relative to their monitor (F814): they follow an
  * output that moves, is re-plugged elsewhere or changes mode, and the session
@@ -83,7 +83,7 @@ private Q_SLOTS:
     }
 
     // An 80x60 palette near DP-1's right edge passes its own screen's overlap
-    // test but not the flat floor, and the centre-distance rescue picked DP-2
+    // test but not the flat floor, and the center-distance rescue picked DP-2
     // and moved it there.
     void smallFloatBackStaysOnItsMonitor()
     {
@@ -106,9 +106,9 @@ private Q_SLOTS:
         QCOMPARE(*back, spot);
     }
 
-    // The rescue itself picks the screen nearest the window's centre by its
-    // edges, not by the distance between centres: this rect is 41 px from
-    // DP-1's edge and 221 px from DP-2's, while DP-2's centre is the closer.
+    // The rescue itself picks the screen nearest the window's center by its
+    // edges, not by the distance between centers: this rect is 41 px from
+    // DP-1's edge and 221 px from DP-2's, while DP-2's center is the closer.
     void rescueTakesTheNearerEdge()
     {
         const auto rescued = m_service->validateGeometryForScreen(QRect(2525, 1225, 150, 150), {}, {});

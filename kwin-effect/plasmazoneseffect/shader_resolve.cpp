@@ -75,7 +75,7 @@ namespace ActionParam = PhosphorEngineRules::ActionParam;
 
 /// The event-scoped shader slot id for @p eventPath. Concatenation through
 /// the `QLatin1StringView + QString` overload allocates a single QString
-/// directly rather than materialising the prefix into its own QString first.
+/// directly rather than materializing the prefix into its own QString first.
 QString shaderSlotFor(const QString& eventPath)
 {
     return PhosphorEngineRules::ActionSlot::AnimShaderPrefix + eventPath;
@@ -230,10 +230,10 @@ PhosphorAnimation::Profile resolveAnimationMotionProfile(const PhosphorRules::Ru
 
 std::optional<qreal> resolveWindowOpacity(const PhosphorRules::ResolvedActions& resolved)
 {
-    // The opacity-slot id is a constant; hoist its QString materialisation
+    // The opacity-slot id is a constant; hoist its QString materialization
     // out of the per-paint hot path so each `resolveWindowOpacity` call
     // reuses the same heap allocation. `static const` is thread-safe under
-    // C++11+ [stmt.dcl] without further synchronisation.
+    // C++11+ [stmt.dcl] without further synchronization.
     static const QString kOpacitySlot = QString(PhosphorEngineRules::ActionSlot::Opacity);
     const auto action = resolved.slot(kOpacitySlot);
     if (!action) {
@@ -268,7 +268,7 @@ std::optional<qreal> resolveWindowOpacity(const PhosphorRules::ResolvedActions& 
     // completely-invisible window. The action descriptor's load-time
     // validator already rejects bools (it requires `isDouble`); reject
     // them at the consumer too so a runtime-constructed payload that
-    // bypasses the parser can't silently change opacity behaviour.
+    // bypasses the parser can't silently change opacity behavior.
     const QVariant v = raw.toVariant();
     if (v.typeId() == QMetaType::Bool) {
         return std::nullopt;
@@ -326,12 +326,12 @@ std::optional<ResolvedWindowAppearance> resolveWindowAppearance(const PhosphorRu
         }
         return static_cast<int>(d);
     };
-    // The focused and unfocused colours live on two separate single-colour slots
-    // (SetBorderColorActive / SetBorderColorInactive), each carrying its colour in
+    // The focused and unfocused colors live on two separate single-color slots
+    // (SetBorderColorActive / SetBorderColorInactive), each carrying its color in
     // the `value` param. The accent sentinel resolves to the matching system
-    // colour passed in @p systemColor (the accent/highlight for the active slot,
-    // the inactive colour for the inactive slot); anything else parses as a hex
-    // colour.
+    // color passed in @p systemColor (the accent/highlight for the active slot,
+    // the inactive color for the inactive slot); anything else parses as a hex
+    // color.
     const auto borderColorSlot = [&resolved](QLatin1StringView slot,
                                              const QColor& systemColor) -> std::optional<QColor> {
         const auto action = resolved.slot(QString(slot));
@@ -378,15 +378,15 @@ std::optional<ResolvedWindowAppearance> resolveWindowAppearance(const PhosphorRu
     out.borderRadius = intSlot(PhosphorEngineRules::ActionSlot::BorderRadius, PhosphorEngineRules::MaxBorderRadius);
     out.activeColor = borderColorSlot(PhosphorEngineRules::ActionSlot::BorderColorActive, accentColor);
     out.inactiveColor = borderColorSlot(PhosphorEngineRules::ActionSlot::BorderColorInactive, inactiveColor);
-    // Plain opacity+tint layer slots. The tint colour's accent sentinel
-    // resolves to the system accent (focus-independent, so the active colour
+    // Plain opacity+tint layer slots. The tint color's accent sentinel
+    // resolves to the system accent (focus-independent, so the active color
     // is the right system fallback). `out.opacity` stays unset here — it is
     // config-only, filled by resolveEffectiveWindowAppearance.
     out.showOpacityTint = boolSlot(PhosphorEngineRules::ActionSlot::OpacityTintVisible);
     out.tintStrength = unitDoubleSlot(PhosphorEngineRules::ActionSlot::TintStrength);
     out.tintColor = borderColorSlot(PhosphorEngineRules::ActionSlot::TintColor, accentColor);
-    // An omitted `inactive` mirrors the active colour, matching the retired
-    // global behaviour where a window with no distinct inactive colour kept its
+    // An omitted `inactive` mirrors the active color, matching the retired
+    // global behavior where a window with no distinct inactive color kept its
     // active border when unfocused.
     if (!out.inactiveColor) {
         out.inactiveColor = out.activeColor;
@@ -502,7 +502,7 @@ std::optional<qreal> resolveScrollFactor(const PhosphorRules::ResolvedActions& r
     // Finiteness FIRST: NaN compares false against both bounds, so the
     // reject-not-clamp test below passes it straight through, and the input
     // filter's `qint32(std::trunc(scaled))` on a NaN-scaled v120 delta is
-    // undefined behaviour. Infinities are equally out of contract and are
+    // undefined behavior. Infinities are equally out of contract and are
     // caught here rather than relying on the range test's sign.
     if (!std::isfinite(factor)) {
         return std::nullopt;

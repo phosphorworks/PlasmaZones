@@ -86,7 +86,7 @@ void SnappingTriggers::setAlwaysActivateOnDrag(bool enabled)
     if (alwaysActivateOnDrag() == enabled) {
         return;
     }
-    // Centralised in TriggerUtils::applyAlwaysActiveToggle so the
+    // Centralized in TriggerUtils::applyAlwaysActiveToggle so the
     // sentinel-cap + empty-list fallback dance stays in lockstep with
     // TilingTriggers::setAlwaysReinsertIntoStack. The factory
     // default protects users from a toggle-off + already-empty list
@@ -101,7 +101,7 @@ void SnappingTriggers::setAlwaysActivateOnDrag(bool enabled)
 
 void SnappingTriggers::setDragActivationTriggers(const QVariantList& triggers)
 {
-    // Centralised in TriggerUtils::normaliseExplicitEdit so the
+    // Centralized in TriggerUtils::normaliseExplicitEdit so the
     // strip-then-conditional-remerge sequence stays in lockstep with
     // the tiling controller's equivalent setter.
     const QVariantList next = TriggerUtils::normaliseExplicitEdit(triggers, alwaysActivateOnDrag());

@@ -46,7 +46,7 @@ namespace PlasmaZones {
 void SettingsSession::onSettingsPropertyChanged()
 {
     // isAnnouncingPaletteChange(): a runtime ApplicationPaletteChange
-    // (Settings::eventFilter) fires the zone-color NOTIFYs for the colours
+    // (Settings::eventFilter) fires the zone-color NOTIFYs for the colors
     // that follow the palette, but it is palette-driven, not a user edit, and
     // writes nothing. Flipping needsSave here would show a phantom
     // unsaved-changes footer on every theme switch.

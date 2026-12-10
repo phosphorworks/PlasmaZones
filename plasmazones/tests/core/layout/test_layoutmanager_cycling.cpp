@@ -144,7 +144,7 @@ private Q_SLOTS:
     // cycleToPreviousLayout. The index math is
     // `(currentIndex + direction + size) % size`, and the `+ size` term is
     // load-bearing for direction -1 from index 0: without it C++'s modulo
-    // yields -1 and visible.at(-1) is undefined behaviour, so a forward-only
+    // yields -1 and visible.at(-1) is undefined behavior, so a forward-only
     // suite would never see the guard fail.
     void testLayoutManager_cyclePrevious_wrapsBackwardsFromFirst()
     {

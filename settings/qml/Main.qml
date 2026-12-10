@@ -603,9 +603,9 @@ PhosphorUi.SettingsAppWindow {
     // handler, so the framework's prompt still fires.
     Connections {
         function onClosing(close) {
-            // Skip when the framework's dirty-state prompt cancelled the
+            // Skip when the framework's dirty-state prompt canceled the
             // close — geometry should only persist on an actual close, not
-            // on every cancelled-by-dialog attempt.
+            // on every canceled-by-dialog attempt.
             if (!close.accepted)
                 return;
 
@@ -858,7 +858,7 @@ PhosphorUi.SettingsAppWindow {
             // Queried against activeDirtyScope, not activePage: a condensed
             // page is the sole visible row for its whole feature area, so its
             // badge already counts the area's hidden leaves. Asking the
-            // narrower id here would grey out the one control that can clear
+            // narrower id here would gray out the one control that can clear
             // what the badge reports. The property NOTIFYs on both a page
             // change and a mode flip, so unlike a bare dirtyScopeFor(activePage)
             // call it does not strand this binding on the pre-flip scope.
@@ -960,7 +960,7 @@ PhosphorUi.SettingsAppWindow {
     // must survive the icon-only rail. Declaring `property bool compact` opts
     // out of the footer slot's default suppression (Sidebar.qml hides
     // compact-unaware footers outright), and the sidebar feeds the live value
-    // in. The compact form drops the label and centres the switch, with the
+    // in. The compact form drops the label and centers the switch, with the
     // label moved into a hover tooltip the way SidebarRow does it.
     sidebar.footerContent: Component {
         Item {
@@ -994,7 +994,7 @@ PhosphorUi.SettingsAppWindow {
                 spacing: advancedModeFooter.compact ? 0 : Kirigami.Units.smallSpacing
 
                 // Leading spacer, compact only. Paired with the trailing one it
-                // centres the lone switch in the rail; the layout skips both
+                // centers the lone switch in the rail; the layout skips both
                 // while they are hidden.
                 Item {
                     visible: advancedModeFooter.compact
@@ -1099,7 +1099,7 @@ PhosphorUi.SettingsAppWindow {
             // bind the badge's `visible` to it (read once via the
             // ternary) and to `isPageDirty()` directly — vs. the
             // earlier `dirtyPages` read, which
-            // materialised a fresh QStringList per row per emit.
+            // materialized a fresh QStringList per row per emit.
             Connections {
                 function onDirtyPagesChanged() {
                     trailingRow._dirtyTick++;

@@ -84,7 +84,7 @@ SettingsFlickable {
     readonly property real buildBuffer: Kirigami.Units.gridUnit * 20
     // Placeholder height a not-yet-built card reserves in the layout so
     // contentHeight (and scroll position) stays stable until the real card
-    // materialises. Sized to a collapsed card (header + inheritance banner
+    // materializes. Sized to a collapsed card (header + inheritance banner
     // + "Current:" line).
     readonly property real placeholderHeight: Kirigami.Units.gridUnit * 7
 

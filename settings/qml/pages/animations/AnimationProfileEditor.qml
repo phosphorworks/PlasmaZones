@@ -16,7 +16,7 @@ import Phosphor.Components as Components
  * for timing, effect id / parameter map for shader) and renders the
  * widget tree the per-event card needs (CurveThumbnail + Customize
  * button → CurveEditorDialog, timing-mode combo, duration slider,
- * CategoryMenuButton + ShaderParamsEditor — the shared editor + colour
+ * CategoryMenuButton + ShaderParamsEditor — the shared editor + color
  * dialog + lock / randomize host).
  *
  * The editor emits @c valueChanged() whenever any tracked field is
@@ -27,7 +27,7 @@ import Phosphor.Components as Components
  * global context, so shader-registry reactivity stays the consumer's.
  *
  * The shader-parameter sub-editor exposes reset / locking / randomize /
- * colour-picker affordances via the @c enableReset / @c enableLocking /
+ * color-picker affordances via the @c enableReset / @c enableLocking /
  * @c enableRandomize / @c enableImage flags.
  */
 ColumnLayout {
@@ -409,7 +409,7 @@ ColumnLayout {
     /// on that ancestor, so the ancestor and every event that inherits from it
     /// follow the preset again.
     signal shaderInheritedRevertRequested
-    /// Randomize all params. The editor rolls a new map (honouring the lock set)
+    /// Randomize all params. The editor rolls a new map (honoring the lock set)
     /// and assigns it to `shaderParams` BEFORE emitting. The signal
     /// payload carries the rolled map so a consumer that wants to
     /// persist (per-event card → controller) doesn't have to re-read
@@ -1032,7 +1032,7 @@ ColumnLayout {
                     root.shaderPresetWriteRequested("");
                 }
                 onPresetRevertRequested: root.shaderPresetRevertRequested()
-                // The shared editor owns the lock map and hosts the colour dialog, so
+                // The shared editor owns the lock map and hosts the color dialog, so
                 // only the value-write and randomize signals need handling here. Lock
                 // state is working-state only and is not re-emitted: no consumer
                 // persists it, and forwarding a signal nothing listens to only invites
@@ -1067,7 +1067,7 @@ ColumnLayout {
     }
 
     // ── Setter row ──────────────────────────────────────────────────
-    // Compact right-aligned picker in a labelled SettingsRow, matching the
+    // Compact right-aligned picker in a labeled SettingsRow, matching the
     // decoration chain's add row. The difference is the slot: this holds a
     // single shader, so picking REPLACES the row above (and None clears
     // it) rather than appending, and the button carries the current

@@ -22,7 +22,7 @@ namespace PlasmaZones::ShaderPackInstaller {
 namespace {
 
 /// metadata.json filename constant — pack-validation gates check for
-/// this file's presence and reject symlinked copies. Centralised so a
+/// this file's presence and reject symlinked copies. Centralized so a
 /// future schema rename happens in one place.
 constexpr QLatin1String kMetadataFilename{"metadata.json"};
 
@@ -144,7 +144,7 @@ Result install(const QString& sourceUrl, const QString& userShaderDir)
     if (sourcePath.startsWith(QLatin1String("file://")))
         sourcePath = QUrl(sourceUrl).toLocalFile();
 
-    // Normalise trailing slashes and `.`/`..` components — without
+    // Normalize trailing slashes and `.`/`..` components — without
     // this, a drop URL like `file:///path/to/pack/` produces an empty
     // fileName() below and the destDir collapses onto the user shader
     // dir itself, surfacing as a confusing "destination already exists"

@@ -10,7 +10,7 @@
  * fixed "defaults" blob), so it exercises the delta/resolution engine without
  * a real PhosphorConfig::Store.
  *
- * Pinned behaviour:
+ * Pinned behavior:
  *   - A root profile stores only what differs from the defaults; activating it
  *     reproduces the captured config (diff → resolve round-trip).
  *   - A three-level chain stores each node's delta against its PARENT-resolved
@@ -890,7 +890,7 @@ private Q_SLOTS:
 private:
     /// A store expecting the CURRENT version, unlike the fixture stores
     /// above (which pin formatVersion 5 for their synthetic groups). The
-    /// current-schema defaults blob must declare the zone-colour groups —
+    /// current-schema defaults blob must declare the zone-color groups —
     /// the migration path flattens the migrated delta back through the
     /// schema's group/key lists, dropping anything undeclared.
     ProfileStore::Config makeCurrentVersionConfig()
@@ -946,9 +946,9 @@ private:
     }
 
 private Q_SLOTS:
-    /// A profile file stamped v5 whose delta carries the old zone-colour
-    /// shape loads through the migration path: palette-snapshot colours drop
-    /// (UseSystem was on), pinned colours survive, the UseSystem key is gone,
+    /// A profile file stamped v5 whose delta carries the old zone-color
+    /// shape loads through the migration path: palette-snapshot colors drop
+    /// (UseSystem was on), pinned colors survive, the UseSystem key is gone,
     /// and the record is served under the current version.
     void olderProfileFileMigratesForward()
     {
@@ -969,7 +969,7 @@ private Q_SLOTS:
         QCOMPARE(rows.size(), 1);
         QCOMPARE(rows.first().toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Old"));
 
-        // The served delta went through migrateV5ToV6: the pinned colour
+        // The served delta went through migrateV5ToV6: the pinned color
         // survives, UseSystem is gone (dropped by the schema-key filter on
         // the way back out).
         QVERIFY(store.activateProfile(id.toString()));
@@ -1181,10 +1181,10 @@ private Q_SLOTS:
 
     /// The version guards around the forward migration: a file older than
     /// the readable floor and a file newer than the build are refused, while
-    /// a pre-v6 CHILD whose delta overrides zone colours is KEPT with those
+    /// a pre-v6 CHILD whose delta overrides zone colors is KEPT with those
     /// entries dropped (their snapshot-vs-pick intent needs its parents,
     /// which the per-file path cannot see, so inheriting the parent's
-    /// colours is the closest defensible reading — refusing the whole file
+    /// colors is the closest defensible reading — refusing the whole file
     /// would silently re-root its own children).
     void unreadableProfileVersionsAreRefusedAndAmbiguousChildColorsDrop()
     {
@@ -1199,7 +1199,7 @@ private Q_SLOTS:
         childColors.insert(QStringLiteral("Highlight"), QStringLiteral("#ffaa0000"));
         QJsonObject childDelta;
         childDelta.insert(QStringLiteral("Snapping.Zones.Colors"), childColors);
-        // A non-colour override that must SURVIVE the colour strip.
+        // A non-color override that must SURVIVE the color strip.
         childDelta.insert(QStringLiteral("GroupA"), QJsonObject{{QStringLiteral("k1"), 42}});
         QVERIFY(writeProfileFileFixture(ambiguousChild, 5, childDelta, parent));
 
@@ -1213,7 +1213,7 @@ private Q_SLOTS:
         QVERIFY(rowById.contains(parent.toString()));
         QVERIFY(rowById.contains(ambiguousChild.toString()));
 
-        // The child's zone-colour override was dropped (the resolved blob
+        // The child's zone-color override was dropped (the resolved blob
         // carries the defaults seed's empty sentinel, not the child's pin)
         // while its other override survived the strip.
         QVERIFY(store.activateProfile(ambiguousChild.toString()));

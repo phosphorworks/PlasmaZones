@@ -241,7 +241,7 @@ private Q_SLOTS:
     // Cross-screen twin: a mid-drag cancel of a cross-screen adoption retiles
     // BOTH screens (target, then the prior screen the window is restored to),
     // and the non-screen-scoped filter must suppress the dragged window's
-    // geometry in each while neighbours still reflow.
+    // geometry in each while neighbors still reflow.
     void testCrossScreen_midDragCancelSkipsDraggedGeometryOnBothScreens()
     {
         AutotileEngine engine(nullptr, nullptr, nullptr, PlasmaZones::TestHelpers::testRegistry());
@@ -279,7 +279,7 @@ private Q_SLOTS:
     }
 
     // Eviction twin: the mid-drag cancel's unfloat-the-victim retile must
-    // still skip the dragged window while re-tiling the restored neighbour.
+    // still skip the dragged window while re-tiling the restored neighbor.
     void testEviction_midDragCancelSkipsDraggedGeometry()
     {
         AutotileEngine engine(nullptr, nullptr, nullptr, PlasmaZones::TestHelpers::testRegistry());
@@ -292,7 +292,7 @@ private Q_SLOTS:
         QVERIFY(state);
         state->setCalculatedZones({QRect(0, 0, 700, 1000), QRect(700, 0, 600, 1000), QRect(1300, 0, 600, 1000)});
 
-        // Fresh adoption over the cap evicts C (last tiled neighbour).
+        // Fresh adoption over the cap evicts C (last tiled neighbor).
         QVERIFY(engine.beginDragInsertPreview(QStringLiteral("newcomer"), screen));
         QVERIFY(!engine.tilingStateForScreen(screen)->tiledWindows().contains(QStringLiteral("C")));
 
@@ -327,7 +327,7 @@ private Q_SLOTS:
         engine.cancelDragInsertPreview();
 
         QVERIFY(tiledSpy.count() >= 1);
-        // Neighbour guard first, mirroring the mid-drag twin: an emission
+        // Neighbor guard first, mirroring the mid-drag twin: an emission
         // with no geometry entries at all would satisfy neither assertion
         // meaningfully, and the helper answers false for a payload whose
         // shape changed, which the positive alone would misread as regression.
@@ -343,7 +343,7 @@ private Q_SLOTS:
     // While the daemon-set mark names a window, NO retile may emit its
     // geometry — this is what protects the window in the user's hand from
     // retiles the preview/cancel filters never see (a deferred geometry
-    // retry, a neighbour opening or closing, discussion #1028).
+    // retry, a neighbor opening or closing, discussion #1028).
     void testInteractiveDragMark_suppressesGeometryUntilCleared()
     {
         AutotileEngine engine(nullptr, nullptr, nullptr, PlasmaZones::TestHelpers::testRegistry());
@@ -636,7 +636,7 @@ private Q_SLOTS:
         QCOMPARE(engine.computeDragInsertIndexAtPoint(screen, QPoint(5000, 5000)), 1);
 
         // Cursor over the DRAGGED window's own zone is a stable identity: it
-        // answers that zone rather than skipping to a neighbour. Skipping
+        // answers that zone rather than skipping to a neighbor. Skipping
         // would re-match under the cursor on the next tick and oscillate.
         const int ownIndex = state->tiledWindows().indexOf(QStringLiteral("A"));
         QVERIFY(ownIndex >= 0);
@@ -737,7 +737,7 @@ private Q_SLOTS:
     }
 
     // =========================================================================
-    // Eviction path: maxWindows cap forces a neighbour float on adoption
+    // Eviction path: maxWindows cap forces a neighbor float on adoption
     // =========================================================================
 
     void testEviction_cancelRestoresFloatedNeighbour()
@@ -751,12 +751,12 @@ private Q_SLOTS:
         const QStringList originalTiled = engine.tilingStateForScreen(screen)->tiledWindows();
         QCOMPARE(originalTiled.size(), 3);
 
-        // Fresh adoption pushes count to 4 > maxWindows=3 → last neighbour is floated.
+        // Fresh adoption pushes count to 4 > maxWindows=3 → last neighbor is floated.
         QVERIFY(engine.beginDragInsertPreview(QStringLiteral("newcomer"), screen));
         QVERIFY(engine.hasDragInsertPreview());
         QCOMPARE(engine.tilingStateForScreen(screen)->tiledWindowCount(), 3);
 
-        // Cancel must unfloat the evicted neighbour and remove the newcomer.
+        // Cancel must unfloat the evicted neighbor and remove the newcomer.
         engine.cancelDragInsertPreview();
         QVERIFY(!engine.hasDragInsertPreview());
         QCOMPARE(engine.tilingStateForScreen(screen)->tiledWindows(), originalTiled);
@@ -775,7 +775,7 @@ private Q_SLOTS:
         QVERIFY(engine.beginDragInsertPreview(QStringLiteral("newcomer"), screen));
         engine.commitDragInsertPreview();
 
-        // Evicted neighbour should be routed through the batch-float signal.
+        // Evicted neighbor should be routed through the batch-float signal.
         // The COUNT alone does not show that: a batch naming the newcomer, or
         // any other window, satisfies it. Walk the payload for the evicted id,
         // the way testCommit_freshAdoptionEmitsFloatSync does.
@@ -858,7 +858,7 @@ private Q_SLOTS:
         QVERIFY(engine.beginDragInsertPreview(QStringLiteral("X"), s2));
         QVERIFY(engine.hasDragInsertPreview());
 
-        // Remove s2 from autotile — preview must be cancelled before its
+        // Remove s2 from autotile — preview must be canceled before its
         // PhosphorTiles::TilingState gets torn down.
         engine.setAutotileScreens({s1});
         QVERIFY(!engine.hasDragInsertPreview());

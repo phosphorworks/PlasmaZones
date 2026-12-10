@@ -55,7 +55,7 @@ Item {
 
     // A disabled row is hidden rather than shown super-dimmed: when a setting
     // can't apply in the current state there's nothing actionable in it, so it
-    // collapses out of the layout instead of leaving dead, greyed space. This
+    // collapses out of the layout instead of leaving dead, grayed space. This
     // tracks `enabled` directly, so a row disabled by an ancestor (e.g. a
     // card-level master toggle) hides too. The advancedOnly tier folds in
     // multiplicatively. Consumers that set their own `visible` binding

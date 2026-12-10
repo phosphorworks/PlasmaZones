@@ -3,7 +3,7 @@
 
 /**
  * @file test_wta_snap_desktop_nav.cpp
- * @brief Snap focus at the edge of a layout with no neighbour output: it
+ * @brief Snap focus at the edge of a layout with no neighbor output: it
  *        steps onto the next desktop and enters at that desktop's first zone
  *        (its last stepping back), taking only windows that desktop's own
  *        store holds in the current activity (F387, F146, F225, F340). Also
@@ -588,7 +588,7 @@ private:
     }
 
     /// DP-1 runs the fixture's layout on desktops 1 and 2, desktop 1 shown,
-    /// with no neighbour output so focus at its edge steps desktops.
+    /// with no neighbor output so focus at its edge steps desktops.
     static void twoDesktops(SnapNavFixture& f)
     {
         f.layouts->assignLayout(kLeft, 2, QString(), f.layout);

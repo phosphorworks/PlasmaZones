@@ -238,7 +238,7 @@ void TestSnapAssistThumbnailProvider::requestImageHonoursRequestedSize()
 void TestSnapAssistThumbnailProvider::bracedUuidHandleLookup()
 {
     // Compositor handles arrive as braced UUIDs ("{xxxxxxxx-...}"). The
-    // provider normalises to the unbraced form internally so the URL path
+    // provider normalizes to the unbraced form internally so the URL path
     // component contains only RFC-3986 unreserved characters and survives
     // QUrl percent-encoding policy changes unchanged. Both braced and
     // unbraced lookups must resolve to the same cache slot.
@@ -265,7 +265,7 @@ void TestSnapAssistThumbnailProvider::bracedUuidHandleLookup()
 
 void TestSnapAssistThumbnailProvider::concurrentReadWriteIsRaceFree()
 {
-    // Provider's @c m_mutex serialises @c insert (main thread, on D-Bus
+    // Provider's @c m_mutex serializes @c insert (main thread, on D-Bus
     // dispatch) against @c requestImage / @c urlFor (QML image-loader
     // worker thread). This stress test runs a writer and a reader
     // against the same handles in parallel; under TSan / ASan the

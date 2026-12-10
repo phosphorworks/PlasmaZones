@@ -204,7 +204,7 @@ void PageRegistry::setActivePage(const QString& page)
             // mode wants the simple Animations surface, not the dashboard.
             // Most AdvancedOnly pages declare no counterpart (only the three
             // condensed surfaces do), so without this the mode toggle throws
-            // away the user's location for the majority of the catalogue.
+            // away the user's location for the majority of the catalog.
             // Nearest-first: parentChainFor returns the chain root-first.
             QString fallback;
             const QStringList chain = m_app->parentChainFor(target);
@@ -365,7 +365,7 @@ void PageRegistry::recomputeDirtyPages(const std::function<bool(const QString&)>
     // latch even when the recomputed membership happens to match.
     m_valueBlindDirty = false;
     if (m_dirtyPages != before) {
-        // Through the wrapper (not a bare emit) so this path honours the
+        // Through the wrapper (not a bare emit) so this path honors the
         // BatchScope coalescing like every other membership change.
         announceDirtyPages();
     }

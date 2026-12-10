@@ -129,7 +129,7 @@ StripTransitionManager::CompiledStripShader* StripTransitionManager::compiledSha
         KWin::ShaderTrait::MapTexture, vertWithKwinDefine, fragWithKwinDefine);
     bool abandonedForContract = false;
     if (shader && shader->uniformLocation("uStrip") < 0) {
-        // A pack that never samples uStrip has it optimised out at link
+        // A pack that never samples uStrip has it optimized out at link
         // time. The quad REPLACES the output (blend off), so running such a
         // pack discards the live scene for sourceless pixels — abandon to
         // the plain translation instead, via the same null-shader sentinel
@@ -141,7 +141,7 @@ StripTransitionManager::CompiledStripShader* StripTransitionManager::compiledSha
     }
     if (shader && shader->uniformLocation("uBelow") < 0) {
         // The generated main's re-composite always samples uBelow, so a
-        // link that optimised it out means the re-composite is not in the
+        // link that optimized it out means the re-composite is not in the
         // program: strip_transition.glsl no longer installs it, or an
         // include shadowed it. Same consequence as a bypassed entry point
         // (black gaps), same abandonment; the definesMain check above

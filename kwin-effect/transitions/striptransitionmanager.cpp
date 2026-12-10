@@ -256,7 +256,7 @@ bool StripTransitionManager::paintOutput(const KWin::RenderTarget& renderTarget,
         // through to the normal scene THIS frame; reapSettled frees the
         // entry from postPaintScreen. Release the cursor hide NOW rather
         // than leaving it to that reap: the normal scene about to paint
-        // draws KWin's overlay item at the end of its walk and honours the
+        // draws KWin's overlay item at the end of its walk and honors the
         // item's visibility at draw time, so showing the cursor here puts
         // it in this very frame. Left until postPaintScreen, the settle
         // frame would paint with no cursor at all — one blink at the end
@@ -284,7 +284,7 @@ bool StripTransitionManager::paintOutput(const KWin::RenderTarget& renderTarget,
         // immediately, do not add reads between these two lines. The hide
         // release after it is for a pack hot-reloaded into a compile failure
         // MID-LEG: the previous frame painted with the cursor hidden, and the
-        // normal scene about to paint this one honours the item's visibility.
+        // normal scene about to paint this one honors the item's visibility.
         endOutput(screen);
         updateCursorHiding();
         return false;
@@ -325,7 +325,7 @@ bool StripTransitionManager::paintOutput(const KWin::RenderTarget& renderTarget,
         if (!pass->captureTex) {
             // Allocation failed — abandon this LEG rather than retry per
             // frame. A later wheel batch re-arms via notifyLeg and retries
-            // the allocation once per batch, which is the wanted behaviour
+            // the allocation once per batch, which is the wanted behavior
             // for a transient failure and bounded for a persistent one.
             // `it`/`pass` are DEAD after endOutput — return immediately. The
             // hide release covers a size or format change mid-leg whose
@@ -485,7 +485,7 @@ bool StripTransitionManager::paintOutput(const KWin::RenderTarget& renderTarget,
                 // and post-processed by the pack, which is strictly worse than
                 // the boundary this election used to find. Falling back to the
                 // topmost parked member reverts that case to the pre-skip
-                // behaviour instead.
+                // behavior instead.
                 if (m_effect->scrollParkedOffscreen(sw, m_effect->getWindowId(sw))) {
                     topStripParked = i;
                     if (bottomStripParked < 0) {
@@ -885,9 +885,9 @@ void StripTransitionManager::snapshotBelowCapture()
     pass.belowTex->bind();
     glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, size.width(), size.height());
     glBindTexture(GL_TEXTURE_2D, 0);
-    // Zero the capture's ALPHA and keep its colour: the strip band paints
+    // Zero the capture's ALPHA and keep its color: the strip band paints
     // over this with its real coverage, so from here on the capture's alpha
-    // is exactly the strip layer's, while the colour beneath the columns
+    // is exactly the strip layer's, while the color beneath the columns
     // stays for the effect's own backdrop capture to read.
     TransitionPass::clearAlpha(0.0f);
 }

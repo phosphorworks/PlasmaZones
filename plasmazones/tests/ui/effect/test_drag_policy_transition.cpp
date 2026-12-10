@@ -3,7 +3,7 @@
 
 // DragPolicyTransition: what the effect does when it adopts a drag policy,
 // from the beginDrag reply or a mid-drag flip. Each row names the earlier
-// behaviour it reverses where there was one; the old code was a KWin-typed
+// behavior it reverses where there was one; the old code was a KWin-typed
 // slot with no unit seam.
 
 #include "plasmazoneseffect/dragpolicytransition.h"

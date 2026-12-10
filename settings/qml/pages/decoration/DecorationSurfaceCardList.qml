@@ -11,7 +11,7 @@ import org.phosphor.control
  * AnimationEventCardList. Only cards whose slot intersects the visible
  * viewport (plus a build-ahead buffer) are instantiated; each
  * DecorationSurfaceCard embeds a ChainEditor (per-pack ShaderParamsEditor,
- * colour dialogs), so building a whole page eagerly is the dominant
+ * color dialogs), so building a whole page eagerly is the dominant
  * first-visit cost. See AnimationEventCardList for the full rationale of the
  * latching viewport gate; this is the same pattern with a surface model.
  *
@@ -56,7 +56,7 @@ SettingsFlickable {
     // slightly before it scrolls into view.
     readonly property real buildBuffer: Kirigami.Units.gridUnit * 20
     // Placeholder height a not-yet-built card reserves so contentHeight (and
-    // scroll position) stays stable until the real card materialises. Sized to
+    // scroll position) stays stable until the real card materializes. Sized to
     // a collapsed card (header + inheritance banner + "Current:" line).
     readonly property real placeholderHeight: Kirigami.Units.gridUnit * 7
 

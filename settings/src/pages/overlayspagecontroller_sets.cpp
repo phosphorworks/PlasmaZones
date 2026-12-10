@@ -230,7 +230,7 @@ void OverlaysPageController::initSetsStore()
             // anyway, so accepting it here would mean passing validation and
             // then failing mid-commit. Unlike a layout, a pack id is a global
             // name — a set naming one this machine lacks is a set this machine
-            // genuinely cannot honour, not merely one describing other layouts.
+            // genuinely cannot honor, not merely one describing other layouts.
             const QString shaderId = shaderIdValue.toString();
             if (!shaderId.isEmpty() && m_shaderRegistry && m_shaderRegistry->shaderInfo(shaderId).isEmpty())
                 return false;
@@ -242,12 +242,12 @@ void OverlaysPageController::initSetsStore()
     // A layout UUID is per-installation, so a set shared between machines names
     // layouts the other has never seen even when it has the same layouts by
     // name. Refusing the set — what decoration and motion do for a path they do
-    // not recognise — would make shared overlay sets useless, so apply skips
+    // not recognize — would make shared overlay sets useless, so apply skips
     // those entries instead. This predicate tells the store the same thing, so
     // an entry apply skipped cannot hold the active badge dark.
     //
     // Held in a local and copied into BOTH closures below, so apply and the
-    // badge can never disagree about which entries this machine can honour.
+    // badge can never disagree about which entries this machine can honor.
     const auto applicable = [this](const QString& path) {
         if (isGlobalPath(path))
             return true;
@@ -305,7 +305,7 @@ void OverlaysPageController::initSetsStore()
     // turn. The signal carries arguments the slot does not take, which Qt
     // allows.
     //
-    // This covers the layout catalogue too, even though a layout add or remove
+    // This covers the layout catalog too, even though a layout add or remove
     // changes which entries are applicable without any assignment changing:
     // the constructor forwards ILayoutSourceRegistry::contentsChanged into
     // shaderProfileChanged, so it arrives here. A second direct connection

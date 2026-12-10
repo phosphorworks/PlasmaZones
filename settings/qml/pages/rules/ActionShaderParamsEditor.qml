@@ -120,7 +120,7 @@ Components.ShaderParamsEditor {
         }
     }
     // The shared editor owns the session-only lock map and hosts the
-    // colour dialog; the rule only persists values. Locks reset on
+    // color dialog; the rule only persists values. Locks reset on
     // effect switch via the hosting Loader in ActionRow.qml (its
     // Connections handler lives there, not in this Component file).
     onValueChanged: function (effectId, paramId, value) {

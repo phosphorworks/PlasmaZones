@@ -828,7 +828,7 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
     // an Application-subject `AppId AppIdMatches <pattern>` matcher with a
     // terminal `Exclude` action — the same shape the legacy runtime bridge
     // produced for the daemon's navigation gates (see
-    // `appendExclusionRulesFromStash` for the builder), so behaviour is
+    // `appendExclusionRulesFromStash` for the builder), so behavior is
     // preserved for an upgrading user.
     appendExclusionRulesFromStash(rules, exclusionStash);
 
@@ -839,11 +839,11 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
     // action type the effect's shouldAnimateWindow gate resolves against.
     // Migration preserves the legacy effect-side Contains-leaf semantics
     // so an upgrading user's "no animations for firefox" rule keeps the
-    // same matching behaviour.
+    // same matching behavior.
     appendAnimationExclusionRulesFromStash(rules, animationExclusionStash);
 
     // ── Premade Steam rule ─────────────────────────────────────────────────
-    // Ship the built-in fix for Steam's tiling misbehaviour — the Friends List
+    // Ship the built-in fix for Steam's tiling misbehavior — the Friends List
     // and self-drawn notification-toast top-levels that slip the effect's
     // structural popup filter and get auto-tiled. Seeded once here so every
     // fresh install AND every v3→v4 upgrade gets it; the
@@ -978,14 +978,14 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
     // the four `_v4*Stash` scratch keys (`_v4DisableStash`,
     // `_v4AnimationRulesStash`, `_v4ExclusionStash`,
     // `_v4AnimationExclusionStash`) remain to be cleaned up here.
-    // Serialised under the cross-process QLockFile acquired in
+    // Serialized under the cross-process QLockFile acquired in
     // `ensureJsonConfig` (see the QLockFile setup near the top of that
     // function): on a successful tryLock the rewrite races no peer, so
     // the value we read into configRoot at the top of this function is
     // still authoritative here. The lock is best-effort — a tryLock
     // failure logs a warning at the matching site and falls through, in
     // which case a concurrent peer COULD interleave; the warning is the
-    // operator's signal that the serialisation guarantee was downgraded.
+    // operator's signal that the serialization guarantee was downgraded.
     // Predicate gates the rewrite so a clean config (no stash keys) isn't
     // needlessly touched.
     if (haveConfig
@@ -1071,7 +1071,7 @@ bool ConfigMigration::repairSeededSteamRule(const QString& jsonPath)
     // Rewritten in place rather than dropped and re-seeded: the seeder only
     // runs on the rebuild path, so a config that is already converted would
     // otherwise keep the stale rule forever. Idempotent — once repaired,
-    // `isRetiredSteamRuleShape` stops recognising it and the re-run is a
+    // `isRetiredSteamRuleShape` stops recognizing it and the re-run is a
     // no-op.
     bool failed = false;
     const bool ok = withRuleSet(jsonPath, "repairSeededSteamRule", [&failed](PhosphorRules::RuleSet& ruleSet) {
@@ -1105,7 +1105,7 @@ bool ConfigMigration::repairSeededSteamRule(const QString& jsonPath)
         //  - The priority carried across is whatever band the rule was in
         //    before. The retired shape nested a None{} and so sat in Advanced,
         //    while the corrected shape also nests a group and files there too,
-        //    so the two now agree — but a rule the user had re-prioritised
+        //    so the two now agree — but a rule the user had re-prioritized
         //    keeps their number rather than being re-stamped, which is the
         //    same contract every other user-owned field gets here.
         PhosphorRules::Rule repaired = *stored;

@@ -114,7 +114,7 @@ private Q_SLOTS:
     /// v1→v2 animation migration MUST canonicalise the curve spec
     /// through `CurveRegistry` when the input resolves to a known
     /// factory. Without this, a settings-UI edit after migration would
-    /// re-serialise the curve via `Easing::toString()` (which always
+    /// re-serialize the curve via `Easing::toString()` (which always
     /// emits canonical wire form) and produce a spurious config rewrite
     /// on first interaction — even though the user made no change.
     ///

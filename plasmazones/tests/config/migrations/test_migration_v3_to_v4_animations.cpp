@@ -673,7 +673,7 @@ private Q_SLOTS:
     // `WindowClass Contains <pattern>` (window classes) leaves — the
     // same match semantics the legacy effect-side bridge produced for
     // the animation pipeline, so an upgrading user's "no animations for
-    // firefox" rule keeps the same matching behaviour.
+    // firefox" rule keeps the same matching behavior.
 
     void testAnimationExclusions_applicationsBecomeDesktopFileContainsRules()
     {

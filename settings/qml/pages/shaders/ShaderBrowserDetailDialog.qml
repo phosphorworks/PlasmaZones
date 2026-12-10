@@ -225,7 +225,7 @@ Kirigami.Dialog {
             if (live[named[i]] !== undefined)
                 out[named[i]] = live[named[i]];
         // The tolerant compare, not `!==`: a value can come back from C++ as an int where
-        // it went in as a double, or a colour as a QColor rather than its string, and a
+        // it went in as a double, or a color as a QColor rather than its string, and a
         // strict test then reads an untouched key as user-changed and pins it.
         for (const key in live)
             if (applied[key] === undefined || !root._sameValue(live[key], applied[key]))
@@ -270,7 +270,7 @@ Kirigami.Dialog {
     // non-audio pack's dialog session does not spawn the external CAVA process at all.
     // Only the animation controller can answer per pack (packInfo); the zone and
     // decoration controllers expose no such probe, so those kinds keep the historical
-    // start-always behaviour, a known cost until their bridges grow one. The pointer
+    // start-always behavior, a known cost until their bridges grow one. The pointer
     // controller has no audio API at all, so there is nothing to start and asking would
     // call a method that does not exist.
     function _packWantsAudio() {
@@ -746,7 +746,7 @@ Kirigami.Dialog {
                             // Parameters only. The old footer button called
                             // _resetPreview(), which also restarted the preview
                             // clock, cleared every lock and rebuilt the
-                            // renderer — reasonable for a button labelled
+                            // renderer — reasonable for a button labeled
                             // "Default" sitting apart from the editor, but not
                             // what a reset beside lock-all and randomize should
                             // do. Locks survive, matching randomize, which
@@ -940,9 +940,9 @@ Kirigami.Dialog {
                     anchors.margins: Kirigami.Units.smallSpacing
                     visible: root._zonePreview
                     radius: Kirigami.Units.smallSpacing
-                    // True black, not a theme colour: it is what shows while the
+                    // True black, not a theme color: it is what shows while the
                     // wallpaper decodes and where it cannot be resolved, and a
-                    // tinted ground would contaminate the previewed colours.
+                    // tinted ground would contaminate the previewed colors.
                     color: "black"
                     border.width: 1
                     border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
@@ -1127,8 +1127,8 @@ Kirigami.Dialog {
             // Store the STRING form, matching the editor twin and every other
             // producer of this map (randomize, preset load): a QColor object
             // renders fine live (extractColor converts) but skips the registry's
-            // colour normalisation and does not survive the preset store's JSON
-            // serialisation, dropping the alpha the picker's ShowAlphaChannel let
+            // color normalization and does not survive the preset store's JSON
+            // serialization, dropping the alpha the picker's ShowAlphaChannel let
             // the user choose (or the whole param).
             if (paramId.length > 0)
                 root._setLiveParam(paramId, selectedColor.toString());

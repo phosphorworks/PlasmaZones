@@ -38,8 +38,8 @@ private Q_SLOTS:
         QCOMPARE(verdict(refused()), Verdict::Nudge);
     }
 
-    // The autotile centring pass centred the refusing client before the nudge
-    // ran. Its frame is the refused size at the centred position, and the
+    // The autotile centring pass centered the refusing client before the nudge
+    // ran. Its frame is the refused size at the centered position, and the
     // nudge still runs: the centring pass is no reason to keep the client from
     // its tile.
     void refusedCentred_nudges()

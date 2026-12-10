@@ -13,7 +13,7 @@ import Phosphor.Components as Components
  * ActionRow's `_params` Repeater/Loader picks one of these `Component`s by the
  * param `kind` (never an action-type ladder). They live here rather than inline
  * in ActionRow; the split is purely a home for the Components, not a
- * behavioural boundary.
+ * behavioral boundary.
  *
  * Each Component body is UNCHANGED from when it lived in ActionRow: it still
  * reads `row.*` (the ActionRow instance, injected below) and `parent.modelData`
@@ -46,7 +46,7 @@ QtObject {
     // Param-editor Components — the `modelData` they reference is the
     // **Loader**'s `modelData` (set by Repeater), reached via `parent.modelData`
     // since each loaded item is parented to the Loader. A `required property
-    // var modelData` on the inner control wouldn't be initialised — Loader
+    // var modelData` on the inner control wouldn't be initialized — Loader
     // doesn't auto-forward its own modelData into the loaded item's scope.
     property Component _stringParamEditor: Component {
         TextField {
@@ -181,7 +181,7 @@ QtObject {
                 id: zoneNamesField
 
                 Layout.fillWidth: true
-                // Normalised display (trimmed, deduped, separator-bearing names
+                // Normalized display (trimmed, deduped, separator-bearing names
                 // quoted) re-binds after each edit.
                 text: row.controller ? row.controller.formatZoneNameList(zoneNamesRow._names) : zoneNamesRow._names.join(", ")
                 placeholderText: i18nc("@info:placeholder zone names for a snap-to-zone rule", "e.g. Editor, Terminal")
@@ -242,7 +242,7 @@ QtObject {
             // rather than committed as a value the validator rejects.
             readonly property real _maxZoneOrdinal: editors._snapToZoneBound(_param.key)
 
-            // Normalised display (sorted, deduped) re-binds after each edit.
+            // Normalized display (sorted, deduped) re-binds after each edit.
             text: _zones.join(", ")
             placeholderText: i18nc("@info:placeholder zone numbers for a snap-to-zone rule", "e.g. 1, 2 or 1-2")
             Accessible.name: _param.label
@@ -299,7 +299,7 @@ QtObject {
                 // with a generic footer message that does not name the field).
                 // Restore via Qt.binding (not a bare `text = ...`) so the
                 // declarative `text: _zones.join(", ")` binding survives and
-                // keeps normalising on later edits. With names present, an
+                // keeps normalizing on later edits. With names present, an
                 // empty ordinal list is a legitimate "names only" target.
                 if (parsed.length === 0 && !editors._snapToZoneHasNames(row.action)) {
                     text = Qt.binding(function () {
@@ -365,38 +365,38 @@ QtObject {
         }
     }
 
-    // Colour swatch + picker for `kind == "color"` params — the single `value`
-    // colour on SetBorderColorActive / SetBorderColorInactive / SetTintColor
-    // plus the overlay-colour actions. Stores a `#AARRGGBB` wire string
+    // Color swatch + picker for `kind == "color"` params — the single `value`
+    // color on SetBorderColorActive / SetBorderColorInactive / SetTintColor
+    // plus the overlay-color actions. Stores a `#AARRGGBB` wire string
     // (alpha-first, matching QColor::HexArgb and the global zone/border
-    // colours) so transparency set in the picker survives. The validator
+    // colors) so transparency set in the picker survives. The validator
     // accepts the `#AARRGGBB` shape and the effect-side consumer parses it via
     // `QColor(QString)` (which reads 9-digit hex alpha-first).
     //
     // Presented through ThemeFallbackColorControl — the same swatch, hex
-    // label, and reset every settings-page colour row uses — with "accent" as
+    // label, and reset every settings-page color row uses — with "accent" as
     // the sentinel. Only the three border/tint actions carry the accent
-    // concept (their consumer resolves the token; the overlay-colour actions'
+    // concept (their consumer resolves the token; the overlay-color actions'
     // validator is plain hex), so Reset exists only on those.
     property Component _colorParamEditor: Component {
         RowLayout {
             id: colorEditorRoot
 
             readonly property var _param: parent.modelData
-            // Final fallback (colour param with no stored value) derives from
+            // Final fallback (color param with no stored value) derives from
             // the theme's accent rather than a hardcoded hex (CLAUDE.md:
             // never hardcode colors). Unreachable in practice —
-            // defaultPayloadFor always seeds a colour param.
+            // defaultPayloadFor always seeds a color param.
             readonly property string _hex: (row.action[_param.key] !== undefined && row.action[_param.key] !== "") ? String(row.action[_param.key]) : String(Kirigami.Theme.highlightColor)
             // Whether this action's consumer resolves the "accent" sentinel:
             // published on the param descriptor (acceptsAccent) so this
             // editor, defaultPayloadFor's seeding, and ActionRow's
             // type-switch migration all read one C++ source of truth.
             readonly property bool _accentCapable: colorEditorRoot._param.acceptsAccent === true
-            // The accent sentinel follows the system colour scheme per focus state,
+            // The accent sentinel follows the system color scheme per focus state,
             // the same split updateWindowDecoration applies: the focused (active) slot
-            // adopts the highlight colour, the unfocused (inactive) slot the inactive
-            // colour. Preview the matching system colour WITH its alpha so the swatch
+            // adopts the highlight color, the unfocused (inactive) slot the inactive
+            // color. Preview the matching system color WITH its alpha so the swatch
             // shows what the border will actually draw instead of one opaque accent
             // for both. Falls back to the theme highlight when settings are absent.
             readonly property color _accentColor: !row.appSettings ? Kirigami.Theme.highlightColor : (row.action.type === "setBorderColorInactive" ? row.appSettings.inactiveColor : row.appSettings.highlightColor)
@@ -409,12 +409,12 @@ QtObject {
                 fallbackLabel: i18n("Accent")
                 themeColor: colorEditorRoot._accentColor
                 // Reset only where the sentinel means something: writing
-                // "accent" into an overlay-colour action would fail its
+                // "accent" into an overlay-color action would fail its
                 // plain-hex validator.
                 showReset: colorEditorRoot._accentCapable
                 resetAccessibleName: i18n("Reset to the system accent color")
                 resetToolTip: i18n("Follow the system accent color")
-                // The PAGE-LEVEL colour picker (via the appSettings bridge)
+                // The PAGE-LEVEL color picker (via the appSettings bridge)
                 // rather than a delegate-scoped ColorDialog: a rule-list
                 // rebuild while the dialog is open would destroy this delegate
                 // and tear the popup down under the user.
@@ -844,7 +844,7 @@ QtObject {
             // action has no ancestor to inherit from, so what it stores IS its own.
             packParameters: row.action[row._decorationParamsKey] || row._emptyShaderParams
             packOwnParameters: row.action[row._decorationParamsKey] || row._emptyShaderParams
-            // The compositor already honours a rule's per-layer presets
+            // The compositor already honors a rule's per-layer presets
             // (decorations.cpp resolves each one), so without these two bindings
             // the key shipped consumable but unauthorable. The null bridge hid
             // every layer's preset row, and a rule that carried one showed its
@@ -983,10 +983,10 @@ QtObject {
     // overlay twin of _animationEventEditor, where the animation rule picks the
     // event node it overrides. The rows are the assignments page's own cards
     // (assignableLayouts: every layout, plus any layout an override still
-    // names after the layout was deleted, labelled the way that page labels
+    // names after the layout was deleted, labeled the way that page labels
     // it), and the "Global default" entry is the tree's baseline node, stored
     // as the empty id exactly as the page addresses it. The wording is the
-    // page's uncontexted string so the two share one catalogue entry.
+    // page's uncontexted string so the two share one catalog entry.
     property Component _overlayLayoutEditor: Component {
         Components.CategoryMenuButton {
             readonly property var _param: parent.modelData
@@ -1033,7 +1033,7 @@ QtObject {
         // "None" is a real entry, not a placeholder: an empty shader on the
         // wire is the rule's "no shader" sentinel, the same suppression the
         // tree's own override card offers under the same word (and the same
-        // context, so the two share a catalogue entry). Showing it for the
+        // context, so the two share a catalog entry). Showing it for the
         // empty state says what saving the row as it stands would do.
         Components.CategoryMenuButton {
             readonly property var _param: parent.modelData

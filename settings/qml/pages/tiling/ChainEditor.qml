@@ -358,9 +358,9 @@ ColumnLayout {
             // FULL wrapped pack description (the header shows only a one-line
             // elided teaser while collapsed), then the parameter editor when
             // the pack declares parameters. The editor reuses the shared
-            // ShaderParamsEditor — the same editor + colour dialog + lock /
+            // ShaderParamsEditor — the same editor + color dialog + lock /
             // randomize host the animation profile editor and App-Rules
-            // action row use — so behaviour is identical everywhere.
+            // action row use — so behavior is identical everywhere.
             Component {
                 id: expansionComponent
 
@@ -432,7 +432,7 @@ ColumnLayout {
     }
 
     // ── Add row ──────────────────────────────────────────────────────────
-    // Compact right-aligned pack picker in a labelled SettingsRow, matching the
+    // Compact right-aligned pack picker in a labeled SettingsRow, matching the
     // animation "Set shader pack" selector (Components.CategoryMenuButton) rather
     // than a full-width dropdown bar. It is an ACTION, not a persistent
     // selection: selecting a pack appends it to the chain, so currentId stays

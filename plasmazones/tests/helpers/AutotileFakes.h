@@ -340,7 +340,7 @@ public:
     /// divergence invisible — there was no line of source to read, so a suite
     /// asserting through placementStore() after a cross-mode handoff was
     /// quietly reading a slot the real service would have downgraded, and
-    /// nothing pointed at why. Recording the calls makes the fake's behaviour
+    /// nothing pointed at why. Recording the calls makes the fake's behavior
     /// checkable instead of assumed.
     QSet<QString> releasedEngineSlots;
     void releaseEngineSlot(const QString& windowId, const QString& engineId) override

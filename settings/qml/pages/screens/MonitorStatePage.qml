@@ -555,7 +555,7 @@ SettingsFlickable {
             // single stack instead of three independently sized cards.
             //
             // The width budget is capped to what the page actually offers: the
-            // thumbnails size themselves from these bounds and are centred, not
+            // thumbnails size themselves from these bounds and are centered, not
             // filled, so at the window's minimum width a fixed budget drew a
             // box wider than the page and clipped it on both sides.
             readonly property real _previewHeight: Kirigami.Units.gridUnit * 14

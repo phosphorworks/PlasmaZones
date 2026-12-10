@@ -36,7 +36,7 @@ void PlasmaZonesEffect::applySizeOnlyRestore(KWin::EffectWindow* w, const QStrin
     // first paint that reaches the window, so a desktop-arrival re-drive
     // raced its own first paint for the answer. The open-path producer
     // (a first-placement resolve or a tiling announce in flight) keeps the
-    // CENTRE: KWin placed the larger, app-inherited size, and a fresh window
+    // CENTER: KWin placed the larger, app-inherited size, and a fresh window
     // whose top-left is kept ends up parked in the upper-left corner of the
     // spot KWin chose for it. The drag-out unsnap keeps the top-left: the
     // user just dropped the window there and the shrink must not walk it
@@ -47,7 +47,7 @@ void PlasmaZonesEffect::applySizeOnlyRestore(KWin::EffectWindow* w, const QStrin
     if (openPath) {
         geo.moveCenter(frameInt.center());
         // Clamped into the work area of the output the daemon named (its
-        // authoritative answer), else the output under the window's centre;
+        // authoritative answer), else the output under the window's center;
         // never KWin's own w->screen(), which can name the wrong one of two
         // identical outputs (Discussion #724). A window placed against an
         // edge does not recentre off-screen.

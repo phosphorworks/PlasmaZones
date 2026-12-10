@@ -45,7 +45,7 @@ std::unique_ptr<MatchExpressionTreeModel::Node> MatchExpressionTreeModel::buildN
         return node;
     }
 
-    // Composite — pick the first recognised group key so a hand-edited
+    // Composite — pick the first recognized group key so a hand-edited
     // JSON with multiple group keys (e.g. both `all` and `any`) folds onto
     // a single deterministic shape. The shipped writers only ever emit one
     // group key per node, so this is a defensive load-time normaliser.

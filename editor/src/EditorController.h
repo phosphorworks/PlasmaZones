@@ -887,8 +887,8 @@ private:
     /// The daemon import and load behind importLayout(), once nothing
     /// unsaved stands in its way.
     void importLayoutNow(const QString& filePath);
-    /// Set @p zoneIds' three colours to the theme defaults as undoable
-    /// commands, for zones that are switching custom colours on.
+    /// Set @p zoneIds' three colors to the theme defaults as undoable
+    /// commands, for zones that are switching custom colors on.
     void seedCustomColors(const QStringList& zoneIds);
     /// Re-read the daemon's screen list (and the virtual screens' display
     /// names) into m_availableScreenIds and m_screenModel, announcing

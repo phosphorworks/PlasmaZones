@@ -86,7 +86,7 @@ public:
     }
 
     /// True makes the registry hand every id to the backend, chord or not
-    /// (the D-Bus trigger backend's behaviour), so the registration surface
+    /// (the D-Bus trigger backend's behavior), so the registration surface
     /// can be read off the recorded list in full.
     bool registersUnboundIds() const override
     {
@@ -450,7 +450,7 @@ private Q_SLOTS:
     }
 
     /// A bound named chord is a row of its own under Workspaces in both
-    /// catalog views, labelled with its registration description, and
+    /// catalog views, labeled with its registration description, and
     /// binding or releasing it republishes the sheet.
     void namedChordsAreListedWhileBound()
     {
@@ -486,7 +486,7 @@ private Q_SLOTS:
     }
 
     /// The transient grabs (the picker's Escape and arrows) are adhoc too
-    /// but never catalogued: binding one must neither list it nor
+    /// but never cataloged: binding one must neither list it nor
     /// republish the sheet.
     void otherAdhocGrabsStayOffTheSheet()
     {

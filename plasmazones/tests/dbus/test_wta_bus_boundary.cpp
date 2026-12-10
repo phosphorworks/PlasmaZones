@@ -6,7 +6,7 @@
  * @brief What WindowTracker takes from the effect's reports: a screen
  *        the daemon does not know is held until it arrives, a split monitor's
  *        physical id lands in the right virtual screen, a metadata push is
- *        normalised to WindowMetadata's invariants (a caption refresh keeps a
+ *        normalized to WindowMetadata's invariants (a caption refresh keeps a
  *        span or activity list KWin merely reordered, #1147), the
  *        focused-window, frame and resize reports are keyed and routed as the
  *        adaptor documents, the stale-window prune drops what died, and a close

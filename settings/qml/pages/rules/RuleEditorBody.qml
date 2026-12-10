@@ -57,9 +57,9 @@ ColumnLayout {
     /// Controller authoring metadata — cached on construction because
     /// actionTypes() / matchFields() allocate fresh QVariantLists on every
     /// call. Repeaters down the tree key off these so binding them through
-    /// a property keeps the recompute fan-out tight. The catalogue
+    /// a property keeps the recompute fan-out tight. The catalog
     /// invalidation signal lets a plugin-driven controller refresh the
-    /// cache at runtime; static-catalogue controllers (the common case)
+    /// cache at runtime; static-catalog controllers (the common case)
     /// just never fire it.
     property var _actionTypeOptions: root.controller.actionTypes()
     property var _matchFieldOptions: root.controller.matchFields()
@@ -74,8 +74,8 @@ ColumnLayout {
 
     /// Measure every operator label (the full vocabulary, via
     /// controller.allOperators()) and cache the widest in pixels. The label set
-    /// is static per catalogue, so this runs on load, on font change, and on a
-    /// catalogue refresh.
+    /// is static per catalog, so this runs on load, on font change, and on a
+    /// catalog refresh.
     function _recalcOperatorWidth() {
         var ops = root.controller ? root.controller.allOperators() : [];
         var maxW = 0;

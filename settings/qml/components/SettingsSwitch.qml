@@ -60,7 +60,7 @@ Item {
         // checked track is solid highlight and needs no outline — width goes
         // to 0 (a transparent 1px border would still inset the fill by a
         // pixel). The Behaviors below animate the width in and out, and the
-        // hairline colour stays unconditional so the border keeps the right
+        // hairline color stays unconditional so the border keeps the right
         // hue throughout that width transition.
         border.width: root.checked ? 0 : 1
         border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
@@ -99,7 +99,7 @@ Item {
             }
         }
 
-        // Color uses widget.tint (no overshoot) — overshooting a colour
+        // Color uses widget.tint (no overshoot) — overshooting a color
         // interpolation produces clamped out-of-gamut intermediates.
         // Position (Behavior on x above) keeps the toggle's overshoot.
         Behavior on color {
@@ -109,7 +109,7 @@ Item {
         }
     }
 
-    // Optional state caption. Mirrors the toggle's emphasis: full text colour
+    // Optional state caption. Mirrors the toggle's emphasis: full text color
     // when on, muted when off, so the word reads as part of the live state.
     Label {
         id: stateLabel

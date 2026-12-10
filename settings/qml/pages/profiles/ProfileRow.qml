@@ -285,20 +285,20 @@ ExpandableRowDelegate {
                 // A leaf nested in a structured key inherits that key's kind, and
                 // a shader or decoration tree holds both pack ids and numeric
                 // parameters. Without this guard a parameter took the pack
-                // branch, missed the catalogue, and fell back to its raw value —
+                // branch, missed the catalog, and fell back to its raw value —
                 // which is how 0.9500000000000001 reached the pill, having
                 // skipped the number formatting further down.
                 if (typeof value === "string") {
                     // An id kind holding an EMPTY string is "nothing selected",
                     // not a lookup miss — without this it slipped past the
-                    // undefined/null guard, missed every catalogue, and
+                    // undefined/null guard, missed every catalog, and
                     // rendered a blank pill.
                     const idKinds = ["layoutId", "tilingAlgorithm", "screenId", "shaderPack", "decorationPack", "overlayShader"];
                     if (value.length === 0 && idKinds.indexOf(kind) >= 0)
                         return i18nc("a setting with no value", "Unset");
                     // The reserved opt-out word for the two default keys
                     // (PhosphorZones::NoSnappingLayout / NoTilingAlgorithm).
-                    // No catalogue carries it, so without this arm the pill
+                    // No catalog carries it, so without this arm the pill
                     // printed a layout apparently named "none" — the same
                     // translation the rule list already does for the word.
                     if (value === "none" && (kind === "layoutId" || kind === "tilingAlgorithm"))
@@ -312,7 +312,7 @@ ExpandableRowDelegate {
                         return diffColumn.resolveById(layouts, "autotile:" + value, "id", "displayName", value);
                     if (kind === "screenId")
                         return diffColumn.resolveById(row.controller.parts.scope.screens, value, "name", "displayLabel");
-                    // The pack catalogues are parts of the page. They are
+                    // The pack catalogs are parts of the page. They are
                     // separate registries: an animation pack and an overlay
                     // pack sharing an id are different things, so the kind
                     // picks the source.
@@ -378,7 +378,7 @@ ExpandableRowDelegate {
             }
 
             /// Shader, decoration, and overlay packs each come from their own
-            /// catalogue, so the controller to ask is passed in.
+            /// catalog, so the controller to ask is passed in.
             function resolvePack(source, value) {
                 if (!source || typeof source.availableShaderEffects !== "function")
                     return String(value);
@@ -403,7 +403,7 @@ ExpandableRowDelegate {
             }
 
             /// Full payload for a structured value, shown on the pill's tooltip
-            /// so summarising costs the reader nothing. Empty for plain values.
+            /// so summarizing costs the reader nothing. Empty for plain values.
             function detailFor(value) {
                 if (typeof value !== "object" || value === null)
                     return "";

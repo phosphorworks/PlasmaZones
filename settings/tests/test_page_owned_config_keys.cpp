@@ -241,7 +241,7 @@ private Q_SLOTS:
         // workspaces. Workspaces.Behavior holds the gate scalars,
         // Workspaces.Named the named-entry list and Workspaces.Slots the
         // target pair of every quick slot, all owned by the workspaces
-        // pages. Sweeping the groups keeps another slot, or another behaviour
+        // pages. Sweeping the groups keeps another slot, or another behavior
         // scalar, from shipping ownerless the way Rendering.Gpu did. The
         // workspace chords are Shortcuts.Global keys, outside this sweep;
         // workspacesShortcutsPageOwnsEveryWorkspaceChord covers them. In a

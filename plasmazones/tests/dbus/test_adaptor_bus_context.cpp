@@ -24,7 +24,7 @@
  *     setCompositorResolverForTesting, since the test runs on no Wayland
  *     display. The bus daemon's pid lookup, the PPid read and the trust
  *     cache all run for real.
- *  3. The compositor that trusts its children is recognised by executable
+ *  3. The compositor that trusts its children is recognized by executable
  *     name, under Plasma's own name and the one nixpkgs' wrapProgram gives
  *     it, and under no other.
  */
@@ -413,7 +413,7 @@ private Q_SLOTS:
         QCOMPARE(f.overlay.pixelHandles.size(), 1);
     }
 
-    // A direct call has no peer to authorise and is not gated.
+    // A direct call has no peer to authorize and is not gated.
     void directThumbnailIsNotGated()
     {
         Fixture f;

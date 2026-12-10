@@ -226,7 +226,7 @@ Item {
                     /// ScriptActions, never by a user control.
                     property bool iconPhase: false
                     /// Stand-in taskbar entry: a small rect at the
-                    /// bottom-centre of the field, where a panel's task
+                    /// bottom-center of the field, where a panel's task
                     /// entry would sit. Zero rect (the "no icon" contract
                     /// value) outside the minimize/restore legs, so the
                     /// open/close legs stay target-less.
@@ -415,7 +415,7 @@ Item {
                                 return;
                             // The scene textures paint stand-in windows in
                             // the SAME Kirigami roles the live card uses —
-                            // colours QPalette cannot supply (the accent
+                            // colors QPalette cannot supply (the accent
                             // has no palette role at all), so QML hands
                             // them over before the textures compose. AFTER
                             // configure: setShaderParams re-parses texture
@@ -723,7 +723,7 @@ Item {
             }
 
             // Covers the preview while the shader is still compiling, and
-            // stays up when it failed. Opaque and slot-coloured — the item
+            // stays up when it failed. Opaque and slot-colored — the item
             // underneath must keep rendering to compile.
             Components.ShaderPreviewPlaceholder {
                 anchors.fill: parent

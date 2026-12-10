@@ -103,7 +103,7 @@ bool ScrollTabIndicatorPainter::setIndicators(const QString& strip, KWin::Logica
     PerStrip& entry = m_strips[strip];
     entry.output = output;
     // The whole point of the equality check: this is called on every caption
-    // tick, colour reply and settings edge with mostly unchanged data, and
+    // tick, color reply and settings edge with mostly unchanged data, and
     // rasterising is a QPainter pass plus a texture upload. A false here
     // tells the caller not to damage either.
     if (entry.indicators == indicators && entry.style == style) {
@@ -121,7 +121,7 @@ bool ScrollTabIndicatorPainter::setIndicators(const QString& strip, KWin::Logica
     // to decide whether the pointer is over a pill, and this function's caller
     // re-runs that hover synchronously on every change. Clearing the flag here
     // therefore collapses the hover to "not over a pill" on every caption
-    // tick, colour reply and focus relay, which drops the mouse interception,
+    // tick, color reply and focus relay, which drops the mouse interception,
     // and the interception is what routes an unmodified wheel over a pill to
     // PlasmaZonesEffect::pointerAxis in the first place. The tab wheel would
     // die on its own first step.
@@ -712,7 +712,7 @@ bool ScrollTabIndicatorPainter::paintStrip(PerStrip& stripEntry, const KWin::Ren
     // runs inside KWin's scene walk, and the effect's own convention is that
     // no pass leaks GL state into the next one.
     const ShaderInternal::ScopedGlState glStateGuard;
-    // The rasterised image is ARGB32_PREMULTIPLIED, so the source colour is
+    // The rasterised image is ARGB32_PREMULTIPLIED, so the source color is
     // already multiplied by its alpha and the correct blend is
     // (ONE, ONE_MINUS_SRC_ALPHA). Using (SRC_ALPHA, ONE_MINUS_SRC_ALPHA)
     // against premultiplied data double-darkens every translucent pixel —
@@ -725,7 +725,7 @@ bool ScrollTabIndicatorPainter::paintStrip(PerStrip& stripEntry, const KWin::Ren
 
     // MapTexture | TransformColorspace: the raster is sRGB (a QPainter image)
     // and the target may not be. KWin's own present path converts every
-    // sRGB texture into the target's colour description through this trait
+    // sRGB texture into the target's color description through this trait
     // plus setColorspaceUniforms; without it the pills are written verbatim
     // into the blending space and read at the wrong brightness/saturation
     // on an HDR or wide-gamut output (the same bug class the decoration and

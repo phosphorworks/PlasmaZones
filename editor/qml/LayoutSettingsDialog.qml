@@ -25,7 +25,7 @@ Kirigami.Dialog {
 
     title: i18nc("@title:window", "Layout Settings")
     // Every control here applies its change as it is made, so all the dialog
-    // needs is a way out. A button labelled Apply would suggest the changes are
+    // needs is a way out. A button labeled Apply would suggest the changes are
     // pending and that closing drops them, the opposite of what happens.
     standardButtons: Kirigami.Dialog.Close
     preferredWidth: Kirigami.Units.gridUnit * 22

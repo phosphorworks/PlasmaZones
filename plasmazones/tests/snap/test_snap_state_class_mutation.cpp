@@ -143,7 +143,7 @@ private Q_SLOTS:
     }
 
     // Without a registry (unit-test / pre-engine-wiring path) the state keys on
-    // the raw id verbatim — preserving the pre-#628 behaviour so existing tests
+    // the raw id verbatim — preserving the pre-#628 behavior so existing tests
     // and the unwired fallback are unaffected.
     void withoutRegistry_keysVerbatim()
     {

@@ -211,7 +211,7 @@ public:
 class FakeCrossSurface : public PhosphorEngine::ICrossSurfaceResolver
 {
 public:
-    QHash<QString, QString> neighborOut; // "screen|dir" -> neighbour screen
+    QHash<QString, QString> neighborOut; // "screen|dir" -> neighbor screen
     QString neighborOutputInDirection(const QString& s, const QString& d) const override
     {
         return neighborOut.value(key(s, d));
@@ -281,7 +281,7 @@ void TestSnapCrossSurface::focus_noAdjacentZone_focusesWindowInNeighbourOutputEn
     wts.zoneOfWindow[QStringLiteral("w1")] = QStringLiteral("z-a");
     wts.zoneGeo[key(QStringLiteral("z-b"), QStringLiteral("DP-2"))] = QRect(1920, 0, 960, 1080);
     wts.windowsByZone[QStringLiteral("z-b")] = {QStringLiteral("w2")};
-    wts.screenOfWindow[QStringLiteral("w2")] = QStringLiteral("DP-2"); // entry window lives on the neighbour output
+    wts.screenOfWindow[QStringLiteral("w2")] = QStringLiteral("DP-2"); // entry window lives on the neighbor output
 
     FakeZoneAdjacency adj;
     adj.adjacent = QString();
@@ -306,7 +306,7 @@ void TestSnapCrossSurface::focus_crossOutputZoneSharedWithSourceScreen_picksNeig
 {
     // The entry zone's UUID also exists on the SOURCE output (one layout drives
     // both monitors). windowsInZone(z-b) therefore returns a window on each
-    // screen; the cross-output focus must pick the one on the neighbour output
+    // screen; the cross-output focus must pick the one on the neighbor output
     // (DP-2), never the same-zone window still on the source (DP-1).
     FakeWindowTracking wts;
     wts.zoneOfWindow[QStringLiteral("w1")] = QStringLiteral("z-a");
@@ -354,7 +354,7 @@ void TestSnapCrossSurface::focus_inSurfaceZoneSharedWithSiblingScreen_picksThisS
     wts.screenOfWindow[QStringLiteral("wThere")] = QStringLiteral("DP-2");
 
     FakeZoneAdjacency adj;
-    adj.adjacent = QStringLiteral("z-target"); // a real in-surface neighbour zone
+    adj.adjacent = QStringLiteral("z-target"); // a real in-surface neighbor zone
 
     std::unique_ptr<PhosphorZones::LayoutRegistry> layoutManager(
         PlasmaZones::TestHelpers::makeLayoutRegistry(QStringLiteral("test-snap-cross")));
@@ -485,7 +485,7 @@ void TestSnapCrossSurface::swap_noAdjacentZone_crossesAndSwapsWithNeighbourOutpu
         resolver.getSwapTargetForWindow(QStringLiteral("w1"), QStringLiteral("right"), QStringLiteral("DP-1"));
     QVERIFY(result.success);
     QVERIFY(result.reason.isEmpty()); // a real two-way swap, not move-to-empty
-    // w1 → z-b on the neighbour output.
+    // w1 → z-b on the neighbor output.
     QCOMPARE(result.windowId1, QStringLiteral("w1"));
     QCOMPARE(result.zoneId1, QStringLiteral("z-b"));
     QCOMPARE(result.screenName, QStringLiteral("DP-2"));
@@ -499,14 +499,14 @@ void TestSnapCrossSurface::swap_noAdjacentZone_crossesAndSwapsWithNeighbourOutpu
 
 void TestSnapCrossSurface::swap_noAdjacentZone_emptyNeighbourEntryZone_movesToEmptyAcrossOutput()
 {
-    // The neighbour output's entry zone is empty: the cross-surface swap degrades
+    // The neighbor output's entry zone is empty: the cross-surface swap degrades
     // to a move-to-empty crossing — w1 relocates into DP-2's entry zone, with no
     // counterpart to send back (screenName2 stays empty).
     FakeWindowTracking wts;
     wts.zoneOfWindow[QStringLiteral("w1")] = QStringLiteral("z-a");
     wts.zoneGeo[key(QStringLiteral("z-a"), QStringLiteral("DP-1"))] = QRect(0, 0, 960, 1080);
     wts.zoneGeo[key(QStringLiteral("z-b"), QStringLiteral("DP-2"))] = QRect(1920, 0, 960, 1080);
-    // z-b empty on the neighbour output (no entry in windowsByZone).
+    // z-b empty on the neighbor output (no entry in windowsByZone).
 
     FakeZoneAdjacency adj;
     adj.adjacent = QString();
@@ -533,7 +533,7 @@ void TestSnapCrossSurface::swap_noAdjacentZone_emptyNeighbourEntryZone_movesToEm
 
 void TestSnapCrossSurface::move_autotileNeighbourOutput_defersInsteadOfSnapping()
 {
-    // The neighbour output (DP-2) is in autotile mode. Even though its assigned
+    // The neighbor output (DP-2) is in autotile mode. Even though its assigned
     // layout still enumerates a left-edge entry zone, a MOVE must NOT snap the
     // window onto it — it reports the boundary so the engine hands the window to
     // the autotile engine cross-mode. Regression for the "treats DP3 as snapping"
@@ -559,13 +559,13 @@ void TestSnapCrossSurface::move_autotileNeighbourOutput_defersInsteadOfSnapping(
 
     const auto result =
         resolver.getMoveTargetForWindow(QStringLiteral("w1"), QStringLiteral("right"), QStringLiteral("DP-1"));
-    QVERIFY(!result.success); // not snapped onto the autotile neighbour
+    QVERIFY(!result.success); // not snapped onto the autotile neighbor
     QCOMPARE(result.reason, QStringLiteral("no_adjacent_zone")); // deferred to the engine handoff
 }
 
 void TestSnapCrossSurface::swap_autotileNeighbourOutput_defersInsteadOfSnapping()
 {
-    // Same gate for SWAP: an autotile neighbour is a cross-mode exchange, not a
+    // Same gate for SWAP: an autotile neighbor is a cross-mode exchange, not a
     // snap-into-zone. Even with an occupant in the entry zone, the resolver
     // reports the boundary rather than snapping/swapping onto the tiled screen.
     FakeWindowTracking wts;
@@ -598,7 +598,7 @@ void TestSnapCrossSurface::swap_autotileNeighbourOutput_defersInsteadOfSnapping(
 
 void TestSnapCrossSurface::focus_tilingNeighbourOutput_isLeftToTheEngine()
 {
-    // A tiling neighbour is never entered by the resolver, focus included: a
+    // A tiling neighbor is never entered by the resolver, focus included: a
     // window there that only remembers a snap zone is not the target. The
     // engine hands the focus to the tiling engine (F422).
     FakeWindowTracking wts;
@@ -710,7 +710,7 @@ void TestSnapCrossSurface::move_noNeighbourOutput_reportsBoundary()
     FakeZoneAdjacency adj;
     adj.adjacent = QString();
 
-    FakeCrossSurface cross; // no neighbour configured → empty
+    FakeCrossSurface cross; // no neighbor configured → empty
 
     std::unique_ptr<PhosphorZones::LayoutRegistry> layoutManager(
         PlasmaZones::TestHelpers::makeLayoutRegistry(QStringLiteral("test-snap-cross")));
@@ -730,7 +730,7 @@ void TestSnapCrossSurface::move_noNeighbourOutput_reportsBoundary()
     const auto result =
         resolver.getMoveTargetForWindow(QStringLiteral("w1"), QStringLiteral("right"), QStringLiteral("DP-1"));
     QVERIFY(!result.success);
-    // Verify it is specifically the boundary path (no adjacent zone, no neighbour
+    // Verify it is specifically the boundary path (no adjacent zone, no neighbor
     // output), not some other failure (invalid window / no zone detection) that
     // would satisfy a bare !success — the test name promises the boundary reason.
     QCOMPARE(result.reason, QStringLiteral("no_adjacent_zone"));

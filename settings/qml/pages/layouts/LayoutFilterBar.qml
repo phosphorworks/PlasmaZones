@@ -101,7 +101,7 @@ RowLayout {
 
     function _refreshHasPriorityOrder() {
         _hasPriorityOrder = root.order.hasCustomOrder();
-        // Greying the Priority entry only blocks NEW picks (GroupSortBar makes
+        // Graying the Priority entry only blocks NEW picks (GroupSortBar makes
         // selecting an unavailable entry a no-op) — a selection already on
         // Priority survives the order's reset, leaving the closed combo
         // reading "Priority" while the sort silently falls back to name.

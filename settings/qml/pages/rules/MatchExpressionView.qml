@@ -485,7 +485,7 @@ ColumnLayout {
 
                 // _guideColor is sampled imperatively inside onPaint, so a
                 // palette change doesn't rebind anything the Canvas watches.
-                // Every PlatformTheme colour shares the one `colorsChanged`
+                // Every PlatformTheme color shares the one `colorsChanged`
                 // notify signal (same wiring as SpringPreview).
                 Connections {
                     function onColorsChanged() {

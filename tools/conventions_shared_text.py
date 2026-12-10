@@ -154,7 +154,7 @@ def shared_param_problems(repo: Path) -> list[tuple[str, str]]:
                                     f"({type(desc).__name__})"))
                         continue
                     elif not desc.strip():
-                        # Whitespace-only says nothing either, and normalising it HERE
+                        # Whitespace-only says nothing either, and normalizing it HERE
                         # rather than testing for it at each use is what keeps the
                         # reporting arms below consistent: they ask `not text`, which a
                         # single space passes, so " " would have been quoted back to the

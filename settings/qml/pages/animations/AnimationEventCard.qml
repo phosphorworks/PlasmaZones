@@ -58,7 +58,7 @@ import org.kde.kirigami as Kirigami
  * refresh or persisted as a user edit.
  */
 Item {
-    // The curve editor and colour picker live in the shared
+    // The curve editor and color picker live in the shared
     // `AnimationProfileEditor`, so when the editor is hidden so are its dialogs.
     // This card hosts none of its own.
 
@@ -888,7 +888,7 @@ Item {
                 visible: extraLoader.status === Loader.Ready
             }
 
-            // Section visibility splits the per-axis behaviour the
+            // Section visibility splits the per-axis behavior the
             // inline layout used to encode: the timing section only
             // surfaces while the timing editor is engaged (a direct
             // override exists, or the toggle latched it open), while
@@ -1017,7 +1017,7 @@ Item {
                     // A SWITCH to a different pack drops the previous pack's
                     // parameters, because parameter ids are per-pack and the
                     // old map means nothing to the new one. That is the
-                    // long-standing behaviour and it is correct.
+                    // long-standing behavior and it is correct.
                     //
                     // A PROMOTION — picking the pack this event is already
                     // showing, to own it rather than inherit it — must keep

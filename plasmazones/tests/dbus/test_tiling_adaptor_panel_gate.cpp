@@ -1013,7 +1013,7 @@ private Q_SLOTS:
     // every in-flight staggered apply, so a batch that reaches it BEFORE the
     // announce it was resolved after loses every entry past the first
     // (three columns, focus the middle one from another desktop: the
-    // neighbour moved, the focused column stayed at its old rect). A batch
+    // neighbor moved, the focused column stayed at its old rect). A batch
     // relayed while the announce is queued must therefore be held and go
     // out right behind it, in arrival order; with no announce pending the
     // relay stays synchronous; clearEngine sweeps the held batches with the

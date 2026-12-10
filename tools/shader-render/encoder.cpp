@@ -22,7 +22,7 @@ namespace {
 constexpr int kPngIndexWidth = 6;
 
 /// Resize @p frame to @p target with high-quality bilinear, no-op if already
-/// matching. Centralised so both sinks honour the renderer's --output-size in
+/// matching. Centralized so both sinks honor the renderer's --output-size in
 /// the same way.
 QImage scaleToOutput(QImage frame, const QSize& target)
 {

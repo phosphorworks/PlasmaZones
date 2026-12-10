@@ -337,7 +337,7 @@ private Q_SLOTS:
 
     // ── The frame a managed window settled at (M[w]) ─────────────────────
 
-    // A tile whose client settled smaller than its tile (centred inside it)
+    // A tile whose client settled smaller than its tile (centered inside it)
     // and is then floated still stands on that settled frame: the capture
     // keeps the float-back recorded before (F421).
     void floatOfATileThatSettledOffItsRectKeepsTheFloatBack()
@@ -347,7 +347,7 @@ private Q_SLOTS:
         const QRect free(300, 200, 640, 480);
         f.wta->service()->recordFreeGeometry(w, kLeft, free, true);
         tileOnLeft(f, w);
-        f.setFrame(w, QRect(1060, 140, 760, 800)); // centred inside the tile
+        f.setFrame(w, QRect(1060, 140, 760, 800)); // centered inside the tile
 
         floatTheTile(f, w);
         f.wta->captureWindowPlacement(w);

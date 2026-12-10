@@ -31,10 +31,10 @@ namespace PlasmaZones {
 
 namespace {
 
-// Resolve a config-default appearance-colour string (border slots AND the
-// tint slot) against the live system colour its `accent` sentinel maps to.
-// Mirrors resolveWindowAppearance's rule colour path: the sentinel yields
-// @p systemColor (nullopt when that colour is not yet known), an empty string
+// Resolve a config-default appearance-color string (border slots AND the
+// tint slot) against the live system color its `accent` sentinel maps to.
+// Mirrors resolveWindowAppearance's rule color path: the sentinel yields
+// @p systemColor (nullopt when that color is not yet known), an empty string
 // contributes nothing, anything else parses as hex. A CURRENT daemon resolves
 // its empty follow-the-theme sentinel before the value crosses D-Bus, so this
 // normally sees only concrete hex; the accent branch stays for an older
@@ -124,8 +124,8 @@ ResolvedWindowAppearance PlasmaZonesEffect::resolveEffectiveWindowAppearance(KWi
             out.inactiveColor = resolveDefaultBorderColor(def.inactiveColor, m_borderInactiveColor);
         }
     }
-    // Mirror the rule path: an unset inactive colour falls back to the active one
-    // so an active-only default keeps its border colour when the window unfocuses.
+    // Mirror the rule path: an unset inactive color falls back to the active one
+    // so an active-only default keeps its border color when the window unfocuses.
     if (!out.inactiveColor) {
         out.inactiveColor = out.activeColor;
     }

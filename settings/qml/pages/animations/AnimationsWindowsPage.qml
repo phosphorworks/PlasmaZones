@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
 
-// Window APPEARANCE events (a window materialising or dissolving: open, close,
+// Window APPEARANCE events (a window materializing or dissolving: open, close,
 // minimize, focus). The window MOVEMENT events (move/resize/snap/...) live on
 // the Motion → Windows page under their own window.movement parent.
 //

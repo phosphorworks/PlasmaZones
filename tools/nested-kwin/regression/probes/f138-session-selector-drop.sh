@@ -34,7 +34,7 @@ read -r SX SY SW SH <<< "$(scr Virtual-0)"
 EX=$((SX + SW / 2))
 EY=$((SY + 2))
 
-# todrop X Y: a plain Meta+left drag of w from its centre to the top edge, held, then onto X Y,
+# todrop X Y: a plain Meta+left drag of w from its center to the top edge, held, then onto X Y,
 # held, and released there
 todrop() {
     local cx cy
@@ -56,7 +56,7 @@ read -r WX WY _ _ <<< "$WG"
 mapfile -t CARDS < <(dlog "card\[ [0-9]+ \] QRect.*" | sort -u -t']' -k1,1 | head -8)
 printf '    %s\n' "${CARDS[@]}"
 [ "${#CARDS[@]}" -ge 2 ] || stage_fail "fewer than 2 selector cards were laid out"
-# card centres in global coordinates
+# card centers in global coordinates
 CENTRES=()
 for c in "${CARDS[@]}"; do
     read -r x y w h <<< "$(echo "$c" | sed 's/.*QRect[F]*(//' | grep -o "[-0-9.]*" | head -4 | tr '\n' ' ')"

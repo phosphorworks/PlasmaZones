@@ -84,7 +84,7 @@ private Q_SLOTS:
     }
 
     // A tile in the right third of its output keeps a saved size larger than
-    // the room to its right: kept at the live position, the window's centre
+    // the room to its right: kept at the live position, the window's center
     // would sit on the next monitor and the overflow float would hand it to
     // that monitor's engine. It is moved back inside its own output (F1076).
     void rect_degradedSizeStaysOnItsOutput()
@@ -125,7 +125,7 @@ private Q_SLOTS:
         QCOMPARE(applicablePreTileRect(saved, /*sameOutput=*/false, live, output), QRectF(100, 1080, 800, 600));
     }
 
-    // An output that did not move still holds the rect's centre: applied whole.
+    // An output that did not move still holds the rect's center: applied whole.
     void rect_sameOutputStillInside_appliedWhole()
     {
         const QRectF saved(1320, 386, 800, 628);

@@ -16,7 +16,7 @@ import org.phosphor.animation
  * fraction of the screen ALONG the strip, so the canvas's main extent IS the
  * screen: bands whose summed widths pass the far edge scroll, exactly like the
  * real strip. Drag the divider after a column to resize it (strip semantics:
- * neighbours keep their width and shift, nothing redistributes), click a
+ * neighbors keep their width and shift, nothing redistributes), click a
  * column to select it, and use its action buttons to reorder, flip stacked or
  * tabbed, or remove. Adding columns lives in the ControlBar.
  *
@@ -58,7 +58,7 @@ Item {
     // Gap between bands. A full grid unit on purpose: the width divider
     // lives inside this gap the way snapping's zone dividers live inside the
     // zone padding, and a smallSpacing gap leaves it too thin to grab (the
-    // neighbouring band would occlude half its extended hit area too).
+    // neighboring band would occlude half its extended hit area too).
     readonly property real bandSpacing: Kirigami.Units.gridUnit
     readonly property color frameBorderColor: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
 
@@ -370,7 +370,7 @@ Item {
                     // measured in: startMain was captured along the OLD main
                     // axis and the next move would read the new one, so the
                     // delta would span two bases. Discard the gesture instead,
-                    // the same thing a cancelled grab does. No UI path reaches
+                    // the same thing a canceled grab does. No UI path reaches
                     // this today (the axis re-resolves on a target-screen
                     // change or a settings reload, and the drag holds the
                     // grab), so this is a guard, not a live fix.
@@ -619,7 +619,7 @@ Item {
                     // Width drag handle, drawn in the gap after this column
                     // the way DividerHandle sits between zones: a rounded bar
                     // spanning the column's cross extent, with grip dots and a
-                    // centre line, subtle at rest and highlighted on
+                    // center line, subtle at rest and highlighted on
                     // hover/drag. Strip semantics still apply — only this
                     // column resizes, later columns shift along the strip —
                     // which is why every column gets one, the last included.
@@ -713,7 +713,7 @@ Item {
                             }
                         }
 
-                        // Centre line indicator, matching DividerHandle. It
+                        // Center line indicator, matching DividerHandle. It
                         // runs along the handle, so it is thin across and long
                         // down the handle's own long side.
                         Rectangle {
@@ -782,10 +782,10 @@ Item {
                             // releases delegates via deleteLater, whereas the
                             // chip commits fire INSIDE active focus/accepted
                             // signal emissions, which is the UAF shape. A
-                            // CANCELLED grab (window deactivation stealing
+                            // CANCELED grab (window deactivation stealing
                             // it) deliberately commits nothing: the band
                             // snaps back to its stored width, the same
-                            // discard a cancelled zone drag performs.
+                            // discard a canceled zone drag performs.
                             onReleased: {
                                 if (!band.resizing)
                                     return;

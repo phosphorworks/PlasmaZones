@@ -7,7 +7,7 @@
  * @file wta_snap_nav_fixture.h
  * @brief The float-back fixture with what the snap keyboard verbs need: a
  *        virtual desktop manager, the zone adjacency of a real
- *        ZoneQueryService and a scripted neighbour-surface resolver.
+ *        ZoneQueryService and a scripted neighbor-surface resolver.
  */
 
 #include "wta_float_back_fixture.h"
@@ -32,7 +32,7 @@ struct VdmHolder
     PhosphorWorkspaces::VirtualDesktopManager vdm{nullptr};
 };
 
-/// Neighbour outputs keyed "screen|direction"; desktops 1..desktopCount in a
+/// Neighbor outputs keyed "screen|direction"; desktops 1..desktopCount in a
 /// row, "right" stepping up and "left" stepping down.
 struct NavCrossSurface : PhosphorEngine::ICrossSurfaceResolver
 {

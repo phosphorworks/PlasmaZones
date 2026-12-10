@@ -112,7 +112,7 @@ private Q_SLOTS:
     }
 
     /// And the reverse: a label whose choice no longer exists is stale, and
-    /// would otherwise sit in the translation catalogue forever.
+    /// would otherwise sit in the translation catalog forever.
     void everyLabelNamesADeclaredChoice()
     {
         const PhosphorConfig::Schema schema = buildSettingsSchema();

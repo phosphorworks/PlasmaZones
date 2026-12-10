@@ -52,14 +52,14 @@ using namespace PhosphorSnapEngine;
 
 namespace {
 
-/// Minimal cross-surface resolver: maps a direction to a neighbour desktop,
-/// reports no neighbour OUTPUT (so cross-output swap fails and the engine falls
+/// Minimal cross-surface resolver: maps a direction to a neighbor desktop,
+/// reports no neighbor OUTPUT (so cross-output swap fails and the engine falls
 /// through to the cross-desktop path).
 class FakeCrossSurfaceQueries : public PhosphorEngine::ICrossSurfaceResolver
 {
 public:
     int desktopRight = 0;
-    QString outputRight; // neighbour OUTPUT to the right (empty = none)
+    QString outputRight; // neighbor OUTPUT to the right (empty = none)
     QString neighborOutputInDirection(const QString&, const QString& dir) const override
     {
         return dir == QLatin1String("right") ? outputRight : QString();
@@ -128,7 +128,7 @@ using StubSettingsQueries = StubSettings;
 // Stub geometry resolver: returns a fixed snap-border inset so the snapped
 // frame-geometry inset can be exercised independently of ISettings wiring.
 // All gap/padding accessors fall through to defaults (matching the daemon
-// resolver's null-settings behaviour) so geometry maths stay deterministic.
+// resolver's null-settings behavior) so geometry maths stay deterministic.
 // =========================================================================
 class StubBorderInsetResolver : public PhosphorPlacement::IGeometryResolver
 {
@@ -748,7 +748,7 @@ private Q_SLOTS:
             return layoutId;
         });
 
-        // No neighbour output; desktop 2 lies to the right; no in-surface adjacent
+        // No neighbor output; desktop 2 lies to the right; no in-surface adjacent
         // zone — so the only crossing available is to the adjacent desktop.
         FakeCrossSurfaceQueries cross;
         cross.desktopRight = 2;
@@ -811,7 +811,7 @@ private Q_SLOTS:
     }
 
     // ── Cross-mode swap (Phase 4c): swapping a snapped window toward a TILING
-    //    (autotile or scrolling) neighbour output defers to the daemon via
+    //    (autotile or scrolling) neighbor output defers to the daemon via
     //    crossModeSwapRequested (the two-way exchange), rather than snapping
     //    onto the tiled screen. Scrolling has no snap zones either (F813). ──
     void testCrossModeSwap_tilingNeighbourOutput_emitsCrossModeSwapRequested_data()
@@ -825,7 +825,7 @@ private Q_SLOTS:
         m_layoutManager->setDefaultLayoutIdProvider([layoutId]() {
             return layoutId;
         });
-        // DP-2 is a TILING neighbour to the right (current desktop 0).
+        // DP-2 is a TILING neighbor to the right (current desktop 0).
         PhosphorZones::AssignmentEntry tilingEntry;
         tilingEntry.mode = static_cast<PhosphorZones::AssignmentEntry::Mode>(mode);
         m_layoutManager->setAssignmentEntryDirect(QStringLiteral("DP-2"), 0, QString(), tilingEntry);
@@ -859,7 +859,7 @@ private Q_SLOTS:
     }
 
     // ── Cross-mode MOVE (Phase 3): moving a snapped window toward a TILING
-    //    (autotile or scrolling) neighbour output defers to the daemon via
+    //    (autotile or scrolling) neighbor output defers to the daemon via
     //    crossModeMoveRequested (the one-way insert), rather than snapping onto
     //    the tiled screen (F813). ──
     void testCrossModeMove_tilingNeighbourOutput_emitsCrossModeMoveRequested_data()
@@ -897,7 +897,7 @@ private Q_SLOTS:
         m_engine->setLiveModeResolver({});
     }
 
-    // ── A SNAP (non-autotile) neighbour output with no entry zone is a genuine
+    // ── A SNAP (non-autotile) neighbor output with no entry zone is a genuine
     //    boundary: the engine must NOT emit a cross-mode handoff (no
     //    crossModeSwapRequested) — it reports the boundary instead. ──
     void testCrossModeSwap_snapNeighbourOutput_doesNotEmit()
@@ -924,7 +924,7 @@ private Q_SLOTS:
         ctx.screenId = QStringLiteral("DP-1");
         m_engine->swapFocusedInDirection(QStringLiteral("right"), ctx);
 
-        QCOMPARE(swapSpy.count(), 0); // snap neighbour → no cross-mode handoff
+        QCOMPARE(swapSpy.count(), 0); // snap neighbor → no cross-mode handoff
         // The boundary is reported (a failure feedback for the swap action).
         QVERIFY(feedbackSpy.count() >= 1);
         const QList<QVariant> fb = feedbackSpy.takeLast();
@@ -949,7 +949,7 @@ private Q_SLOTS:
         autotileEntry.mode = PhosphorZones::AssignmentEntry::Autotile;
         m_layoutManager->setAssignmentEntryDirect(QStringLiteral("DP-1"), 2, QString(), autotileEntry);
 
-        // No neighbour output; desktop 2 lies to the right; no in-surface adjacent.
+        // No neighbor output; desktop 2 lies to the right; no in-surface adjacent.
         FakeCrossSurfaceQueries cross;
         cross.desktopRight = 2;
         FakeAdjacencyQueries adj;
@@ -983,7 +983,7 @@ private Q_SLOTS:
     // peek/take appId-FIFO tests.
 
 private:
-    /// The two tiling modes a neighbour output can run.
+    /// The two tiling modes a neighbor output can run.
     static void tilingModeRows()
     {
         QTest::addColumn<int>("mode");
@@ -992,7 +992,7 @@ private:
     }
 
     /// A window snapped in DP-1's last zone, moved right toward the DP-2
-    /// neighbour with no in-surface adjacent zone, is handed to the daemon as
+    /// neighbor with no in-surface adjacent zone, is handed to the daemon as
     /// one crossModeMoveRequested to DP-2 on the current desktop.
     void expectCrossModeMoveToDp2()
     {

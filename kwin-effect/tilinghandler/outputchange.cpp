@@ -231,7 +231,7 @@ bool TilingHandler::handleWindowOutputChanged(KWin::EffectWindow* w, ReAdd readd
     // route a scroll handoff — the marker is the only reliable signal. (A
     // move KWin made itself is read by position above, and is no handoff.)
     // Positional match alone is NOT sufficient: on a two-output layout a
-    // strip parking a column onto the neighbour lands its centre exactly
+    // strip parking a column onto the neighbor lands its center exactly
     // where an armed handoff points. The second conjunct — the window must
     // no longer be scroll-TILED on the source — separates the two: a real
     // handoff's release-driven tile update (FIFO-ordered ahead of the
@@ -406,7 +406,7 @@ bool TilingHandler::handleWindowOutputChanged(KWin::EffectWindow* w, ReAdd readd
 
     if (oldScreenId.isEmpty() || oldScreenId == newScreenId) {
         // Belt-and-braces drains for a marker whose move never
-        // materialised (refused receive, window closed mid-move):
+        // materialized (refused receive, window closed mid-move):
         //  - record already equals the marked destination → no echo left;
         //  - window is not a parked strip tile → a same-screen settle
         //    means the marked move to a THIRD screen never happened (a
@@ -448,8 +448,8 @@ bool TilingHandler::handleWindowOutputChanged(KWin::EffectWindow* w, ReAdd readd
     // strip, and only the engine moves it between strips — through the marker
     // path above, which has already had its chance. Everything past this point
     // is a POSITIONAL transfer, and a strip column's position is not evidence
-    // about which strip owns it: a centred column legitimately straddles the
-    // screen edge, so its frame centre can sit on the neighbouring output.
+    // about which strip owns it: a centered column legitimately straddles the
+    // screen edge, so its frame center can sit on the neighboring output.
     //
     // The identity check just above was the only thing that used to stop that
     // transfer, and it cannot be relied on: both oldScreenId and newScreenId

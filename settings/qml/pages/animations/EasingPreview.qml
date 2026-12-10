@@ -484,7 +484,7 @@ Item {
             }
 
             // onPaint samples highlight, highlighted-text, text, separator and
-            // disabled-text colours. Every PlatformTheme colour shares the one
+            // disabled-text colors. Every PlatformTheme color shares the one
             // `colorsChanged` notify signal, so this one handler covers all of
             // them.
             Connections {

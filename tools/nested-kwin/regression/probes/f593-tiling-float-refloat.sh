@@ -36,7 +36,7 @@ activate a2
 float
 echo "after the first float: Tiling signals for a2=[$(wfc "$MON" "$A2U")] | $(scene)"
 [ "$(wfct "$MON" "$A2U")" = 1 ] || stage_fail "the first float did not announce a2 floating once on the Tiling channel"
-# Meta-drag a2 from its centre to the middle of the output with Alt held once the move is under
+# Meta-drag a2 from its center to the middle of the output with Alt held once the move is under
 # way (KWin starts a Meta move only with Meta alone).
 read -r X Y W H _ <<< "$(geo a2)"
 GX=$((${X%.*} + ${W%.*} / 2))

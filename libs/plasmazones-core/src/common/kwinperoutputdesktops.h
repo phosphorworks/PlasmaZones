@@ -35,7 +35,7 @@ inline QString kwinPerOutputVirtualDesktopsKey()
  *
  * Read through KConfig, the way KWin reads it: the system kwinrc files in
  * XDG_CONFIG_DIRS cascade under the user's, an immutable ([$i]) entry is
- * honoured, and every boolean spelling KConfig writes is understood.
+ * honored, and every boolean spelling KConfig writes is understood.
  *
  * A build without KDE Frameworks has no dynamic workspaces at all (the
  * feature is compiled out there), so it answers false without reading.

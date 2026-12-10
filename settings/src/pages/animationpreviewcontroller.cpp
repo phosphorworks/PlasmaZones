@@ -39,7 +39,7 @@ constexpr QSize kSceneSize(1024, 576);
 
 /// Paint a faux window mirroring PZCommon.DecorationPreviewCard's anatomy
 /// (the same ratios: 0.2 title bar with a bold caption, four text rules at
-/// 0.055 height and 35% text colour, the saturated accent block), so the
+/// 0.055 height and 35% text color, the saturated accent block), so the
 /// composed scene textures — the desktop endpoints and the strip columns —
 /// show the SAME stand-in window the live card classes stage. Two subjects
 /// that read as different applications made the previews look unrelated.
@@ -57,7 +57,7 @@ void paintFauxWindow(QPainter& p, const QRectF& r, const QString& title,
     // aspect keeps the card's element scale.
     const qreal base = qMin(r.height(), r.width() * 14.0 / 22.0);
     const qreal rad = qMax(2.0, base * 0.03);
-    // Colours come from the live card's own Kirigami roles (handed over by
+    // Colors come from the live card's own Kirigami roles (handed over by
     // the pane via setSceneColors); the QPalette forms below are only the
     // degraded fallback for a host that never called it, and the accent's
     // fallback is Breeze's positive green since QPalette has no such role.
@@ -128,7 +128,7 @@ QImage sceneGround()
         return ground;
     }
     QPainter p(&ground);
-    // Centre-crop at the canvas aspect rather than stretch, matching the
+    // Center-crop at the canvas aspect rather than stretch, matching the
     // QML pane's own ground (Image.PreserveAspectCrop) so the composed
     // scene textures and the live card backdrop agree on a non-16:9
     // wallpaper.
@@ -180,7 +180,7 @@ AnimationPreviewController::AnimationPreviewController(PhosphorAnimationShaders:
     // A pack installed or edited while a preview is open must recompose it;
     // the pane's invokable-based bindings key on previewRevision for that.
     // Unlike the decoration controller there is no palette watch: animation
-    // parameters are used as declared, with no theme-colour resolution step.
+    // parameters are used as declared, with no theme-color resolution step.
     if (m_registry) {
         connect(m_registry, &PhosphorAnimationShaders::AnimationShaderRegistry::effectsChanged, this,
                 &AnimationPreviewController::bumpPreviewRevision);
@@ -429,7 +429,7 @@ void AnimationPreviewController::driveMoveState(QQuickItem* item, qreal x, qreal
         return;
     }
     const QRectF frame(x, y, w, h);
-    // (Re)initialise on the first call for an item, on a subject jump
+    // (Re)initialize on the first call for an item, on a subject jump
     // (loop wrap teleports the card back to its start), or when the pane
     // rebuilt its shader item.
     const QPointF origin = frame.topLeft();
@@ -437,9 +437,9 @@ void AnimationPreviewController::driveMoveState(QQuickItem* item, qreal x, qreal
         !m_moveSimItem || (origin - m_moveLastOrigin).manhattanLength() > qMax(frame.width(), frame.height());
     if (m_moveSimItem != item || jumped) {
         m_moveSimItem = item;
-        // Grip at the titlebar's centre — where a real drag holds the
+        // Grip at the titlebar's center — where a real drag holds the
         // window — so the sheet hangs and swings below the grab the way it
-        // does on screen; a centre grip lags symmetrically and reads as a
+        // does on screen; a center grip lags symmetrically and reads as a
         // rigid slide.
         const QPointF grip(frame.center().x(), frame.top() + frame.height() * 0.06);
         ShaderInternal::initMeshSim(m_moveMesh, frame, grip, MeshSimParams{});
@@ -531,7 +531,7 @@ void AnimationPreviewController::setSceneColors(const QColor& titleBar, const QC
         return;
     }
     m_sceneColors = next;
-    // Colour changes are the only invalidation trigger: the wallpaper is a
+    // Color changes are the only invalidation trigger: the wallpaper is a
     // deliberate per-session snapshot (see desktopFromImage), and the
     // captions baked below stay in the startup locale — the settings app
     // loads translations once at startup, so a live locale switch cannot
@@ -546,7 +546,7 @@ QImage AnimationPreviewController::desktopFromImage() const
 {
     // The "from" endpoint: the windows scene — two faux windows over the
     // wallpaper, both at the card's native 22:14 aspect so the subjects
-    // match the live card exactly. Cached until the theme colours move;
+    // match the live card exactly. Cached until the theme colors move;
     // the wallpaper resolver is a snapshot anyway (see the decoration
     // controller's wallpaper note).
     if (!m_desktopFromCache.isNull()) {
@@ -635,7 +635,7 @@ QVariant AnimationPreviewController::audioSpectrumVariant() const
 
 void AnimationPreviewController::startAudioCapture()
 {
-    // Remembered even when the request cannot be honoured right now
+    // Remembered even when the request cannot be honored right now
     // (visualizer off, CAVA missing), so the setting turning on later
     // resumes capture for a preview that is still open.
     m_captureRequested = true;

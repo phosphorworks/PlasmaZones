@@ -43,7 +43,7 @@ reset() {
     on p1 "w[i].frameGeometry = {x: 60, y: 60, width: 300, height: 300}; workspace.activeWindow = w[i];"
     sleep 1.5
 }
-# drag: grab p1's centre (210,210), carry it to 800,450, hold about 6 s, drop. Runs in the
+# drag: grab p1's center (210,210), carry it to 800,450, hold about 6 s, drop. Runs in the
 # background; FIPID is the tool's pid. The hold has to outlast the mid-drag read and the verbs
 # after it: every KWin-script read costs about 1.1 s.
 drag() {

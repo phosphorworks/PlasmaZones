@@ -7,7 +7,7 @@
  *
  * Split from test_animations_motion_sets.cpp because presets and sets are
  * separate sub-services (AnimationPresetLibrary vs ShaderSetStore). Pinned
- * behaviour:
+ * behavior:
  *   - User preset CRUD (addUserPreset, userPresets, removeUserPreset), with
  *     slugified filenames
  *   - A preset can never shadow an event-override slot: a name matching a
@@ -129,7 +129,7 @@ private Q_SLOTS:
     }
 
     /// An orphan override file at a path that this build no longer
-    /// recognises (e.g. left over after a taxonomy rename like PR #400's
+    /// recognizes (e.g. left over after a taxonomy rename like PR #400's
     /// `panel.popup.*` → `popup.*`) MUST NOT leak into the preset list.
     /// `userPresets` previously filtered only on the current
     /// `allBuiltInPaths()`; an orphan file at the obsolete path would
@@ -270,7 +270,7 @@ private Q_SLOTS:
         QVERIFY(!c.removeUserPreset(QStringLiteral("editor.snapIn")));
         QCOMPARE(spy.count(), 0);
 
-        // The load-bearing assertion: the walk must recognise this name as an
+        // The load-bearing assertion: the walk must recognize this name as an
         // event path rather than a preset, and refuse, leaving the file alone.
         QVERIFY2(QFileInfo::exists(orphanPath),
                  "removeUserPreset(\"editor.snapIn\") deleted a leftover override file — preset CRUD MUST NOT "

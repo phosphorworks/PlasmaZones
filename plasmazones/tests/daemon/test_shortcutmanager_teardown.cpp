@@ -6,7 +6,7 @@
 // must NOT call IBackend::unregisterShortcut for the persistent catalog
 // entries. On KGlobalAccel that call purges the id's on-disk
 // kglobalshortcutsrc record — the store holding the user's System Settings
-// customisations — so a sweep there wiped every customised binding on each
+// customizations — so a sweep there wiped every customized binding on each
 // service restart. Teardown releases grabs by destroying the backend, whose
 // destructor preserves persistent records.
 //

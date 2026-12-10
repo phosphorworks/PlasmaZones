@@ -47,7 +47,7 @@ public:
     }
 
     /// The label of an item named @p typedName, or, when that is empty,
-    /// labelled @p fallback.
+    /// labeled @p fallback.
     QString take(const QString& typedName, const QString& fallback)
     {
         const bool typed = !typedName.isEmpty();
@@ -175,7 +175,7 @@ QVariantList runningWindows(const QString& json)
         item[QStringLiteral("appName")] = obj[QLatin1String("appName")].toString();
         item[QStringLiteral("caption")] = obj[QLatin1String("caption")].toString();
         // An effect that sends no desktopFile leaves it empty, and the picker's
-        // DesktopFile mode greys the row out.
+        // DesktopFile mode grays the row out.
         item[QStringLiteral("desktopFile")] = obj[QLatin1String("desktopFile")].toString();
         result.append(item);
     }

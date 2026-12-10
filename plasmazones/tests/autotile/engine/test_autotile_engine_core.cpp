@@ -616,7 +616,7 @@ private Q_SLOTS:
     // lastManagedRect: the tile rect applyTiling last emitted for a window,
     // remembered PAST the float flip. performToggleFloat clears the tiled bit
     // before the compositor repositions the window, so the capture orchestrator
-    // needs this rect to recognise the still-tiled live frame and refuse it as
+    // needs this rect to recognize the still-tiled live frame and refuse it as
     // float-back geometry (the "float restores onto its own tile" regression).
     // =========================================================================
 

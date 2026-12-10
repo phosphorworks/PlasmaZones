@@ -59,7 +59,7 @@ using ShaderInternal::loadUserTextureImage;
 /// source-over compositing is defined for premultiplied targets;
 /// rendering an SVG with semi-transparent strokes/fills directly into
 /// `Format_RGBA8888` produces subtly wrong alpha at partial-cover paths.
-/// Matches the daemon path's behaviour exactly so the same SVG renders
+/// Matches the daemon path's behavior exactly so the same SVG renders
 /// identically on both runtimes.
 QImage ShaderInternal::loadUserTextureImage(const QString& path, int svgMaxDim)
 {
@@ -123,7 +123,7 @@ QImage ShaderInternal::loadUserTextureImage(const QString& path, int svgMaxDim)
         return rasterised.convertToFormat(QImage::Format_RGBA8888);
     }
     // Budget applied during DECODE. setScaledSize means an oversized file never
-    // materialises at full resolution, where a post-hoc QImage::scaled() would
+    // materializes at full resolution, where a post-hoc QImage::scaled() would
     // need the whole allocation first. A reader that cannot report size() up
     // front answers an invalid QSize; decode unscaled then rather than guess.
     // Deliberately NO setAutoTransform, matching the daemon: QImage(path) never
@@ -243,7 +243,7 @@ PlasmaZonesEffect::compileOrLoadAnimationShader(const QString& effectId,
     // it through `surfaceColor()` instead of sampling `uTexture0` directly —
     // see the canonical header
     // `packs/animation/shared/animation_uniforms.glsl`. Without the
-    // normalisation, `vTexCoord` is Y-up on the 6.7 path and screen-space
+    // normalization, `vTexCoord` is Y-up on the 6.7 path and screen-space
     // effects — matrix rain direction, directional wipes — render inverted.
     // The other kwin-vs-daemon difference is `gl_Position`:
     // KWin needs the modelViewProjectionMatrix to place the redirected
@@ -316,7 +316,7 @@ PlasmaZonesEffect::compileOrLoadAnimationShader(const QString& effectId,
         expanded = PhosphorShaders::spliceAfterVersion(
             expanded, PhosphorAnimationShaders::AnimationShaderRegistry::paramPreamble(eff));
 
-        // HDR colour management. Installing this shader via
+        // HDR color management. Installing this shader via
         // OffscreenEffect::setShader REPLACES KWin's present shader, which
         // normally carries the sRGB → output-colorspace conversion
         // (ShaderTrait::TransformColorspace in KWin's own base.frag). Without
@@ -551,7 +551,7 @@ PlasmaZonesEffect::compileOrLoadAnimationShader(const QString& effectId,
         // see `AnimationShaderRegistry::translateAnimationParams` for
         // the exact mapping. `glGetUniformLocation` returns -1 for slots
         // the shader didn't reference (e.g. a one-param effect that the
-        // GLSL compiler optimises away the unused tail of either array);
+        // GLSL compiler optimizes away the unused tail of either array);
         // the per-frame push loop in paintWindow guards against -1 to
         // skip the setUniform call.
         for (int slot = 0; slot < PhosphorAnimationShaders::AnimationShaderContract::kMaxCustomParams; ++slot) {

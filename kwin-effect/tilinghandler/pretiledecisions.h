@@ -42,7 +42,7 @@ namespace PlasmaZones::PreTileDecisions {
 /// the same ID FORM — the daemon stamps engine screen ids, which are virtual on
 /// a subdivided output, while the effect reports desktops per physical screen,
 /// so comparing them raw finds nothing in common and the gate silently accepts
-/// everything. slotScreensChanged normalises to the physical id before calling.
+/// everything. slotScreensChanged normalizes to the physical id before calling.
 ///
 /// Two inputs accept vacuously: an empty `announced` (the loop has nothing to
 /// check) and one whose keys are wholly disjoint from `reported` (every lookup
@@ -81,11 +81,11 @@ inline bool announceMatchesReportedDesktops(const QHash<QString, int>& announced
 /// the position from the live frame. Degrading rather than refusing matters:
 /// every caller's purpose is to UN-TILE the window, and refusing leaves it
 /// sitting at its tile rect still looking tiled. Same output is the same
-/// coordinate space only while the output has not moved: a rect whose centre is
+/// coordinate space only while the output has not moved: a rect whose center is
 /// no longer on the output's current geometry is from where the output used to
 /// be, and keeps its size only (F807). A size kept that way is moved back
 /// inside the output when it would hang over its edge, so a bigger saved size
-/// cannot carry the window's centre onto the next monitor (F1076).
+/// cannot carry the window's center onto the next monitor (F1076).
 inline QRectF applicablePreTileRect(const QRectF& saved, bool sameOutput, const QRectF& currentFrame,
                                     const QRectF& outputGeometry = {})
 {

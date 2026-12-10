@@ -120,7 +120,7 @@ private Q_SLOTS:
                           QJsonObject{{QStringLiteral("parameters"),
                                        QJsonArray{floatParam(QStringLiteral("borderWidth"), 2.0, 0.0, 20.0)}}}));
         // Outer-effect pack: declares a padding parameter, the extended-FBO
-        // request the preview has to honour or a glow gets clipped.
+        // request the preview has to honor or a glow gets clipped.
         QVERIFY(writePack(root, QStringLiteral("glow"),
                           QJsonObject{{QStringLiteral("paddingParam"), QStringLiteral("glowSize")},
                                       {QStringLiteral("parameters"),
@@ -136,14 +136,14 @@ private Q_SLOTS:
                                                               {QStringLiteral("type"), QStringLiteral("float")},
                                                               {QStringLiteral("default"), 16.0}}}}}));
 
-        // An INVERTED declared range, and a COLOUR param that also declares one: the two
+        // An INVERTED declared range, and a COLOR param that also declares one: the two
         // skips in clampToDeclaredRanges, neither reachable from any other fixture here.
         QVERIFY(writePack(root, QStringLiteral("glow-inverted"),
                           QJsonObject{{QStringLiteral("paddingParam"), QStringLiteral("glowSize")},
                                       {QStringLiteral("parameters"),
                                        QJsonArray{floatParam(QStringLiteral("glowSize"), 16.0, 60.0, 4.0)}}}));
 
-        // Backdrop-sampling multipass pack, modelled on the shipping glass /
+        // Backdrop-sampling multipass pack, modeled on the shipping glass /
         // blur family. Without one of these the multipass and needsBackdrop
         // branches are unreachable and asserting on them only pins a constant.
         //
@@ -177,8 +177,8 @@ private Q_SLOTS:
                                                   floatParam(QStringLiteral("strength"), 0.5, 0.0, 1.0)}}}));
 
         // Theme-reactive pack, the border family's shape: it declares the two
-        // colour params the resolver writes and opts into the system accent.
-        // Declaration order is slot order and the colour slot keys are 1-based,
+        // color params the resolver writes and opts into the system accent.
+        // Declaration order is slot order and the color slot keys are 1-based,
         // so activeColor takes customColor1 and inactiveColor customColor2.
         QVERIFY(
             writePack(root, QStringLiteral("accented"),
@@ -289,7 +289,7 @@ private Q_SLOTS:
     }
 
     /// The two SKIPS in the declared-range clamp, each deliberate and each otherwise
-    /// unreachable from this file's fixtures, so deleting either was a silent behaviour
+    /// unreachable from this file's fixtures, so deleting either was a silent behavior
     /// change.
     void previewClampSkipsAnInvertedRangeAndNonNumericValues()
     {
@@ -482,10 +482,10 @@ private Q_SLOTS:
         QVERIFY(c.audioSpectrumVariant().value<QVector<float>>().isEmpty());
     }
 
-    /// A theme-reactive pack previews in the USER's colours, not the palette's.
+    /// A theme-reactive pack previews in the USER's colors, not the palette's.
     ///
     /// previewChain resolves useSystemAccent / useThemeNeutral against the
-    /// highlight and inactive colours from settings, falling back to the
+    /// highlight and inactive colors from settings, falling back to the
     /// QPalette only when there are none. Every other slot here passes a null
     /// ISettings, so the settings-driven direction — the one the class doc
     /// sells, and the reason the preview matches what the daemon will draw —
@@ -499,7 +499,7 @@ private Q_SLOTS:
         settings.setInactiveColor(inactive);
 
         DecorationPreviewController c(&m_registry, &settings);
-        // Size first: QList::first() on an empty list is undefined behaviour,
+        // Size first: QList::first() on an empty list is undefined behavior,
         // so a regression that made previewChain return nothing would turn this
         // slot into a crash rather than a readable failure.
         const QVariantList chain = c.previewChain(QStringLiteral("accented"), {});
@@ -508,7 +508,7 @@ private Q_SLOTS:
         const QVariantMap params = stage.value(QStringLiteral("params")).toMap();
 
         // The pack declares activeColor / inactiveColor, so the resolver's
-        // writes reach real slot lanes. Colour slot keys are 1-based, and
+        // writes reach real slot lanes. Color slot keys are 1-based, and
         // declaration order assigns them, so activeColor is customColor1.
         // Alpha is forced opaque by the resolver.
         QColor active = params.value(QStringLiteral("customColor1")).value<QColor>();
@@ -519,7 +519,7 @@ private Q_SLOTS:
 
     /// The preview revision moves when a composed preview's unstated inputs do.
     ///
-    /// previewChain resolves theme colours per call and looks the pack up in
+    /// previewChain resolves theme colors per call and looks the pack up in
     /// the registry, but the QML bindings that call it pass neither as an
     /// argument, so nothing would tell them to recompose. QML records no
     /// dependency on a Q_INVOKABLE call either, which is why this is a counter
@@ -590,7 +590,7 @@ private Q_SLOTS:
         DecorationPreviewController c(&m_registry, nullptr);
 
         // Size-checked before first() for the same reason as the theme slot
-        // above: an empty chain is undefined behaviour here, not a failure.
+        // above: an empty chain is undefined behavior here, not a failure.
         const QVariantList plainChain = c.previewChain(QStringLiteral("border"), {});
         QCOMPARE(plainChain.size(), 1);
         const QVariantMap plain = plainChain.first().toMap();

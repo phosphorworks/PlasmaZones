@@ -15,7 +15,7 @@
  * user-authored catch-all assignment rule (empty context dims) at a LOW
  * priority is the explicit floor every pinned rule outranks.
  *
- * This suite ports the behavioural scenarios from
+ * This suite ports the behavioral scenarios from
  * tests/core/test_layoutmanager_assignment.cpp — exact-match-wins,
  * activity-beats-desktop, screen-only display default, mode-only autotile
  * entries, catch-all fallback — and asserts a RuleEvaluator over the context

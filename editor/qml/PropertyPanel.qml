@@ -50,9 +50,9 @@ Rectangle {
 
         return "multiple";
     }
-    // The theme-derived zone colours. Multi-select previews start from these
+    // The theme-derived zone colors. Multi-select previews start from these
     // until the user picks something else in one of the dialogs, and the
-    // single-select dialogs open on them when a zone has no colour of its own.
+    // single-select dialogs open on them when a zone has no color of its own.
     readonly property color themeHighlightDefault: Theme.withAlpha(Kirigami.Theme.highlightColor, Theme.zoneHighlightAlpha)
     readonly property color themeInactiveDefault: Theme.withAlpha(Kirigami.Theme.disabledTextColor, Theme.zoneInactiveAlpha)
     readonly property color themeBorderDefault: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)

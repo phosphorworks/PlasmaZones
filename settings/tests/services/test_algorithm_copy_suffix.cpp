@@ -178,7 +178,7 @@ private Q_SLOTS:
                                            "literal — the suffix escaped it. File:\n")
                             + content));
 
-        // Non-vacuous: the suffix really did reach the name, neutralised rather
+        // Non-vacuous: the suffix really did reach the name, neutralized rather
         // than dropped. A regression that simply stopped appending a suffix
         // would satisfy the shape check above but fail here.
         QCOMPARE(match.captured(1), QStringLiteral("Source") + kNeutralisedSuffix);
@@ -186,7 +186,7 @@ private Q_SLOTS:
 };
 
 // QTEST_MAIN, not GUILESS: Settings::load() reads QGuiApplication::palette()
-// to apply the system colour scheme. Nothing here asserts on a screen, so the
+// to apply the system color scheme. Nothing here asserts on a screen, so the
 // platform plugin in use makes no difference to the result.
 QTEST_MAIN(TestAlgorithmCopySuffix)
 #include "test_algorithm_copy_suffix.moc"

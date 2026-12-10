@@ -5,7 +5,7 @@
 # fixed_gtk.py TITLE W H — a non-resizable GTK4 test window (app id
 # org.pz.plain, min == max == W x H) that commits its own size whatever the
 # compositor configures, so a tile larger than it leaves it undersized: the
-# client the autotile centring pass centres and stamps.
+# client the autotile centring pass centers and stamps.
 import sys
 
 import gi

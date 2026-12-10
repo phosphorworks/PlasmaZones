@@ -253,7 +253,7 @@ constexpr int kIncumbentExitPollMs = 50;
 // of the budget. The caller passes a pid above zero that is not this process.
 //
 // kill() with signal 0 delivers nothing and only reports whether the pid can
-// be signalled. Any failure ends the wait: ESRCH is the process gone, and
+// be signaled. Any failure ends the wait: ESRCH is the process gone, and
 // EPERM is a pid this user may not signal, which cannot be the daemon that
 // held this session's bus name (a reused pid, or one from another pid
 // namespace). A process that has exited but that its parent has not reaped
@@ -411,7 +411,7 @@ int main(int argc, char* argv[])
     // parse() rather than process(): process() treats an unknown option as a
     // fatal error, which would move ALL argument validation ahead of the
     // Wayland guard and change what a bad flag does on a headless box. parse()
-    // only populates, leaving that behaviour where it was.
+    // only populates, leaving that behavior where it was.
     //
     // Scoped so the QCoreApplication is destroyed before the QGuiApplication
     // below is constructed. showHelp()/showVersion() exit, so the fall-through
@@ -823,7 +823,7 @@ int main(int argc, char* argv[])
     // Installed BEFORE the Daemon is constructed so the whole startup window is
     // covered, and correct there because the handler only writes to a pipe: a
     // signal arriving while init() is still running leaves its byte buffered and
-    // the notifier fires as soon as exec() starts, so the shutdown is honoured
+    // the notifier fires as soon as exec() starts, so the shutdown is honored
     // instead of being lost. The old handler called quit() directly, which is a
     // no-op on a loop that has not started, and then let startup continue into
     // exec() with stop() already applied.

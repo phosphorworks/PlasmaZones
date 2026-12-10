@@ -18,7 +18,7 @@ import org.kde.kirigami as Kirigami
  * inherited" beside the patterned ones.
  *
  * Popup styling follows LayoutComboBox, the app's dropdown convention: the
- * stock Menu-based popup is replaced by a plain ListView with the View colour
+ * stock Menu-based popup is replaced by a plain ListView with the View color
  * set pinned on the contentItem and background, and entries highlight with the
  * standard 0.15-alpha wash with a leading checkmark on the current one.
  */

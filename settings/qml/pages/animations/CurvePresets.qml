@@ -320,7 +320,7 @@ QtObject {
     /// as-is, NOT clamped to the engine's play-time qBound. That is deliberate
     /// and matches the documented validity boundary (animationspagecontroller.h,
     /// springBounds_areUsableSubsetOfEngineClamp): the engine clamp, not this
-    /// parse, is where an out-of-band hand-edit is normalised.
+    /// parse, is where an out-of-band hand-edit is normalized.
     function parseSpring(curve) {
         if (typeof curve !== "string" || curve.indexOf("spring:") !== 0)
             return ({

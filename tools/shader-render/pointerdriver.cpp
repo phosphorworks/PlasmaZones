@@ -178,7 +178,7 @@ QPointF PointerDriver::positionAt(double seconds) const
     }
     const double rad = m_opts.headingDegrees * M_PI / 180.0;
     const QPointF dir(std::cos(rad), std::sin(rad));
-    // The pointer passes through the centre at the moment of the press, so the
+    // The pointer passes through the center at the moment of the press, so the
     // click lands in the middle of the canvas whatever the heading is and the
     // shape it throws is never half off the edge.
     const double anchor = m_opts.pressAt >= 0.0 ? m_opts.pressAt : 0.0;

@@ -150,7 +150,7 @@ SettingsFlickable {
 
     // Seed "<display name>.<suffix>" into a save dialog so an export does
     // not open with an empty filename the user has to type from scratch.
-    // The sanitising is shared with the Profiles page (ExportFileName.js).
+    // The sanitizing is shared with the Profiles page (ExportFileName.js).
     function exportFileName(layoutId, suffix) {
         const all = root.catalog.layouts || [];
         let name = "";
@@ -203,7 +203,7 @@ SettingsFlickable {
         // "None" is the one grouping that should still show its (single) card
         // header — the user wants the title + count even with no grouping. Every
         // other grouping keeps the legacy "drop the header when it collapses to a
-        // single group" behaviour (a lone "Built-in" card needs no redundant
+        // single group" behavior (a lone "Built-in" card needs no redundant
         // header).
         let isNoneGroup = root.viewMode === 2 ? filterBar.groupByIndex === filterBar.groupTemplateNone : (root.viewMode === 0 ? filterBar.groupByIndex === filterBar.groupSnappingNone : filterBar.groupByIndex === filterBar.groupTilingNone);
         root.groupsModel = Core.finalizeGroups(groups, isNoneGroup);
@@ -234,7 +234,7 @@ SettingsFlickable {
         // Fall back to the first available layout id in the current view —
         // without this, a fresh install with no default set leaves no card
         // highlighted and the keyboard-driven edit shortcut (Return) silently
-        // does nothing. Walk the rebuilt groups so the fallback honours the
+        // does nothing. Walk the rebuilt groups so the fallback honors the
         // current filter state. Mirrors the snap/autotile split above so the
         // autotile mode doesn't accidentally select a bare snap layout.
         const sections = root.groupsModel || [];
@@ -506,7 +506,7 @@ SettingsFlickable {
 
         // ─── Grouped layout cards ──────────────────────────────────────────
         // One collapsible SettingsCard per group, each hosting a responsive
-        // Flow of layout cards — the same grouped-catalogue treatment as the
+        // Flow of layout cards — the same grouped-catalog treatment as the
         // shader listing page. Groups with no label (ungrouped) render a
         // single header-less card.
         Repeater {
@@ -520,7 +520,7 @@ SettingsFlickable {
                 Layout.fillWidth: true
                 headerText: modelData.label
                 headerTrailingText: root.viewMode === 2 ? i18np("%n template", "%n templates", modelData.items.length) : (root.viewMode === 1 ? i18np("%n algorithm", "%n algorithms", modelData.items.length) : i18np("%n layout", "%n layouts", modelData.items.length))
-                // Only labelled groups get a collapse affordance — a header-less
+                // Only labeled groups get a collapse affordance — a header-less
                 // ungrouped card has nothing to click to toggle.
                 collapsible: modelData.label.length > 0
 

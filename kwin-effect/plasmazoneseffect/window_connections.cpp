@@ -546,7 +546,7 @@ void PlasmaZonesEffect::setupWindowConnections(KWin::EffectWindow* w)
     // per-tick work, in the order the bodies run: the answer to a superseded
     // configure's late ack (Body -1.5), a strip-animation retarget onto the
     // rect the client actually committed, unless that is a park (Body -1), the
-    // client's answer to its strip column, reported to the engine and centred
+    // client's answer to its strip column, reported to the engine and centered
     // in the column (Body -0.5),
     // deferred maximize completion (Body 0), first-frame suppression release
     // (Body 1), and the throttled daemon push (Body 2). Keeping the last two
@@ -659,9 +659,9 @@ void PlasmaZonesEffect::setupWindowConnections(KWin::EffectWindow* w)
             // short-circuits for it whenever its commit arrives. A client with a
             // size constraint it enforces itself — an aspect ratio, a
             // minimum bigger than its column — negotiates asynchronously
-            // and lands somewhere else, usually centred within the rect it
+            // and lands somewhere else, usually centered within the rect it
             // was offered. The leg then drove toward the COLUMN rect while
-            // the commit sat centred inside it, so the window slid to its
+            // the commit sat centered inside it, so the window slid to its
             // column's edge and snapped back on every step scroll.
             //
             // Measured, not predicted: constrainTileGeometry can pre-empt
@@ -677,7 +677,7 @@ void PlasmaZonesEffect::setupWindowConnections(KWin::EffectWindow* w)
             // the right destination whoever committed it — including the
             // effect itself, since a mid-animation apply from any of the
             // bracketed sites is exactly a new destination the leg should
-            // adopt. Body -0.5 instead CENTRES the window on a
+            // adopt. Body -0.5 instead CENTERS the window on a
             // size mismatch, and during an effect apply that mismatch is
             // transient, so acting on it would fight the write in flight.
             //
@@ -735,7 +735,7 @@ void PlasmaZonesEffect::setupWindowConnections(KWin::EffectWindow* w)
                 }
             }
             // Body -0.5 — read the frame as the client's answer to its strip
-            // column: report it to the engine when it differs, then centre
+            // column: report it to the engine when it differs, then center
             // it in the column (readColumnAnswer). The commit watch reads the
             // same answer when a settle changes no frame.
             //
@@ -1239,7 +1239,7 @@ void PlasmaZonesEffect::readColumnAnswer(KWin::EffectWindow* w, const QString& w
         }
     }
     // Not for X11: its seat is the counter-assert's, which re-seats a learned
-    // size by position under its budget. Centred here, unbudgeted, an X11
+    // size by position under its budget. Centered here, unbudgeted, an X11
     // client that re-asserts its own position looped against the move, and
     // rounding moved the window a pixel on every batch (F143).
     if (!x11) {
@@ -1318,11 +1318,11 @@ void PlasmaZonesEffect::centreOnColumnAnswer(KWin::EffectWindow* w, const QStrin
     // its own at the column's top-left, so a freshly inserted window — or one
     // that just went full width — hugs the top (or the left) until the next
     // batch, which is the first placement able to offer the settled size
-    // centred.
+    // centered.
     //
-    // Corrected here instead of waiting: the answer is in, so the centred
+    // Corrected here instead of waiting: the answer is in, so the centered
     // position is known now. Measured rather than predicted, like every other
-    // placement decision on this path — the alternative would be modelling the
+    // placement decision on this path — the alternative would be modeling the
     // client's own size rule, which is not knowable up front.
     //
     // Only ever handed a settled frame (F49, F154): the caller reaches here
@@ -1378,7 +1378,7 @@ void PlasmaZonesEffect::noteForeignStripRequest(KWin::EffectWindow* w)
     // The user's resize: the frame is the user's from its first step, and the
     // resize drain reports it to the engine as a resize (notifyWindowResized).
     // Read as an answer, its late ack planted a floor at the user's width and
-    // centred the window in the column it was dragged out of (F35).
+    // centered the window in the column it was dragged out of (F35).
     if (w->isUserResize()) {
         it->answer = ColumnAnswer::Foreign;
         return;
@@ -1493,7 +1493,7 @@ void PlasmaZonesEffect::scheduleColumnAnswerCatchUp()
     }
     m_columnAnswerCatchUpQueued = true;
     // Queued, so the caller's own state is written by the time it runs (the
-    // axis map behind the behaviour seed, the batch's applies) and every
+    // axis map behind the behavior seed, the batch's applies) and every
     // trigger in one turn costs one walk.
     QTimer::singleShot(0, this, [this]() {
         m_columnAnswerCatchUpQueued = false;

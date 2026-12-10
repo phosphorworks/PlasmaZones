@@ -137,7 +137,7 @@ void install(RuleController& rules, const Sources& sources)
         const QString name = surfaceShaders->effect(packId).name;
         return name.isEmpty() ? packId : name;
     });
-    // The monitor overview's two inputs that are not rules. The colour scheme
+    // The monitor overview's two inputs that are not rules. The color scheme
     // is this process's palette, which follows the same session theme the
     // daemon classifies.
     rules.setColorSchemeProvider([] {

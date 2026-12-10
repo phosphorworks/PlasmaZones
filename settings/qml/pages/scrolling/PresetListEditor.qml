@@ -102,7 +102,7 @@ ColumnLayout {
                 return i18n("This list is full at %1 presets. Remove one to add another.", editor.maxEntries);
             if (editor._wouldCollide)
                 return i18n("There is already a preset at this percentage.");
-            // The floor the Remove buttons are greyed at. Explained here
+            // The floor the Remove buttons are grayed at. Explained here
             // because a disabled button receives no hover and so can carry no
             // tooltip of its own.
             return i18n("A list needs at least one preset, so this one cannot be removed.");
@@ -201,7 +201,7 @@ ColumnLayout {
                         // no hover events, so the disabled variant could
                         // never be shown. The floor is explained by the
                         // InlineMessage above instead, which is visible
-                        // exactly when the button is greyed.
+                        // exactly when the button is grayed.
                         ToolTip.text: i18n("Remove this preset")
                         ToolTip.visible: hovered
                     }
@@ -209,7 +209,7 @@ ColumnLayout {
             }
         }
 
-        // The grid materialises only as many columns as it has items, so a
+        // The grid materializes only as many columns as it has items, so a
         // short list would stretch two or three cards across the full width
         // and break the uniform card size. Spacers hold the missing cells.
         Repeater {
@@ -243,7 +243,7 @@ ColumnLayout {
             // Seeded to the first percentage the list does not already hold,
             // walking the step grid from the midpoint. A flat 50 collided
             // with the shipped 0.5 default in BOTH lists, so the card opened
-            // with a collision warning showing and Add greyed out before the
+            // with a collision warning showing and Add grayed out before the
             // user had touched anything.
             Component.onCompleted: addSpin.value = editor._firstFreePercent()
         }
@@ -266,11 +266,11 @@ ColumnLayout {
                 editor._commitList(next);
                 // The box keeps the percentage that was just added. It used
                 // to step itself off that value so Add would not immediately
-                // grey out, but a spin box that moves on its own after a
-                // click is worse than a greyed button: the next Add press
+                // gray out, but a spin box that moves on its own after a
+                // click is worse than a grayed button: the next Add press
                 // then commits a percentage the user never chose, which is
                 // exactly what a re-add after a Remove looked like. Add
-                // greying with "There is already a preset at this
+                // graying with "There is already a preset at this
                 // percentage" is the honest reading of the state, and one
                 // arrow press clears it.
             }

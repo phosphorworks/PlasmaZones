@@ -274,7 +274,7 @@ def rule_spdx(files: list[str]) -> list[Violation]:
         if SPDX_EXEMPT.search(f):
             continue
         # Generated editor aids are gitignored and carry no header, but if one
-        # is passed explicitly, honour the documented exemption.
+        # is passed explicitly, honor the documented exemption.
         if Path(f).name == "p_generated.glsl":
             continue
         head = "\n".join(read(f).split("\n")[:SPDX_HEAD_LINES])
@@ -839,7 +839,7 @@ def rule_js_pragma(files: list[str]) -> list[Violation]:
         # Neither multi-dot nor non-ASCII-initial .js exists in the tree today;
         # matching Qt exactly keeps it that way if one ever lands.
         #
-        # NOT modelled: QT_QML_SKIP_QMLDIR_ENTRY. Qt runs the pragma check only
+        # NOT modeled: QT_QML_SKIP_QMLDIR_ENTRY. Qt runs the pragma check only
         # when that source-file property is unset, and plasmazones/src/
         # CMakeLists.txt sets it TRUE on qml/editor/ColorUtils.js, which Qt
         # therefore never inspects. Parsing CMake to learn that is not worth it

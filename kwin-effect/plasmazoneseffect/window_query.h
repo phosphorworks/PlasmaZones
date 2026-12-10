@@ -80,9 +80,9 @@ bool windowIsBareOverrideRedirect(KWin::EffectWindow* w);
 ///     context cascade, which routes through `ContextRuleBridge`.
 ///   - **Screen shape** `screenOrientation` / `screenWidth` / `screenHeight` /
 ///     `screenAspectRatio`: stamped HERE only when @p screenId is empty, from
-///     the output nearest the frame centre (@ref centreScreenOutput). A caller
+///     the output nearest the frame center (@ref centreScreenOutput). A caller
 ///     that passes an id stamps them itself (the effect's ruleQuery funnel,
-///     through @ref stampScreenShape), because the centre answers the wrong
+///     through @ref stampScreenShape), because the center answers the wrong
 ///     monitor for a scroll strip's parked windows. An unknown shape engages
 ///     unevenly: width and height stay disengaged optionals, while orientation
 ///     and aspect ratio are plain strings and resolve as ENGAGED empty values,
@@ -102,13 +102,13 @@ bool windowIsBareOverrideRedirect(KWin::EffectWindow* w);
 PhosphorRules::WindowQuery ruleQueryFor(KWin::EffectWindow* w, const QString& screenId, bool isFloating, bool isSnapped,
                                         bool isTiled, const QString& zoneId);
 
-/// The output at @p w's frame centre. KWin's screenAt answers the NEAREST
+/// The output at @p w's frame center. KWin's screenAt answers the NEAREST
 /// output for a point outside them all, so this is null only for a null
 /// window or when there are no outputs at all.
 ///
 /// This is the position-derived FALLBACK for the screen-shape fields: it is
-/// wrong for a scroll strip's off-screen parked windows (their centre lies
-/// outside every output, or inside the neighbour's), so a caller holding a
+/// wrong for a scroll strip's off-screen parked windows (their center lies
+/// outside every output, or inside the neighbor's), so a caller holding a
 /// resolved screen id should take the output from that id and use this only
 /// when the id resolves to no output.
 const KWin::LogicalOutput* centreScreenOutput(KWin::EffectWindow* w);

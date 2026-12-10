@@ -85,9 +85,9 @@ Item {
     }
 
     // Anchored rather than a RowLayout: the mark sits BESIDE the field
-    // when expanded but CENTRED OVER it in the compact rail, and only
+    // when expanded but CENTERED OVER it in the compact rail, and only
     // anchors can express both. The mark is never inside the field —
-    // the Desktop style neither honours leftPadding for the text nor
+    // the Desktop style neither honors leftPadding for the text nor
     // tolerates a replaced contentItem (it calls positionToRectangle on
     // that item), so an in-field mark lands on top of the name.
     Item {
@@ -106,18 +106,18 @@ Item {
 
             visible: profileHeader.activeRow !== null
             anchors.verticalCenter: parent.verticalCenter
-            // Beside the field when expanded; centred over it in the rail.
+            // Beside the field when expanded; centered over it in the rail.
             // Positioned with `x`, NOT by swapping anchors: assigning
             // `undefined` to an anchor does not reliably clear it, so
             // toggling compact left both `left` and `horizontalCenter`
             // live, and Qt sized the item to satisfy both (left 0 +
-            // centre w/2 ⇒ width = row width) — anchors beat an explicit
+            // center w/2 ⇒ width = row width) — anchors beat an explicit
             // `width`, so the mark stretched across the whole row.
             // Expanded: sit at the same inset as the page icons below.
             // SidebarRow pads its content by largeSpacing on top of the
             // list's own smallSpacing inset, so matching that puts this
             // mark on the sidebar's icon column instead of hard against
-            // the edge. Compact centres, exactly as SidebarRow does when
+            // the edge. Compact centers, exactly as SidebarRow does when
             // it drops leftPadding to zero for the rail.
             x: profileHeader.compact ? Math.round((parent.width - width) / 2) : Kirigami.Units.largeSpacing
             width: Kirigami.Units.iconSizes.smallMedium

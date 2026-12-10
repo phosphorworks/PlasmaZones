@@ -152,8 +152,8 @@ void PlasmaZonesEffect::armPzCrossing(KWin::EffectWindow* window, const QRect& t
     KWin::LogicalOutput* const destination = KWin::effects->screenAt(target.center());
     const KWin::VirtualDesktop* const sourceDesktop = source ? KWin::effects->currentDesktop(source) : nullptr;
     const QString windowId = getWindowId(window);
-    // A parked strip column lies outside its screen and can centre on a
-    // neighbour: only an apply onto the strip's own output is a move there.
+    // A parked strip column lies outside its screen and can center on a
+    // neighbor: only an apply onto the strip's own output is a move there.
     const QString stripScreen =
         m_tilingHandler->hasScrollingScreens() ? m_tilingHandler->scrollTrackedScreenFor(windowId) : QString();
     const bool stripPark = !stripScreen.isEmpty() && destination

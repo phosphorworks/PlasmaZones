@@ -91,20 +91,20 @@ void TestSpatialAdjacency::gridPrefersSameColumn()
 
 void TestSpatialAdjacency::skipsCurrentByCentre()
 {
-    // Any candidate sharing `current`'s centre — the current rect itself OR a
+    // Any candidate sharing `current`'s center — the current rect itself OR a
     // duplicate stacked exactly on it — must never be selected. The explicit
-    // centre-equality skip excludes it (and the in-direction filter would too,
-    // its centre not being past `current`'s, were that skip ever removed). Put a
-    // co-centred duplicate BETWEEN `current` and the genuine neighbour so a
-    // regression that admitted equal-centre candidates would wrongly return the
+    // center-equality skip excludes it (and the in-direction filter would too,
+    // its center not being past `current`'s, were that skip ever removed). Put a
+    // co-centered duplicate BETWEEN `current` and the genuine neighbor so a
+    // regression that admitted equal-center candidates would wrongly return the
     // duplicate's index.
     const QRectF left(0, 0, 0.5, 1.0);
-    const QRectF leftDuplicate(0, 0, 0.5, 1.0); // identical centre to `left`
+    const QRectF leftDuplicate(0, 0, 0.5, 1.0); // identical center to `left`
     const QRectF right(0.5, 0, 0.5, 1.0);
     const QList<QRectF> rects{left, leftDuplicate, right};
 
-    // `current` equals `left`; both co-centred entries (index 0 and 1) are
-    // skipped, so the only valid right-hand neighbour is `right` at index 2.
+    // `current` equals `left`; both co-centered entries (index 0 and 1) are
+    // skipped, so the only valid right-hand neighbor is `right` at index 2.
     QCOMPARE(SpatialAdjacency::findAdjacentRect(left, rects, PhosphorScreens::Direction::Right), 2);
 }
 
@@ -137,8 +137,8 @@ void TestSpatialAdjacency::asymmetricGridFirstSeenWins()
 {
     // Asymmetric layout: a tall left column and two stacked right cells.
     // From Left, going Right, both right cells are a genuine tie: equal edge
-    // gap (same dx) and equal perpendicular centre distance (their centres sit
-    // symmetrically above/below the left column's centre). The helper resolves
+    // gap (same dx) and equal perpendicular center distance (their centers sit
+    // symmetrically above/below the left column's center). The helper resolves
     // exact ties to the lowest candidate index (first-seen), keeping only
     // strictly-smaller results. Pin that behavior so the implementation can't
     // drift to a non-deterministic sort.
@@ -147,8 +147,8 @@ void TestSpatialAdjacency::asymmetricGridFirstSeenWins()
     const QRectF bottomRight(0.5, 0.5, 0.5, 0.5); // center (0.75, 0.75)
     const QList<QRectF> rects{left, topRight, bottomRight};
 
-    // perp centre distance left→topRight    = |0.25 - 0.5| = 0.25
-    // perp centre distance left→bottomRight = |0.75 - 0.5| = 0.25
+    // perp center distance left→topRight    = |0.25 - 0.5| = 0.25
+    // perp center distance left→bottomRight = |0.75 - 0.5| = 0.25
     // Equal gap (dx = 0.5) and equal perp distance — a true tie, so first-seen (topRight, idx 1) wins.
     QCOMPARE(SpatialAdjacency::findAdjacentRect(left, rects, PhosphorScreens::Direction::Right), 1);
 

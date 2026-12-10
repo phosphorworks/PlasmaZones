@@ -415,7 +415,7 @@ private Q_SLOTS:
         tree.insertAtEnd(QStringLiteral("win2"));
         tree.insertAtEnd(QStringLiteral("win3"));
 
-        // Customise some ratios so we can verify they survive the swap.
+        // Customize some ratios so we can verify they survive the swap.
         tree.resizeSplit(QStringLiteral("win2"), 0.7);
         const qreal rootRatioBefore = tree.root()->splitRatio;
         const bool rootHorizontalBefore = tree.root()->splitHorizontal;

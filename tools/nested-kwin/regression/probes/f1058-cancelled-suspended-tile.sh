@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# f1058-cancelled-suspended-tile: a cancelled Reorder-mode drag puts back a tile a snapping screen
+# f1058-cancelled-suspended-tile: a canceled Reorder-mode drag puts back a tile a snapping screen
 # suspended. Runner: 2 outputs, flag F.
 # Staging: Virtual-0 autotile:bsp with t1 and t2, Virtual-1 COLS3, autotileDragBehavior 1
 #   (Reorder), Snap Assist off. A probe rule "app org.pz.plain and isTiled -> hide title bar" shows
@@ -12,8 +12,8 @@
 #   bursts until t1 is over Virtual-1 with noBorder false (the suspension), Left bursts until it is
 #   over Virtual-0 again, then Escape (KWin cancels and puts t1 back at its start rect).
 #   Control: a pointer Meta+left drag onto Virtual-1 and back, released on Virtual-0 (a drop).
-# Asserts: after the Escape "endDrag cancelled: re-tiling" for t1, one retile naming Virtual-0, t1
-#   back at its tile rect with noBorder true. Control: no cancelled-endDrag line and no retile.
+# Asserts: after the Escape "endDrag canceled: re-tiling" for t1, one retile naming Virtual-0, t1
+#   back at its tile rect with noBorder true. Control: no canceled-endDrag line and no retile.
 # A FAIL means: the cancel left the tile with its tiled mark shed until an unrelated batch.
 set -u
 NEST="$1"

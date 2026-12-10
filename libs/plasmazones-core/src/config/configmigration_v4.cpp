@@ -197,7 +197,7 @@ void ConfigMigration::migrateV3ToV4(QJsonObject& root)
     // v4 promotes those into
     // first-class Rules: finalizeV4Conversion appends one
     // `AppId AppIdMatches <pattern> → Exclude` rule per surviving pattern to
-    // rules.json, so the daemon's runtime exclusion behaviour for an
+    // rules.json, so the daemon's runtime exclusion behavior for an
     // upgrading user does not change. Read both raw values, surface non-string
     // disk values (same diagnostic shape as the moveDisableKey logger above),
     // strip the keys, and drop the group entirely if it's now empty.

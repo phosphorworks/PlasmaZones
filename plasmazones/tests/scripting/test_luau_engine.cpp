@@ -516,7 +516,7 @@ void TestLuauEngine::memoryCapAllowsNormalWork()
 void TestLuauEngine::compilesFloatLiteralsUnderCommaDecimalLocale()
 {
     // Regression for discussion #690: luau_compile() lexes number literals with
-    // strtod(), which honours LC_NUMERIC. Under a locale whose decimal separator
+    // strtod(), which honors LC_NUMERIC. Under a locale whose decimal separator
     // is ',', an unguarded compile parses "0.25" as just "0" with a trailing
     // ".25", so Luau rejects every '.'-decimal literal as "Malformed number" and
     // the pluau prelude + every bundled algorithm fail to load. The engine must

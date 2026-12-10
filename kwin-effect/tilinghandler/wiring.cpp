@@ -130,7 +130,7 @@ void TilingHandler::connectSignals()
                 SLOT(slotActiveLayoutsChanged(QVariantMap)));
 
     // Compositor-drawn tab indicators: the engine's structural payload and
-    // the per-window colour verdict broadcast.
+    // the per-window color verdict broadcast.
     bus.connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
                 PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("scrollTabStripsChanged"), this,
                 SLOT(slotScrollTabStripsChanged(QString, QString)));
@@ -361,13 +361,13 @@ void TilingHandler::fetchScrollingScreens()
             });
 }
 
-// The three scrolling behaviours the compositor owns, published by the daemon
+// The three scrolling behaviors the compositor owns, published by the daemon
 // as ALREADY-RESOLVED screen-id lists (rule ?? config decided daemon-side):
 // focus-follows-mouse, straddler crop, and the vertical-strip axis. The
 // scroll cap's blocked-window list is fetched separately, below.
 // Bring-up fetch with the same bounded retry as the scrolling-screens query
 // above; a failed Get leaves all three sets empty, which reads as "off
-// everywhere" — the historical behaviour before any of them was per-screen,
+// everywhere" — the historical behavior before any of them was per-screen,
 // and the safe direction at bring-up: focus-follows-mouse stays quiet, no
 // column is cropped, and every strip runs horizontally until the daemon
 // answers. (An empty axis set is only safe HERE, before any strip has been
@@ -409,7 +409,7 @@ void TilingHandler::fetchScrollEffectBehaviour()
                     // populated at bring-up.
                     applyScrollEffectBehaviour(qdbus_cast<QVariantMap>(reply.value().variant()));
                     // The axis set is logged too: a wrong crop or focus-follows-mouse
-                    // membership at least announces itself as a behaviour that does
+                    // membership at least announces itself as a behavior that does
                     // not happen, but a wrong axis is silent on screen — the strip
                     // just shears along the wrong component for the length of every
                     // leg — so bring-up is the one place it can be confirmed.
@@ -439,7 +439,7 @@ void TilingHandler::fetchScrollEffectBehaviour()
 }
 
 // The focus-follows-mouse scroll cap's blocked-window list. Its own property
-// beside the behaviour map, because the daemon re-derives it on every relayout
+// beside the behavior map, because the daemon re-derives it on every relayout
 // of a capped screen while that map answers settings and rules — carrying both
 // on one property made a strip that merely scrolled re-publish three screen
 // lists that had not moved, and this side re-parse them to find out.
@@ -479,7 +479,7 @@ void TilingHandler::fetchScrollFocusScrollBlockedWindows()
                         return;
                     }
                     applyScrollFocusScrollBlockedWindows(value.toStringList());
-                    // Logged on its OWN reply rather than beside the behaviour
+                    // Logged on its OWN reply rather than beside the behavior
                     // map's: the two are separate Gets now, and the map's reply
                     // lands first, so printing this there would have described
                     // a set that reply did not load.
@@ -511,7 +511,7 @@ void TilingHandler::fetchScrollFocusScrollBlockedWindows()
 // that the announcement reports retires nothing.
 //
 // A failed Get leaves the map as it is. Each screen then records its first
-// announcement, which is the behaviour before this read existed.
+// announcement, which is the behavior before this read existed.
 void TilingHandler::fetchStripEpochs()
 {
     QDBusMessage msg =

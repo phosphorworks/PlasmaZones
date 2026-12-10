@@ -41,7 +41,7 @@ import re
 import sys
 from pathlib import Path
 
-# Built-in curve typeIds recognised by CurveRegistry without a
+# Built-in curve typeIds recognized by CurveRegistry without a
 # curves/ entry. Kept in sync with curveregistry.cpp's
 # registerBuiltins — a typeId added there must be added here to keep
 # this checker accepting it. (Small enough that drift is caught in

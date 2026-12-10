@@ -102,8 +102,8 @@ public:
     /// A CALLBACK rather than a PlasmaZonesEffect pointer, because this class sits
     /// under kwin-effect/compositor and the effect under
     /// kwin-effect/plasmazoneseffect. The owner holds the effect and installs it.
-    /// Unset is a no-op, which is the right behaviour for any host that has no
-    /// decoration shaders to neutralise.
+    /// Unset is a no-op, which is the right behavior for any host that has no
+    /// decoration shaders to neutralize.
     using CaptureDrawGuard = std::function<std::function<void()>(KWin::EffectWindow*)>;
     void setCaptureDrawGuard(CaptureDrawGuard guard)
     {
@@ -133,7 +133,7 @@ public:
      *
      * Called when the daemon's cache is known to be empty: daemon restart /
      * service registration after a disconnect, and the daemon's idle-grace
-     * cache trim (signalled via snapAssistThumbnailCacheTrimmed). Without
+     * cache trim (signaled via snapAssistThumbnailCacheTrimmed). Without
      * this the kwin-effect would keep skipping captures for handles the
      * daemon no longer holds, stranding snap-assist on icons until the LRU
      * window rolls past — and because @ref bumpRecency re-promotes skipped
@@ -160,7 +160,7 @@ private:
     /// Runs the guard for @p w and returns its restore action. Always CALLABLE and
     /// never an empty std::function, because both call sites hand it straight to
     /// qScopeGuard and an empty one throws on invocation. The scope guard is what
-    /// keeps a throw out of the draw chain from leaving a window neutralised.
+    /// keeps a throw out of the draw chain from leaving a window neutralized.
     std::function<void()> enterCaptureDraw(KWin::EffectWindow* w) const
     {
         if (!m_captureDrawGuard || !w) {
@@ -251,7 +251,7 @@ private:
 
     void postThumbnail(const Pending& p, const QImage& image, TraceSample trace);
     /// @p generation is the queue generation the capture ran under; the
-    /// rejection reply honours it the same way attemptCapture's timer lambda
+    /// rejection reply honors it the same way attemptCapture's timer lambda
     /// does — a stale rejection still counts toward the capability fallback
     /// but must not re-inject its candidate into a replaced queue.
     void postThumbnailDmabuf(const Pending& p, const DmabufExport& exported, int generation, TraceSample trace);
@@ -363,7 +363,7 @@ private:
     /// Zero-copy GPU path, on unless PHOSPHOR_DMABUF_THUMBNAILS=0. When
     /// set, each capture renders into its own FBO texture, exports it as a
     /// dma-buf and posts via setWindowThumbnailDmabuf instead of the raw-ARGB32
-    /// setSnapAssistThumbnail. Initialised from the env var at construction;
+    /// setSnapAssistThumbnail. Initialized from the env var at construction;
     /// cleared by @ref countDmabufFailure if the path proves unavailable at
     /// runtime, after which the session uses the pixel path (until a
     /// daemon-ready transition re-arms it via @ref rearmDmabufPath).

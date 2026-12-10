@@ -252,12 +252,12 @@ public:
     /// traversal attempts).
     Q_INVOKABLE bool hasOverride(const QString& path) const;
 
-    /// Per-path stored timing override as a QVariantMap, normalised exactly as
-    /// `resolvedProfile` normalises it — otherwise a card would show a live
+    /// Per-path stored timing override as a QVariantMap, normalized exactly as
+    /// `resolvedProfile` normalizes it — otherwise a card would show a live
     /// revert link beside the INHERITED value it claims is overridden. The
     /// `name` field is stripped.
     ///
-    /// Normalised, NOT uniformly stripped: a field `Profile::fromJson` leaves
+    /// Normalized, NOT uniformly stripped: a field `Profile::fromJson` leaves
     /// unset is dropped here (so the ancestor's value shows through), and a
     /// field fromJson substitutes a default for is substituted here too (so it
     /// keeps blocking inheritance, as the daemon's copy does). One documented
@@ -367,7 +367,7 @@ public:
     /// moment the user nudged Duration.
     ///
     /// Survival is of the SANITIZED form: the base comes from `rawProfile`, so
-    /// a hand-edited out-of-range value is normalised by an unrelated Duration
+    /// a hand-edited out-of-range value is normalized by an unrelated Duration
     /// nudge. No resolved value changes — the sanitizer mirrors the daemon's own
     /// parser — but the rewrite is real. clearFieldOnPaths says the same.
     ///
@@ -739,7 +739,7 @@ public:
 
     /// Install a shader pack from a dropped folder. @p sourceUrl accepts
     /// either a `file://` URL (drag-drop from a file manager) or a bare
-    /// absolute path (programmatic callers); both forms are normalised
+    /// absolute path (programmatic callers); both forms are normalized
     /// via `QDir::cleanPath` before use. The source must be a directory
     /// containing a `metadata.json` at its root. The directory is copied
     /// recursively into `userShaderDirectoryPath()/<basename>`; the
@@ -1120,7 +1120,7 @@ private:
     ///
     /// EVERY motion-tree write from this controller must go through here.
     /// `Settings::setMotionProfileTree` emits synchronously, and the handler
-    /// broadcasts a card-wide reload for writes it did not recognise as ours;
+    /// broadcasts a card-wide reload for writes it did not recognize as ours;
     /// a write that bypassed this helper would be misread as external and make
     /// every visible card re-walk its whole chain, at drag rate on the
     /// continuous paths.

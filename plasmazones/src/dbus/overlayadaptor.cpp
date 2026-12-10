@@ -362,7 +362,7 @@ bool OverlayAdaptor::authenticateKwinSender()
     // The call's context is on the object this adaptor is exported through,
     // never on the adaptor itself (DbusHelpers::busContext). A direct
     // (non-D-Bus) call, as the unit tests make through QMetaObject, has no
-    // remote peer to authorise.
+    // remote peer to authorize.
     const QDBusContext* const context = DbusHelpers::busContext(this);
     if (!context) {
         return true;

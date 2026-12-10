@@ -7,7 +7,7 @@
  *
  * The controller edits a PhosphorSurfaceShaders::DecorationProfileTree
  * carried by ISettings: per-surface chains with walk-up inheritance,
- * the empty path "" addressing the baseline. Pinned behaviour:
+ * the empty path "" addressing the baseline. Pinned behavior:
  *   - chainAt / resolvedProfile / rawProfile / hasOverride distinguish a
  *     direct override from an inherited value, and the baseline ("") from
  *     a leaf
@@ -290,7 +290,7 @@ private Q_SLOTS:
     /// ConfigDefaults::decorationProfileTree) cannot be turned off by a bare
     /// clear — the read-side seed overlay puts the override straight back. OFF
     /// therefore persists the explicit empty chain, which the overlay's master
-    /// gate honours, and the card reads that marker as OFF via
+    /// gate honors, and the card reads that marker as OFF via
     /// isExplicitlyUndecorated. Turning the surface back ON drops the marker so
     /// the shipped chain flows in again.
     void clearOverride_onSeededSurface_persistsUndecoratedMarker()
@@ -385,7 +385,7 @@ private Q_SLOTS:
         QVERIFY(c.chainAt(leaf).isEmpty());
     }
 
-    /// An unseeded surface keeps the plain clear-to-inherit behaviour: no
+    /// An unseeded surface keeps the plain clear-to-inherit behavior: no
     /// empty-chain marker is left behind, and it never reads as undecorated.
     void clearOverride_onUnseededSurface_leavesNoMarker()
     {
@@ -691,9 +691,9 @@ private Q_SLOTS:
 
     /// A providesBorder pack newly added to a chain gets its shared contract
     /// params seeded from the plain Windows border setting: width copied,
-    /// radius clamped to the pack's declared max, a concrete active colour
+    /// radius clamped to the pack's declared max, a concrete active color
     /// copied, the empty follow-the-theme sentinel seeded from the RESOLVED
-    /// zone colour it follows (so the pack shows what the user was actually
+    /// zone color it follows (so the pack shows what the user was actually
     /// looking at), a non-border pack untouched, and an already-present pack
     /// never re-seeded.
     void setChain_seedsBorderPackParamsFromPlainBorderSetting()
@@ -711,7 +711,7 @@ private Q_SLOTS:
         settings.setWindowBorderWidth(4);
         settings.setWindowBorderRadius(12); // above the pack's max of 8
         settings.setWindowBorderColorActive(QStringLiteral("#80ff0000"));
-        settings.setWindowBorderColorInactive(QString()); // sentinel, not a colour
+        settings.setWindowBorderColorInactive(QString()); // sentinel, not a color
 
         DecorationPageController c(&registry, &settings);
         const QString path = QStringLiteral("window.tiled");
@@ -722,10 +722,10 @@ private Q_SLOTS:
         QCOMPARE(fancy.value(QStringLiteral("borderWidth")).toInt(), 4);
         QCOMPARE(fancy.value(QStringLiteral("cornerRadius")).toInt(), 8);
         QCOMPARE(QColor(fancy.value(QStringLiteral("activeColor")).toString()), QColor(QStringLiteral("#80ff0000")));
-        // The sentinel seeds the RESOLVED zone-inactive colour (the stub's
+        // The sentinel seeds the RESOLVED zone-inactive color (the stub's
         // ISettings::inactiveColor(), i.e. the ConfigDefaults fallback), not
         // nothing: leaving the slot empty would swap the user's followed
-        // colour for the pack's own default at the moment of the trade.
+        // color for the pack's own default at the moment of the trade.
         QCOMPARE(QColor(fancy.value(QStringLiteral("inactiveColor")).toString()), settings.inactiveColor());
         QVERIFY2(!params.contains(QStringLiteral("glowish")), "non-border pack must not be seeded");
 
@@ -773,7 +773,7 @@ private Q_SLOTS:
     }
 
     /// The tint sentinel leg of the seeding contract: an EMPTY stored tint
-    /// colour seeds the RESOLVED zone highlight it follows, mirroring the
+    /// color seeds the RESOLVED zone highlight it follows, mirroring the
     /// border rows (the border test above covers the inactive slot).
     void setChain_tintSentinelSeedsResolvedHighlight()
     {
@@ -1053,7 +1053,7 @@ private Q_SLOTS:
     /// Pointer routing on the ONE bridge that serves two families. With a real
     /// pointer registry holding one pack, that pack resolves to the pointer
     /// preview kind and controller, is offered at the pointer path, and is
-    /// listed in the type-tagged catalogue as a pointer row, while a surface
+    /// listed in the type-tagged catalog as a pointer row, while a surface
     /// id keeps resolving to the decoration side.
     void pointerPack_routesToThePointerPreviewAndListing()
     {

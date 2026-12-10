@@ -93,7 +93,7 @@ struct CompiledSurfaceBufferPass
     /// contract declares four, a pass reading a later channel uses textureSize()).
     /// fill(-1), not a brace literal: the array is SIZED by
     /// kChannelResolutionSlots, so a bump would leave the surplus slots
-    /// value-initialised to 0 — and 0 is a valid uniform location, not a miss,
+    /// value-initialized to 0 — and 0 is a valid uniform location, not a miss,
     /// so the push would land on whatever uniform really lives there. Same
     /// idiom as iChannelLoc above.
     std::array<int, PhosphorShaders::Bindings::kChannelResolutionSlots> iChannelResolutionLoc = []() {
@@ -204,7 +204,7 @@ struct CompiledSurfacePack
     }();
     /// fill(-1), not a brace literal: the array is SIZED by
     /// kChannelResolutionSlots, so a bump would leave the surplus slots
-    /// value-initialised to 0 — and 0 is a valid uniform location, not a miss,
+    /// value-initialized to 0 — and 0 is a valid uniform location, not a miss,
     /// so the push would land on whatever uniform really lives there. Same
     /// idiom as iChannelLoc above.
     std::array<int, PhosphorShaders::Bindings::kChannelResolutionSlots> iChannelResolutionLoc = []() {
@@ -224,7 +224,7 @@ struct CompiledSurfacePack
         a.fill(-1);
         return a;
     }();
-    /// GLSL-TEXTURE-SLOT-indexed, unlike its neighbour above, because
+    /// GLSL-TEXTURE-SLOT-indexed, unlike its neighbor above, because
     /// `iTextureResolution[i]` is the size of `uTexture<i>`: index 0 is the
     /// surface's own content and pack slot N is index N+1. Treating the two arrays
     /// as parallel is what put a pack's first texture size on the surface's index
@@ -238,10 +238,10 @@ struct CompiledSurfacePack
         userTextures;
 
     /// Pack-declared parameter uniform locations + resolved-default values.
-    /// float/int/bool params pack into customParams[N], colours into
+    /// float/int/bool params pack into customParams[N], colors into
     /// customColors[N]. The built-in "border" pack declares borderWidth /
     /// cornerRadius / useSystemAccent (customParams[0]) and active/inactive
-    /// colours (customColors[0..1]); its per-window rule/config appearance
+    /// colors (customColors[0..1]); its per-window rule/config appearance
     /// rides WindowDecoration::packParamValues, routed by param id like any
     /// other pack override — pushBorderUniforms has no border-specific slot
     /// writes. Slots a pack does not reference resolve to -1 and push nothing.
@@ -486,11 +486,11 @@ struct SurfaceMultipassState
     /// between events rather than different every frame, so they are cache KEYS, not
     /// disqualifiers (see packVariesPerFrame). Recording them is what lets the
     /// default `border` chain cache at all: that pack mixes its active and inactive
-    /// colours on uSurfaceFocused, so treating focus as per-frame disqualified the
+    /// colors on uSurfaceFocused, so treating focus as per-frame disqualified the
     /// most common decorated window on the desktop from both caches.
     ///
     /// A settled window folds once and holds. It re-folds across a focus cross-fade
-    /// (the ramp moves every frame, and the border genuinely changes colour) and on
+    /// (the ramp moves every frame, and the border genuinely changes color) and on
     /// a rule-opacity change, then settles again — the ramp clamps to exactly 0.0 /
     /// 1.0 at its ends, so it terminates rather than jittering the cache forever.
     ///
@@ -646,7 +646,7 @@ struct SurfaceMultipassState
     ///
     /// Each member also carries the texture-px destination of its last full slice. A restart
     /// contracts the published rect to the restarting output's slice PLUS those of the other
-    /// members, so a straddling window keeps its neighbour's half valid between the two
+    /// members, so a straddling window keeps its neighbor's half valid between the two
     /// outputs' captures; a member that left the canvas stops updating and drops out at the
     /// restart after next.
     QList<BackdropGenerationMember> backdropGenerationOutputs;
@@ -696,7 +696,7 @@ struct SurfaceMultipassState
     /// holding. The timestamp lives HERE, not in a side map, precisely so
     /// the reap erases it with everything else — after the reap there is no
     /// state to re-reap and nothing stale to clean up. The threshold exists
-    /// so ping-pong scrolling between neighbour columns never pays the cold
+    /// so ping-pong scrolling between neighbor columns never pays the cold
     /// re-capture + re-fold on return; only a column parked for a while
     /// pays it, once, on a frame where scrolling is repainting everything
     /// anyway.
@@ -723,7 +723,7 @@ struct SurfaceMultipassState
 /// without ever clipping an individual client subsurface. No drop shadow is drawn
 /// (KWin does not render one into this texture).
 ///
-/// The border APPEARANCE (width / radius / colour) is no longer host state on
+/// The border APPEARANCE (width / radius / color) is no longer host state on
 /// this struct: it is the resolved pack's own declared PARAMETERS, baked into the
 /// CompiledSurfacePack's customParams/customColors at compile time and pushed by
 /// pushBorderUniforms. This struct records WHICH pack chain renders and the per-window

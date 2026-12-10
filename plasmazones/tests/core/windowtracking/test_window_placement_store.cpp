@@ -603,7 +603,7 @@ private Q_SLOTS:
         // deserializes every record with sequence 0; the stable replay then
         // decides which one counts as newest. Pin the current deterministic
         // outcome (last-in-array wins the newest-first pick) so a quiet
-        // std::sort swap cannot silently randomise login restores.
+        // std::sort swap cannot silently randomize login restores.
         WindowPlacementStore store;
         store.record(makePlacement(QStringLiteral("app|a"), QStringLiteral("app"), WindowPlacement::stateFloating(),
                                    WindowPlacement::scrollingEngineId(), QStringLiteral("DP-1"), QRect(0, 0, 10, 10)));
@@ -1336,8 +1336,8 @@ private Q_SLOTS:
     void testPeekForReclaim_honoursTheOpenClaim()
     {
         // The reopen claim reads through peekForReclaim and the claimer's
-        // take consumes through take()/takeForReopen, which honour the open
-        // claim. peekForReclaim honours it too, so a record another opening
+        // take consumes through take()/takeForReopen, which honor the open
+        // claim. peekForReclaim honors it too, so a record another opening
         // window reserved is read past rather than answered, and the claim
         // and the consume cannot pick different records.
         WindowPlacementStore store;
@@ -1385,7 +1385,7 @@ private Q_SLOTS:
         const auto after = store.peekExact(QStringLiteral("term|a"));
         QVERIFY(after.has_value());
         // DOWNGRADED, not removed: the slot must still be PRESENT so
-        // takeForReopen's exact-final gate keeps recognising this instance as
+        // takeForReopen's exact-final gate keeps recognizing this instance as
         // one the engine has seen (removing it made a released window
         // indistinguishable from a fresh one, which then consumed a sibling's
         // floating record), while no longer being MANAGED so the restore across

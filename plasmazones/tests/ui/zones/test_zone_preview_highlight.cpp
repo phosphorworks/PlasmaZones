@@ -32,7 +32,7 @@ Q_IMPORT_PLUGIN(Phosphor_ComponentsPlugin)
  * ZonePreview is shared with consumers that pass NO per-zone selection (layout
  * picker, layout OSD, settings thumbnails) and rely on the card-level
  * `isActive` / `isHovered` states lighting every zone at once. Those two
- * behaviours live in one expression, so this pins both halves: card-level state
+ * behaviors live in one expression, so this pins both halves: card-level state
  * lights everything only while no specific zone is selected.
  *
  * The same component also draws the scrolling strip previews' tab indicators,
@@ -323,8 +323,8 @@ private Q_SLOTS:
     }
 
     /// The horizontal ticks sit on the LEFT and RIGHT edges, vertically
-    /// centred. The chevron is built pointing left and rotated into the other
-    /// three directions about its own centre, so a box that is not square
+    /// centered. The chevron is built pointing left and rotated into the other
+    /// three directions about its own center, so a box that is not square
     /// silently offsets the rotated legs — these two cases are what pins the
     /// square-box choice in ZonePreview.
     void testHorizontalAxisTicksSitOnTheSideEdges()
@@ -337,7 +337,7 @@ private Q_SLOTS:
         QVERIFY(start->isVisible());
         QVERIFY(end->isVisible());
 
-        // Square, so `rotation` about the centre cannot move the on-screen
+        // Square, so `rotation` about the center cannot move the on-screen
         // box. Measured against the arm rather than width against height,
         // which is an identity — see the vertical case for why.
         const qreal arm = preview->property("stripAxisHintArm").toReal();
@@ -346,7 +346,7 @@ private Q_SLOTS:
         QVERIFY(qAbs(start->height() - arm * kSqrt2) < kEdgeEpsilon);
 
         // Inset from each side edge by the edge gap, and the pair is
-        // symmetric about the box's vertical centre line.
+        // symmetric about the box's vertical center line.
         QVERIFY(qAbs(start->x() - kFixtureEdgeGap) < kEdgeEpsilon);
         QVERIFY(qAbs((preview->width() - end->x() - end->width()) - kFixtureEdgeGap) < kEdgeEpsilon);
         QVERIFY(qAbs(start->y() + start->height() / 2 - preview->height() / 2) < kEdgeEpsilon);
@@ -373,7 +373,7 @@ private Q_SLOTS:
 
         // Asserted on BOTH ticks and before anything else, because it is the
         // precondition that makes every coordinate below mean what it says.
-        // These legs are rotated 90 and 270 degrees about their own centres,
+        // These legs are rotated 90 and 270 degrees about their own centers,
         // so on a non-square box the on-screen extent swaps and x/y stop
         // describing where the chevron actually lands.
         //
@@ -399,7 +399,7 @@ private Q_SLOTS:
     }
 
     /// Each chevron is two strokes meeting at a shared tip. They pivot on
-    /// Item.Left at the SAME origin — splaying them from their own centres
+    /// Item.Left at the SAME origin — splaying them from their own centers
     /// instead opens the shape into a Z, which still looks like a mark and so
     /// would not fail any of the placement assertions above.
     void testAxisTickStrokesShareOneTip()
@@ -764,7 +764,7 @@ private Q_SLOTS:
         QVERIFY(second->isVisible());
 
         // Square, for the same reason the ticks are: these legs rotate about
-        // their own centres, so a non-square box swaps the on-screen extent on
+        // their own centers, so a non-square box swaps the on-screen extent on
         // the vertical row only, silently and on one axis alone. Measured
         // against the ARM, because width-against-height is an identity —
         // AxisChevron binds height to width — and the regression that matters
@@ -1049,8 +1049,8 @@ private Q_SLOTS:
         QQuickItem* band = bands.at(0);
         QQuickItem* tile = zonesOf(preview).at(1);
 
-        // Long axis: the resolved proportion of the tile's extent, centred,
-        // exactly as indicatorRectFor centres the real bar on its column.
+        // Long axis: the resolved proportion of the tile's extent, centered,
+        // exactly as indicatorRectFor centers the real bar on its column.
         const qreal tileLength = vertical ? tile->height() : tile->width();
         const qreal bandLength = vertical ? band->height() : band->width();
         const qreal bandThickness = vertical ? band->width() : band->height();
@@ -1062,7 +1062,7 @@ private Q_SLOTS:
         QVERIFY(qAbs(crossOrigin - (tileCrossOrigin + (tileLength - bandLength) / 2)) < kEdgeEpsilon);
 
         // Short axis: flush INSIDE the named edge. Outside it would land on
-        // the neighbouring tile at this scale and read as that tile's bar.
+        // the neighboring tile at this scale and read as that tile's bar.
         const qreal nearEdge = vertical ? tile->x() : tile->y();
         const qreal farEdge = nearEdge + (vertical ? tile->width() : tile->height());
         const qreal bandNear = vertical ? band->x() : band->y();
@@ -1098,7 +1098,7 @@ private Q_SLOTS:
 
     /// A column with more tabs than its band has pixels. Both pill extents are
     /// floored, so the row laid out is longer than the band — the pills must
-    /// stay inside the tile rather than running onto its neighbour, which is
+    /// stay inside the tile rather than running onto its neighbor, which is
     /// the whole reason the band draws inside the edge in the first place.
     void testTabIndicatorPillsStayInsideTheBandWhenCrowded()
     {

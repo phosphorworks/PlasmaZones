@@ -145,8 +145,8 @@ private Q_SLOTS:
     void testMigrateColors()
     {
         IsolatedConfigGuard guard;
-        // UseSystemColors=false pins the colours as USER picks: the v5→v6
-        // colour conversion keeps pinned colours but drops palette-following
+        // UseSystemColors=false pins the colors as USER picks: the v5→v6
+        // color conversion keeps pinned colors but drops palette-following
         // ones, and an absent UseSystemColors defaulted to following.
         writeIniFile(ConfigMigration::legacyConfigFilePath(),
                      QStringLiteral("[Appearance]\n"
@@ -828,7 +828,7 @@ private Q_SLOTS:
         IsolatedConfigGuard guard;
         writeIniFile(ConfigMigration::legacyConfigFilePath(),
                      QStringLiteral("[Appearance]\n"
-                                    // OFF so the v5→v6 step keeps the pinned colour and the
+                                    // OFF so the v5→v6 step keeps the pinned color and the
                                     // heuristic's hex output stays observable in the final config
                                     // (with the palette owning it, the value would end as the
                                     // sentinel and the fixture line would reach no assertion).
@@ -851,7 +851,7 @@ private Q_SLOTS:
                  "color heuristic over-fired on comma-separated small ints.");
         QCOMPARE(order.toString(), QStringLiteral("1,2,3"));
         // The positive half of the heuristic: the comma quartet converted to
-        // hex at the INI step and survived the chain as a pinned colour.
+        // hex at the INI step and survived the chain as a pinned color.
         const QJsonObject colors = root.value(QStringLiteral("Snapping"))
                                        .toObject()
                                        .value(QStringLiteral("Zones"))
@@ -918,7 +918,7 @@ private Q_SLOTS:
                                     // pins that it never surfaces as an undeclared v2 destination key.
                                     "EnableBlur=true\n"
                                     // OFF, not on: with UseSystemColors=true the v5→v6 step converts
-                                    // the three colour keys to the sentinel, silently dropping them
+                                    // the three color keys to the sentinel, silently dropping them
                                     // from the schema-coverage assertion's `produced` set — the
                                     // sibling fixtures flipped to false for the same reason.
                                     "UseSystemColors=false\n"
@@ -1123,7 +1123,7 @@ private Q_SLOTS:
         IsolatedConfigGuard guard;
         writeIniFile(ConfigMigration::legacyConfigFilePath(),
                      // UseSystemColors=false pins the highlight as a USER pick:
-                     // the v5→v6 colour conversion keeps pinned colours but
+                     // the v5→v6 color conversion keeps pinned colors but
                      // drops palette-following ones, and an absent
                      // UseSystemColors defaulted to following.
                      QStringLiteral("[Activation]\n"

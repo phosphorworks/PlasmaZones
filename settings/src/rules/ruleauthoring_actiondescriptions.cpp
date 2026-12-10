@@ -408,7 +408,7 @@ QString actionDescription(const QString& type)
             "or activity.",
             "'Match the screen shape' must stay identical to the option label shown in the picker");
     }
-    // ── Tab indicator (context + window colours) ──
+    // ── Tab indicator (context + window colors) ──
     if (type == ActionType::SetTabIndicatorEnabled) {
         return PhosphorI18n::tr("Shows or hides the tab indicator on tabbed columns for the matched context.");
     }
@@ -491,7 +491,7 @@ QString actionDescription(const QString& type)
     if (type == ActionType::TabColorUrgent) {
         return PhosphorI18n::tr("Recolors a matching window's own tab while it asks for attention.");
     }
-    // ── Drop indicator (context + window colours) ──
+    // ── Drop indicator (context + window colors) ──
     if (type == ActionType::SetDropIndicatorEnabled) {
         return PhosphorI18n::tr("Shows or hides the drop indicator during drag re-inserts for the matched context.");
     }

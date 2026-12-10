@@ -501,8 +501,8 @@ target_link_libraries(test_screen_mode_router PRIVATE PhosphorSnapEngine::Phosph
 # ═══════════════════════════════════════════════════════════════════════════════
 # config/ - Settings Tests (core, validation, per-screen)
 # ═══════════════════════════════════════════════════════════════════════════════
-# Explicit Qt6::Gui: the pinned-colour round-trip and reload tests compare
-# palette-resolved zone colours (the resolved getters read
+# Explicit Qt6::Gui: the pinned-color round-trip and reload tests compare
+# palette-resolved zone colors (the resolved getters read
 # QGuiApplication::palette()); p_add_test links Core only and the transitive
 # pull through plasmazones_core is coincidental, not contractual.
 add_executable(test_settings_core config/settings/test_settings_core.cpp)
@@ -584,13 +584,13 @@ target_link_libraries(test_settings_pagereset PRIVATE Qt6::Test Qt6::Core Qt6::G
 add_test(NAME test_settings_pagereset COMMAND test_settings_pagereset)
 
 # Explicit Qt6::Gui for the same reason as test_settings_core: the sentinel
-# tests assert the resolved colours are valid, which reads the palette.
+# tests assert the resolved colors are valid, which reads the palette.
 add_executable(test_settings_validation config/settings/test_settings_validation.cpp)
 target_link_libraries(test_settings_validation PRIVATE Qt6::Test Qt6::Core Qt6::Gui plasmazones_core)
 add_test(NAME test_settings_validation COMMAND test_settings_validation)
 
 # Explicit Qt6::Gui like its scrolling sibling below: the test uses QTEST_MAIN
-# (not guiless) for the palette-backed colour getters, and would otherwise get
+# (not guiless) for the palette-backed color getters, and would otherwise get
 # Gui only through plasmazones_core's PUBLIC link.
 add_executable(test_settings_perscreen config/settings/test_settings_perscreen.cpp)
 target_link_libraries(test_settings_perscreen PRIVATE Qt6::Test Qt6::Core Qt6::Gui plasmazones_core)
@@ -710,7 +710,7 @@ target_link_libraries(test_migration_v4_to_v5
     PRIVATE Qt6::Test Qt6::Core plasmazones_core PhosphorRules::PhosphorRules)
 add_test(NAME test_migration_v4_to_v5 COMMAND test_migration_v4_to_v5)
 
-# v5→v6: snapping zone colours become theme-fallback strings; UseSystem dropped.
+# v5→v6: snapping zone colors become theme-fallback strings; UseSystem dropped.
 add_executable(test_migration_v5_to_v6 config/migrations/test_migration_v5_to_v6.cpp)
 target_link_libraries(test_migration_v5_to_v6
     PRIVATE Qt6::Test Qt6::Core plasmazones_core PhosphorRules::PhosphorRules)
@@ -1654,7 +1654,7 @@ add_test(NAME test_instant_restore_decisions COMMAND test_instant_restore_decisi
 # Pure-logic test for the end of an interactive resize
 # (plasmazoneseffect/gestureenddecisions.h): when the client has committed the
 # size it was dragged to, what a held resize crossed, and when the
-# neighbour-reflow report is sent. Same header-only reach.
+# neighbor-reflow report is sent. Same header-only reach.
 add_executable(test_gesture_end_decisions ui/effect/test_gesture_end_decisions.cpp)
 target_link_libraries(test_gesture_end_decisions PRIVATE Qt6::Test Qt6::Core PhosphorIdentity::PhosphorIdentity)
 target_include_directories(test_gesture_end_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
@@ -1871,7 +1871,7 @@ add_test(NAME test_scroll_reopen_restore COMMAND test_scroll_reopen_restore)
 
 # RuleAdaptor's refusals are refusals to OVERWRITE the persisted rule set, so
 # a guard that quietly stops working loses user data rather than a feature.
-# The contract-sync test only checks the XML's shape; this pins the behaviour.
+# The contract-sync test only checks the XML's shape; this pins the behavior.
 add_executable(test_rule_adaptor dbus/test_rule_adaptor.cpp)
 target_link_libraries(test_rule_adaptor PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
                                                 PhosphorRules::PhosphorRules)
@@ -1958,7 +1958,7 @@ target_link_libraries(test_wta_presnap_capture PRIVATE Qt6::Test Qt6::Core Qt6::
 add_test(NAME test_wta_presnap_capture COMMAND test_wta_presnap_capture)
 
 # The snap keyboard verbs on two outputs and several desktops: the float-back
-# fixture with a desktop manager, real zone adjacency and scripted neighbours.
+# fixture with a desktop manager, real zone adjacency and scripted neighbors.
 add_executable(test_wta_snap_navigation dbus/test_wta_snap_navigation.cpp)
 target_link_libraries(test_wta_snap_navigation PRIVATE pz_test_fake_screens)
 target_link_libraries(test_wta_snap_navigation PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
@@ -1985,7 +1985,7 @@ target_link_libraries(test_snap_float_statement PRIVATE Qt6::Test Qt6::Core Qt6:
 add_test(NAME test_snap_float_statement COMMAND test_snap_float_statement)
 
 # The bus boundary of the effect's reports: unknown screens held until they
-# arrive, split monitors resolved, metadata normalised. Same fixture.
+# arrive, split monitors resolved, metadata normalized. Same fixture.
 add_executable(test_wta_bus_boundary dbus/test_wta_bus_boundary.cpp)
 target_link_libraries(test_wta_bus_boundary PRIVATE pz_test_fake_screens)
 target_link_libraries(test_wta_bus_boundary PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
@@ -2104,7 +2104,7 @@ target_link_libraries(test_wta_shell_desktop PRIVATE Qt6::Test Qt6::Core Qt6::DB
 add_test(NAME test_wta_shell_desktop COMMAND test_wta_shell_desktop)
 
 # ControlAdaptor's shortcut catalog read (controladaptor_shortcuts.cpp):
-# getShortcutsJson serialises the injected provider's rows and answers []
+# getShortcutsJson serializes the injected provider's rows and answers []
 # without one; shortcutsChanged relays notifyShortcutsChanged.
 add_executable(test_control_shortcuts dbus/test_control_shortcuts.cpp)
 target_link_libraries(test_control_shortcuts PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus)
@@ -2150,7 +2150,7 @@ add_test(NAME test_compositor_bridge COMMAND test_compositor_bridge)
 # A blanket disconnect(sender, &Signal, this, nullptr) removes EVERY connection
 # on that triple, so it is only correct above every connect it re-establishes.
 # A second one placed next to a later connect silently severs its siblings.
-# Scrapes the source because no Daemon fixture exists to assert it behaviourally.
+# Scrapes the source because no Daemon fixture exists to assert it behaviorally.
 add_executable(test_connect_sweep_ordering daemon/test_connect_sweep_ordering.cpp)
 # The files it scans are the engine runtime's, in the pinned phosphor-engine-libs tree.
 target_compile_definitions(test_connect_sweep_ordering
@@ -2174,7 +2174,7 @@ target_link_libraries(test_daemon_lifecycle_order PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME test_daemon_lifecycle_order COMMAND test_daemon_lifecycle_order)
 
 # Same shape and same reason as the sweep-ordering guard above: OverlayService cannot be
-# stood up in a fixture (QGuiApplication plus a Wayland transport), and the behaviour it
+# stood up in a fixture (QGuiApplication plus a Wayland transport), and the behavior it
 # pins — setPresetRegistry applying at set time, not only subscribing — fires only on a
 # second init(), so the suite could not see it either way. The file states that limitation.
 add_executable(test_preset_registry_wiring daemon/test_preset_registry_wiring.cpp)
@@ -2209,7 +2209,7 @@ target_compile_definitions(test_settings_registry_contract
 # initializeRegistry() gates the motionProfileTree getter behind a non-null one — with
 # a null registry the test would report a correctly-registered key as missing.
 # Qt6::Gui is explicit because this test uses QColor directly and its
-# QTEST_MAIN needs a QGuiApplication for the palette-resolving colour getters.
+# QTEST_MAIN needs a QGuiApplication for the palette-resolving color getters.
 # plasmazones_core links Qt6::Gui PUBLIC today, so this changes nothing now —
 # it stops the test depending on that staying true, per the note at the top of
 # this file.
@@ -2250,7 +2250,7 @@ add_test(NAME test_tiling_adaptor_active_layouts COMMAND test_tiling_adaptor_act
 # paint-override half of the same transport (setScrollTabPaintOverrides, the
 # scrollTabPaintOverridesChanged relay and its scrollTabPaintOverrides replay
 # getter, and the clearScrollTabPaintOverridesWhere sweep), plus the
-# per-window colour relay (relayScrollTabColorsForWindow).
+# per-window color relay (relayScrollTabColorsForWindow).
 add_executable(test_tiling_adaptor_scroll_tabs dbus/test_tiling_adaptor_scroll_tabs.cpp)
 target_link_libraries(test_tiling_adaptor_scroll_tabs PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
                       PhosphorRules::PhosphorRules PhosphorEngine::PhosphorEngine
@@ -2399,14 +2399,14 @@ set_tests_properties(bench_dbus_adaptors PROPERTIES LABELS "bench" TIMEOUT 900)
 #   test_floating_cache: FloatingCache + ZoneCache + TriggerParser tests
 #   test_tiling_state: TilingStateHelpers + WindowId tests
 #   test_decoration_manager: DecorationManager ownership/veto behavioral spec
-#   test_strip_view_animator: StripViewAnimator per-output view-spring behaviour
+#   test_strip_view_animator: StripViewAnimator per-output view-spring behavior
 #   test_strip_motion_sampler: StripMotionSampler distance/speed sampling
 #   test_desktop_arrival_parks: the desktop-arrival park's cause bookkeeping
 #   test_window_context_edge: the desktop handler's edit classification
 #   test_window_context_hold: why a desktop or activity edit waits (EE)
 #   test_desktop_move_stash: the free geometry a desktop move carries
 #   test_exact_trigger_match: trigger-set exact-match resolution
-#   test_scroll_behaviour_parse: scrolling behaviour token parsing
+#   test_scroll_behaviour_parse: scrolling behavior token parsing
 #   test_scroll_tab_layout: tab-indicator layout geometry (declared further
 #     down the file, not with the declarations that follow this block)
 #   test_transition_pass_pure: transition-pass pure helpers

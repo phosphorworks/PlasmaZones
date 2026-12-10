@@ -7,7 +7,7 @@
  *        and its support report's shutdown answer.
  *
  *  1. getShortcutsJson answers "[]" without a provider, and after detach().
- *  2. With a provider it serialises every row's keys as a JSON array, the
+ *  2. With a provider it serializes every row's keys as a JSON array, the
  *     triggers as a string array, in the provider's order.
  *  3. notifyShortcutsChanged emits shortcutsChanged once per call.
  *  4. generateSupportReport after detach() answers the Shutdown error over

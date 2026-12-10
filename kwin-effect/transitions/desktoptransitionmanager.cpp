@@ -70,7 +70,7 @@ bool DesktopTransitionManager::prepareTransitionPrototype(const QString& effectI
     if (!eff.isValid()) {
         // The resolved shader id is not installed (e.g. the profile references an
         // uninstalled pack). Do NOT claim the fullscreen effect or populate
-        // m_active — bail so KWin's native behaviour plays instead of a blank
+        // m_active — bail so KWin's native behavior plays instead of a blank
         // transition that the first paintOutput would only then abandon.
         return false;
     }
@@ -80,7 +80,7 @@ bool DesktopTransitionManager::prepareTransitionPrototype(const QString& effectI
         // settings page only offers appliesTo:["desktop"] packs, but a `window`
         // or `global` scope override cascades here). It has no getFromColor /
         // getToColor, so it would sample the unbound uFromDesktop / uToDesktop and
-        // render garbage. Refuse it and let KWin's native behaviour play. Routes
+        // render garbage. Refuse it and let KWin's native behavior play. Routes
         // through the same predicate the settings picker filters on, so the
         // runtime and the picker share one opt-in desktop policy.
         return false;
@@ -302,7 +302,7 @@ void DesktopTransitionManager::beginPeek(bool showing, const QString& effectId, 
     // hide/show proceeds under them. Our own switch claim is excluded too, not
     // just foreign ones: proceeding would hand the claim's RELEASE (at the
     // peek's settle, once m_active empties) the same setShowingDesktop(false)
-    // side effect the peek path exists to avoid, cancelling the shown state
+    // side effect the peek path exists to avoid, canceling the shown state
     // from under a completed hide leg.
     if (KWin::effects->activeFullScreenEffect()) {
         reapPeekTransitions();
@@ -371,7 +371,7 @@ void DesktopTransitionManager::beginPeek(bool showing, const QString& effectId, 
         // once the windows are visible again — it replays the hide leg's cached
         // capture. No cache for this output (effect loaded mid-show-desktop, or
         // the hide leg was abandoned before its capture) → skip; the restored
-        // windows appear instantly there, which is KWin's default behaviour.
+        // windows appear instantly there, which is KWin's default behavior.
         if (!showing && cached == m_peekDesktopCache.end()) {
             // Also drop any STALE hide-leg entry still mapped to this output
             // (a re-toggle before that leg's first paint is exactly how the
@@ -438,7 +438,7 @@ void DesktopTransitionManager::beginPeek(bool showing, const QString& effectId, 
                 if (old.progressCurve && old.progressCurve->isStateful()) {
                     // Spring displaced by spring: hand the integration state
                     // over mirrored. Negating velocity preserves momentum
-                    // across the handover (t keeps travelling briefly, then
+                    // across the handover (t keeps traveling briefly, then
                     // springs back) rather than restarting from rest.
                     tr.progressCurveState.value = 1.0 - old.progressCurveState.value;
                     tr.progressCurveState.velocity = -old.progressCurveState.velocity;
@@ -691,7 +691,7 @@ bool DesktopTransitionManager::paintOutput(const KWin::RenderTarget& renderTarge
             // abandons the transition and the restored windows appear
             // instantly (KWin's default). Validation is deliberately size +
             // internalFormat only; two staleness classes are accepted rather
-            // than chased. A colour-space change on the SAME format (an SDR
+            // than chased. A color-space change on the SAME format (an SDR
             // brightness tweak mid-peek) blends a slightly stale-space desktop
             // for one leg, which is not worth carrying a ColorDescription per
             // entry. And the capture is AGE-blind: a peek held over a
@@ -740,9 +740,9 @@ bool DesktopTransitionManager::paintOutput(const KWin::RenderTarget& renderTarge
     const ShaderInternal::ScopedGlState glStateGuard;
     // Draw into the framebuffer KWin handed us, sized to that target, instead of
     // assuming the default backbuffer at the device origin. Under a non-default
-    // render target (HDR / colour-management intermediate) the target FB is
+    // render target (HDR / color-management intermediate) the target FB is
     // authoritative; on the common path it is the output's device-sized backbuffer,
-    // so this matches the previous behaviour there. iResolution below stays the
+    // so this matches the previous behavior there. iResolution below stays the
     // OUTPUT device resolution (what the packs do aspect/texel maths against),
     // independent of the draw target's pixel size — the quad now rotates the
     // result as a unit, so the packs still reason in logical orientation.

@@ -19,7 +19,7 @@ import Phosphor.Components as Components
  *
  * The editor takes the left column and the preview is pinned right at its own
  * width, which is the arrangement the pack browser's detail dialog already
- * uses. Stacked, the preview's fixed canvas floated centred with a wide empty
+ * uses. Stacked, the preview's fixed canvas floated centered with a wide empty
  * band down either side of it, and the parameter rows stretched the full
  * window until each label and its slider sat at opposite ends.
  *
@@ -277,7 +277,7 @@ GridLayout {
     // The preview column: the stage, and under it whatever the family has to
     // say about the pack. Today only the pointer family says anything.
     ColumnLayout {
-        // Fixed column when beside the editor; centred and no wider than its
+        // Fixed column when beside the editor; centered and no wider than its
         // canvas when stacked, so a narrow host does not stretch it.
         Layout.preferredWidth: root._twoColumn ? root._previewWidth : Math.min(root.width, root._previewWidth)
         Layout.alignment: Qt.AlignTop | (root._twoColumn ? Qt.AlignRight : Qt.AlignHCenter)
@@ -302,7 +302,7 @@ GridLayout {
 
         // A pointer pack's cursor-order and stand-in notices, the same strip
         // the browser's detail pane shows, so a chain row does not hide what
-        // the catalogue tells the user about the pack it is tuning. Handed a
+        // the catalog tells the user about the pack it is tuning. Handed a
         // controller only for the pointer kind: the strip reads packInfo on
         // it, which only the pointer controller answers in pointer terms, and
         // it collapses to nothing with a null one.

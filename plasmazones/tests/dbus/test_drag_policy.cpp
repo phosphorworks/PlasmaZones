@@ -283,7 +283,7 @@ private Q_SLOTS:
     // ─────────────────────────────────────────────────────────────────────
     // Scrolling screen — the scrolling engine owns placement, so the drag
     // takes the same engine bypass as autotile instead of falling through
-    // to the snap pipeline. The scroll branch honours reorderMode exactly
+    // to the snap pipeline. The scroll branch honors reorderMode exactly
     // as the autotile branch does (the caller resolves it per screen: the
     // AlwaysActive sentinel for scrolling, the DragBehavior cascade for
     // autotile): this slot pins the reorderMode=false arm (tracked window
@@ -407,7 +407,7 @@ private Q_SLOTS:
 
     // Scroll branch, EMPTY windowId (the compositor reports a drag it cannot
     // name — e.g. a window that vanished between the grab and the call): a
-    // plain behavioural pin that the bypass stands, geometry is captured,
+    // plain behavioral pin that the bypass stands, geometry is captured,
     // and no pre-float is requested. (Deliberately NOT a guard-mutation
     // discriminator: isWindowTracked(QString()) is false with or without
     // the !isEmpty() conjunct, so no fixture can make this slot tell the
@@ -536,7 +536,7 @@ private Q_SLOTS:
 
     // ─────────────────────────────────────────────────────────────────────
     // Both engines claim the screen (transition artefact): the autotile
-    // branch is consulted first, so its reorder-mode behaviour wins — in
+    // branch is consulted first, so its reorder-mode behavior wins — in
     // Reorder mode a tracked autotile drag keeps the window tiled for the
     // drag-insert preview (no immediate float), unlike the scroll branch.
     // ─────────────────────────────────────────────────────────────────────

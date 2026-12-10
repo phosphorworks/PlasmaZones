@@ -134,7 +134,7 @@ private:
     };
 
     mutable QMutex m_mutex;
-    /// Keyed by normalised (unbraced) handle. Bounded by the same shared
+    /// Keyed by normalized (unbraced) handle. Bounded by the same shared
     /// entry budget as the pixel provider's cache: each entry pins a dup'd
     /// dma-buf fd AND (transitively) the producer's GPU buffer, so an
     /// unbounded map would accumulate one of each per distinct handle

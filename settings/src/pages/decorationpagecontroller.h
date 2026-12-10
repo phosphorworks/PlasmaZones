@@ -64,7 +64,7 @@ class PointerPreviewController;
 /// page because there is no meaningful global default (borders and title bars are
 /// window-only, and the daemon surfaces default to no decoration — see
 /// app/compositionroot_pages.cpp). The baseline is reachable over D-Bus
-/// and from tests, and the resolve walk-up honours it, but the UI edits the
+/// and from tests, and the resolve walk-up honors it, but the UI edits the
 /// category root cards ("window", "osd", "popup", "shell") instead. Decoration SETS
 /// deliberately neither capture nor apply a baseline for the same reason: an
 /// imported one could never be undone through the UI.
@@ -199,7 +199,7 @@ public:
     /// defaults so the returned map is always fully populated. For path
     /// "" returns the baseline (resolved against itself). Keys mirror
     /// `DecorationProfile::toJson()` (chain / parameters) — border width /
-    /// radius / colour are the "border" pack's PARAMETERS,
+    /// radius / color are the "border" pack's PARAMETERS,
     /// carried inside `parameters`, not separate decoration fields.
     Q_INVOKABLE QVariantMap resolvedProfile(const QString& path) const;
 
@@ -253,7 +253,7 @@ public:
 
     /// The effective (resolved) set of chain packs toggled OFF at @p path.
     /// Pairs with chainAt(): the editor renders every declared pack and
-    /// greys the ones listed here; the renderers exclude them.
+    /// grays the ones listed here; the renderers exclude them.
     Q_INVOKABLE QStringList disabledPacksAt(const QString& path) const;
 
     /// Toggle one chain layer on/off at @p path without touching the chain

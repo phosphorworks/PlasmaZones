@@ -5,13 +5,13 @@
 # f1072-edge-maximize-not-cancel: an electric-edge maximize at the end of a keyboard move onto
 # another output is not a cancel. Runner: 2 outputs, flag F.
 # Staging: Virtual-0 autotile:monocle with m3, m2, m1 (all maximized), Virtual-1 COLS3, the default
-#   autotile drag behaviour, Snap Assist off, KWin's default ElectricBorderMaximize. A dbus-monitor
+#   autotile drag behavior, Snap Assist off, KWin's default ElectricBorderMaximize. A dbus-monitor
 #   records Tiling.retile calls.
-#   Run 1: workspace.slotWindowMove() on m1, the pointer walks onto Virtual-1's centre and up to its
+#   Run 1: workspace.slotWindowMove() on m1, the pointer walks onto Virtual-1's center and up to its
 #   top edge (held 1.2 s for the maximize outline), Return.
 #   Control: a keyboard move of m2 on Virtual-0, two Right arrows, Escape.
-# Asserts: run 1 logs reverted= false, no cancelled endDrag for m1, no retile of Virtual-0, and m1
-#   ends maximized on Virtual-1. Control: reverted= true, a cancelled endDrag for m2 and a retile of
+# Asserts: run 1 logs reverted= false, no canceled endDrag for m1, no retile of Virtual-0, and m1
+#   ends maximized on Virtual-1. Control: reverted= true, a canceled endDrag for m2 and a retile of
 #   Virtual-0.
 # A FAIL means: the edge maximize read as a cancel and the source was retiled.
 set -u

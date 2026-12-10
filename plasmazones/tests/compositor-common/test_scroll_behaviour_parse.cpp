@@ -5,7 +5,7 @@
 // (compositor/scrollbehaviourparse.h). The distinction between an ABSENT key
 // (a legitimate publish, engaged empty set) and a MALFORMED one (disengaged
 // optional) is what lets the axis arm keep its live membership on garbage
-// while the behaviour toggles fall safe to off — a parse that conflated the
+// while the behavior toggles fall safe to off — a parse that conflated the
 // two silently re-laid every vertical strip horizontally, with the only
 // symptom on screen.
 

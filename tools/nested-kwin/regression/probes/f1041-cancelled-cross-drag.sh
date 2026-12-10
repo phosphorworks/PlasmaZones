@@ -14,7 +14,7 @@
 #   past Virtual-1's left edge.
 # Asserts: no "Cross-screen drag: releasing" line for w, w keeps zone 1, and w sits on its zone-1
 #   rect (KWin's cancel).
-# A FAIL means: the cross-screen block ran for the cancelled drag and w lost its zone while KWin put
+# A FAIL means: the cross-screen block ran for the canceled drag and w lost its zone while KWin put
 #   it back.
 set -u
 NEST="$1"

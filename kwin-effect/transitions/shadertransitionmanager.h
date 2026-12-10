@@ -160,7 +160,7 @@ public:
 
     /// The evaluator bound to the effect-rule set. Resolution of the
     /// per-window cascade for every appearance/animation (`Tag::Effect`)
-    /// action routes through this evaluator. Its terminal scope honours
+    /// action routes through this evaluator. Its terminal scope honors
     /// `ExcludeAnimations`, which is why the one-shot verdicts
     /// (`Tag::EffectVerdict`) route through `effectVerdictRuleEvaluator()`
     /// instead — see that accessor.
@@ -177,7 +177,7 @@ public:
 
     /// True when at least one enabled rule carries a `SetOpacity` action.
     /// The per-frame opacity resolve in `prePaintWindow`/`paintWindow` builds a
-    /// `WindowQuery` (appId normalisation + screen/desktop/activity derivation)
+    /// `WindowQuery` (appId normalization + screen/desktop/activity derivation)
     /// for every visible window — wasted work when the user's effect rules are
     /// all `OverrideAnimation*`/border/gap and never dim. Gate the resolve on
     /// this flag so the hot path costs two pointer reads in that common case.
@@ -202,7 +202,7 @@ public:
     /// Rebuild the effect-VERDICT `RuleSet` from `m_effectVerdictRules` — the
     /// rules carrying any `Tag::EffectVerdict` action (OpenFullscreen /
     /// ScrollFactor). Separate from the animation/appearance set above because
-    /// their evaluator honours `ExcludeAnimations` as a walk-stopper, and a
+    /// their evaluator honors `ExcludeAnimations` as a walk-stopper, and a
     /// verdict is not an animation: "no animations for this app" must not
     /// cancel the app's scroll multiplier or its open-fullscreen decision.
     /// Call after every mutation of that list.

@@ -5,7 +5,7 @@
 # f815-output-move-no-reassert: the strip does not re-assert old coordinates after its output
 # moves. Runner: 2 outputs, flags XS.
 # Staging: Virtual-0 scrolling with three non-resizable Wayland clients s1..s3 (fixed_gtk.py,
-#   320x260, so the offered-column re-assert centres them in wider columns) and one X11 client x1
+#   320x260, so the offered-column re-assert centers them in wider columns) and one X11 client x1
 #   (plain_gtk.py), which the counter-assert covers. A persistent KWin script logs every frame
 #   change of the four with a millisecond stamp; then kscreen-doctor swaps the outputs' positions
 #   (Virtual-0 moves right).

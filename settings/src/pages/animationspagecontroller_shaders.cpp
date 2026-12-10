@@ -109,7 +109,7 @@ QVariantList AnimationsPageController::shaderParameters(const QString& effectId)
 
 QString AnimationsPageController::userShaderDirectoryPath() const
 {
-    // cleanPath normalises away any stray double-slash from a future
+    // cleanPath normalizes away any stray double-slash from a future
     // ConfigDefaults::userAnimationsSubdir() refactor that forgets to
     // strip the leading `/` — passing a `//plasmazones/animations`
     // path to QDir / QDesktopServices on some setups surfaces as

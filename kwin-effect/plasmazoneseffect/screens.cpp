@@ -108,7 +108,7 @@ QList<PixelSizeDecisions::OutputPixelSize> kwinOutputPixelSizes()
 // reordering of updateOutputs. Removing it would also take the `other == excluded` branch below
 // and the caching note further down, so remove all three together or none.
 //
-// HONOURED ON A CACHE MISS ONLY. The screenIdCache lookup below runs before @p excluded is
+// HONORED ON A CACHE MISS ONLY. The screenIdCache lookup below runs before @p excluded is
 // looked at, so a warm entry is returned whatever the caller passed. That is safe for the one
 // caller because onScreenRemoved calls clearScreenIdCache() immediately before its rebuild loop
 // and nothing repopulates the cache in between — it is NOT a property of this function. A
@@ -227,8 +227,8 @@ void PlasmaZonesEffect::reportScreenDesktop(const QString& screenId, int desktop
 // clamps the point into each output's rect and keeps the smallest squared
 // distance, so it answers for a point outside every output too and returns null
 // only when the output list is empty. An earlier version of this comment said
-// "the output whose geometry contains the window centre" and that the
-// w->screen() fallback fires "when no output contains the centre (window fully
+// "the output whose geometry contains the window center" and that the
+// w->screen() fallback fires "when no output contains the center (window fully
 // off-screen mid-reconfigure)". Both were wrong: a fully off-screen window
 // still resolves to the nearest output, and the fallback is therefore
 // unreachable in a live session, and upstream ENFORCES that rather than it being
@@ -236,7 +236,7 @@ void PlasmaZonesEffect::reportScreenDesktop(const QString& screenId, int desktop
 // back empty, under the comment "The workspace requires at least one output
 // connected". The fallback stays because it costs one comparison and is cheaper to
 // carry than the risk of tracking an upstream change to outputAt's empty-list
-// behaviour, NOT because a zero-output case is reachable.
+// behavior, NOT because a zero-output case is reachable.
 KWin::LogicalOutput* PlasmaZonesEffect::windowOutput(KWin::EffectWindow* w) const
 {
     // KWIN::EFFECTS CANNOT BE NULL HERE, and this is the one place that says so, because
@@ -349,7 +349,7 @@ QString PlasmaZonesEffect::getWindowScreenId(KWin::EffectWindow* w, const QStrin
     // Engine-authoritative override for scroll-managed windows: the strip
     // parks off-viewport columns and hidden tabs below every output, inside
     // none, so a parked frame resolves to the nearest output, which can be a
-    // NEIGHBOUR, and the position-derived resolution below would
+    // NEIGHBOR, and the position-derived resolution below would
     // misattribute the window (wrong minimize routing, wrong close/float
     // record, wrong Mode stamp). A strip member's screen changes through the
     // engine's handoffs, which update the tracked screen first, or through a
@@ -375,7 +375,7 @@ QString PlasmaZonesEffect::getWindowScreenId(KWin::EffectWindow* w, const QStrin
     // window→output trust. (QScreen can't be used here: inside the compositor
     // QScreen::manufacturer() / model() are empty, so a QScreen-derived id
     // degrades to "::serial".) A window filling a split output answers the
-    // virtual screen it belongs to, not the one under the output's centre.
+    // virtual screen it belongs to, not the one under the output's center.
     KWin::LogicalOutput* const output = windowOutput(w);
     if (const QString filling = fillingWindowScreenId(w, windowId, output); !filling.isEmpty()) {
         return filling;

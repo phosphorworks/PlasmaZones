@@ -91,7 +91,7 @@ void PlasmaZonesEffect::captureWindowBackdrop(const KWin::RenderTarget& renderTa
     // paintWindow runs once per OUTPUT, and each output can only blit the
     // slice of the canvas its viewport covers. OUTPUTS HAVE INDEPENDENT
     // FRAME CLOCKS, so "same frame" is undecidable from the pinned clock —
-    // keying a clear on it made the neighbour output (whose cycle always
+    // keying a clear on it made the neighbor output (whose cycle always
     // looks like a new frame) wholesale-clear the texture and leave only
     // its overhang sliver, which the pixel probes showed as a transparent
     // backdrop exactly while animations kept both outputs cycling. So:
@@ -102,8 +102,8 @@ void PlasmaZonesEffect::captureWindowBackdrop(const KWin::RenderTarget& renderTa
     // the valid rect grows to the union. A stale generation restarts the
     // rect at this capture's slice.
     // Snapshot GL state BEFORE the realloc branch's clear (which sets the clear
-    // colour to transparent): the guard must capture the pristine ambient state
-    // so it hands blend/viewport/scissor/clear-colour back the way it found them
+    // color to transparent): the guard must capture the pristine ambient state
+    // so it hands blend/viewport/scissor/clear-color back the way it found them
     // on EVERY exit path, mid scene-walk. Its scope covers the realloc-branch
     // clear and the blit.
     const ShaderInternal::ScopedGlState glStateGuard;
@@ -117,7 +117,7 @@ void PlasmaZonesEffect::captureWindowBackdrop(const KWin::RenderTarget& renderTa
         state.backdropTex = KWin::GLTexture::allocate(GL_RGBA8, textureSize);
         if (!state.backdropTex) {
             // The pane is simply absent (uHasBackdrop 0) and the allocation
-            // is retried on the next paint, which is the wanted behaviour
+            // is retried on the next paint, which is the wanted behavior
             // for a transient failure. Say so once, or a VRAM-starved
             // session shows frost vanishing with nothing in the journal.
             if (!m_backdropAllocWarned) {
@@ -205,7 +205,7 @@ void PlasmaZonesEffect::captureWindowBackdrop(const KWin::RenderTarget& renderTa
     // including windows painted ABOVE this one. Blitting the whole canvas
     // fed that back into the backdrop, and the seam between fresh scene and
     // stale full frame landed exactly at the damage edge — user-visible as
-    // a focused neighbour's padded-canvas boundary re-blurred inside this
+    // a focused neighbor's padded-canvas boundary re-blurred inside this
     // window's frost. So clip the capture to what this pass actually
     // painted, and let the slices accumulate across frames exactly like the
     // multi-output slices always have: a region only enters the texture on
@@ -328,13 +328,13 @@ void PlasmaZonesEffect::captureWindowBackdrop(const KWin::RenderTarget& renderTa
     // alpha as a side channel: it zeroes it at the strip band's bottom edge
     // so that, once the columns have painted, alpha is the strip layer's
     // coverage. A column's backdrop captured inside that walk therefore
-    // arrives with alpha 0 under wallpaper-coloured texels, and the blur
+    // arrives with alpha 0 under wallpaper-colored texels, and the blur
     // pack builds its frost's alpha from the blurred backdrop's, so the pane
     // vanished for the length of every scroll leg. Stamp alpha to 1 across
     // the texture: the written slices are opaque scene, and the never-written
     // margin is never sampled (backdropTexel clamps into backdropRect), so
     // the blanket fill is exact where it matters and harmless where it does
-    // not. Colour is untouched.
+    // not. Color is untouched.
     //
     // Deliberately UNCONDITIONAL rather than gated on the strip latch. The
     // strip capture is the only alpha-0 source today, but the on-screen
@@ -368,8 +368,8 @@ void PlasmaZonesEffect::captureWindowBackdrop(const KWin::RenderTarget& renderTa
         // closes. Those members' halves of the texture are still valid
         // (they blitted them this generation); dropping them collapsed the
         // rect to one output's half between that output's capture and its
-        // neighbour's on every frame, so a blur kernel near the monitor seam
-        // clamped at the seam instead of reading the neighbour's texels. A
+        // neighbor's on every frame, so a blur kernel near the monitor seam
+        // clamped at the seam instead of reading the neighbor's texels. A
         // member that has LEFT the canvas is carried for exactly one more
         // restart: it never blits again, the next restart clears the set
         // without it, and its stale slice drops out then. The coverage check

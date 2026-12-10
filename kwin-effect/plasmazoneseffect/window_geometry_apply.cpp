@@ -126,7 +126,7 @@ QRect PlasmaZonesEffect::constrainTileGeometry(KWin::EffectWindow* window, const
     // applyWindowGeometry (zone snap, tile, resnap, restore). A Wayland client
     // negotiates its size asynchronously (constrainFrameSize only checks
     // min/max, not a char-cell grid): a TILE whose client answers another size
-    // is centred afterwards by the tiling handler's reactive pass
+    // is centered afterwards by the tiling handler's reactive pass
     // (TilingHandler::slotWindowFrameGeometryChanged); a snap zone has no such
     // pass, so such a client keeps its own size at the zone's top-left.
     //
@@ -342,11 +342,11 @@ void PlasmaZonesEffect::applyWindowGeometry(KWin::EffectWindow* window, const QR
     }
 
     // This apply is now the window's latest command, so a tile the reactive
-    // centring pass is still waiting to centre it in no longer applies. Left
+    // centring pass is still waiting to center it in no longer applies. Left
     // standing, the entry fired on the client's ack of THIS command: a snap
     // zone apply that landed before the tiling release (a cross-mode handoff,
-    // a return from tiling to snapping) was re-centred into the dead tile,
-    // on the output the window had just left or at the old tile's centre
+    // a return from tiling to snapping) was re-centered into the dead tile,
+    // on the output the window had just left or at the old tile's center
     // (discussion #1124). The tile batch records its target after its own
     // apply, so a tile applied now keeps its entry, and one deferred to the
     // gesture's end records none. Before the no-op skip below: a window
@@ -877,7 +877,7 @@ void PlasmaZonesEffect::applyWindowGeometry(KWin::EffectWindow* window, const QR
             // Both no-install outcomes leave a stale-morph hazard, so both are
             // handled here (reachable whenever two successive legs ride different
             // event paths, place-in then place-out or a layout switch, because the
-            // shader resolves per path and a per-event "None" is honoured; an open
+            // shader resolves per path and a per-event "None" is honored; an open
             // leg never reaches here, it holds addedGrabHeld and the enclosing
             // block is skipped via openAnimationInFlight):
             //
@@ -913,7 +913,7 @@ void PlasmaZonesEffect::applyWindowGeometry(KWin::EffectWindow* window, const QR
                 // beginShaderTransition also returns false when the live leg is
                 // this same pack (the same-effect short-circuit of a rapid
                 // retarget), and then findTransition returns the snap's OWN leg,
-                // which the cache test below recognises. It returns false with an
+                // which the cache test below recognizes. It returns false with an
                 // UNRELATED leg live for a compile failure, the sticky null-shader
                 // sentinel, a registry miss, a collapsed surface or a minimized
                 // window (a maximize morph mid-flight is the reachable one). Retargeting that
@@ -1173,9 +1173,9 @@ void PlasmaZonesEffect::scheduleWaylandTileResizeNudge(KWin::EffectWindow* windo
             break;
         }
         // The autotile centring pass reads a refusal as a fixed size and
-        // centres the window in its tile, often before this timer. Arm it again
+        // centers the window in its tile, often before this timer. Arm it again
         // for this tile, so that it reads the answer to the tiled configure: it
-        // centres the window again if the client refuses that too.
+        // centers the window again if the client refuses that too.
         m_tilingHandler->rearmCentringForNudge(wid, target);
         qCInfo(lcEffect) << "Wayland client ignored non-tiled resize for" << wid << "committed=" << currentFrame.size()
                          << "target=" << target << ", nudging via temporary KWin tile state";
@@ -1203,7 +1203,7 @@ void PlasmaZonesEffect::scheduleWaylandTileResizeNudge(KWin::EffectWindow* windo
             }
             // The geometry that the window is commanded to now: the nudge's
             // target, a newer command, or the rect where the centring pass
-            // centred a client that refused the tiled configure too. The untile
+            // centered a client that refused the tiled configure too. The untile
             // moves the window to KWin's restore rect, and this puts it back.
             const QRectF commanded = kwUntile->moveResizeGeometry();
             const QRectF beforeUntile = safeWindow->frameGeometry();

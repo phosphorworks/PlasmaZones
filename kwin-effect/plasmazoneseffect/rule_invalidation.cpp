@@ -190,7 +190,7 @@ void PlasmaZonesEffect::flushPendingRuleInvalidations()
         // removes and no live-id lookup (windowOwnKeepAbove / applyOwnLayerFlags
         // / the next reconcile) ever finds.
         const QString liveId = getWindowId(w);
-        // Recreate this window's border so a state-scoped border colour re-applies.
+        // Recreate this window's border so a state-scoped border color re-applies.
         // Border overlays are visual-only, so build them only for a window on the
         // desktop its own output shows, matching updateAllDecorations, which gates the
         // same call the same way to avoid building an invisible off-desktop item that
@@ -287,7 +287,7 @@ void PlasmaZonesEffect::invalidateAllRuleCaches()
     // daemon-ready re-seeds repopulate them) moves neither the windowId nor the
     // ruleSet revision the match cache is keyed on, so every placement-scoped
     // verdict would survive stale. Drop the whole cache. The clear alone revives
-    // nothing: appearance slots (opacity, tint, border colour) are FOLDED into the
+    // nothing: appearance slots (opacity, tint, border color) are FOLDED into the
     // window's decoration at updateWindowDecoration time, so each caller pairs this
     // sweep with its own decoration path — daemon loss tears the decorations down
     // (clearAllDecorations), and the daemon-ready re-seeds schedule a border sweep to

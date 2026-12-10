@@ -16,14 +16,14 @@
 using namespace PlasmaZones;
 
 /**
- * @brief Palette-following colours must TRACK palette changes at runtime.
+ * @brief Palette-following colors must TRACK palette changes at runtime.
  *
- * The four zone colours, plus the scrolling drop indicator's fill and border
+ * The four zone colors, plus the scrolling drop indicator's fill and border
  * which share the machinery, are theme-fallback keys: an EMPTY stored string
  * means "follow the system palette", resolved in the getters. A palette change
- * must re-announce the following colours (or a running daemon/settings app keeps
+ * must re-announce the following colors (or a running daemon/settings app keeps
  * serving the snapshot its bindings read last), must never dirty any config
- * key (nothing is written), and must stay silent for a colour the user pinned
+ * key (nothing is written), and must stay silent for a color the user pinned
  * to a concrete value.
  */
 class TestSettingsSystemPaletteTracking : public QObject
@@ -35,7 +35,7 @@ private Q_SLOTS:
     {
         TestHelpers::IsolatedConfigGuard guard;
         Settings settings;
-        // Fresh config: all four colours store the empty sentinel and follow.
+        // Fresh config: all four colors store the empty sentinel and follow.
         QCOMPARE(settings.highlightColorRaw(), QString());
         QCOMPARE(settings.labelFontColorRaw(), QString());
 
@@ -43,7 +43,7 @@ private Q_SLOTS:
         QSignalSpy inactiveSpy(&settings, &Settings::inactiveColorChanged);
         QSignalSpy borderSpy(&settings, &Settings::borderColorChanged);
         QSignalSpy labelFontSpy(&settings, &Settings::labelFontColorChanged);
-        // The scrolling drop indicator's two colours ride the same fan-out.
+        // The scrolling drop indicator's two colors ride the same fan-out.
         QSignalSpy dropSpy(&settings, &Settings::scrollingDropIndicatorColorChanged);
         QSignalSpy dropBorderSpy(&settings, &Settings::scrollingDropIndicatorBorderColorChanged);
         QSignalSpy aggregateSpy(&settings, &Settings::settingsChanged);
@@ -88,7 +88,7 @@ private Q_SLOTS:
         QCOMPARE(settings.borderColorRaw(), QString());
 
         // Batched announcement: one palette event emits each following
-        // colour's NOTIFY exactly once plus a single aggregate
+        // color's NOTIFY exactly once plus a single aggregate
         // settingsChanged.
         QTest::qWait(50); // let any stray duplicate event land before counting
         QCOMPARE(highlightSpy.count(), 1);
@@ -149,9 +149,9 @@ private Q_SLOTS:
         // the store against the baseline, and BOTH sides are a default-
         // constructed QVariant for a group/key pair that is not schema-
         // declared — so a renamed accessor or a copy-pasted wrong key would
-        // make every one of them pass forever. Pinning a colour here proves the
+        // make every one of them pass forever. Pinning a color here proves the
         // pair this test names is live. It runs AFTER the negatives on purpose:
-        // pinning before the palette event would stop the colour following,
+        // pinning before the palette event would stop the color following,
         // and the QTRY_VERIFY above would spin to timeout.
         settings.setScrollingDropIndicatorColor(QColor(0x21, 0x43, 0x65));
         QVERIFY(settings.isKeyModified(ConfigDefaults::scrollingDropIndicatorGroup(), ConfigDefaults::colorKey()));
@@ -160,7 +160,7 @@ private Q_SLOTS:
     void pinnedColorsIgnorePaletteChange()
     {
         TestHelpers::IsolatedConfigGuard guard;
-        // Captured BEFORE the Settings exists: this is the colour its
+        // Captured BEFORE the Settings exists: this is the color its
         // m_paletteBaseline is seeded from, and phase two below returns the
         // palette to it deliberately.
         const QColor constructionHighlight = qGuiApp->palette().color(QPalette::Active, QPalette::Highlight);
@@ -176,8 +176,8 @@ private Q_SLOTS:
         QSignalSpy dropSpy(&settings, &Settings::scrollingDropIndicatorColorChanged);
         QSignalSpy dropBorderSpy(&settings, &Settings::scrollingDropIndicatorBorderColorChanged);
         QSignalSpy aggregateSpy(&settings, &Settings::settingsChanged);
-        // Only the Highlight ROLE moves: the pinned colours must stay
-        // silent, and since no FOLLOWING colour's resolved value moved
+        // Only the Highlight ROLE moves: the pinned colors must stay
+        // silent, and since no FOLLOWING color's resolved value moved
         // either, the aggregate stays silent too (the fan-out is
         // change-gated, not merely follows-gated).
         QPalette pal = qGuiApp->palette();
@@ -197,11 +197,11 @@ private Q_SLOTS:
         // Second phase: un-pin, then move the palette BACK to the value this
         // Settings was constructed against. That specific value is what gives
         // the phase teeth. The fan-out refreshes m_paletteBaseline
-        // unconditionally, including when every colour is pinned and nothing is
+        // unconditionally, including when every color is pinned and nothing is
         // announced; make that refresh conditional on something having moved
-        // and the baseline stays frozen at the construction colour, so an
-        // un-pinned colour returning to that colour compares equal and is
-        // silently never re-announced. Moving to a THIRD, unused colour would
+        // and the baseline stays frozen at the construction color, so an
+        // un-pinned color returning to that color compares equal and is
+        // silently never re-announced. Moving to a THIRD, unused color would
         // pass either way and prove nothing.
         //
         // Two other mechanics this phase depends on:
@@ -209,7 +209,7 @@ private Q_SLOTS:
         //    than before, or the counts below read as running totals;
         //  - QGuiApplication::setPalette delivers nothing for an EQUAL palette,
         //    and Highlight holds 0x556677 at this point, so returning to the
-        //    construction colour is a real change and does deliver.
+        //    construction color is a real change and does deliver.
         settings.setScrollingDropIndicatorColor(QColor());
         settings.setScrollingDropIndicatorBorderColor(QColor());
         QCOMPARE(settings.scrollingDropIndicatorColorRaw(), QString());
@@ -241,7 +241,7 @@ private Q_SLOTS:
         QSignalSpy labelFontSpy(&settings, &Settings::labelFontColorChanged);
         QSignalSpy aggregateSpy(&settings, &Settings::settingsChanged);
 
-        // An ApplicationPaletteChange that moves NO role the four colours
+        // An ApplicationPaletteChange that moves NO role the four colors
         // resolve from (a style change, a plasma-integration re-push) must
         // emit nothing: the aggregate re-runs the daemon config refresh and
         // the KWin effect reload, so an unconditional fan-out would pay that
@@ -307,7 +307,7 @@ private Q_SLOTS:
         // perturbation appends "zz", the schema's canonicalThemeFallbackColor
         // validator rejects the result as unparseable and stores the empty
         // sentinel, so both raws read back empty and a transposition compares
-        // equal. Here the values are valid colours, which survive the
+        // equal. Here the values are valid colors, which survive the
         // validator, so a swap actually shows up.
         settings.setHighlightColorRaw(QStringLiteral("#ff111111"));
         QCOMPARE(settings.highlightColorRaw(), QStringLiteral("#ff111111"));
@@ -358,7 +358,7 @@ private Q_SLOTS:
         QCOMPARE(settings.highlightColor(), QColor(QStringLiteral("#FF123456")));
 
         // Clearing back to the sentinel is the settings UI's per-row Reset:
-        // the resolved colour immediately follows the live palette again.
+        // the resolved color immediately follows the live palette again.
         QSignalSpy highlightSpy(&settings, &Settings::highlightColorChanged);
         settings.setHighlightColorRaw(QString());
         QCOMPARE(highlightSpy.count(), 1);

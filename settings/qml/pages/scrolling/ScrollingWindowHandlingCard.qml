@@ -16,7 +16,7 @@ import org.kde.kirigami as Kirigami
  *
  * Smart gaps lives here rather than being borrowed from tiling: the gap
  * VALUES are shared and mode-neutral, but whether a single column drops them
- * is per-mode behaviour, and scrolling keeps its own under Scrolling.
+ * is per-mode behavior, and scrolling keeps its own under Scrolling.
  */
 SettingsCard {
     id: root

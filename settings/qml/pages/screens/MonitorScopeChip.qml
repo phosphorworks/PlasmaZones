@@ -194,7 +194,7 @@ Item {
             // Overlay), never to the Popup object. So — matching upstream
             // qqc2 ToolTip.qml — the View set is pinned here and on the
             // background Rectangle so DisplayMap, the Reset button, and the
-            // frame all resolve content-surface colours.
+            // frame all resolve content-surface colors.
             Kirigami.Theme.colorSet: Kirigami.Theme.View
             Kirigami.Theme.inherit: false
             spacing: Kirigami.Units.smallSpacing

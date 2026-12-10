@@ -324,7 +324,7 @@ void ConfigMigration::migrateV1ToV2(QJsonObject& root)
     // v1 stored five per-field animation keys + a standalone `AnimationsEnabled`
     // bool. v2's Phase-4-restructure packs the five per-field values into a
     // single `Profile` JSON blob (decision S) while keeping `Enabled` as an
-    // orthogonal bool. Preserve v1 users' customisation by composing the
+    // orthogonal bool. Preserve v1 users' customization by composing the
     // Profile blob inline here rather than dropping the fields.
     //
     // Both sides go through frozen LegacyConfigKeys accessors (per CLAUDE.md
@@ -353,7 +353,7 @@ void ConfigMigration::migrateV1ToV2(QJsonObject& root)
     // `AnimationDuration=-50` or `AnimationStaggerInterval=600000` would
     // otherwise land in the v2 blob verbatim — and `Profile::fromJson`
     // rejects out-of-range values at load time with a warning, so the
-    // user silently loses their customisation AND the log gets noisy.
+    // user silently loses their customization AND the log gets noisy.
     // Clamping at migration time prevents both: the stored value is
     // always in-range, and `Profile::fromJson` accepts it cleanly.
     QJsonObject profile;
@@ -368,7 +368,7 @@ void ConfigMigration::migrateV1ToV2(QJsonObject& root)
         // (e.g. "0.33,1.00,0.68,1.00") in the Profile blob. Without this
         // step, `Profile::fromJson` resolves the friendly name on read
         // via the consumer's registry, but the first UI save then
-        // serialises the Curve back using `Curve::toString()` — which
+        // serializes the Curve back using `Curve::toString()` — which
         // always emits canonical wire form — causing a spurious config
         // rewrite on first post-migration interaction. Built-in curves
         // auto-register via the CurveRegistry constructor, so no

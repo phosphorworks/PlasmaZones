@@ -163,7 +163,7 @@ private Q_SLOTS:
 
     void missingRelativeGeometryDefaultsToZeroRect()
     {
-        // A zone object with no relativeGeometry pins the current behaviour:
+        // A zone object with no relativeGeometry pins the current behavior:
         // the entry is still appended with a (0,0,0,0) rect. Catches
         // accidental future drift toward "skip silently" or "reject the
         // whole file" without forcing either decision now.

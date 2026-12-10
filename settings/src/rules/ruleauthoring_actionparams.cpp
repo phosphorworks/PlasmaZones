@@ -117,7 +117,7 @@ QString paramLabel(const QString& type, const QString& key)
     if (type == ActionType::OpenColumnPlacement && key == ActionParam::Value) {
         return PhosphorI18n::tr("Placement");
     }
-    // The seven scrolling behaviour toggles. Each label names the ON outcome and
+    // The seven scrolling behavior toggles. Each label names the ON outcome and
     // spells out the off one, the same shape the other bool params use: these
     // override a config value, so the off position is an instruction rather
     // than an absence. Without an entry the editor falls back to the wire key,
@@ -146,8 +146,8 @@ QString paramLabel(const QString& type, const QString& key)
     if (type == ActionType::SetScrollFocusFollowsMouseMaxScroll && key == ActionParam::Value) {
         return PhosphorI18n::tr("Furthest the strip may scroll, as a share of the work area (%)");
     }
-    // Tab indicator. The colour actions all share one label: the action label
-    // already names which colour, so repeating it here would read twice.
+    // Tab indicator. The color actions all share one label: the action label
+    // already names which color, so repeating it here would read twice.
     if ((type == ActionType::SetTabIndicatorActiveColor || type == ActionType::SetTabIndicatorInactiveColor
          || type == ActionType::SetTabIndicatorUrgentColor || type == ActionType::TabColorActive
          || type == ActionType::TabColorInactive || type == ActionType::TabColorUrgent)
@@ -201,8 +201,8 @@ QString paramLabel(const QString& type, const QString& key)
     if (type == ActionType::SetTabIndicatorFontStrikeout && key == ActionParam::Value) {
         return PhosphorI18n::tr("Draw a line through the tab labels");
     }
-    // Drop indicator. The two colour pairs share one label for the same reason
-    // the tab colours do: the action label already names which colour it is.
+    // Drop indicator. The two color pairs share one label for the same reason
+    // the tab colors do: the action label already names which color it is.
     if ((type == ActionType::SetDropIndicatorColor || type == ActionType::SetDropIndicatorBorderColor
          || type == ActionType::DropIndicatorColor || type == ActionType::DropIndicatorBorderColor)
         && key == ActionParam::Value) {
@@ -286,7 +286,7 @@ QString paramLabel(const QString& type, const QString& key)
     if ((type == ActionType::SetBorderColorActive || type == ActionType::SetBorderColorInactive)
         && key == ActionParam::Value) {
         // The action label already carries focused/unfocused, so the single
-        // colour param just reads "Border color".
+        // color param just reads "Border color".
         return PhosphorI18n::tr("Border color");
     }
     if (type == ActionType::SetOpacityTintVisible && key == ActionParam::Value) {
@@ -405,7 +405,7 @@ QString paramLabel(const QString& type, const QString& key)
 /// of guidance shown beneath the editor for params whose accepted input format is
 /// not obvious from the control itself (e.g. the free-text zone-ordinal list).
 /// Returns an empty string for params that need no hint (pickers, spin boxes,
-/// toggles, colour swatches are self-explanatory). Mirrors paramLabel — keyed on
+/// toggles, color swatches are self-explanatory). Mirrors paramLabel — keyed on
 /// `(type, key)` so the hint stays next to the label it explains.
 QString paramHint(const QString& type, const QString& key)
 {
@@ -438,7 +438,7 @@ QString paramHint(const QString& type, const QString& key)
     return {};
 }
 
-/// Whether @p typeWire's colour param accepts the "accent" sentinel
+/// Whether @p typeWire's color param accepts the "accent" sentinel
 /// (PhosphorEngineRules::BorderColorToken::Accent) — the trio whose validator is
 /// hasHexColorOrAccent and whose consumer resolves the token. The SINGLE
 /// source for this set: defaultPayloadFor seeds the sentinel from it, and
@@ -466,7 +466,7 @@ QString paramEmptyValueLabel(const QString& typeWire, const QString& key)
         // global default, and an empty shader is its "no shader" suppression
         // node. The wording is the assignments page's own for the same two
         // states, uncontexted / contexted exactly as it spells them, so each
-        // shares that page's catalogue entry and translations.
+        // shares that page's catalog entry and translations.
         if (key == PhosphorEngineRules::ActionParam::LayoutId) {
             return PhosphorI18n::tr("Global default");
         }
@@ -620,12 +620,12 @@ QVariantMap defaultPayloadFor(const QString& typeWire)
             const QVariant defaultDisplay = p.value(QStringLiteral("defaultDisplay"));
             payload[key] = defaultDisplay.isValid() ? QVariant(defaultDisplay.toBool()) : QVariant(false);
         } else if (kind == QLatin1String("color")) {
-            // Colour kind has no numeric `defaultDisplay` (that field is a
-            // double). The border-colour actions seed the accent sentinel so a
-            // fresh rule follows the system accent until the user picks a colour.
-            // The overlay-colour actions have NO accent concept (their consumer
+            // Color kind has no numeric `defaultDisplay` (that field is a
+            // double). The border-color actions seed the accent sentinel so a
+            // fresh rule follows the system accent until the user picks a color.
+            // The overlay-color actions have NO accent concept (their consumer
             // resolves no token — validator is plain hex), so seed a concrete
-            // hex (the Plasma default blue, matching the colour picker's own
+            // hex (the Plasma default blue, matching the color picker's own
             // empty-value fallback) that passes `hasHexColor`.
             payload[key] = actionAcceptsAccent(typeWire) ? QString(PhosphorEngineRules::BorderColorToken::Accent)
                                                          : QStringLiteral("#FF3DAEE9");

@@ -28,7 +28,7 @@ namespace PlasmaZones {
 /// callables in Config below (snapshot / validate / apply, and the optional
 /// entry-satisfied predicate).
 ///
-/// Both domains happen to serialise the SAME envelope:
+/// Both domains happen to serialize the SAME envelope:
 /// ```
 /// { "name": …, "description": …, "version": <domain formatVersion>,
 ///   "overrides": [ { "path": …, "profile": { … } }, … ] }
@@ -86,7 +86,7 @@ public:
     /// Optional, and only a domain whose paths are not a fixed, build-defined
     /// vocabulary needs it. Decoration and motion do not: their paths are
     /// surfaces and event paths this build either has or does not, so a path
-    /// they do not recognise means the set is foreign and their validators
+    /// they do not recognize means the set is foreign and their validators
     /// refuse the whole file.
     ///
     /// The overlay domain's paths are layout UUIDs, which are per-installation.
@@ -206,7 +206,7 @@ Q_SIGNALS:
     void toastRequested(const QString& text);
 
 private:
-    /// Absolute path the named set serialises to. Empty when @p setName
+    /// Absolute path the named set serializes to. Empty when @p setName
     /// slugifies to an empty string.
     QString setFilePath(const QString& setName) const;
 

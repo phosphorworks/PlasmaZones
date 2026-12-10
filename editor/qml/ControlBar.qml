@@ -226,7 +226,7 @@ ToolBar {
 
                 text: i18nc("@action:button", "Add Column")
                 icon.name: "list-add"
-                // Kept ENABLED at the limit, greyed instead: a disabled
+                // Kept ENABLED at the limit, grayed instead: a disabled
                 // control receives no hover events, so the explanatory
                 // at-limit tooltip could never show (the GroupSortBar
                 // unavailable-delegate precedent). The click no-ops there.
@@ -235,7 +235,7 @@ ToolBar {
                 Accessible.name: text
                 // The at-limit refusal reaches assistive tech through the
                 // description, since the button stays enabled (see above)
-                // and grey is visual-only.
+                // and gray is visual-only.
                 Accessible.description: atLimit ? atLimitText : i18nc("@info", "Add a starting column to the template")
                 ToolTip.visible: hovered
                 ToolTip.text: atLimit ? atLimitText : i18nc("@tooltip", "Add a starting column at the end of the strip")

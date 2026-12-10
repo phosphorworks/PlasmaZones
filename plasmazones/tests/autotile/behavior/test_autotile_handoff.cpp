@@ -904,7 +904,7 @@ private Q_SLOTS:
     // directly observable here.
     // =========================================================================
 
-    // Predicate UNSET → historical behaviour: the floated window's recorded
+    // Predicate UNSET → historical behavior: the floated window's recorded
     // position is always re-applied.
     void testFloatRestore_predicateUnset_appliesMove()
     {

@@ -499,8 +499,8 @@ void EditorController::updateSelectedZonesAppearance(const QString& propertyName
         }
     }
 
-    // Switching custom colours on seeds the colours of the zones it switches,
-    // in the same undo step. Zones that already had custom colours keep them.
+    // Switching custom colors on seeds the colors of the zones it switches,
+    // in the same undo step. Zones that already had custom colors keep them.
     QStringList enabling;
     if (propertyName.compare(::PhosphorZones::ZoneJsonKeys::UseCustomColors, Qt::CaseInsensitive) == 0
         && value.toBool()) {

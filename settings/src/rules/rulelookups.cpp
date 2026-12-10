@@ -65,7 +65,7 @@ QString layoutLabel(const QVariantList& layouts, const QString& id)
     for (const QVariant& lv : layouts) {
         const QVariantMap m = lv.toMap();
         if (m.value(QStringLiteral("id")).toString() == id) {
-            // Layouts are serialised via `toVariantMap(LayoutPreview)`, which
+            // Layouts are serialized via `toVariantMap(LayoutPreview)`, which
             // stamps the friendly label under `displayName`, not `name`.
             const QString name = m.value(QStringLiteral("displayName")).toString();
             return name.isEmpty() ? id : name;

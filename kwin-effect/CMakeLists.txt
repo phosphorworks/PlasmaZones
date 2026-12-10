@@ -45,8 +45,8 @@ set(QT_DEFAULT_MAJOR_VERSION 6)
 find_package(KWin 6.7 REQUIRED)
 
 # KColorScheme: the compositor-drawn scrolling tab pills resolve their
-# theme colours (the negative/urgent red in particular) from the active KDE
-# colour scheme, the way Kirigami's desktop platform plugin does — and that
+# theme colors (the negative/urgent red in particular) from the active KDE
+# color scheme, the way Kirigami's desktop platform plugin does — and that
 # plugin reads them through this very library. The effect has no QML engine
 # so Kirigami itself is unusable here; KColorScheme is the C++ source of
 # truth beneath it. This is the first KF6 dependency the effect declares

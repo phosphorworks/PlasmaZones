@@ -74,11 +74,11 @@ GLenum captureFormatFor(const KWin::RenderTarget& outputTarget);
 GLenum alphaCaptureFormatFor(const KWin::RenderTarget& outputTarget);
 
 /// Overwrite the CURRENT framebuffer's alpha channel with @p alpha, leaving
-/// its colour untouched: a colour-masked clear. The strip pass zeroes its
+/// its color untouched: a color-masked clear. The strip pass zeroes its
 /// capture's alpha with it at the band's bottom edge, and the backdrop
 /// capture stamps its texture opaque with it. Disables the scissor test for
-/// the clear and restores it, and restores the clear colour, so it is safe
-/// mid scene walk outside any ScopedGlState; the colour mask is restored to
+/// the clear and restores it, and restores the clear color, so it is safe
+/// mid scene walk outside any ScopedGlState; the color mask is restored to
 /// all-on, the state KWin's renderer runs with.
 void clearAlpha(float alpha);
 
@@ -111,11 +111,11 @@ void drawOutputQuad(const KWin::RenderViewport& viewport);
 /// pointer pass, paint it under the decoration it is supposed to sit above).
 ///
 /// The item is drawn EXPLICITLY as the root of the renderItem call, which is
-/// what makes a hidden item drawable at all: KWin's renderer honours
+/// what makes a hidden item drawable at all: KWin's renderer honors
 /// explicitVisible on CHILD items only. Uses the same call and viewport
 /// paintGenericScreen makes for the overlay item, so the cursor lands exactly
 /// where the un-passed frame would have put it, at the item's own scale, for
-/// a theme sprite and a client-provided surface alike. No colour-space
+/// a theme sprite and a client-provided surface alike. No color-space
 /// handling of its own; the renderer's item path carries it.
 ///
 /// Hands GL state back as found (ScopedGlState). A no-op when the scene or
@@ -139,7 +139,7 @@ void drawSceneCursor(const KWin::RenderTarget& renderTarget, const KWin::RenderV
 /// slot pools. translateAnimationParams fills the metadata defaults when the
 /// profile carries no override — WITHOUT this the shaders run at
 /// customParams == 0 (slide has no direction, dissolve no speckle scale,
-/// etc.) and appear broken. Color params land as normalised rgba, exactly as
+/// etc.) and appear broken. Color params land as normalized rgba, exactly as
 /// the per-window transition path uploads them (see shader_transitions.cpp);
 /// translateAnimationParams coerces every color to a valid QColor (default →
 /// Qt::transparent), so the isValid guard is defence-in-depth against a

@@ -127,10 +127,10 @@ Item {
         return (chain.length > 1) ? chain.slice(1).join(" ← ") : "";
     }
 
-    // The pack catalogue changes only on shaderEffectsChanged (install /
+    // The pack catalog changes only on shaderEffectsChanged (install /
     // uninstall), so it is NOT re-read on every profile write — refresh()
     // runs on every built card for every tree edit, including each slider
-    // drag tick, and availableShaderEffectsForPath() materialises a map per
+    // drag tick, and availableShaderEffectsForPath() materializes a map per
     // installed pack.
     function _refreshEffects() {
         if (!root.bridge)

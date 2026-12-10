@@ -55,7 +55,7 @@ protected:
         // stand; DP-2 sits at a different origin AND a different size, so a
         // mixup shows up in both the offset and the normalization basis.
         // Anything else keeps DP-1's rect, which is what the previous
-        // behaviour was for every id.
+        // behavior was for every id.
         const auto available = [](const QString& screenId) {
             return screenId == QLatin1String("DP-2") ? QRect(0, 30, 1024, 738) : QRect(1920, 40, 1200, 760);
         };

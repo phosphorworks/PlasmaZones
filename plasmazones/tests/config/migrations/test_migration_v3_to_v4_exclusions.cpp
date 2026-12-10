@@ -40,7 +40,7 @@ class TestMigrationV3ToV4Exclusions : public QObject, public MigrationV3V4Fixtur
     // matchers with a terminal `Exclude` action — the same shape the
     // legacy runtime bridge produced for the daemon's navigation gates
     // (see git history for `ExclusionListBridge`), so an upgrading
-    // user's runtime exclusion behaviour is preserved.
+    // user's runtime exclusion behavior is preserved.
 
 private:
     /// A v3 config carrying just an Exclusions group. No disable lists, no
@@ -96,7 +96,7 @@ private:
 
         QJsonObject colors;
         colors.insert(QStringLiteral("UseSystem"), false);
-        // A pinned colour riding the rename: its survival at the new path is
+        // A pinned color riding the rename: its survival at the new path is
         // what actually witnesses the relocation carried values (the
         // UseSystem strip alone would also hold if the rename moved nothing).
         colors.insert(QStringLiteral("Highlight"), QStringLiteral("#ff112233"));
@@ -163,7 +163,7 @@ private Q_SLOTS:
         // desktopFileName, one against windowClass) but the daemon's runtime
         // bridge always folded BOTH against the resolved appId via the
         // segment-aware AppIdMatches operator. The migration preserves that
-        // bridge-flavoured semantics — so a WindowClasses entry must produce
+        // bridge-flavored semantics — so a WindowClasses entry must produce
         // an AppId AppIdMatches leaf, NOT a WindowClass Contains leaf.
         IsolatedConfigGuard guard;
         writeJson(ConfigDefaults::configFilePath(),
@@ -306,8 +306,8 @@ private Q_SLOTS:
 
         // The four zone sub-groups now live under Snapping.Zones.* with their
         // keys/values preserved through the rename. The chain then runs the
-        // v5→v6 colour conversion on top, which strips the UseSystem bool
-        // outright (the colours became per-key theme-fallback strings).
+        // v5→v6 color conversion on top, which strips the UseSystem bool
+        // outright (the colors became per-key theme-fallback strings).
         const QJsonObject zones = snapping.value(QStringLiteral("Zones")).toObject();
         QCOMPARE(zones.value(QStringLiteral("Colors")).toObject().value(QStringLiteral("Highlight")).toString(),
                  QStringLiteral("#ff112233"));
@@ -362,8 +362,8 @@ private Q_SLOTS:
         // paths. The v4 version gate short-circuits migrateV3ToV4 entirely (the
         // move code is never reached), so the groups must not be moved or
         // duplicated and no Snapping.Appearance group is resurrected. The
-        // marker is a pinned colour with UseSystem off, so the later v5→v6
-        // colour conversion carries it through unchanged instead of pruning
+        // marker is a pinned color with UseSystem off, so the later v5→v6
+        // color conversion carries it through unchanged instead of pruning
         // the group.
         QJsonObject zonesColors;
         zonesColors.insert(QStringLiteral("UseSystem"), false);
@@ -402,7 +402,7 @@ private Q_SLOTS:
         // disturb the existing disable-list / assignment fold.
         QJsonObject cfg = makeV3Config();
         QJsonObject snapping = cfg.value(QStringLiteral("Snapping")).toObject();
-        // A pinned colour with UseSystem off, so the later v5→v6 colour
+        // A pinned color with UseSystem off, so the later v5→v6 color
         // conversion keeps the group as the observable marker of the move.
         QJsonObject colors;
         colors.insert(QStringLiteral("UseSystem"), false);

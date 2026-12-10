@@ -13,13 +13,13 @@
  * `AnimationsPageController::setsBridge()`. The domain half (which paths are
  * valid, how live state is snapshotted) lives in motionsetdomain.cpp; the
  * envelope, the file lifecycle and the `active` summary are the store's.
- * Pinned behaviour:
+ * Pinned behavior:
  *   - Motion set save/apply/remove with merge-not-replace semantics
  *   - `active` is a CONTAINMENT check: a set stays active while unrelated
  *     overrides exist, because apply would have left them alone
  *   - updateSet / exportSet / importSet round-trip, and an import is validated
  *     against the EVENT taxonomy (a decoration set is refused here)
- *   - saveCurrentAsSet refuses an unconfirmed overwrite but honours a
+ *   - saveCurrentAsSet refuses an unconfirmed overwrite but honors a
  *     confirmed one
  *   - Set file CRUD is IMMEDIATE: saving one is not a staged edit, so Discard
  *     does not undo it, matching the decoration page

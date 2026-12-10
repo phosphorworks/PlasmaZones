@@ -7,7 +7,7 @@
 // loading the real pluau.luau prelude into a sandboxed Luau VM (the same way the
 // production loader injects it) and calling the function from a probe module.
 //
-// Behaviour parity of the *algorithms* that now consume these helpers is covered
+// Behavior parity of the *algorithms* that now consume these helpers is covered
 // separately by the golden-snapshot harness (test_luau_parity.cpp); this file
 // pins the helpers themselves.
 

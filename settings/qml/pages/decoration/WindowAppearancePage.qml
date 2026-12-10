@@ -35,7 +35,7 @@ SettingsFlickable {
     readonly property bool hideTitleBarsOn: root.controller.values.hideTitleBars
 
     // Simple/advanced split on this page: simple mode keeps the everyday
-    // decoration controls (border on/off + width/radius/colour, hide title
+    // decoration controls (border on/off + width/radius/color, hide title
     // bars, gaps); the power surfaces (the per-window "Apply to" scope pickers
     // for border, title bar and opacity+tint, focus-fade timing, window
     // filtering, the performance card) declare `advancedOnly: true` on their
@@ -49,7 +49,7 @@ SettingsFlickable {
     // schema's legal band is deliberately wider than these tiers (down to
     // 0.25, hand-edit headroom); blurQualityIndex() highlights the nearest
     // tier for an off-tier stored value. i18nc contexts because the single
-    // app-wide translation catalogue would otherwise share these bare
+    // app-wide translation catalog would otherwise share these bare
     // adjectives with any future "Low"/"High" elsewhere.
     readonly property var blurQualityOptions: [
         {
@@ -83,9 +83,9 @@ SettingsFlickable {
         return best;
     }
 
-    // The tint colour is always stored opaque. The opacity-tint shader ignores
-    // the colour's own alpha and uses the tint strength slider as the sole
-    // control, so storing a translucent colour would silently discard
+    // The tint color is always stored opaque. The opacity-tint shader ignores
+    // the color's own alpha and uses the tint strength slider as the sole
+    // control, so storing a translucent color would silently discard
     // information the user thought they set. Scaling the wash by both was the
     // double-apply the shader was changed to avoid, so do not reintroduce it
     // here by storing alpha. Takes the row's 8-digit #AARRGGBB string.
@@ -191,10 +191,10 @@ SettingsFlickable {
 
                 SettingsSeparator {}
 
-                // ── Border colours — a border concern, so they live in this
+                // ── Border colors — a border concern, so they live in this
                 // card. Theme-fallback keys with the standard EMPTY sentinel;
                 // the DAEMON resolves the sentinel before the value crosses
-                // D-Bus, so the effect only ever sees concrete colours. (The
+                // D-Bus, so the effect only ever sees concrete colors. (The
                 // rules vocabulary still spells its sentinel "accent", because
                 // a rule param's empty slot already means "unset".)
                 ThemeFallbackColorRow {
@@ -205,10 +205,10 @@ SettingsFlickable {
                     description: i18n("Border color for the focused window. Follows the color scheme unless you pick one.")
 
                     storedColor: root.controller.values.activeBorderColor
-                    // The colour the focused border actually draws while it
+                    // The color the focused border actually draws while it
                     // follows the scheme: the live zone highlight, alpha
                     // included — which is the scheme accent unless the user
-                    // pinned the zone colour. The "Color scheme" fallback
+                    // pinned the zone color. The "Color scheme" fallback
                     // label stays deliberately loose; the swatch preview is
                     // the truthful part.
                     themeColor: appSettings.highlightColor
@@ -228,7 +228,7 @@ SettingsFlickable {
                     description: i18n("Border color for unfocused windows. Follows the color scheme unless you pick one.")
 
                     storedColor: root.controller.values.inactiveBorderColor
-                    // The unfocused border follows the system INACTIVE colour
+                    // The unfocused border follows the system INACTIVE color
                     // (alpha included), not the accent, matching what the
                     // border actually draws.
                     themeColor: appSettings.inactiveColor
@@ -242,7 +242,7 @@ SettingsFlickable {
 
         // =================================================================
         // Opacity Card — the plain opacity+tint layer: fades matched windows
-        // and can wash them with a colour, rendered by the reserved
+        // and can wash them with a color, rendered by the reserved
         // opacity-tint decoration shader. Custom decoration shaders replace
         // it wholesale, mirroring the Borders card above.
         // =================================================================
@@ -335,9 +335,9 @@ SettingsFlickable {
                     // Preview the live highlight the tint follows — with its
                     // alpha stripped, because the tint contract on this page
                     // is "stored opaque, strength is the sole alpha" and the
-                    // shader ignores the colour's own alpha. Showing the
+                    // shader ignores the color's own alpha. Showing the
                     // highlight's zone alpha would make the swatch jump from
-                    // half-transparent to solid the moment a colour is picked.
+                    // half-transparent to solid the moment a color is picked.
                     themeColor: Qt.rgba(appSettings.highlightColor.r, appSettings.highlightColor.g, appSettings.highlightColor.b, 1)
                     picker: tintColorDialog
                     onColorChosen: function (hex) {
@@ -643,7 +643,7 @@ SettingsFlickable {
         id: tintColorDialog
 
         // No alpha channel here. Tint strength already controls how strongly
-        // the wash lands, and the shader ignores the colour's own alpha.
+        // the wash lands, and the shader ignores the color's own alpha.
         title: i18n("Choose Tint Color")
     }
 

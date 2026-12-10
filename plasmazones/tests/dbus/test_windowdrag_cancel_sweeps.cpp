@@ -15,7 +15,7 @@
  *     the window in the user's hand.
  *
  *  2. The DEAD-SESSION sweep (clearForCompositorReconnect and friends) must
- *     clear the interactive-drag mark BEFORE cancelling with an explicit
+ *     clear the interactive-drag mark BEFORE canceling with an explicit
  *     false, or the snap-back it exists to emit is suppressed by the mark
  *     (or by a phantom liveness derivation from the dead session's ids).
  *
@@ -229,7 +229,7 @@ private Q_SLOTS:
     // ids still populated AND the interactive-drag mark still set. It must
     // clear the mark first and cancel with an explicit false so the
     // previously-dragged window's snap-back is actually emitted. Either
-    // regression — deriving liveness, or cancelling before the mark clear —
+    // regression — deriving liveness, or canceling before the mark clear —
     // fails this on the "A" positive.
     void reconnectSweepClearsMarkFirstAndEmitsSnapBack()
     {

@@ -231,7 +231,7 @@ private Q_SLOTS:
         mgr->setDefaultLayoutIdProvider([layoutId]() {
             return layoutId;
         });
-        // Provider wired but reports off — behaviour is unchanged from today.
+        // Provider wired but reports off — behavior is unchanged from today.
         mgr->setDefaultAssignmentSuppressedProvider([]() {
             return false;
         });
@@ -416,7 +416,7 @@ private Q_SLOTS:
         //
         // The trap this documents: a bare "autotile:" id's algorithm part is
         // EMPTY, not the reserved word, so the daemon's explicit-opt-out arm
-        // does not recognise it, and suppression is false here because the
+        // does not recognize it, and suppression is false here because the
         // suppress feature is untouched. A gate reading only those two answers
         // therefore admits the screen and tiles it with whatever stale global
         // algorithm the engine still holds — silently ignoring the user's
@@ -464,7 +464,7 @@ private Q_SLOTS:
     {
         QScopedPointer<PhosphorZones::LayoutRegistry> mgr(createManager());
         // No providers set at all — cascade miss returns default-constructed
-        // entry, matching the historical behaviour callers rely on.
+        // entry, matching the historical behavior callers rely on.
         QVERIFY(mgr->assignmentIdForScreen(QStringLiteral("DP-1"), 4).isEmpty());
         const auto entry = mgr->assignmentEntryForScreen(QStringLiteral("DP-1"), 4);
         QVERIFY(!entry.isValid());
@@ -559,7 +559,7 @@ private Q_SLOTS:
         });
         QCOMPARE(mgr->assignmentIdForScreen(QStringLiteral("DP-1"), 4), QStringLiteral("autotile:dwindle"));
 
-        // Clearing restores pre-368 cascade behaviour.
+        // Clearing restores pre-368 cascade behavior.
         mgr->setDefaultAutotileAlgorithmProvider({});
         QVERIFY(mgr->assignmentIdForScreen(QStringLiteral("DP-1"), 4).isEmpty());
     }
@@ -569,7 +569,7 @@ private Q_SLOTS:
     // user has snap on but never picked a default layout), the snap provider
     // returns empty and the cascade falls through to the autotile branch. The
     // user explicitly enabled snap, but they get autotile on unconfigured
-    // contexts. This pins that behaviour so anyone changing it has to
+    // contexts. This pins that behavior so anyone changing it has to
     // explicitly decide whether the silent mode-swap is desirable; a future
     // tightening (snap mode with empty layout treated as a sentinel "snap, no
     // zones") would update this expectation.

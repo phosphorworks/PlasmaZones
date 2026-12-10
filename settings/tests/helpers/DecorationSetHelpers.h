@@ -9,7 +9,7 @@
  * @file DecorationSetHelpers.h
  * @brief Shared fixtures for the decoration-set test binaries.
  *
- * test_decoration_sets covers the round-trip behaviour and
+ * test_decoration_sets covers the round-trip behavior and
  * test_decoration_sets_validation covers the refusal paths. They share these so
  * there is exactly ONE definition of the sandbox guard: a second copy would be a
  * second place for it to rot, and it is the only thing standing between a lost

@@ -7,9 +7,9 @@
 // PhosphorShaders::kwinCompositorSource, plus the pass's own quad vertex
 // stage) into a small framebuffer, with a synthetic uStrip / uBelow pair
 // shaped exactly like the pass's capture: one half an opaque red column, the
-// other a gap whose texels hold the below-strip colour with alpha 0 (what
+// other a gap whose texels hold the below-strip color with alpha 0 (what
 // snapshotBelowCapture's alpha zero leaves behind), and uBelow the solid
-// below-strip colour. The fixture is drawn once with a horizontal strip and
+// below-strip color. The fixture is drawn once with a horizontal strip and
 // once transposed with a vertical one, so the contracts below hold on both
 // axes. They do not decide whether a pack displaces ALONG the axis at all: a
 // pack that hardcodes vec2(amount, 0) leaves a vertical fixture looking
@@ -17,7 +17,7 @@
 // contracts these legs pin.
 //
 // test_animation_shader_kwin_bake only compiles, never draws, so a pack that
-// links and then paints the wrong thing (a channel taken from a neighbouring
+// links and then paints the wrong thing (a channel taken from a neighboring
 // tap with the wrong coverage, a forced alpha, a re-composite that never ran)
 // shipped undetected. Three contracts are pinned here:
 //
@@ -34,7 +34,7 @@
 //   above 0.4 of the below content's. A pack may legitimately take ONE
 //   whole channel out of that texel (chromatic aberration pulls the
 //   column's blue, which is zero, across the edge), so the fixture's below
-//   colour keeps every channel under 0.45 of the sum and the threshold sits
+//   color keeps every channel under 0.45 of the sum and the threshold sits
 //   below the worst single-channel loss with a margin. A pack that takes
 //   red or blue from a tap inside the column and alpha from the union of
 //   its taps, without compensating the channels it did not take,
@@ -73,7 +73,7 @@ namespace ASC = PhosphorAnimationShaders::AnimationShaderContract;
 namespace {
 
 constexpr int kSize = 64;
-// The below-strip colour, premultiplied opaque. No channel reaches 0.45 of
+// The below-strip color, premultiplied opaque. No channel reaches 0.45 of
 // the channel sum (160/360 = 0.44), see the EDGE contract above.
 constexpr std::array<unsigned char, 4> kBelow = {80, 120, 160, 255};
 // The column: opaque red on the first half along the strip's axis.
@@ -386,7 +386,7 @@ private:
                 std::array<unsigned char, 4> value = kBelow;
                 if (strip) {
                     // Column: the window painted with full coverage. Gap:
-                    // the below colour with the alpha zeroed by the snapshot.
+                    // the below color with the alpha zeroed by the snapshot.
                     const int along = vertical ? y : x;
                     value = along < kColumnWidth ? kColumn
                                                  : std::array<unsigned char, 4>{kBelow[0], kBelow[1], kBelow[2], 0};

@@ -2,11 +2,11 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# f1015-cancelled-drag-retile: an Escape-cancelled Float-mode engine drag has the daemon re-emit
+# f1015-cancelled-drag-retile: an Escape-canceled Float-mode engine drag has the daemon re-emit
 # the tile (F1015, with F1014). Runner: 1 output, flags F, PZ_F1015_RUN=monocle, bsp or scroll.
-# Staging: the default autotile drag behaviour (Float), so Escape reaches KWin's move filter. A
+# Staging: the default autotile drag behavior (Float), so Escape reaches KWin's move filter. A
 #   dbus-monitor records Tiling.retile and Scrolling.reapplyWindowGeometry calls. The gesture: a
-#   Meta+left drag from the window's centre by 40 px, held 2.5 s, Escape with the button down,
+#   Meta+left drag from the window's center by 40 px, held 2.5 s, Escape with the button down,
 #   release, read 2.5 s later.
 #   monocle: Virtual-0 autotile:monocle, m2 then m1, both maximized at the gap-inset tile; Escape
 #     on m1.
@@ -56,7 +56,7 @@ gesture() {
     echo "  calls since the gesture: $(msgs "$MON" | tr '\n' ';')"
     echo "  endDrag outcome: $(elog "endDrag outcome: .*" | grep -o "action=.*" | head -1 | cut -c1-80)"
 }
-# cancelled UUID: the gesture was a cancel KWin reverted, ending in endDrag CancelSnap
+# canceled UUID: the gesture was a cancel KWin reverted, ending in endDrag CancelSnap
 cancelled() {
     elog "Window move finished without button release, reverted= true" | grep -q . \
         || stage_fail "KWin did not revert the canceled move of ...${1: -8}"

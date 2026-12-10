@@ -11,7 +11,7 @@ namespace PlasmaZones {
 /// directory. Used by both `AnimationsPageController::installShaderPack`
 /// and `OverlaysPageController::installShaderPack` — the two
 /// callsites were copy-paste duplicates including the symlink-rejection
-/// safety logic. Centralising here keeps the security-sensitive bits
+/// safety logic. Centralizing here keeps the security-sensitive bits
 /// in one place.
 ///
 /// A shader pack is a directory containing a `metadata.json` file plus
