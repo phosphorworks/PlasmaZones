@@ -915,7 +915,7 @@ void TilingHandler::cancelStripQuickTile(KWin::EffectWindow* w)
     if (kw->isRequestedFullScreen()) {
         return;
     }
-    qCInfo(lcEffect) << "Cancelling KWin's quick tile of strip tile" << windowId << "at"
+    qCInfo(lcEffect) << "Canceling KWin's quick tile of strip tile" << windowId << "at"
                      << QRectF(kw->moveResizeGeometry());
     const auto geomGuard = m_effect->geometryApplyScope();
     const KWinTileDrop drop = dropKWinTile(w);

@@ -84,7 +84,7 @@
             "date": "2026-10-24",
             "highlights": [
                 "Fixed: Fixed-size zones can keep their exact pixel size under display scaling with the new \"Fixed sizes count physical pixels\" layout setting in the editor (#1160)",
-                "Fixed: Resizing a centred scrolling column with the mouse puts the edge you dragged where you let go (#1158)",
+                "Fixed: Resizing a centered scrolling column with the mouse puts the edge you dragged where you let go (#1158)",
                 "Fixed: A floating window dragged into the scrolling strip keeps the size it had (#1158)",
                 "Fixed: A window taller than its scrolling tile no longer covers the tile below it (#1156)",
                 "Fixed: An X11 window wider than its scrolling column widens the column, as Wayland windows already did (#1157)",
@@ -121,14 +121,14 @@
             "version": "3.5.0",
             "date": "2026-10-15",
             "highlights": [
-                "Changed: A floating window you move to another monitor forgets the zone it floated from. Unfloating it there snaps it into a zone of that monitor when \"Unfloat to a zone when there is no previous zone\" is on, and otherwise it stays floating. This reverses the 3.3.3 behaviour on purpose, so a window you moved is never pulled back to the monitor it left (#1125)",
-                "Changed: A window that reopens at login, after PlasmaZones restarts or when its app opens again is put back in its zone or tile only when that is on the monitor it opened on. Otherwise it stays where KWin put it. This reverses the old behaviour on purpose, so a window you see open on one monitor is never pulled to another (#1125)",
-                "Changed: A window you moved while PlasmaZones was off stays where you put it when PlasmaZones starts again, and its old zone or tile is forgotten. This reverses the old behaviour on purpose. A placement rule that snaps a window to a zone still applies when the window first opens (#1125)",
+                "Changed: A floating window you move to another monitor forgets the zone it floated from. Unfloating it there snaps it into a zone of that monitor when \"Unfloat to a zone when there is no previous zone\" is on, and otherwise it stays floating. This reverses the 3.3.3 behavior on purpose, so a window you moved is never pulled back to the monitor it left (#1125)",
+                "Changed: A window that reopens at login, after PlasmaZones restarts or when its app opens again is put back in its zone or tile only when that is on the monitor it opened on. Otherwise it stays where KWin put it. This reverses the old behavior on purpose, so a window you see open on one monitor is never pulled to another (#1125)",
+                "Changed: A window you moved while PlasmaZones was off stays where you put it when PlasmaZones starts again, and its old zone or tile is forgotten. This reverses the old behavior on purpose. A placement rule that snaps a window to a zone still applies when the window first opens (#1125)",
                 "Changed: When a monitor is unplugged or a sleeping monitor drops its connection, the windows KWin moves to a tiling or scrolling monitor float where they land, and on a snapping monitor they are no longer snapped, while a window that was floating keeps floating. They go back to their zone or tile when the monitor returns, unless you moved them in the meantime. This changes on purpose the 2.3.7 standby fix, which kept every window in its old zone while its monitor was gone (#1125)",
                 "Changed: A snapped window you maximized or made fullscreen stays that way when its zone is put back, after a layout or desktop switch, a screen change, a restart, a reopen or an unminimize. It returns to its zone when you unmaximize it or leave fullscreen. This reverses part of the 3.4.8 change on purpose (#1125)",
                 "Changed: With auto-assign on, a snapped window sent to another desktop running the same layout keeps its zone instead of taking the first empty one. This reverses part of the 3.4.3 change on purpose (#1125)",
                 "Changed: A window dragged onto a tiling or scrolling monitor without the snap modifier floats where you let go, and the windows already tiled there do not move, during the drag or after it. Meta+F tiles it. This changes on purpose how such a drag ended before, when the monitor tiled the window as soon as it crossed over (#1125)",
-                "Changed: On a scrolling monitor, a column floated from the shell's placement map or dragged out of its strip stays where it is instead of jumping to where it last floated, the way it works on an autotile monitor. Floating it with Meta+F still sends it there. This changes the old behaviour on purpose (#1125)",
+                "Changed: On a scrolling monitor, a column floated from the shell's placement map or dragged out of its strip stays where it is instead of jumping to where it last floated, the way it works on an autotile monitor. Floating it with Meta+F still sends it there. This changes the old behavior on purpose (#1125)",
                 "Changed: When you remove a virtual desktop, window rules that name a desktop after it are renumbered with it, and a rule that named the removed desktop is switched off rather than deleted, so you can fix it in the rule editor (#1125)",
                 "New: A window shown on all desktops keeps its own place on each one. It can hold a different column, tile or zone per desktop, and those placements survive desktop switches and a restart (#1103)",
                 "Fixed: Moving a floated or hand-placed window to another desktop no longer snaps it into the first empty zone there (#1108)",
@@ -139,7 +139,7 @@
                 "Changed: The daemon and the KWin effect must be the same build, since the way a fullscreen window leaves the scrolling strip changed on the wire (#1116)",
                 "Fixed: A window that was fullscreen on a scrolling screen no longer comes back the size of the screen when it floats (#1116)",
                 "Fixed: On a scrolling screen, a window that is already fullscreen when it opens is left alone and joins the strip only if it later leaves fullscreen. With same-application tab grouping turned on, a game no longer lands as a tab in its launcher's column (#1116)",
-                "Fixed: On a scrolling screen, moving around the strip by shortcut or by the wheel, or resizing a column, leaves a fullscreen window in fullscreen. This reverses the 3.4.5 and 3.4.6 behaviour on purpose, because the window now leaves the strip instead (#1116)",
+                "Fixed: On a scrolling screen, moving around the strip by shortcut or by the wheel, or resizing a column, leaves a fullscreen window in fullscreen. This reverses the 3.4.5 and 3.4.6 behavior on purpose, because the window now leaves the strip instead (#1116)",
                 "Fixed: On a scrolling screen, a tiled window that goes fullscreen by itself leaves the strip quietly, with no floated notification and no size change, so the tab bar no longer draws over it, and it returns to its column slot when it leaves fullscreen (#1116)",
                 "Fixed: On a scrolling screen, maximizing the window in front of the focused column, when that column holds other windows, moves it into its own column and maximizes it alone. Meta+Alt+M still maximizes the focused column with all of its tabs (#1116)",
                 "Fixed: Windowed fullscreen no longer turns off the decorations on the panels and the other windows on that monitor (#1116)",
@@ -224,7 +224,7 @@
                 "Changed: The new tab grouping and launcher text is translated in all seven languages (#1069)",
                 "Fixed: A strip shader moves the columns only, so the wallpaper stays still under it and translucent popups above it keep their real opacity (#1064)",
                 "Fixed: A window whose bottom edge is dragged past the work area snaps back instead of sitting over the gap (#1066)",
-                "Fixed: Closing the middle column of a strip leaves focus and the centred column on the same window (#1065)"
+                "Fixed: Closing the middle column of a strip leaves focus and the centered column on the same window (#1065)"
             ]
         },
         {
@@ -253,7 +253,7 @@
                 "Changed: Gaps go up to 200 pixels, the corner radius to 50 and the border width to 20 (#1050)",
                 "Changed: The window motion events are now Placed and Released, the separate Maximized event is gone, and your assignments carry over (#1052)",
                 "Fixed: The mouse pointer no longer wobbles along with a strip animation such as Jelly (#1049)",
-                "Fixed: Focusing a column on another desktop's strip lands all of its neighbours, and a service restart no longer comes up with an empty strip (#1047, #1053)",
+                "Fixed: Focusing a column on another desktop's strip lands all of its neighbors, and a service restart no longer comes up with an empty strip (#1047, #1053)",
                 "Fixed: Letting go of the insert key mid-drag leaves the window in your hand alone, and focus follows mouse no longer leaks onto desktops without a placement mode (#1028)"
             ]
         },
@@ -263,7 +263,7 @@
             "highlights": [
                 "New: A scroll key under Settings → Placement → Scrolling → Window can now be a single mouse button as well as a modifier combination, so a spare button plus the wheel moves you along the strip (#1042)",
                 "Fixed: Clicking a taskbar entry for a window on another desktop's scrolling strip now centers the strip on it instead of leaving it off screen (#1040)",
-                "Fixed: Closing a scrolling window moves the neighbours in immediately, with the closing window's animation drawn above the settling strip the way niri does (#1041)"
+                "Fixed: Closing a scrolling window moves the neighbors in immediately, with the closing window's animation drawn above the settling strip the way niri does (#1041)"
             ]
         },
         {
@@ -362,9 +362,9 @@
             "highlights": [
                 "New: Decoration packs now have live previews. Every card in the decoration browser renders the pack over a stand-in window, and opening one gives a large preview with the pack's parameters beside it (#984)",
                 "Changed: The eight glass-family decoration packs start at 70% content opacity so the blur or refraction has something to show through. Set it back to 1.0 on the pack for the old look (#984)",
-                "Fixed: Multi-pass decoration packs render as glass on the OSD and pop-ups instead of a flat tint, packs react to focus again, and effects with an outer margin are centred in it instead of clipped (#984)",
+                "Fixed: Multi-pass decoration packs render as glass on the OSD and pop-ups instead of a flat tint, packs react to focus again, and effects with an outer margin are centered in it instead of clipped (#984)",
                 "Fixed: The glass-family packs clip the window to their rounded corners, so square corners no longer show past the pane (#988)",
-                "Fixed: Phosphor Vortex tracks the cursor for the whole drag instead of snapping to the window centre when the pointer leaves the frame (#986)",
+                "Fixed: Phosphor Vortex tracks the cursor for the whole drag instead of snapping to the window center when the pointer leaves the frame (#986)",
                 "Fixed: Zones hold still while Plasma's floating panels dock and undock mid-drag, and panel space is charged to the edge that actually reserves it (#985, #987)"
             ]
         },
@@ -377,7 +377,7 @@
                 "New: Scrolling columns cycle through width presets, maximize, or grow into the empty space on screen, and the windows in a column share it between them or show one at a time as tabs. Consume and expel shortcuts move windows between columns, all on the Meta+Alt family (#852)",
                 "New: Hold Meta and scroll the mouse wheel on a scrolling screen to move through columns, the same way niri binds Mod+wheel (#852)",
                 "New: The scrolling strip can run top to bottom. Columns become full-width rows stacked down the screen, and everything else works as before, including parking, tabs, the drop indicator and the strip shaders. Pick the direction under Settings → Placement → Scrolling → Window, app-wide or per monitor, or set it from a rule per screen, desktop, or activity. It matches the screen shape by default, so a monitor taller than it is wide switches on its own, and Side to side keeps the strip horizontal everywhere (#923)",
-                "New: A scrolling column that is only partly on screen is resized to fit the space it has, so nothing overhangs onto a neighbouring monitor. A Crop columns at the screen edge switch under Settings → Placement → Scrolling → Window keeps the full-size look instead by cutting the drawing at the edge (#885)",
+                "New: A scrolling column that is only partly on screen is resized to fit the space it has, so nothing overhangs onto a neighboring monitor. A Crop columns at the screen edge switch under Settings → Placement → Scrolling → Window keeps the full-size look instead by cutting the drawing at the edge (#885)",
                 "New: Scrolling screens get their own templates, managed on the Scrolling → Templates page. A template sets the starting columns, the default width for later ones, and the presets the width and height cycling shortcuts step through. Three starters ship built in, and the layout picker, quick digits, and rules assign them per screen (#887)",
                 "New: Scrolling templates open in the layout editor. The starting columns show as a strip of bands, laid out the way the strip runs on the screen the template is for. Drag a column's edge to size it, use its buttons to reorder it, switch it between stacked and tabbed, or remove it, and undo any of it with the usual shortcuts (#918)",
                 "New: Scrolling templates take a priority order. A Priority page under Scrolling → Configuration sets the order templates cycle and list in, the same drag-to-reorder page the other two modes have (#926)",
@@ -386,7 +386,7 @@
                 "New: PlasmaZones follows the compositor's attention-demanding state, so a tab whose window is asking for attention stands out even while another tab is showing (#871)",
                 "New: Drag a window over a scrolling screen to put it back into the strip. A drop indicator shows where it will land, between two columns or joining one as a stack, and dropping anywhere else leaves it floating (#873)",
                 "New: Dragging a window to the edge of a scrolling screen opens a strip-mode popup, the scrolling counterpart of the snapping zone selector. It shows the strip itself, one card per column, so you can aim the drop: the leading half of a card prepends, the trailing half appends, a gap opens a new column, and a tabbed card takes the window as a tab. It has its own Strip Selector page under Settings → Placement → Scrolling, with per-monitor overrides and a rule action to offer or suppress it per screen (#915)",
-                "New: The scroll strip now slides as one piece. Focusing another column used to move every window on screen separately, so a fast scroll could visibly shear and a column leaving the view blinked out instead of travelling off the edge. The columns now hold their spacing for the whole slide, and the motion has its own entry under Settings → Appearance → Animations → Motion → Scrolling (#890)",
+                "New: The scroll strip now slides as one piece. Focusing another column used to move every window on screen separately, so a fast scroll could visibly shear and a column leaving the view blinked out instead of traveling off the edge. The columns now hold their spacing for the whole slide, and the motion has its own entry under Settings → Appearance → Animations → Motion → Scrolling (#890)",
                 "New: The scrolling strip can take a shader. A strip shader runs once per screen while the strip is sliding, driven by how far and how fast it moves, and stops the moment it settles. Five packs ship, from motion blur to the Phosphor-styled edge gates, and there is no default so scrolling stays a plain slide until you pick one. It is set under Settings → Appearance → Animations → Motion → Scrolling (#891)",
                 "New: Windowed fullscreen for the scroll strip. Meta+Alt+Shift+F tells the focused window it is fullscreen while it keeps its place in its column, so a video player hides its controls and a game picks its fullscreen mode while the strip keeps scrolling around it. Press it again or leave fullscreen from inside the application to go back, and floating or minimizing the window ends it too. The window cannot be dragged or resized with the mouse while this is on, and the keyboard verbs keep working. This matches niri's toggle-windowed-fullscreen (#895)",
                 "New: More of scrolling is rulable. New open rules start a matched window maximized, decide whether it takes focus as it opens, or put it into fullscreen (and the off position blocks an app's own fullscreen request). A Set scroll speed rule multiplies wheel and touchpad speed inside matching windows, the seven scrolling behavior toggles gain per-context actions so each can differ per monitor, desktop or activity, and the on-screen displays can be ruled off for a projector or recording monitor (#901)",
@@ -448,7 +448,7 @@
             "date": "2026-08-08",
             "highlights": [
                 "Fixed: Every window PlasmaZones draws a border on stayed blurry on a display scaled to exactly 150%, and 125% was affected at some window positions (#884)",
-                "Fixed: The default geometry animation drew a window's content squeezed into the rectangle it was travelling through, so text and icons were distorted while the window snapped or tiled (#884)",
+                "Fixed: The default geometry animation drew a window's content squeezed into the rectangle it was traveling through, so text and icons were distorted while the window snapped or tiled (#884)",
                 "Fixed: Choosing \"None\" for a snap animation distorted the window the same way (#884)",
                 "Fixed: An animation or decoration pack you installed under your home directory was ignored for windows when it shared a name with a bundled pack, while on-screen displays and popups still used yours (#884)"
             ]
@@ -484,7 +484,7 @@
             "version": "3.3.1",
             "date": "2026-07-27",
             "highlights": [
-                "Fixed: Restarting the PlasmaZones service, which happens on every logout and upgrade, reset every shortcut you had rebound in System Settings back to the defaults. Your customised bindings now survive a restart (#855)",
+                "Fixed: Restarting the PlasmaZones service, which happens on every logout and upgrade, reset every shortcut you had rebound in System Settings back to the defaults. Your customized bindings now survive a restart (#855)",
                 "Fixed: Editing a tiling style's max windows and then switching styles silently reverted the edit, and setting the slider to the style's own default was silently dropped while windows were still evicted at the old cap (#854, #856)",
                 "Fixed: A screen tiled with a different style than the global one ignored the window cap you had saved for that style and stayed at its built-in default (#856)",
                 "Fixed: Reverting an animation's duration or curve, or turning an event's Override toggle off, kept showing the value you had just removed until the next time you opened the settings app. The inherited value now shows right away (#850)",
@@ -500,7 +500,7 @@
                 "New: The settings app has a simple mode that flattens the sidebar into one list and trims each page to the settings most people need, with an advanced toggle in the sidebar footer for the full set (#822)",
                 "New: The whole settings interface is translatable now and translated into German, Georgian, Swedish, Dutch, Polish, and Russian. The QML strings were never being pulled into the catalog before, so the interface fell back to English in every language (#840)",
                 "Changed: Turning on a per-event animation timing override now changes only the field you edit, instead of quietly pinning the inherited duration and curve so the event stopped following the global defaults (#837)",
-                "New: Keyboard shortcuts that grow and shrink a window's zone span. Ctrl+Alt+Arrows extends the window into the neighbouring zone in that direction, and once it reaches the edge the same key pulls the opposite side back in, so one set of keys both grows and shrinks (#838)",
+                "New: Keyboard shortcuts that grow and shrink a window's zone span. Ctrl+Alt+Arrows extends the window into the neighboring zone in that direction, and once it reaches the edge the same key pulls the opposite side back in, so one set of keys both grows and shrinks (#838)",
                 "New: A shortcut cheatsheet overlay that shows your global shortcuts with the keys you actually have bound, grouped by category. Open it with Meta+Alt+/ and it only lists the shortcuts that apply in the current tiling mode (#810)",
                 "Changed: Animation shader pickers now show the pack's description, with the description and its parameters folded into a section you can open with a click (#834)",
                 "Fixed: The layout right-click menu works again, so \"Set as Default\" and \"Hide from Zone Selector\" do something (#827)",
@@ -516,7 +516,7 @@
             "version": "3.2.7",
             "date": "2026-07-21",
             "highlights": [
-                "Fixed: Toggling desktop peek faster than its animation could run cancelled the first pass, so the second toggle drew nothing. The second toggle now plays through (#823)",
+                "Fixed: Toggling desktop peek faster than its animation could run canceled the first pass, so the second toggle drew nothing. The second toggle now plays through (#823)",
                 "Fixed: Resizing the columns or rows of an autotiled layout and then toggling autotile off and back on reset it to a uniform split. Your manual adjustments are now kept across the toggle (#824)"
             ]
         },
@@ -633,7 +633,7 @@
                 "Changed: Autotiling is on by default, so PlasmaZones works like a dynamic tiler out of the box with no setup. Existing configs keep their current setting (#671)",
                 "New: Resize-aware tiling. Master-stack, wide, focus-sidebar, zen, deck, and horizontal-deck now reflow when you drag a window edge, updating the split ratio for that desktop (#666)",
                 "New: An option to suppress the default layout for a context, on its own or through a rule, so a screen, desktop, or activity can show no layout instead of falling back to the global default (#676)",
-                "Changed: The Layouts page is rebuilt as a searchable, card-based catalogue with capability filters and badges, and search results that jump straight to a layout",
+                "Changed: The Layouts page is rebuilt as a searchable, card-based catalog with capability filters and badges, and search results that jump straight to a layout",
                 "Fixed: Toggling from autotiling back to snapping no longer leaves windows stuck in their tiled positions, and master-ratio and master-count tweaks stay on the desktop you made them on instead of leaking to other screens",
                 "New: A Rules page that brings together everything that used to live across Snapping Assignments, Tiling Assignments, Animations App Rules, and the per-mode disabled-apps lists. Browse, add, edit, duplicate, drag-reorder, and disable rules from a single list",
                 "New: Each rule matches windows by class, title, role, app ID, desktop, activity, and screen, and now also by transient/notification kind, window size, and focus. Match terms combine with AND, OR, and NOT, then the rule applies snapping, tiling, animation, appearance (borders, title bars, corner radius, accent color, gaps, opacity), or exclusion actions",
@@ -743,7 +743,7 @@
                 "Fixed: New windows no longer flash at their spawn position before animating into their zone or tile (#475)",
                 "Fixed: Snap-restored windows now play their open animation into the resolved zone instead of from the screen center (#475)",
                 "Fixed: The soft glow behind the OSDs now animates with the card instead of popping in when the transition ends (#475)",
-                "Fixed: A faint grey halo painted around OSDs during the bounce and fly-in transitions (#475)",
+                "Fixed: A faint gray halo painted around OSDs during the bounce and fly-in transitions (#475)",
                 "Fixed: The bounce transition now drops the window in from above its frame, matching niri's original motion (#475)",
                 "Changed: The layout OSD, navigation OSD, layout picker, and zone selector now share one card style with a consistent soft glow (#475)",
                 "Changed: Removed the crosswarp transition. Its front-speed control is now a frontSpeed parameter on wave-warp (#475)",
@@ -1521,7 +1521,7 @@
             "date": "2026-02-13",
             "highlights": [
                 "Fixed: Session restore placing windows on wrong display",
-                "Fixed: Escape during drag now dismisses overlay without cancelling drag"
+                "Fixed: Escape during drag now dismisses overlay without canceling drag"
             ]
         },
         {

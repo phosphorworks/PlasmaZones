@@ -52,7 +52,7 @@ edge() {
     [ "$s" = "$3" ] || stage_fail "t2 reads '$s' $1, not '$3'"
     check "scrollTabColors for t2 $1" "$(query)" = "$4"
 }
-[ "$(query)" = "(@a{sv} {},)" ] || stage_fail "t2's tab colours are not empty before the first edge ($(query))"
+[ "$(query)" = "(@a{sv} {},)" ] || stage_fail "t2's tab colors are not empty before the first edge ($(query))"
 edge "with keep-above on" "w[i].keepAbove = true;" "true 0" "({'activeColor': <'#ff0000'>},)"
 edge "with keep-above off" "w[i].keepAbove = false;" "false 0" "(@a{sv} {},)"
 edge "while maximized" "w[i].setMaximize(true, true);" "false 3" "({'inactiveColor': <'#00ff00'>},)"

@@ -870,7 +870,7 @@ def _dep5_failures() -> list[str]:
         bad.append(f"a path listed on a continuation of Files did not match its stanza: {cont}")
     held = run({"libs/phosphor-x/a.cpp": hdr(who="Cedric Borgese", lic="LGPL-2.1-or-later")})
     if held:
-        bad.append(f"a holder named on a continuation of Copyright was not recognised: {held}")
+        bad.append(f"a holder named on a continuation of Copyright was not recognized: {held}")
     # A COMMENT THAT LOOKS LIKE A FIELD. The fixture's plain comment cannot pin the skip,
     # because it carries no colon and the field regex rejects it anyway. This one would
     # open a bogus stanza and swallow every following line.

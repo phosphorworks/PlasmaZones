@@ -161,7 +161,7 @@ private Q_SLOTS:
                 QCOMPARE(leaf.value(QStringLiteral("op")).toString(), QStringLiteral("equals"));
                 QCOMPARE(leaf.value(QStringLiteral("value")).toBool(), false);
                 QVERIFY2(leaf.value(QStringLiteral("value")).isBool(),
-                         "the fixed-size arm must serialise as a JSON bool, not a string");
+                         "the fixed-size arm must serialize as a JSON bool, not a string");
                 ++fixedSizeArms;
                 continue;
             }

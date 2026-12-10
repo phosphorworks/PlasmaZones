@@ -220,7 +220,7 @@ private Q_SLOTS:
         QVERIFY(!f.engine->hasDragInsertPreview());
         QVERIFY(tiledSpy.count() >= 1);
         QVERIFY2(spyHasGeometryEntryFor(tiledSpy, QStringLiteral("B")),
-                 "cancel retile emitted no neighbour geometry — the negative below would be vacuous");
+                 "cancel retile emitted no neighbor geometry — the negative below would be vacuous");
         QVERIFY2(!spyHasGeometryEntryFor(tiledSpy, QStringLiteral("A")),
                  "live-session sweep did not suppress the dragged window's geometry (derivation broken?)");
     }

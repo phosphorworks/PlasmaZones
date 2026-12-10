@@ -118,7 +118,7 @@ elog "Window move finished without button release, reverted= [a-z]*" | head -1 |
     || stage_fail "KWin did not cancel the move (no reverted= true)"
 elog "endDrag outcome: .*$T1U" | grep -q "action= 4" || stage_fail "the endDrag outcome for t1 is not action= 4 (CancelSnap)"
 [ "$(rect "$A")" = "$(rect "$G1")" ] || stage_fail "KWin did not put t1 back at its tile rect ($A)"
-check "'endDrag cancelled: re-tiling' lines for t1" "$(elog "endDrag cancelled: re-tiling [^ ]* for [^ ]*$T1U" | wc -l)" -eq 1
+check "'endDrag canceled: re-tiling' lines for t1" "$(elog "endDrag cancelled: re-tiling [^ ]* for [^ ]*$T1U" | wc -l)" -eq 1
 check "retile calls naming Virtual-0 since the gesture" "$(msgs "$MON" | grep -c "^retile Virtual-0")" -eq 1
 check "t1's tiled look (noBorder) back at the read" "$(nbof "$A")" = true
 echo "== control: a pointer drag onto Virtual-1 and back, dropped on Virtual-0"
@@ -126,6 +126,6 @@ PZ org.phosphor_works.Placement.Tiling.retile Virtual-0 >/dev/null
 sleep 2
 drop
 echo "  t1 $(geo t1) | t2 $(geo t2) | tiles $(tiles Virtual-0)"
-check "control: cancelled-endDrag lines for t1 after a drop" "$(elog "endDrag cancelled: re-tiling [^ ]* for [^ ]*$T1U" | wc -l)" -eq 0
+check "control: canceled-endDrag lines for t1 after a drop" "$(elog "endDrag cancelled: re-tiling [^ ]* for [^ ]*$T1U" | wc -l)" -eq 0
 check "control: retile calls after a drop" "$(msgs "$MON" | grep -c "^retile ")" -eq 0
 finish

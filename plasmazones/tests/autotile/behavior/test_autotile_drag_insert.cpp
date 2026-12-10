@@ -216,7 +216,7 @@ private Q_SLOTS:
 
         QVERIFY(tiledSpy.count() >= 1);
         QVERIFY2(spyHasGeometryEntryFor(tiledSpy, QStringLiteral("B")),
-                 "cancel retile emitted no neighbour geometry — the assertion below would be vacuous");
+                 "cancel retile emitted no neighbor geometry — the assertion below would be vacuous");
         QVERIFY2(!spyHasGeometryEntryFor(tiledSpy, QStringLiteral("A")),
                  "mid-drag cancel emitted tile geometry for the window still being dragged");
         // Any retile deferred past the cancel (the queued coalesced channel)
@@ -271,9 +271,9 @@ private Q_SLOTS:
 
         QVERIFY(tiledSpy.count() >= 1);
         QVERIFY2(spyHasGeometryEntryFor(tiledSpy, QStringLiteral("X")),
-                 "target-screen cancel retile emitted no neighbour geometry — the negative below would be vacuous");
+                 "target-screen cancel retile emitted no neighbor geometry — the negative below would be vacuous");
         QVERIFY2(spyHasGeometryEntryFor(tiledSpy, QStringLiteral("B")),
-                 "prior-screen cancel retile emitted no neighbour geometry — the negative below would be vacuous");
+                 "prior-screen cancel retile emitted no neighbor geometry — the negative below would be vacuous");
         QVERIFY2(!spyHasGeometryEntryFor(tiledSpy, QStringLiteral("A")),
                  "cross-screen mid-drag cancel emitted tile geometry for the window still being dragged");
     }
@@ -332,7 +332,7 @@ private Q_SLOTS:
         // meaningfully, and the helper answers false for a payload whose
         // shape changed, which the positive alone would misread as regression.
         QVERIFY2(spyHasGeometryEntryFor(tiledSpy, QStringLiteral("B")),
-                 "drop-time cancel retile emitted no neighbour geometry — payload shape changed?");
+                 "drop-time cancel retile emitted no neighbor geometry — payload shape changed?");
         QVERIFY(spyHasGeometryEntryFor(tiledSpy, QStringLiteral("A")));
     }
 
@@ -360,7 +360,7 @@ private Q_SLOTS:
         engine.retile(screen);
         QVERIFY(tiledSpy.count() >= 1);
         QVERIFY2(spyHasGeometryEntryFor(tiledSpy, QStringLiteral("B")),
-                 "marked retile emitted no neighbour geometry — the negative below would be vacuous");
+                 "marked retile emitted no neighbor geometry — the negative below would be vacuous");
         QVERIFY2(!spyHasGeometryEntryFor(tiledSpy, QStringLiteral("A")),
                  "a retile emitted geometry for the window under a compositor interactive move");
 
@@ -786,7 +786,7 @@ private Q_SLOTS:
                 sawEvicted = true;
             }
         }
-        QVERIFY2(sawEvicted, "batch-float did not name the evicted neighbour");
+        QVERIFY2(sawEvicted, "batch-float did not name the evicted neighbor");
     }
 
     // =========================================================================

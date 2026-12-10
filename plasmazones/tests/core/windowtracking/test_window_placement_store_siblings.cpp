@@ -222,7 +222,7 @@ private Q_SLOTS:
         store.clear(QStringLiteral("app|claimer2")); // removes nothing: it holds no record of its own
         QVERIFY(store.peek(QStringLiteral("app|other"), QStringLiteral("app")).has_value());
         QVERIFY2(store.take(QStringLiteral("app|other"), QStringLiteral("app")).has_value(),
-                 "the consuming reader honours the release too");
+                 "the consuming reader honors the release too");
     }
 
     // record() rewrites the stored windowId STRING on every merge, and the
