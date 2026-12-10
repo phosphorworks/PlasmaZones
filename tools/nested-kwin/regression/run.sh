@@ -206,6 +206,7 @@ fown-fullscreen-scroll fown-fullscreen.sh 1 - PZ_FOWN_MODE=scroll
 fown-maximize-snap fown-maximize.sh 1 - PZ_FOWN_MODE=snap
 fown-maximize-tile fown-maximize.sh 1 - PZ_FOWN_MODE=tile
 fown-maximize-scroll fown-maximize.sh 1 - PZ_FOWN_MODE=scroll
+fown-maximize-scroll-slow fown-maximize.sh 1 - PZ_FOWN_MODE=scroll PZ_FOWN_SLOW_DAEMON=1
 fown-restart-snap fown-restart.sh 1 - PZ_FOWN_MODE=snap
 fown-borderless fown-borderless.sh 1 -
 fclaim-release-float-tile fclaim-release.sh 1 - PZ_CLAIM_PATH=float PZ_FOWN_MODE=tile

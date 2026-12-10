@@ -37,6 +37,7 @@ WindowTrackingAdaptor::WindowTrackingAdaptor(WindowTracker* tracker, QObject* pa
             &WindowTrackingAdaptor::windowDesktopMoveRequested);
     connect(tracker, &WindowTracker::windowWorkspaceMoveRequested, this,
             &WindowTrackingAdaptor::windowWorkspaceMoveRequested);
+    connect(tracker, &WindowTracker::ownWorkspaceHoldChanged, this, &WindowTrackingAdaptor::ownWorkspaceHoldChanged);
     connect(tracker, &WindowTracker::windowMetadataChanged, this, &WindowTrackingAdaptor::windowMetadataChanged);
     connect(tracker, &WindowTracker::windowUrgencyChanged, this, &WindowTrackingAdaptor::windowUrgencyChanged);
     connect(tracker, &WindowTracker::windowOutputMoveExpected, this, &WindowTrackingAdaptor::windowOutputMoveExpected);
