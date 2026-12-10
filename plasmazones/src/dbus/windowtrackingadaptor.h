@@ -128,6 +128,7 @@ Q_SIGNALS:
     void windowDesktopMoveRequested(const QString& windowId, int desktop);
     void windowWorkspaceMoveRequested(const QString& windowId, const QString& desktopId, int desktop,
                                       const QString& targetScreenId);
+    void ownWorkspaceHoldChanged(const QString& windowId, bool held);
     void windowMetadataChanged(const QString& windowId, const QString& appId, const QString& title);
     void windowUrgencyChanged(const QString& windowId, bool urgent);
     void windowOutputMoveExpected(const QString& windowId, const QString& targetScreenId,

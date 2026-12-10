@@ -5,7 +5,11 @@
 # fown-maximize: a window the user maximizes gets a workspace of its own directly after the one it
 # was on, stays maximized there, and goes back to its place when it is restored (#1201).
 # Runner: 1 output, no flags. PZ_FOWN_MODE picks the placement mode of Virtual-0: snap (COLS3, the
-#   default), tile (autotile:master-stack) or scroll (scrolling).
+#   default), tile (autotile:master-stack) or scroll (scrolling). PZ_FOWN_SLOW_DAEMON=1 freezes the
+#   daemon (SIGSTOP) for 1.5 s from the moment its log says it opens b's own workspace. The move and
+#   the desktop switch are sent by then, and the destination strip's batch is not. So b's client
+#   answers whatever the move asked of KWin before the destination maximizes b again, every run
+#   (PlasmaZones#105).
 # Staging: KWin's per-output virtual desktops on, dynamic workspaces and the
 #   Workspaces.Behavior MaximizedOwnWorkspace option on (config file and reloadSettings), three windows
 #   a, b and c on desktop D0, b in the middle of the order, so a return to the end would show. Staging gate: both are on D0, Virtual-0 shows D0, and the daemon runs
@@ -78,6 +82,32 @@ sleep 0.7
 echo "== user maximize of b"
 emark
 dmark
+if [ "${PZ_FOWN_SLOW_DAEMON:-0}" = 1 ]; then
+    SLOWPID=$(dpid) || stage_fail "no gated nested daemon pid to slow down"
+    on_exit "kill -CONT $SLOWPID 2>/dev/null"
+    # tail -F wakes on the write itself (inotify), well inside the daemon's round trip to the effect.
+    SLOWFIFO="$NEST/fown-slow.fifo"
+    rm -f "$SLOWFIFO"
+    mkfifo "$SLOWFIFO"
+    tail -n0 -F "$NEST/daemon.log" > "$SLOWFIFO" 2>/dev/null &
+    SLOWTAIL=$!
+    on_exit "kill $SLOWTAIL 2>/dev/null; rm -f $SLOWFIFO"
+    (
+        while IFS= read -r line; do
+            case "$line" in
+                *"opening own workspace"*)
+                    kill -STOP "$SLOWPID"
+                    sleep 1.5
+                    kill -CONT "$SLOWPID"
+                    echo "  the daemon was frozen for 1.5 s after it opened the own workspace" >&2
+                    break
+                    ;;
+            esac
+        done < "$SLOWFIFO"
+    ) &
+    SLOWWATCH=$!
+    on_exit "kill $SLOWWATCH 2>/dev/null"
+fi
 on b 'w[i].setMaximize(true, true);'
 sleep 4
 M=$(geo b)
@@ -95,6 +125,7 @@ check "b never unmaximized during the move" "$(elog 'FOWNMAX 0' | wc -l)" -eq 0
 
 echo "== user restore of b"
 dmark
+emark
 on b 'w[i].setMaximize(false, false);'
 sleep 4
 R=$(geo b)
@@ -105,4 +136,8 @@ check "b back on D0" "$(deskof "$R")" = "$D0"
 check "Virtual-0 shows D0 again" "$(cur)" = "$D0"
 check "b and c back at their places" "$(placenow)" = "$P0"
 check "the emptied desktop is gone" "$(count)" -eq "$N0"
+# The return activates b, and the daemon names it by its full id: the effect finds no window by a
+# bare instance id.
+check "the effect found the window the return activates" \
+    "$(elog 'slotActivateWindowRequested: window not found' | wc -l)" -eq 0
 finish
