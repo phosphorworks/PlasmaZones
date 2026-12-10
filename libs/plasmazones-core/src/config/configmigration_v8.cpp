@@ -172,7 +172,7 @@ QJsonArray readPreV8OverrideFiles()
         QJsonObject accepted;
         for (auto it = profile.constBegin(); it != profile.constEnd(); ++it) {
             if (!kKnownProfileFields.contains(it.key())) {
-                qCWarning(lcConfig) << "migrateV7ToV8: dropping unrecognised field" << it.key() << "from" << name;
+                qCWarning(lcConfig) << "migrateV7ToV8: dropping unrecognized field" << it.key() << "from" << name;
                 continue;
             }
             if (it.value().isString() && it.value().toString().size() > kMaxFieldStringLength) {

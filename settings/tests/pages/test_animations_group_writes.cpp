@@ -354,7 +354,7 @@ private Q_SLOTS:
         QVERIFY(c.setOverride(kPrimary,
                               QVariantMap{{QStringLiteral("duration"), 600}, {QStringLiteral("minDistance"), 42}}));
 
-        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("refusing to clear unrecognised field")));
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("refusing to clear unrecognized field")));
         // -1, not 0: a refusal must be distinguishable from "the field was
         // already inherited everywhere", or a caller reports a revert that
         // never happened.

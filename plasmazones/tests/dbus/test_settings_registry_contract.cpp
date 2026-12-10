@@ -130,7 +130,7 @@ private Q_SLOTS:
         // invisible to it, and the test would pass green while the key it fetches went
         // unregistered — the exact failure this file prevents.
         QVERIFY2(unaccounted.isEmpty(),
-                 qPrintable(QStringLiteral("Unrecognised setting-fetch call shape: %1. Teach keysFetchedByEffect() "
+                 qPrintable(QStringLiteral("Unrecognized setting-fetch call shape: %1. Teach keysFetchedByEffect() "
                                            "the new shape, or the key it fetches goes unchecked.")
                                 .arg(unaccounted.join(QStringLiteral("; ")))));
 
@@ -182,7 +182,7 @@ private Q_SLOTS:
         QVERIFY2(!fetched.isEmpty(), qPrintable(why));
 
         QVERIFY2(unaccounted.isEmpty(),
-                 qPrintable(QStringLiteral("Unrecognised setting-fetch call shape in the editor: %1. Teach "
+                 qPrintable(QStringLiteral("Unrecognized setting-fetch call shape in the editor: %1. Teach "
                                            "keysFetchedByEditor() the new shape, or the key it fetches goes "
                                            "unchecked.")
                                 .arg(unaccounted.join(QStringLiteral("; ")))));
