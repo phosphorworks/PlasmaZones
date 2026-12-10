@@ -320,10 +320,8 @@ def _dep_pins_failures() -> list[str]:
     # `override` is what PHOSPHOR_LIBS_DIR holds during the call: None unsets it, so
     # a value in the caller's environment cannot reach the other cases, "tree" names
     # the tree the rule reads, and "elsewhere" a directory it does not read.
-    # `in_packaging` lists the recipe as one of the packaging repository's instead of one
-    # of this tree's, the way the PKGBUILDs and the spec are.
     def run(pin_text, recipe_text, recipes=("recipe",), name="recipe", libs_text=None,
-            override=None, in_packaging=False) -> list[str]:
+            override=None) -> list[str]:
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
             (d / "cmake").mkdir()
@@ -335,19 +333,15 @@ def _dep_pins_failures() -> list[str]:
             (libs_root / "cmake").mkdir(parents=True)
             if libs_text is not None:
                 (libs_root / mod.LIBS_PIN_FILE).write_text(libs_text, encoding="utf-8")
-            saved = mod.PIN_RECIPES, mod.PACKAGING_PIN_RECIPES
+            saved = mod.PIN_RECIPES
             saved_env = os.environ.pop(mod.LIBS_OVERRIDE_ENV, None)
             if override is not None:
                 os.environ[mod.LIBS_OVERRIDE_ENV] = str(libs_root if override == "tree" else d / "elsewhere")
-            if in_packaging:
-                mod.PIN_RECIPES, mod.PACKAGING_PIN_RECIPES = (), recipes
-            else:
-                mod.PIN_RECIPES, mod.PACKAGING_PIN_RECIPES = recipes, ()
+            mod.PIN_RECIPES = recipes
             try:
-                return [f"{p}: {m}" if in_packaging else m for p, m in mod.dep_pin_problems(
-                    d, libs_tree=lambda _repo: libs_root, packaging=d if in_packaging else None)]
+                return [m for _, m in mod.dep_pin_problems(d, libs_tree=lambda _repo: libs_root)]
             finally:
-                mod.PIN_RECIPES, mod.PACKAGING_PIN_RECIPES = saved
+                mod.PIN_RECIPES = saved
                 os.environ.pop(mod.LIBS_OVERRIDE_ENV, None)
                 if saved_env is not None:
                     os.environ[mod.LIBS_OVERRIDE_ENV] = saved_env
@@ -405,11 +399,9 @@ def _dep_pins_failures() -> list[str]:
            run(pin.replace(f'set({mod.APP_PREFIX}_demo_SHA256 "', f'set({mod.APP_PREFIX}_demo_SHA256\n    "'), good),
            "no SHA256")
     expect("an empty recipe list", run(pin, good, recipes=()), "checks nothing")
-    # A recipe of the packaging repository is read from the checkout it is handed, and
-    # named by its path there.
-    expect("a packaging recipe matching the pin", run(pin, good, in_packaging=True), None)
-    expect("a packaging recipe with a stale hash",
-           run(pin, good.replace(sha, "b" * 64), in_packaging=True), "packaging/plasmazones/recipe: ")
+    # A malformed pin is a finding of its own, whatever the recipe carries.
+    expect("a pin whose hash is not 64 hex digits", run(pin.replace(sha, "A" * 64), good),
+           "not 64 lowercase hex digits")
     # A pin names its archive under the default of PHOSPHOR_FORGE, which the rule
     # puts in before it compares the URL with the recipe's.
     forge_block = '    set(PHOSPHOR_FORGE "https://example.invalid")\n'

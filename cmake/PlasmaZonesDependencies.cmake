@@ -7,10 +7,13 @@
 # phosphor-components commit whose QML components it draws with,
 # the suite's branding release and the surface decoration packs commit. This file is the only place these pins live. The phosphor-libs tree pins its own third-party sources (Luau,
 # jsoncons) in its cmake/PhosphorDependencies.cmake, at the commit pinned here.
-# The packaging recipes (nix/package.nix here, and plasmazones/ of the
-# phosphorworks/packaging repository) repeat the URL and hash of every archive
-# they fetch, both these and the library tree's, and tools/check-conventions.py
-# (the dep-pins rule) fails when one of them no longer matches its pin.
+# The release recipes in plasmazones/ of the phosphorworks/packaging repository
+# hold no copy of these pins: its release workflow reads this file of the tree
+# that it builds, and the pin file of its phosphor-libs commit, and writes the
+# archives into the recipes (tools/recipe-pins.py there). nix/package.nix here
+# repeats the URL and hash of every archive it fetches, both these and the
+# library tree's, and tools/check-conventions.py (the dep-pins rule) fails when
+# one of them no longer matches its pin.
 #
 # How phosphor-libs is obtained, in order:
 #
@@ -46,9 +49,9 @@
 #
 # Bumping a pin: change its VERSION, URL, FILE and SHA256 together, with the
 # hash taken from a download you checked, never from whatever the next configure
-# fetched. Then run check-conventions.py, which names every recipe still
-# carrying the old pin. A phosphor-libs bump can also move the library tree's
-# own pins, which the same rule then reports.
+# fetched. Then run check-conventions.py, which reports nix/package.nix while it
+# still carries the old pin. A phosphor-libs bump can also move the library
+# tree's own pins, which the same rule then reports.
 
 include_guard(GLOBAL)
 

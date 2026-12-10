@@ -54,12 +54,12 @@ pre-commit:
       # accessors, `.pragma library` in QML .js libraries, the DEP-5 copyright
       # file, the plain-prose rules on user-facing strings, the shared
       # description a chain-resolved shader param carries on every pack, and
-      # the third-party pins each packaging recipe repeats from
-      # cmake/PlasmaZonesDependencies.cmake. Only the staged files are checked so
+      # the archive pins of cmake/PlasmaZonesDependencies.cmake, which
+      # nix/package.nix repeats. Only the staged files are checked so
       # the hook stays instant, except where a rule cannot answer from a staged
       # subset. shared-param-text, dep-pins and recipe-prose are whole-set
       # rules: each reads every file it governs whenever this hook runs at all,
-      # so it can name a file this commit did not stage. dep5, dep-pins and
+      # so it can name a file this commit did not stage. dep5 and
       # recipe-prose read the recipes from the packaging checkout beside this
       # one (tools/conventions_packaging.py). Without one, this hook prints a
       # note and skips them, and CI checks them. A commit that stages
