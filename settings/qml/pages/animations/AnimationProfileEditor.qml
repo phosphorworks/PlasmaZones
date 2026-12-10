@@ -1102,9 +1102,9 @@ ColumnLayout {
         Components.CategoryMenuButton {
             // SettingsRow lays its default children out in a plain Row positioner, so
             // Layout.* attached properties are inert here: size explicitly or the
-            // button sits at implicit width. Clamped to the same 45% of the row that
-            // SettingsRow caps its control slot at, measured against the INNER layout
-            // (inset by largeSpacing per side) so it cannot overhang the margin.
+            // button sits at implicit width. Clamped to 45% of the row, measured
+            // against the INNER layout (inset by largeSpacing per side), so the
+            // title and the description keep the rest on a narrow window.
             width: Math.min(Kirigami.Units.gridUnit * 16, Math.max(0, (setShaderRow.width - Kirigami.Units.largeSpacing * 2) * 0.45))
             // Bound straight to the consumer's property. The consumer owns the
             // registry-tick dependency and re-assigns this on every bump, so an
