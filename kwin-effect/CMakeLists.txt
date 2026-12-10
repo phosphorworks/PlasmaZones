@@ -99,6 +99,12 @@ endif()
 # Master (6.8.80) has had this change since 2026-11-22. When this value
 # followed the paint API only, a 6.8.4 build corrected a flip that KWin no
 # longer makes, and each redirected window was drawn upside down.
+#
+# The effect decides from the KWin that RUNS it (kwincompat.h,
+# offscreenorientation.h), because a patch release keeps the plugin ABI: an
+# effect built against 6.8.3 loads into 6.8.4 and must not flip there
+# (PlasmaZones#110). This value is used only when the running version cannot
+# be read.
 set(PZ_KWIN_OFFSCREEN_TEXCOORDS_TOP_DOWN 0)
 if(PZ_KWIN_PAINT_RETURNS_BOOL AND _pz_kwin_version VERSION_LESS 6.8.4)
     set(PZ_KWIN_OFFSCREEN_TEXCOORDS_TOP_DOWN 1)
@@ -276,11 +282,14 @@ plasmazones_private_rpath(_plasmazones_effect_rpath "${KDE_INSTALL_PLUGINDIR}/kw
 set_target_properties(kwin_effect_plasmazones PROPERTIES INSTALL_RPATH "${_plasmazones_effect_rpath}")
 phosphor_install_embedded(FOR kwin_effect_plasmazones)
 
-# Read only by kwincompat.h, which is where every 6.7-vs-6.8 API difference in
-# this tree lives. PRIVATE: nothing outside the plugin includes that header.
+# The first two are read only by kwincompat.h, which is where every 6.7-vs-6.8
+# API difference in this tree lives. The build version is logged at effect start
+# (lifecycle.cpp) beside the running one. PRIVATE: nothing outside the plugin
+# includes that header.
 target_compile_definitions(kwin_effect_plasmazones
     PRIVATE PLASMAZONES_KWIN_PAINT_RETURNS_BOOL=${PZ_KWIN_PAINT_RETURNS_BOOL}
-            PLASMAZONES_KWIN_OFFSCREEN_TEXCOORDS_TOP_DOWN=${PZ_KWIN_OFFSCREEN_TEXCOORDS_TOP_DOWN})
+            PLASMAZONES_KWIN_OFFSCREEN_TEXCOORDS_TOP_DOWN=${PZ_KWIN_OFFSCREEN_TEXCOORDS_TOP_DOWN}
+            "PLASMAZONES_KWIN_BUILD_VERSION=\"${_pz_kwin_version}\"")
 
 # Keep the epoxy TU out of the Unity (jumbo) build (root sets CMAKE_UNITY_BUILD
 # ON). snapassistthumbnailcapture.cpp must include epoxy/gl.h before any other
