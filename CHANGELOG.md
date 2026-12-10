@@ -15,6 +15,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **PlasmaZones needs Qt 6.11 or newer**: the build stops with an error on Qt 6.10. Every distribution that PlasmaZones supports has Qt 6.11 or newer.
 - **Shorter shader parameter descriptions**: in Settings, the description under each shader parameter is one short sentence. It says what the parameter does, and its unit or the meaning of the ends of its range.
 - **Shorter shader pack descriptions and American names**: each shader pack description says what the effect looks like, in 40 words or fewer. The pack names, the parameter names and the groups use American spelling, for example Tint color and the group Color. Your settings and presets do not change.
+- **American spelling in descriptions and messages**: the descriptions of the D-Bus API, the release notes in What's new and the log messages use American spelling, for example "canceled" and "color". The D-Bus member names and the setting keys do not change.
 
 ### Fixed
 
