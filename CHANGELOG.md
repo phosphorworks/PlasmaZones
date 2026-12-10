@@ -17,6 +17,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - **The Rules page opens again on Qt 6.11**: on Qt 6.11, for example on Fedora 45 and Debian testing, Settings → Rules showed "This page could not be shown". The page used two accessibility states that only Qt 6.12 and later have. On Qt 6.12 and later, screen readers still get those states. ([#100](https://github.com/phosphorworks/PlasmaZones/issues/100))
+- **Slider values show in full in a narrow window**: in a window about 940 px wide, the value beside a slider, such as "160 ms" for Focus fade duration, was cut off at the right edge of its card. This occurred on the Decorations, Animations, Overlays, Tiling, Scrolling, Editor and General pages. Now the description beside the slider gets narrower, and the slider and its value keep their full width.
+- **Notes and hints line up with the rows below them**: the italic notes of the Decorations → General page and the "No decoration packs" hint of a surface card now start where the titles of the rows start.
 
 ## [3.6.0] - 2026-12-09
 

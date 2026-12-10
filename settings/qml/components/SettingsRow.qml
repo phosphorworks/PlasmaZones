@@ -17,7 +17,9 @@ import "../js/SearchAnchorHelpers.js" as SearchAnchors
  * `Layout.fillWidth` or `Layout.preferredWidth` here does nothing and the
  * control renders at its implicit width. Give the child an explicit `width` in
  * `Kirigami.Units.gridUnit` multiples instead. (Wrapping the child in your own
- * `RowLayout` makes `Layout.*` work again for ITS children.)
+ * `RowLayout` makes `Layout.*` work again for ITS children.) The slot always
+ * has the width of the control, and the title and the description get the
+ * rest of the row.
  *
  * Usage:
  *   SettingsRow {
@@ -129,7 +131,12 @@ Item {
             id: controlContainer
 
             Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
-            Layout.maximumWidth: rowLayout.width * 0.45
+            // A positioner does not resize its children, so the slot is never
+            // narrower than they are. A narrower slot leaves the control in
+            // place, and the control then reaches past the right edge of the
+            // card, which cuts it off. The title and the description take the
+            // rest of the row, down to their minimum width.
+            Layout.minimumWidth: controlContainer.implicitWidth
             spacing: Kirigami.Units.smallSpacing
         }
     }
