@@ -798,6 +798,13 @@ void PlasmaZonesEffect::connectNavigationSignals()
                                           QStringLiteral("windowWorkspaceMoveRequested"), this,
                                           SLOT(slotWindowWorkspaceMoveRequested(QString, QString, int, QString)));
 
+    // A window's own-workspace hold, sent before the move that takes the window
+    // there: that departure keeps the window's column maximize.
+    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
+                                          PhosphorProtocol::Service::Interface::WindowTracking,
+                                          QStringLiteral("ownWorkspaceHoldChanged"), this,
+                                          SLOT(slotOwnWorkspaceHoldChanged(QString, bool)));
+
     // Per-output desktop switch command, by desktop id: the workspace focus
     // verbs (shown like any switch) and the owner-wins return (a correction,
     // carried out without the desktop-switch transition).

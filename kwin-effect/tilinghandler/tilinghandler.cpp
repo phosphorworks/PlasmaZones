@@ -821,6 +821,12 @@ void TilingHandler::cleanupAutotileTracking(const QString& windowId, ScrollDecis
     if (scope == ScrollDecisions::ClaimScope::Evacuation) {
         scrubClaimsForEvacuation(windowId, liveWindow);
     }
+    // A move to the window's own workspace keeps KWin's maximize, and the entry goes. The destination strip's first
+    // batch takes the entry again with no write, since KWin already holds the bit (the Apply arm). The entry is not
+    // kept for that batch, because an own workspace that does not scroll sends none.
+    if (scope == ScrollDecisions::ClaimScope::OwnWorkspaceMove) {
+        m_maximizedToEdgesWindows.remove(windowId);
+    }
     // Every caller is a genuine release, and a release is a command: a pending
     // tile cascade entry (it applies to an untracked window by design) must not
     // move it back into the tile it left before the daemon's retile does.
@@ -856,8 +862,24 @@ void TilingHandler::cleanupAutotileTracking(const QString& windowId, ScrollDecis
     }
 }
 
+void TilingHandler::setOwnWorkspaceHold(const QString& windowId, bool held)
+{
+    if (held) {
+        m_ownWorkspaceMoves.insert(windowId);
+    } else {
+        m_ownWorkspaceMoves.remove(windowId);
+    }
+}
+
+ScrollDecisions::ClaimScope TilingHandler::takeDepartureScope(const QString& windowId)
+{
+    return m_ownWorkspaceMoves.remove(windowId) ? ScrollDecisions::ClaimScope::OwnWorkspaceMove
+                                                : ScrollDecisions::ClaimScope::LiveDeparture;
+}
+
 void TilingHandler::onWindowClosed(const QString& windowId, const QString& screenId)
 {
+    m_ownWorkspaceMoves.remove(windowId);
     // The spawn-provenance and deferred-route entries are cleared by
     // cleanupAutotileTracking, which owns them for every caller. Close, not the
     // live untrack's default: a dying window's monocle maximize is scrubbed,

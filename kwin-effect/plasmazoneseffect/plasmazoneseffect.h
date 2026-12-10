@@ -337,6 +337,10 @@ private Q_SLOTS:
     /// output, carried out as one step by applyWorkspaceMove.
     void slotWindowWorkspaceMoveRequested(const QString& windowId, const QString& desktopId, int desktop,
                                           const QString& targetScreenId);
+    /// The daemon started (@p held) or stopped holding a window for its own
+    /// workspace. A hold starts just before the window's move there, and that
+    /// departure keeps the window's column maximize (ClaimScope::OwnWorkspaceMove).
+    void slotOwnWorkspaceHoldChanged(const QString& windowId, bool held);
     /// Per-output desktop switch (dynamic workspaces focus verbs and the
     /// owner-wins return): effects->setCurrentDesktop(desktop, output), answered
     /// with this output's live desktop. @p purpose is a

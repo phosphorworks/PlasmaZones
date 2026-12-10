@@ -560,6 +560,16 @@ private Q_SLOTS:
         QTest::newRow("liveDeparture/monocle") << c(Claim::MonocleMaximize) << s(ClaimScope::LiveDeparture) << true;
         QTest::newRow("liveDeparture/wfs") << c(Claim::WindowedFullscreen) << s(ClaimScope::LiveDeparture) << true;
         QTest::newRow("liveDeparture/column") << c(Claim::MaximizedToEdges) << s(ClaimScope::LiveDeparture) << true;
+
+        // A move to the window's own workspace keeps the column maximize, which
+        // the strip there takes again. The other two release as on a live
+        // departure (PlasmaZones#105).
+        QTest::newRow("ownWorkspaceMove/monocle")
+            << c(Claim::MonocleMaximize) << s(ClaimScope::OwnWorkspaceMove) << true;
+        QTest::newRow("ownWorkspaceMove/wfs")
+            << c(Claim::WindowedFullscreen) << s(ClaimScope::OwnWorkspaceMove) << true;
+        QTest::newRow("ownWorkspaceMove/column")
+            << c(Claim::MaximizedToEdges) << s(ClaimScope::OwnWorkspaceMove) << false;
     }
 
     void claimReleaseTable()

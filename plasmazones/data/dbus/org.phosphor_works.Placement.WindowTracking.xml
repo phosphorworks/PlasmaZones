@@ -377,6 +377,15 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 <annotation name="org.gtk.GDBus.DocString" value="Destination output's screen id. Empty keeps the window on the output it is on. An unknown screen moves the desktop only, and in the output-only form, with no desktop leg, it moves nothing."/>
             </arg>
         </signal>
+        <signal name="ownWorkspaceHoldChanged">
+            <annotation name="org.gtk.GDBus.DocString" value="The placement engines started or stopped holding a window's place and maximize for its own workspace. A hold starts just before the windowWorkspaceMoveRequested that takes the window to its own workspace, and the strip there maximizes the window again. So the effect keeps the window's column maximize through that move instead of handing it back when the window leaves the desktop in view, which showed as an un-maximize while the window moved."/>
+            <arg name="windowId" type="s">
+                <annotation name="org.gtk.GDBus.DocString" value="Window the hold is for."/>
+            </arg>
+            <arg name="held" type="b">
+                <annotation name="org.gtk.GDBus.DocString" value="True when the hold starts, false when it ends."/>
+            </arg>
+        </signal>
         <signal name="windowOutputMoveExpected">
             <annotation name="org.gtk.GDBus.DocString" value="Daemon-initiated cross-output move: the daemon is moving the window onto targetScreenId, and its placement follows on this connection or already ran for a cross-mode move. The window's resulting outputChanged is expected; the effect updates bookkeeping and decoration only, without re-issuing windowClosed/windowOpened. User-drag cross-output moves carry no marker."/>
             <arg name="windowId" type="s">
