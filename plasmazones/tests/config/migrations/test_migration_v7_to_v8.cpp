@@ -274,7 +274,7 @@ private Q_SLOTS:
 
         const QJsonObject stored = entryFor(root, QStringLiteral("osd.show"));
         QCOMPARE(stored.value(QStringLiteral("duration")).toInt(), 250);
-        QVERIFY2(!stored.contains(QStringLiteral("bogusKey")), "an unrecognised field reached the config tree");
+        QVERIFY2(!stored.contains(QStringLiteral("bogusKey")), "an unrecognized field reached the config tree");
         QVERIFY2(!stored.contains(QStringLiteral("presetName")), "an over-long string value reached the config tree");
     }
 
