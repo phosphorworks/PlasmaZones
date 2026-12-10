@@ -98,6 +98,7 @@ daemon died or was replaced.
 |---|---|---|
 | f71-strip-counter-own-move | 2, XS | an X11 strip tile moved by `move_window_right` is never countered as an external move |
 | f105-split-keeps-desktop-zones | 1 | splitting a monitor into virtual screens re-files memberships; a two-desktop window keeps its zone on both through split and un-split |
+| f110-vertical-move-direction | 1, NS | `move_window_up` and `move_window_down` between stacked zones animate in the direction of the move (a regression row) |
 | f138-session-layout-switch | 1 | with "Layout switches: This session only", a `next_layout` switch is gone after a daemon restart; in Remember mode it stays |
 | f138-session-mode-toggle | 1 | with "Layout switches: This session only", a `toggle_autotile` mode change is gone after a daemon restart; in Remember mode it stays |
 | f138-session-selector-drop | 1, F | with "Layout switches: This session only", a layout picked by a drop on the drag zone selector is gone after a daemon restart; in Remember mode it stays |

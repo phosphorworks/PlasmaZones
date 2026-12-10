@@ -29,8 +29,12 @@
 //      texture. Its FlipY content transform makes the texcoords of the present
 //      quad top-down. The 6.7 GLTexture path gives bottom-up texcoords. 6.8.4
 //      also gives bottom-up texcoords, because it sets that transform to Normal
-//      (KWin e8c050b39d). PLASMAZONES_KWIN_OFFSCREEN_TEXCOORDS_TOP_DOWN gives
-//      the value for the KWin that this tree is built against.
+//      (KWin e8c050b39d). offscreenTexcoordsTopDown() reads the version of the
+//      KWin that runs the effect (offscreenorientation.h), because a patch
+//      release keeps the plugin ABI and loads an effect built against another
+//      patch release. PLASMAZONES_KWIN_OFFSCREEN_TEXCOORDS_TOP_DOWN, the value
+//      for the KWin that this tree is built against, is used only when that
+//      version cannot be read.
 //
 // PLASMAZONES_KWIN_PAINT_RETURNS_BOOL is set by kwin-effect/CMakeLists.txt from
 // the KWin version it found. CI compiles both halves: the Arch jobs in
@@ -44,6 +48,10 @@
 // jobs' configure step prints the paint API it selected, and that reads "bool"
 // once the locked nixpkgs has moved to 6.8. See kwin-effect/CMakeLists.txt
 // for the rest of the cleanup.
+
+#include "offscreenorientation.h"
+
+#include <QCoreApplication>
 
 #include <effect/effecthandler.h>
 #include <effect/offscreeneffect.h>
@@ -78,7 +86,19 @@ namespace PlasmaZones::KWinCompat {
     "kwin-effect/CMakeLists.txt sets it from the detected KWin version"
 #endif
 
-inline constexpr bool OFFSCREEN_TEXCOORDS_TOP_DOWN = PLASMAZONES_KWIN_OFFSCREEN_TEXCOORDS_TOP_DOWN != 0;
+/// The orientation for the KWin that this tree is built against.
+inline constexpr bool BUILT_OFFSCREEN_TEXCOORDS_TOP_DOWN = PLASMAZONES_KWIN_OFFSCREEN_TEXCOORDS_TOP_DOWN != 0;
+
+/// Whether OffscreenData gives the present quad top-down texcoords in the KWin
+/// that runs the effect. KWin registers its KAboutData as the application
+/// data (Application::createAboutData), so the application version is the
+/// running KWin's. Read once: the version does not change inside a process.
+inline bool offscreenTexcoordsTopDown()
+{
+    static const bool topDown =
+        OffscreenOrientation::topDown(QCoreApplication::applicationVersion(), BUILT_OFFSCREEN_TEXCOORDS_TOP_DOWN);
+    return topDown;
+}
 
 /// The return type of this effect's own paint hooks: bool on 6.8, void on 6.7.
 /// The overrides are thin adapters over *Impl() methods that always return bool,

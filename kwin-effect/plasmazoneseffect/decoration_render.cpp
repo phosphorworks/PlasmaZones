@@ -156,7 +156,7 @@ KWin::GLShader* PlasmaZonesEffect::surfacePresentShader()
         ShaderInternal::injectKwinDefineAfterVersion(
             PhosphorSurfaceShaders::SurfaceShaderRegistry::compositorPresentVertexSource(),
             PhosphorShaders::ShaderStage::Vertex,
-            KWinCompat::OFFSCREEN_TEXCOORDS_TOP_DOWN ? PhosphorShaders::kwinTopDownTexcoordsDefine() : QString()),
+            KWinCompat::offscreenTexcoordsTopDown() ? PhosphorShaders::kwinTopDownTexcoordsDefine() : QString()),
         ShaderInternal::injectKwinDefineAfterVersion(QString::fromUtf8(kPresentFragment),
                                                      PhosphorShaders::ShaderStage::Fragment));
     // KWin 6.7 removed GLShader::isValid(); generateCustomShader returns nullptr
