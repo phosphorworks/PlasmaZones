@@ -9,7 +9,7 @@ change a scripting surface.
 
 | | |
 |---|---|
-| **Deciders** | Nathan (fuddlesworth) |
+| **Deciders** | fuddlesworth |
 | **Scope** | Shell/compositor scripting surface; first increment = scripted autotiling |
 | **Supersedes** | — |
 | **Spike** | `spike/luau-autotile-embed` (throwaway, `spikes/luau-autotile-embed/`) |
