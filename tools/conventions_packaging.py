@@ -3,11 +3,12 @@
 """Where the release recipes of PlasmaZones are, for the rules that read them.
 
 The Arch, Debian, RPM and OBS recipes are in plasmazones/ of the
-phosphorworks/packaging repository, not in this one. Three rules of
+phosphorworks/packaging repository, not in this one. Two rules of
 check-conventions.py read them: dep5 (debian/copyright declares the license of
-each file of this tree), dep-pins (the recipes repeat the pins of
-cmake/PlasmaZonesDependencies.cmake) and recipe-prose (the package
-descriptions). The Nix recipe stays in this repository, beside its flake.
+each file of this tree) and recipe-prose (the package descriptions). The
+recipes hold no copy of the pins of cmake/PlasmaZonesDependencies.cmake: the
+release workflow there writes the pins of the tree that it builds into them.
+The Nix recipe stays in this repository, beside its flake.
 
 The rules find the packaging checkout at PLASMAZONES_PACKAGING_DIR when it is
 set, and else at ../packaging beside this checkout, which is where the workspace
