@@ -462,6 +462,18 @@ bool TilingHandler::interceptMaximizeRequest(KWin::EffectWindow* w)
                          << "flight entry standing:" << m_maximizeToggleInFlight.contains(windowId) << ")";
         return true;
     }
+    // A LATE ACK, not a press: KWin already holds a request for the engine's
+    // state, and this commit answers an older configure that request replaced
+    // (ScrollDecisions::isLateMaximizeAck). The client commits the request in
+    // its next round trip, which needs nothing from here. Claimed, for the
+    // already-agrees arm's reason.
+    if (ScrollDecisions::isLateMaximizeAck(kw->maximizeMode() == KWin::MaximizeFull,
+                                           kw->requestedMaximizeMode() == KWin::MaximizeFull,
+                                           engineState == KWin::MaximizeFull)) {
+        qCInfo(lcEffect) << "Maximize interception: late ack of a replaced configure for" << windowId
+                         << "— KWin already requests the engine's state, no toggle dispatched";
+        return true;
+    }
     qCInfo(lcEffect) << "Maximize interception: claiming" << windowId << "on" << screenId << "— dispatching toggle ("
                      << (engineState == KWin::MaximizeFull ? "un-maximize" : "maximize") << ")";
     // The answer finds KWin already holding the asked-for mode and writes no bit, so it departs from the frame

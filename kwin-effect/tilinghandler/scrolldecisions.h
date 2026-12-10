@@ -948,6 +948,22 @@ inline constexpr bool isUserMonocleUnmaximize(bool committedHorizontal, bool com
     return !committedHorizontal && !committedVertical && !requestedFull;
 }
 
+/// Whether a full-maximize edge that KWin committed for a scrolling tile is the
+/// late ack of a configure that a later request has replaced, and not a press.
+/// On Wayland the commit that answers a configure arrives a client round trip
+/// after the request. When the effect hands a column maximize back (a window
+/// that leaves the desktop in view un-maximizes) and the batch of the strip it
+/// lands on maximizes it again inside that round trip, the client's ack of the
+/// un-maximize commits after KWin already holds the new request. Read as a
+/// press, it toggled the column the engine had just maximized back off, and the
+/// window came back from its own workspace un-maximized (PlasmaZones#105).
+/// A press always moves the requested mode with the committed one, so a commit
+/// that disagrees with the engine while the request agrees is never the user's.
+inline constexpr bool isLateMaximizeAck(bool committedFull, bool requestedFull, bool engineFull)
+{
+    return committedFull != engineFull && requestedFull == engineFull;
+}
+
 /// Whether KWin's restore rect for a monocle member leads back onto the output
 /// its stack is on (F1011). A column maximized to edges and handed to a monocle
 /// stack on another monitor keeps the strip frame KWin recorded there, so
