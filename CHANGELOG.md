@@ -10,6 +10,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.6.1] - 2026-12-10
+
 ### Changed
 
 - **PlasmaZones needs Qt 6.11 or newer**: the build stops with an error on Qt 6.10. Every distribution that PlasmaZones supports has Qt 6.11 or newer.
@@ -22,13 +24,13 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - **The Rules page opens again on Qt 6.11**: on Qt 6.11, for example on Fedora 45 and Debian testing, Settings → Rules showed "This page could not be shown". The page used two accessibility states that only Qt 6.12 and later have. On Qt 6.12 and later, screen readers still get those states. ([#100](https://github.com/phosphorworks/PlasmaZones/issues/100))
-- **Shader pack parameters in groups show in full**: on Settings → Decorations → Windows and the other decoration pages, a pack with parameter groups, such as Phosphor Glass, showed its rows cut off at the right edge, with no value and no lock or randomize buttons, and the preview took their width. Now a row in a group has the same layout as a row outside one, and the lock and randomize buttons of the Parameters header, the group headers and the rows are in one column at every window width. ([phosphor-components#10](https://github.com/phosphorworks/phosphor-components/pull/10))
-- **The scrolling strip shows the focused window after a return from its own workspace**: with "Fullscreen windows get their own workspace" or "Maximized windows get their own workspace" on, a window that left fullscreen or was restored came back with the focus, but the strip scrolled to the window next to it. Now the strip shows the window that has the focus. A maximize in scrolling mode with "Maximized windows get their own workspace" on also holds now: sometimes the window was un-maximized as soon as it reached its own workspace, and came back at once. ([#105](https://github.com/phosphorworks/PlasmaZones/issues/105))
-- **Pack descriptions show in full in a narrow window**: on the decoration surface pages, an expanded pack row in a window about 940 px wide cut off the right end of the pack description and the randomize buttons of its parameters. Now the sliders and the choice lists of the parameters get narrower to fit the row. ([phosphor-components#13](https://github.com/phosphorworks/phosphor-components/pull/13))
 - **Slider values show in full in a narrow window**: in a window about 940 px wide, the value beside a slider, such as "160 ms" for Focus fade duration, was cut off at the right edge of its card. This occurred on the Decorations, Animations, Overlays, Tiling, Scrolling, Editor and General pages. Now the description beside the slider gets narrower, and the slider and its value keep their full width.
 - **Notes and hints line up with the rows below them**: the italic notes of the Decorations → General page and the "No decoration packs" hint of a surface card now start where the titles of the rows start.
-- **A maximized window stays maximized on the way to its own workspace**: in scrolling mode with "Maximized windows get their own workspace" on, a window that was maximized sometimes showed un-maximized for a moment while it moved to its own workspace, and then maximized again. Now the window keeps its maximize through the move. ([#105](https://github.com/phosphorworks/PlasmaZones/issues/105))
+- **Shader pack parameters in groups show in full**: on Settings → Decorations → Windows and the other decoration pages, a pack with parameter groups, such as Phosphor Glass, showed its rows cut off at the right edge, with no value and no lock or randomize buttons, and the preview took their width. Now a row in a group has the same layout as a row outside one, and the lock and randomize buttons of the Parameters header, the group headers and the rows are in one column at every window width. ([phosphor-components#10](https://github.com/phosphorworks/phosphor-components/pull/10))
+- **Pack descriptions show in full in a narrow window**: on the decoration surface pages, an expanded pack row in a window about 940 px wide cut off the right end of the pack description and the randomize buttons of its parameters. Now the sliders and the choice lists of the parameters get narrower to fit the row. ([phosphor-components#13](https://github.com/phosphorworks/phosphor-components/pull/13))
 - **Window animations play in the correct direction after a KWin update**: a window that you moved up with the keyboard animated down, and then jumped into its zone. Each animation drew its positions upside down, and a window with a border was drawn upside down, when PlasmaZones was built for KWin 6.8.0 to 6.8.3 and ran in KWin 6.8.4 or later, or the reverse. The KWin effect now uses the KWin version that runs it, not the version that it was built against. The support report shows both versions. ([#110](https://github.com/phosphorworks/PlasmaZones/issues/110))
+- **The scrolling strip shows the focused window after a return from its own workspace**: with "Fullscreen windows get their own workspace" or "Maximized windows get their own workspace" on, a window that left fullscreen or was restored came back with the focus, but the strip scrolled to the window next to it. Now the strip shows the window that has the focus. A maximize in scrolling mode with "Maximized windows get their own workspace" on also holds now: sometimes the window was un-maximized as soon as it reached its own workspace, and came back at once. ([#105](https://github.com/phosphorworks/PlasmaZones/issues/105))
+- **A maximized window stays maximized on the way to its own workspace**: in scrolling mode with "Maximized windows get their own workspace" on, a window that was maximized sometimes showed un-maximized for a moment while it moved to its own workspace, and then maximized again. Now the window keeps its maximize through the move. ([#105](https://github.com/phosphorworks/PlasmaZones/issues/105))
 
 ## [3.6.0] - 2026-12-09
 
@@ -2868,7 +2870,8 @@ Initial packaged release. Wayland-only (X11 support removed). Requires KDE Plasm
 - Session restoration and rotation after login ([#66])
 - Window tracking: snap/restore behavior, zone clearing, startup timing, rotation zone ID matching, floating window exclusion
 
-[Unreleased]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.0...HEAD
+[Unreleased]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.1...HEAD
+[3.6.1]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.0...v3.6.1
 [3.6.0]: https://github.com/phosphorworks/PlasmaZones/compare/v3.5.5...v3.6.0
 [3.5.5]: https://git.phosphor-works.org/phosphor-works-archive/PlasmaZones/compare/v3.5.4...v3.5.5
 [3.5.4]: https://git.phosphor-works.org/phosphor-works-archive/PlasmaZones/compare/v3.5.3...v3.5.4
