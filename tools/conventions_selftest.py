@@ -57,6 +57,9 @@ SELFTEST_PROSE_BAD = [
     ("Blurs the pane — and lifts saturation.", "em-dash"),
     ("The pane is blurred; the border is not.", "semicolon"),
     ("Blur radius - in logical pixels.", "spaced hyphen"),
+    # British spelling, from the list of the suite in british-spelling.txt.
+    ("The border colour follows the theme.", "British spelling"),
+    ("Windows are centred on the screen.", "British spelling"),
     # A SPLICE WITH A COMMA IN IT. The comma test used to look at the whole string
     # rather than the item either side of the semicolon, so any comma anywhere
     # suppressed the check and this went unreported. The first version of this
@@ -120,7 +123,7 @@ SELFTEST_PROSE_BAD = [
     # _FINITE_VERBS' own comment).
     ("A radius of 0 now stays square at both ends; the band mitres the corner the way a "
      "drawing program would.", "semicolon whose left verb is 'stays'"),
-    # A CAPITALISED leading verb, which is what conventions_prose._has_finite_verb's
+    # A CAPITALIZED leading verb, which is what conventions_prose._has_finite_verb's
     # .lower() is for (the detector moved out of the gate). Every
     # other probe's verbs are already lowercase, so the call was unpinned.
     ("Keeps the pack's default; the loader drops the entry", "semicolon with a capitalized leading verb"),
@@ -189,6 +192,8 @@ SELFTEST_PROSE_OK = [
     # sentence instead of a trailing one does not pin anything, because the item after
     # the semicolon is still verbless either way.
     "Sets the width, in pixels; the radius, in logical pixels. It blurs the pane and keeps the border.",
+    # American spelling, and a British spelling inside backticked code (a key).
+    "The border color follows the theme. The `colour` key is read too.",
     # Semicolons inside backticked code.
     "Run `a = 1; b = 2` first.",
     # A spaced hyphen inside backticked code.
@@ -231,7 +236,7 @@ SELFTEST_JSON = json.dumps(
 # and no amount of re-reading does.
 #
 # These run against a FAKE TREE in a temporary directory, not the repo, so they pin
-# behaviour rather than today's data. A case that asserts something about the 24 real
+# behavior rather than today's data. A case that asserts something about the 24 real
 # surface packs would start failing the day a pack is added.
 
 
@@ -263,7 +268,7 @@ _OMIT = object()  # "write no description key at all", distinct from None and fr
 def _finite_verbs_failures() -> list[str]:
     """_FINITE_VERBS' membership, pinned against a literal in BOTH directions.
 
-    The BAD and OK probes above pin the behaviour of a handful of words and nothing pins
+    The BAD and OK probes above pin the behavior of a handful of words and nothing pins
     the SET. A round widened it by fourteen words on a premise that turned out to be false,
     and only three of the fourteen are caught by any probe: `stays` holds up a BAD probe,
     `counts` and `scales` each break an OK probe if re-added, and the other eleven can be
@@ -863,7 +868,7 @@ def _dep5_failures() -> list[str]:
     # THE CONTINUATION LINES, both of them. `libs/extra/*` exists only on a continuation
     # of the Files list, and the second holder only on a continuation of Copyright, so a
     # parser that drops continuations matches the wrong stanza for the first and fails to
-    # recognise the second. Reshaping the fixture reached those arms; only these assert on
+    # recognize the second. Reshaping the fixture reached those arms; only these assert on
     # them.
     cont = run({"libs/extra/a.cpp": hdr(lic="LGPL-2.1-or-later")})
     if cont:

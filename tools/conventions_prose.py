@@ -14,6 +14,18 @@ surface's strings are extracted -- stays in the gate beside the other rules.
 from __future__ import annotations
 
 import re
+from pathlib import Path
+
+# The British spellings that prose must not use. workspace/tools/sync writes
+# british-spelling.txt from the one list of the suite, which phosphor-pack-validate
+# reads too, so the two checks cannot drift apart. Each line that does not start
+# with "#" is one alternative of the expression.
+_BRITISH_ALTERNATIVES = [
+    line.strip()
+    for line in (Path(__file__).with_name("british-spelling.txt")).read_text(encoding="utf-8").splitlines()
+    if line.strip() and not line.startswith("#")
+]
+BRITISH_SPELLING = re.compile(r"\b(" + "|".join(_BRITISH_ALTERNATIVES) + r")\b", re.IGNORECASE)
 
 # A literal typographic separator between two nouns is explicitly allowed (the
 # "%1 — %2" Layout/Zone display format), and so are settings-path breadcrumbs.
@@ -144,6 +156,8 @@ def prose_problems(s: str) -> list[str]:
     # XML are the numeric references, and they were the ones going unnormalised. None of
     # the three occurs in the tree today; this is forward cover, and the selftest carries a
     # bad probe per spelling so it stays cover rather than becoming decoration.
+    for m in BRITISH_SPELLING.finditer(without_code):
+        problems.append(f"British spelling {m.group(0)!r}; use American spelling")
     core = without_code.replace("&mdash;", "—").replace("&#8212;", "—").replace("&#x2014;", "—").strip()
     if "—" in core:
         if not is_title_separator(core):
