@@ -223,7 +223,7 @@
     <message>
         <location filename="../../../../../../PlasmaZones/.cache/cpm/phosphor-libs/8c3f/libs/phosphor-control/src/modulehost.cpp" line="75"/>
         <source>System</source>
-        <translation type="unfinished"></translation>
+        <translation>System</translation>
     </message>
 </context>
 <context>
@@ -251,6 +251,16 @@
         <source>Search...</source>
         <translation>Szukaj…</translation>
     </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-control/qml/Sidebar.qml" line="584"/>
+        <source>Turn Off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-control/qml/Sidebar.qml" line="597"/>
+        <source>Cancel</source>
+        <translation type="unfinished">Anuluj</translation>
+    </message>
 </context>
 <context>
     <name>SidebarBackButton</name>
@@ -277,6 +287,11 @@
         <location filename="../../../../../../PlasmaZones/.cache/cpm/phosphor-libs/8c3f/libs/phosphor-control/qml/SidebarRow.qml" line="71"/>
         <source>%1 section, collapsed</source>
         <translation>Sekcja %1, zwinięta</translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-control/qml/SidebarRow.qml" line="295"/>
+        <source>Unsaved changes</source>
+        <translation type="unfinished">Niezapisane zmiany</translation>
     </message>
 </context>
 <context>
@@ -660,103 +675,9 @@
         <translation>Pionowy (9:16)</translation>
     </message>
     <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="16"/>
-        <source>PlasmaZones</source>
-        <translation>PlasmaZones</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="18"/>
-        <source>Version %1</source>
-        <translation>Wersja %1</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="18"/>
-        <source>Version unknown</source>
-        <translation>Nieznana wersja</translation>
-    </message>
-    <message>
         <location filename=".qml-stubs/settings/qml/dialogs/KeyboardShortcutOverlay.qml.cpp" line="55"/>
         <source>Open PlasmaZones Settings</source>
         <translation>Otwórz ustawienia PlasmaZones</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="52"/>
-        <source>Documentation</source>
-        <translation>Dokumentacja</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="19"/>
-        <source>Window snapping, tiling and scrolling for Wayland compositors. Snap windows into zones you draw, let an algorithm tile them for you, or scroll them along an endless strip. Every monitor picks its own mode.</source>
-        <oldsource>Window snapping, tiling and scrolling for Wayland compositors. Snap windows into zones you drew, let an algorithm tile them for you, or scroll them along an endless strip. Every monitor picks its own mode.</oldsource>
-        <translation>Przyciąganie, kafelkowanie i przewijanie okien dla kompozytorów Wayland. Przyciągaj okna do stref, które sam rysujesz, pozwól algorytmowi je kafelkować albo przewijaj je po nieskończonym pasie. Każdy monitor wybiera własny tryb.</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="22"/>
-        <source>PlasmaZones is free software licensed under the GNU General Public License version 3 or later (GPL-3.0-or-later).</source>
-        <translation>PlasmaZones to wolne oprogramowanie objęte licencją GNU General Public License w wersji 3 lub późniejszej (GPL-3.0-or-later).</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="28"/>
-        <source>Links</source>
-        <translation>Odnośniki</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="34"/>
-        <source>GitHub Repository</source>
-        <translation>Repozytorium GitHub</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="40"/>
-        <source>Report a Bug</source>
-        <translation>Zgłoś błąd</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="46"/>
-        <source>Discord Community</source>
-        <translation>Społeczność na Discordzie</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="58"/>
-        <source>Releases</source>
-        <translation>Wydania</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="67"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="90"/>
-        <source>What&apos;s New</source>
-        <comment>@action:button opens the release history</comment>
-        <translation>Co nowego</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="111"/>
-        <source>Credits</source>
-        <translation>Zasługi</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="129"/>
-        <source>Created by the Phosphor Works Team</source>
-        <translation>Stworzone przez zespół Phosphor Works</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="139"/>
-        <source>Snapping is inspired by FancyZones and scrolling by the niri compositor.</source>
-        <oldsource>Inspired by FancyZones, extended with automatic tiling.</oldsource>
-        <translation>Przyciąganie inspirowane jest FancyZones, a przewijanie kompozytorem niri.</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="149"/>
-        <source>Built with Qt, KDE Frameworks, and Kirigami.</source>
-        <translation>Zbudowane przy użyciu Qt, KDE Frameworks i Kirigami.</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="169"/>
-        <source>Opens %1 in web browser</source>
-        <translation>Otwiera %1 w przeglądarce internetowej</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="187"/>
-        <source>Cannot open this link</source>
-        <translation>Nie można otworzyć tego odnośnika</translation>
     </message>
     <message>
         <location filename=".qml-stubs/settings/qml/Main.qml.cpp" line="105"/>
@@ -1578,6 +1499,55 @@
         <location filename=".qml-stubs/settings/qml/components/ReorderableColumn.qml.cpp" line="492"/>
         <source>Drag to reorder, or press Alt+Up or Alt+Down.</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/qml/Main.qml.cpp" line="185"/>
+        <source>This page cannot be reset.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ColorButton</name>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-control/qml/ColorButton.qml" line="18"/>
+        <source>Current color: %1</source>
+        <translation type="unfinished">Bieżąca barwa: %1</translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-control/qml/ColorButton.qml" line="28"/>
+        <source>Color picker</source>
+        <translation type="unfinished">Wybierak barwy</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsCard</name>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-control/qml/SettingsCard.qml" line="347"/>
+        <source>Collapsed. Activate to expand.</source>
+        <translation type="unfinished">Zwinięte. Uaktywnij, aby rozwinąć.</translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-control/qml/SettingsCard.qml" line="347"/>
+        <source>Expanded. Activate to collapse.</source>
+        <translation type="unfinished">Rozwinięte. Uaktywnij, aby zwinąć.</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsSlider</name>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-control/qml/SettingsSlider.qml" line="90"/>
+        <source>%1%</source>
+        <comment>a whole-number percentage</comment>
+        <translation type="unfinished">%1%</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsSpinBox</name>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-control/qml/SettingsSpinBox.qml" line="22"/>
+        <source>px</source>
+        <comment>pixels unit suffix in a spin box</comment>
+        <translation type="unfinished">px</translation>
     </message>
 </context>
 </TS>

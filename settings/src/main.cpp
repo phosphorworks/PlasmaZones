@@ -32,6 +32,7 @@
 #include <PhosphorAnimation/QtQuickClockManager.h>
 
 #include <hostcommandline.h>
+#include <plasmazonesplacementhost.h>
 #include <hostlaunchcontroller.h>
 #include <settingshost.h>
 
@@ -84,6 +85,11 @@ int main(int argc, char* argv[])
                             QStringLiteral("control-module-placement"), QStringLiteral("control-module-plasmazones")},
             .commonCatalogs = {QStringLiteral("phosphor-components")},
         });
+
+    // What PlasmaZones gives the placement settings module. After the
+    // catalogs, since the labels of the layout import are translated here,
+    // and before a module loads.
+    PlasmaZones::installPlasmaZonesPlacementSettingsHost();
 
     Facet::HostCommandLine commandLine(PhosphorI18n::tr("PlasmaZones Settings"));
     // For the test suite: load every QML file and show every page, then exit

@@ -1286,8 +1286,8 @@ private Q_SLOTS:
         // so a rename cannot quietly widen the exemption. Category headers
         // need no entry here — they have no qmlFile and are filtered out
         // above.
-        // about: the page of the app shell, in no module. Its keywords are
-        // in searchcatalog.cpp.
+        // about: its page in the metadata of the plasmazones module has no
+        // keywords. They are in searchcatalog.cpp.
         const QSet<QString> exempt{QStringLiteral("about")};
 
         // Every id the catalog mentions in any of its three registration

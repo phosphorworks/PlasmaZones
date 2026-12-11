@@ -552,7 +552,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="190"/>
         <source>popup</source>
-        <extracomment>control module metadata: a search keyword of page &quot;snapping-zoneselector&quot;; a search keyword of page &quot;scrolling-zoneselector&quot;; a search keyword of page &quot;animations-overlays&quot;; a search keyword of page &quot;decorations-popups&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of page &quot;snapping-zoneselector&quot;; a search keyword of page &quot;scrolling-zoneselector&quot;; a search keyword of page &quot;animations-overlays&quot;; a search keyword of page &quot;animations-shell&quot;; a search keyword of page &quot;decorations-popups&quot;</extracomment>
         <translation>okno wyskakujące</translation>
     </message>
     <message>
@@ -1044,7 +1044,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="354"/>
         <source>panel</source>
-        <extracomment>control module metadata: a search keyword of page &quot;animations-side-panels&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of page &quot;animations-shell&quot;; a search keyword of page &quot;animations-side-panels&quot;; a search keyword of page &quot;decorations-shell&quot;</extracomment>
         <translation>panel</translation>
     </message>
     <message>
@@ -1062,7 +1062,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="360"/>
         <source>widget</source>
-        <extracomment>control module metadata: a search keyword of page &quot;animations-widgets&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of page &quot;animations-widgets&quot;; a search keyword of page &quot;decorations-shell&quot;</extracomment>
         <translation>widżet</translation>
     </message>
     <message>
@@ -1134,7 +1134,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="384"/>
         <source>decoration</source>
-        <extracomment>control module metadata: a search keyword of page &quot;window-appearance&quot;; a search keyword of page &quot;decorations-windows&quot;; a search keyword of page &quot;decorations-osds&quot;; a search keyword of page &quot;decorations-popups&quot;; a search keyword of search entry &quot;window-appearance#hideTitleBars&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of page &quot;window-appearance&quot;; a search keyword of page &quot;decorations-windows&quot;; a search keyword of page &quot;decorations-osds&quot;; a search keyword of page &quot;decorations-popups&quot;; a search keyword of page &quot;decorations-shell&quot;; a search keyword of search entry &quot;window-appearance#hideTitleBars&quot;</extracomment>
         <translation>dekoracja</translation>
     </message>
     <message>
@@ -4364,6 +4364,84 @@
         <source>temporary</source>
         <extracomment>control module metadata: a search keyword of search entry &quot;general#sessionOnlyLayoutSwitches&quot;</extracomment>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="322"/>
+        <source>Shell</source>
+        <extracomment>control module metadata: name of page &quot;animations-shell&quot;; name of page &quot;decorations-shell&quot;</extracomment>
+        <translation type="unfinished">Powłoka</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="324"/>
+        <source>shell</source>
+        <extracomment>control module metadata: a search keyword of page &quot;animations-shell&quot;; a search keyword of page &quot;decorations-shell&quot;</extracomment>
+        <translation>powłoka</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="326"/>
+        <source>plasma</source>
+        <extracomment>control module metadata: a search keyword of page &quot;animations-shell&quot;; a search keyword of page &quot;decorations-shell&quot;; a search keyword of search entry &quot;animations-shell#shell.appletPopup.show&quot;; a search keyword of search entry &quot;animations-shell#shell.appletPopup.hide&quot;</extracomment>
+        <translation>plasma</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="330"/>
+        <source>launcher</source>
+        <extracomment>control module metadata: a search keyword of page &quot;animations-shell&quot;; a search keyword of page &quot;decorations-shell&quot;; a search keyword of search entry &quot;animations-shell#shell.appletPopup.show&quot;; a search keyword of search entry &quot;animations-shell#shell.appletPopup.hide&quot;</extracomment>
+        <translation>program uruchamiający</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="332"/>
+        <source>kickoff</source>
+        <extracomment>control module metadata: a search keyword of page &quot;animations-shell&quot;</extracomment>
+        <translation>kickoff</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="334"/>
+        <source>system tray</source>
+        <extracomment>control module metadata: a search keyword of page &quot;animations-shell&quot;; a search keyword of page &quot;decorations-shell&quot;; a search keyword of search entry &quot;animations-shell#shell.appletPopup.show&quot;; a search keyword of search entry &quot;animations-shell#shell.appletPopup.hide&quot;</extracomment>
+        <translation>zasobnik systemowy</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="336"/>
+        <source>tray</source>
+        <extracomment>control module metadata: a search keyword of page &quot;animations-shell&quot;; a search keyword of page &quot;decorations-shell&quot;; a search keyword of search entry &quot;animations-shell#shell.appletPopup.show&quot;; a search keyword of search entry &quot;animations-shell#shell.appletPopup.hide&quot;</extracomment>
+        <translation>zasobnik</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="338"/>
+        <source>applet</source>
+        <extracomment>control module metadata: a search keyword of page &quot;animations-shell&quot;; a search keyword of page &quot;decorations-shell&quot;</extracomment>
+        <translation>aplet</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="414"/>
+        <source>taskbar</source>
+        <extracomment>control module metadata: a search keyword of page &quot;decorations-shell&quot;</extracomment>
+        <translation>pasek zadań</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="416"/>
+        <source>applet popup</source>
+        <extracomment>control module metadata: a search keyword of page &quot;decorations-shell&quot;</extracomment>
+        <translation>okno wyskakujące apletu</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="418"/>
+        <source>dock</source>
+        <extracomment>control module metadata: a search keyword of page &quot;decorations-shell&quot;</extracomment>
+        <translation>dok</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="1376"/>
+        <source>Applet Popup Shown</source>
+        <extracomment>control module metadata: title of search entry &quot;animations-shell#shell.appletPopup.show&quot;</extracomment>
+        <translation>Pokazano okno wyskakujące apletu</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="1378"/>
+        <source>Applet Popup Hidden</source>
+        <extracomment>control module metadata: title of search entry &quot;animations-shell#shell.appletPopup.hide&quot;</extracomment>
+        <translation>Ukryto okno wyskakujące apletu</translation>
     </message>
 </context>
 <context>

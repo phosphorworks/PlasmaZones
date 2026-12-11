@@ -339,8 +339,6 @@ set(plasmazones_settings_SRCS
     src/utils/virtualscreenutils.h
     src/utils/virtualscreenutils.cpp
     # Service and utility modules.
-    src/utils/kzonesimporter.h
-    src/utils/kzonesimporter.cpp
     src/services/stagingservice.h
     src/services/stagingservice.cpp
     src/services/algorithmscaffold.h
@@ -365,6 +363,33 @@ set(plasmazones_settings_SRCS
 )
 
 add_executable(plasmazones-settings ${plasmazones_settings_SRCS})
+
+# plasmazones_placement_host holds what PlasmaZones gives the placement
+# settings module (PhosphorEngineRuntime::PlacementSettingsHost):
+#  - The wobble lattice of the move preview.
+#  - The prerequisite of dynamic workspaces.
+#  - The layout import from KZones.
+# The settings app and the tests of the modules link it.
+# Not in the host tier (host/), which links only phosphor-libs and Qt.
+add_library(plasmazones_placement_host STATIC
+    placementhost/plasmazonesplacementhost.cpp
+    placementhost/plasmazonesplacementhost.h
+    src/utils/kzonesimporter.cpp
+    src/utils/kzonesimporter.h
+)
+target_include_directories(plasmazones_placement_host
+    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/placementhost
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(plasmazones_placement_host
+    PUBLIC
+        plasmazones_core
+    PRIVATE
+        plasmazones_mesh_sim
+        PhosphorRules::PhosphorRules
+        PhosphorZones::PhosphorZones
+        Qt6::Core
+        Qt6::DBus
+)
 
 # The modules of the settings app. The metadata of each module
 # (modules/<module>.json) names its pages, gives their keywords and lists its
@@ -391,6 +416,18 @@ foreach(_pz_module IN LISTS PLASMAZONES_SETTINGS_MODULES)
     target_link_libraries(plasmazones-settings PRIVATE plasmazones_settings_module_${_pz_module})
 endforeach()
 
+# The QML compiler of the app and of the plugin reads the types of each
+# shared module that it imports. It reads them from where they are built
+# (qml_install/). With an installed phosphor-libs, its modules' types are in
+# its static import directory.
+set(_pz_settings_qml_import_paths "${CMAKE_BINARY_DIR}/qml_install")
+if(PHOSPHOR_LIBS_INSTALLED)
+    list(APPEND _pz_settings_qml_import_paths "${PhosphorControl_STATIC_QML_IMPORT_PATH}")
+endif()
+
+# The `plasmazones` control module plugin (modules/plasmazones/).
+add_subdirectory(modules/plasmazones)
+
 # The catalog of each part of the settings app, and update-ts for them.
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/SettingsCatalogs.cmake)
 
@@ -416,6 +453,11 @@ if(Qt6LinguistTools_FOUND AND Python3_Interpreter_FOUND AND TARGET update-ts)
         else()
             set(_pz_catalog control-module-${_pz_part})
             get_target_property(_pz_part_extra plasmazones_settings_module_${_pz_part} MODULE_STRINGS_FILE)
+            # The strings of the metadata of the plugin of the module too.
+            if(_pz_part STREQUAL "plasmazones")
+                get_target_property(_pz_plugin_strings plasmazones_control_module MODULE_STRINGS_FILE)
+                list(APPEND _pz_part_extra ${_pz_plugin_strings})
+            endif()
         endif()
         set(_pz_part_cpp "")
         set(_pz_part_qml "")
@@ -454,6 +496,7 @@ if(Qt6LinguistTools_FOUND AND Python3_Interpreter_FOUND AND TARGET update-ts)
     foreach(_pz_module IN LISTS PLASMAZONES_SETTINGS_MODULES)
         add_dependencies(update-ts-settings plasmazones_settings_module_${_pz_module}_module_metadata)
     endforeach()
+    add_dependencies(update-ts-settings plasmazones_control_module_module_metadata)
     add_dependencies(update-ts update-ts-settings)
 endif()
 
@@ -517,13 +560,6 @@ set_source_files_properties(${_pz_settings_qml}/components/TriggerLabels.qml PRO
 # hosts, none of which can be handed it before they lay themselves out.
 set_source_files_properties(${_pz_settings_qml}/pages/shaders/PreviewCanvas.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
-# The compiler of the app's QML reads the types of the shared modules that it
-# imports from where they are built (qml_install/). With an installed
-# phosphor-libs, its modules' types are in its static import directory.
-set(_pz_settings_qml_import_paths "${CMAKE_BINARY_DIR}/qml_install")
-if(PHOSPHOR_LIBS_INSTALLED)
-    list(APPEND _pz_settings_qml_import_paths "${PhosphorControl_STATIC_QML_IMPORT_PATH}")
-endif()
 qt_add_qml_module(plasmazones-settings
     URI org.plasmazones.settings
     VERSION 1.0
@@ -855,6 +891,7 @@ qt_add_resources(plasmazones-settings "whatsnew_data"
 target_link_libraries(plasmazones-settings
     PRIVATE
         plasmazones_settings_host  # the host tier (host/)
+        plasmazones_placement_host  # what PlasmaZones gives the placement module, and KZones
         plasmazones_core
         PhosphorZoneRendering::PhosphorZoneRendering
         PhosphorRendering::PhosphorRendering  # ShaderEffect, the raw item the animation and

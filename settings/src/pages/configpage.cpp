@@ -21,6 +21,11 @@ ConfigPage::ConfigPage(const QString& id, PhosphorControl::ConfigValueSource& so
     : PhosphorControl::ConfigPageController(id, source, entries, parent)
     , m_parts(parts)
 {
+    // isDirty() reads false, whatever the settings hold, so the last
+    // announced value starts from that answer. The base constructor took the
+    // answer of the base isDirty(), and its next refresh would otherwise
+    // announce an edge that this page never reports.
+    resyncDirty();
 }
 
 QVariantMap ConfigPage::parts() const

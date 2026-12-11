@@ -33,22 +33,14 @@ namespace PlasmaZones {
 
 namespace {
 
-/// Off: the kwinrc key is never written without the user accepting the
-/// inline confirmation on the Workspaces settings page.
-constexpr bool DefaultManageKWinPerOutput = false;
-
-/// On: KWin's stock chords walk the GLOBAL desktop pool and would trip
-/// owner-wins snap-back on nearly every press, and the focus verbs' defaults
-/// deliberately reuse Meta+Ctrl+Up/Down (user decision, 2026-08-26).
-constexpr bool DefaultRebindKWinShortcuts = true;
-
 void appendHostSchema(PhosphorConfig::Schema& schema)
 {
     schema.groups[ConfigDefaults::workspacesBehaviorGroup()] += QList<PhosphorConfig::KeyDef>{
-        {HostSettings::manageKWinPerOutputKey(), DefaultManageKWinPerOutput, QMetaType::Bool,
+        {HostSettings::manageKWinPerOutputKey(), HostSettings::defaultManageKWinPerOutput(), QMetaType::Bool,
          QStringLiteral("Records that the user consented to PlasmaZones writing KWin's PerOutputVirtualDesktops key. "
                         "The key is never written without this, and never reverted when the feature is disabled.")},
-        {HostSettings::rebindKWinDesktopShortcutsKey(), DefaultRebindKWinShortcuts, QMetaType::Bool,
+        {HostSettings::rebindKWinDesktopShortcutsKey(), HostSettings::defaultRebindKWinDesktopShortcuts(),
+         QMetaType::Bool,
          QStringLiteral("Takes over KWin's stock Switch One Desktop and Walk Through Desktops shortcuts while the "
                         "feature is on, since they walk the whole shared desktop pool rather than one monitor's "
                         "list. Restored on disable.")},
@@ -124,8 +116,18 @@ void initPlasmaZonesHost()
     PhosphorEngineRuntime::registerDecorationSurfaces();
     setHostSettingsExtension({&appendHostSchema, &isHostMachineScopedKey, &hostEnumLabels});
     // PlasmaZones' settings format history: the schema version that the
-    // engine runtime stamps, and the chain that brings an older config to it.
-    setConfigMigrationHost({ConfigSchemaVersion, &ConfigMigration::ensureJsonConfig});
+    // engine runtime stamps, the chain that brings an older config to it, and
+    // what a settings module runs on an imported file and a profile.
+    PhosphorEngineRuntime::ConfigMigrationHost migration;
+    migration.schemaVersion = ConfigSchemaVersion;
+    migration.ensureConfig = &ConfigMigration::ensureJsonConfig;
+    migration.oldestProfileVersion = ConfigMigration::OldestProfileVersion;
+    migration.migrateProfile = &ConfigMigration::migrateProfileDelta;
+    migration.quarantineCopies = &ConfigMigration::quarantineCopies;
+    migration.migrateImportedConfig = &ConfigMigration::migrateImportedConfig;
+    migration.convertLegacyConfig = &ConfigMigration::convertLegacyConfig;
+    migration.oldestImportOverRules = ConfigMigration::FirstRuleStoreSchemaVersion;
+    setConfigMigrationHost(migration);
     // The rule vocabulary, before the config migration or a RuleStore loads
     // rules.json. Every process registers every domain: each one writes the
     // file or lists every action to the user. PlasmaZones adds no action of
