@@ -497,7 +497,10 @@ PlasmaZonesEffect::~PlasmaZonesEffect()
         // Tiled tracking cleared first so the rebuild-on-restore handler
         // doesn't churn border items during the restore burst (see the
         // daemon-loss site above); restoreAll() covers every owner kind
-        // including rule overrides.
+        // including rule overrides. Parked strip columns come back onto their
+        // outputs first, as on daemon loss: with the effect gone, nothing
+        // scrolls them into view again (#141).
+        m_tilingHandler->unparkStripColumnsForTeardown();
         m_tilingHandler->clearTiledTracking();
         m_snapHandler->clearSnapTracking();
         m_decorationManager->restoreAll();
