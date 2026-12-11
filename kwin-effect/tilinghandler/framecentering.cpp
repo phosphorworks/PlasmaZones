@@ -22,6 +22,7 @@
 #include "handlers/dragtracker.h"
 #include "handlers/screenchangehandler.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
+#include "plasmazoneseffect/desktopvisibility.h"
 #include "plasmazoneseffect/gestureenddecisions.h"
 #include "plasmazoneseffect/shader_internal.h"
 #include "compositor/windowanimator.h"
@@ -40,6 +41,8 @@
 #include <QDBusPendingCallWatcher>
 #include <QLoggingCategory>
 #include <QScopeGuard>
+
+#include <optional>
 
 namespace PlasmaZones {
 
@@ -165,6 +168,50 @@ void TilingHandler::slotWindowFrameGeometryChanged(KWin::EffectWindow* w, const 
         && kwCounter->requestedMaximizeMode() == KWin::MaximizeFull;
     const auto cit = m_effect->m_scrollCommandedRects.find(windowId);
     const bool armed = cit != m_effect->m_scrollCommandedRects.end();
+    // One tracked-screen resolve for every reader below (F361), made only
+    // when a reader needs it.
+    std::optional<QString> trackedScreenCache;
+    const auto trackedScreenOf = [&]() -> const QString& {
+        if (!trackedScreenCache) {
+            trackedScreenCache = scrollTrackedScreenFor(windowId);
+        }
+        return *trackedScreenCache;
+    };
+    // A parked column that KWin's keep-visible clamp pulled up to the bottom
+    // edge of its output while the strip does not run in the context in view.
+    // Its desktop or activity is out of view, or it has just come back and the
+    // daemon has not announced the strip yet (ScrollDecisions::holdsHiddenPark).
+    // A move by position sends no configure, so the clamp does not answer it,
+    // and it lands before the next frame is painted. The desktop is the one
+    // that the STRIP's output shows: the output nearest a park can be a
+    // neighbor. A real KWin move (Move to Screen, F738) and a window that goes
+    // fullscreen are left alone, as in the counter-assert below. The re-seat
+    // takes the same budget as that counter-assert when it is X11 or hands the
+    // window to another output, where the move and the clamp could loop.
+    if (kwCounter && armed && cit->parked && !m_effect->m_daemonGate.inGeometryApply
+        && !m_effect->fullscreenBailsApply(w) && !isKWinMoveOfStripTile(w, windowId)) {
+        const QString& heldScreen = trackedScreenOf();
+        const bool stripInView = isOnDesktopShownOn(w, m_effect->outputForScreenId(heldScreen))
+            && w->isOnCurrentActivity() && isScrollingScreen(heldScreen);
+        if (ScrollDecisions::holdsHiddenPark(
+                true, m_effect->m_daemonGate.commandStamps.isCurrent(w, cit->commandStamp), rectAtScrollPark(cit->rect),
+                stripInView, rectAtScrollPark(w->frameGeometry().toRect()), w->isUserMove() || w->isUserResize())) {
+            const QPoint park = cit->rect.topLeft();
+            const bool switchesOutput =
+                KWin::Workspace::self()->outputAt(
+                    QRectF(QPointF(park), QRectF(kwCounter->moveResizeGeometry()).size()).center())
+                != kwCounter->moveResizeOutput();
+            const bool budgeted = !w->isWaylandClient() || switchesOutput;
+            if (!budgeted
+                || ScrollDecisions::shouldCounterAssert(cit->burstStartMs, cit->burstCount,
+                                                        ShaderInternal::shaderClockNowMs(), true)) {
+                qCDebug(lcEffect) << "Holding parked column" << windowId << "at its park from" << w->frameGeometry();
+                const auto holdGuard = m_effect->geometryApplyScope();
+                kwCounter->move(QPointF(park));
+            }
+            return;
+        }
+    }
     const bool externallyMovable = armed
         && ScrollDecisions::counterAssertMovable(inMaximizeTransition, w->isWaylandClient(), maximizedMember,
                                                  cit->outOfView);
@@ -183,8 +230,7 @@ void TilingHandler::slotWindowFrameGeometryChanged(KWin::EffectWindow* w, const 
     // state, and the apply this replaces bailed on it (fullscreenBailsApply).
     if (externallyMovable && !m_effect->m_daemonGate.inGeometryApply && !w->isUserMove() && !w->isUserResize()
         && !m_effect->fullscreenBailsApply(w) && !isKWinMoveOfStripTile(w, windowId)) {
-        // One tracked-screen resolve for both readers below (F361).
-        const QString trackedScreen = scrollTrackedScreenFor(windowId);
+        const QString& trackedScreen = trackedScreenOf();
         const bool coordinatesHold = cit->parked ? rectAtScrollPark(cit->rect)
                                                  : !m_effect->m_screenChangeHandler->isScreenChangeInProgress()
                 && !stripOutputMovedSinceBatch(trackedScreen);

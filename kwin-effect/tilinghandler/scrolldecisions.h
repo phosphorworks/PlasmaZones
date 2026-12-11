@@ -318,6 +318,57 @@ inline constexpr bool counterAssertMovable(bool inMaximizeTransition, bool wayla
     return !inMaximizeTransition && (!waylandClient || maximizedMember || outOfViewEntry);
 }
 
+/// Whether the effect puts a parked column back at its park while the strip
+/// does not run in the context in view.
+///
+/// KWin 6.8 clamps a window that acks a configure so that its title bar shows
+/// on an output (the keep-visible clamp of counterAssertMovable). A desktop
+/// switch sends such a configure to every window of the desktop that leaves
+/// view, and again to each one when it comes back. So a parked column comes up
+/// to the bottom edge of its output, and shows there over a bottom panel when
+/// its desktop comes back. The ordinary counter-assert answers only while the
+/// screen runs the strip in the context in view. After the switch it does not,
+/// and at the return the strip comes back only when the daemon announces it.
+/// So this hold puts the column back in the time between (#140).
+///
+/// @p armedParkEntry    the strip committed the column to a park (the
+///                      commanded rect is armed and records a park)
+/// @p commandCurrent    that command is still the window's latest
+/// @p parkStillOff      the commanded park still lies off every output
+/// @p stripInView       the window's context is in view and its screen runs
+///                      the strip there, so the ordinary counter-assert decides
+/// @p frameAtPark       the live frame is still at the commanded park
+/// @p userMoving        the user moves or resizes the window
+inline constexpr bool holdsHiddenPark(bool armedParkEntry, bool commandCurrent, bool parkStillOff, bool stripInView,
+                                      bool frameAtPark, bool userMoving)
+{
+    return armedParkEntry && commandCurrent && parkStillOff && !stripInView && !frameAtPark && !userMoving;
+}
+
+/// Whether an entry of a staggered strip batch, voided before its apply, asks
+/// the daemon to emit its rect again (reapplyWindowGeometry).
+///
+/// A switch announce that the effect saw no switch for (the daemon's bring-up
+/// announce) voids every batch still in its cascade, because such a batch can
+/// be built for a context the daemon then leaves. When the context did not
+/// change, the daemon does not emit again: its emit-on-change gate already
+/// holds the voided rects as applied. A window whose apply was voided so then
+/// stays where it is, for example on the output at the frame a daemon loss
+/// gave it, while the strip holds it parked (#141). So only such an entry,
+/// voided by that announce alone, on a screen that still scrolls, asks for
+/// its rect again. Any other void has a newer command behind it.
+///
+/// @p capturedGeneration   the global generation the batch captured
+/// @p unseenSwitchGeneration the global generation that the last announce
+///                         with no seen switch set (0 when there was none)
+/// @p otherwiseCurrent     the per-screen generation, the strip epoch and the
+///                         window's command stamp all still match the batch
+inline constexpr bool reemitsVoidedEntry(quint64 capturedGeneration, quint64 unseenSwitchGeneration,
+                                         bool otherwiseCurrent, bool scrollingScreen, bool daemonUp)
+{
+    return capturedGeneration < unseenSwitchGeneration && otherwiseCurrent && scrollingScreen && daemonUp;
+}
+
 /// Whether the counter-assert puts a window back by POSITION alone, a move()
 /// that sends no configure of its own (handing the window to another output
 /// still can, see the counter-assert) and leaves a running leg alone, instead of
@@ -1162,6 +1213,29 @@ inline QSet<QString> nonEmptyIdSet(const QStringList& ids)
             out.insert(id);
         }
     }
+    return out;
+}
+
+/// Where a parked strip column goes when the daemon that parked it is gone, or
+/// the effect unloads.
+///
+/// A park lies below every output. After such a teardown, no strip scrolls the
+/// column back into view. KWin then moves the window up to the bottom edge of
+/// its output, where only a strip of it shows. So the effect moves each parked
+/// column itself. It goes back to its free frame (@p freeFrame, the frame it
+/// had before the strip took it) when that frame lies on @p outputArea. Without
+/// one, it keeps its size, cut to @p workArea, and goes to the center of
+/// @p workArea. An empty @p workArea (an output that is going away) reads as
+/// @p outputArea (#141).
+inline QRect unparkRectAfterDaemonLoss(const QRect& parked, const QRect& freeFrame, const QRect& outputArea,
+                                       const QRect& workArea)
+{
+    if (freeFrame.isValid() && !freeFrame.isEmpty() && outputArea.intersects(freeFrame)) {
+        return freeFrame;
+    }
+    const QRect area = workArea.isValid() && !workArea.isEmpty() ? workArea : outputArea;
+    QRect out(QPoint(0, 0), QSize(qMin(parked.width(), area.width()), qMin(parked.height(), area.height())));
+    out.moveCenter(area.center());
     return out;
 }
 

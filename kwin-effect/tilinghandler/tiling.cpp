@@ -18,6 +18,8 @@
 
 #include <PhosphorAnimation/ShaderProfileTree.h>
 #include <PhosphorProtocol/AutotileMarshalling.h>
+#include <PhosphorProtocol/ClientHelpers.h>
+#include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorIdentity/VirtualScreenId.h>
 #include <PhosphorIdentity/WindowId.h>
 
@@ -30,6 +32,7 @@
 #include <QScopeGuard>
 
 #include <algorithm>
+#include <memory>
 #include <utility>
 
 namespace PlasmaZones {
@@ -1192,8 +1195,8 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
 
     m_effect->applyStaggeredOrImmediate(
         toApply.size(),
-        [this, toApply, gen, genByScreen, stripEpochByScreen, startedViewScreens, immediateViewScreens,
-         wireToLive](int i) {
+        [this, toApply, gen, genByScreen, stripEpochByScreen, startedViewScreens, immediateViewScreens, wireToLive,
+         reemitAsked = std::make_shared<bool>(false)](int i) {
             const TileSnap& snap = toApply[i];
             // Drop this apply if superseded by a desktop/screen switch (global
             // epoch), by a newer retile of THIS window's screen (per-screen),
@@ -1217,6 +1220,41 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                                   << m_stripEpochByScreen.value(snap.screenId) << "captured"
                                   << stripEpochByScreen.value(snap.screenId) << "| command stamp captured"
                                   << snap.commandStamp;
+                // A switch announce with no switch seen voids every entry of
+                // this batch that has not run yet. The daemon's emit-on-change
+                // gate holds their rects as applied, so it sends none of them
+                // again. Ask once for the whole rest of the batch: the reply to
+                // the first ask bumps this screen's generation, and an entry
+                // that ran after it would read as superseded by that reply.
+                if (*reemitAsked) {
+                    return;
+                }
+                const auto voidedOnlyBySwitch = [&](const TileSnap& entry) {
+                    const bool otherwiseCurrent =
+                        m_tileStaggerGenByScreen.value(entry.screenId) == genByScreen.value(entry.screenId)
+                        && m_stripEpochByScreen.value(entry.screenId) == stripEpochByScreen.value(entry.screenId)
+                        && entry.window && !entry.window->isDeleted()
+                        && m_effect->m_daemonGate.commandStamps.isCurrent(entry.window, entry.commandStamp);
+                    return ScrollDecisions::reemitsVoidedEntry(gen, m_unseenSwitchGeneration, otherwiseCurrent,
+                                                               isScrollingScreen(entry.screenId),
+                                                               m_effect->m_daemonGate.serviceRegistered);
+                };
+                if (!voidedOnlyBySwitch(snap)) {
+                    return;
+                }
+                *reemitAsked = true;
+                for (qsizetype j = i; j < toApply.size(); ++j) {
+                    const TileSnap& entry = toApply[j];
+                    if (!voidedOnlyBySwitch(entry)) {
+                        continue;
+                    }
+                    qCInfo(lcEffect) << "Strip apply voided by a switch announce with no switch seen, asking again for"
+                                     << entry.windowId;
+                    PhosphorProtocol::ClientHelpers::fireAndForget(
+                        m_effect, PhosphorProtocol::Service::Interface::Scrolling,
+                        QStringLiteral("reapplyWindowGeometry"), {entry.windowId},
+                        QStringLiteral("reapplyWindowGeometry - voided strip apply"));
+                }
                 return;
             }
             // The window closed after this batch was built. An EffectWindow lives
