@@ -208,6 +208,9 @@ fown-maximize-tile fown-maximize.sh 1 - PZ_FOWN_MODE=tile
 fown-maximize-scroll fown-maximize.sh 1 - PZ_FOWN_MODE=scroll
 fown-maximize-scroll-slow fown-maximize.sh 1 - PZ_FOWN_MODE=scroll PZ_FOWN_SLOW_DAEMON=1
 fown-maximize-scroll-desktop fown-maximize.sh 1 - PZ_FOWN_MODE=scroll-desktop
+fown-maximize-scroll-center fown-maximize.sh 1 - PZ_FOWN_MODE=scroll PZ_FOWN_CENTER=1
+fown-maximize-scroll-slow-center fown-maximize.sh 1 - PZ_FOWN_MODE=scroll PZ_FOWN_SLOW_DAEMON=1 PZ_FOWN_CENTER=1
+fown-maximize-scroll-desktop-center fown-maximize.sh 1 - PZ_FOWN_MODE=scroll-desktop PZ_FOWN_CENTER=1
 fown-restart-snap fown-restart.sh 1 - PZ_FOWN_MODE=snap
 fown-borderless fown-borderless.sh 1 -
 fclaim-release-float-tile fclaim-release.sh 1 - PZ_CLAIM_PATH=float PZ_FOWN_MODE=tile
@@ -228,6 +231,8 @@ fown-restart-scroll fown-restart.sh 1 - PZ_FOWN_MODE=scroll
 f1266-strip-fullscreen-keeps-column f1266-strip-fullscreen-keeps-column.sh 1 -
 f105-own-workspace-strip-focus-fullscreen f105-own-workspace-strip-focus.sh 1 - PZ_FOWN_MODE=fullscreen
 f105-own-workspace-strip-focus-maximize f105-own-workspace-strip-focus.sh 1 - PZ_FOWN_MODE=maximize
+f105-own-workspace-strip-focus-fullscreen-center f105-own-workspace-strip-focus.sh 1 - PZ_FOWN_MODE=fullscreen PZ_FOWN_CENTER=1
+f105-own-workspace-strip-focus-maximize-center f105-own-workspace-strip-focus.sh 1 - PZ_FOWN_MODE=maximize PZ_FOWN_CENTER=1
 f1301-resume-strip-returns f1301-resume-strip-returns.sh 2 -
 f1313-desktop-move-follows f1313-desktop-move-follows.sh 1 -
 f1381-snapped-on-second-output f1381-snapped-on-second-output.sh 2 S
