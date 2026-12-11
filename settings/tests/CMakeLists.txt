@@ -1327,8 +1327,10 @@ file(WRITE "${CMAKE_BINARY_DIR}/test-xdg/plasmazones-settings/config/phosphor-wo
 add_test(NAME test_settings_page_check COMMAND plasmazones-settings --check-pages)
 set_tests_properties(test_settings_page_check PROPERTIES TIMEOUT 900)
 phosphor_apply_test_isolation(plasmazones-settings test_settings_page_check)
+# QT_FORCE_STDERR_LOGGING: without a terminal, Qt sends the messages to the
+# journal, and a page check that fails before its report shows nothing.
 phosphor_append_test_environment(test_settings_page_check "QT_QPA_PLATFORM=offscreen"
-                                 "XDG_DATA_DIRS=${_pz_page_check_data}")
+                                 "XDG_DATA_DIRS=${_pz_page_check_data}" "QT_FORCE_STDERR_LOGGING=1")
 
 # ─── ABOVE THIS LINE: ADD NEW TESTS ───
 # The isolation reads the TESTS of this folder, so a test registered below it

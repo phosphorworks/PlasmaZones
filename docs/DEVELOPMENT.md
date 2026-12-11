@@ -92,6 +92,25 @@ PlasmaZones installs its embedded library copy under `lib/phosphor-works/plasmaz
 - A change that touches both PlasmaZones and `packaging` uses one branch name in both repositories. Each repository's
   CI checks out the matching branch of the other when one exists.
 
+## Shared QML modules in the settings app
+
+The settings app gets the shared QML modules from the libraries, never from a copy of its own. An earlier copy with a
+hand-written file list and qmldir changed differently from the source and broke LayoutThumbnail→LayoutCard. The error
+"X is not a type" occurred only in the settings app.
+
+The settings app links no QML module, so that the process has one copy of each, which a control module loaded as a
+plugin can import too. It loads the SHARED form of `Phosphor.Components`, `org.phosphor.zonerendering`,
+`org.phosphor.control`, `org.phosphor.animation` and `org.phosphor.surface` from
+`<libdir>/phosphor-works/plasmazones/qml`, which `main.cpp` adds to its import path. When PlasmaZones links an installed
+phosphor-libs, the modules of phosphor-libs come from Qt's QML path. The daemon links the static modules with
+`Q_IMPORT_QML_PLUGIN`.
+
+| Build rule | Reason |
+| --- | --- |
+| Name a new shared module in `QML_MODULES` of `phosphor_install_embedded` in `settings/CMakeLists.txt`, and its `*QmlShared` target in the `add_dependencies` list above it. | Otherwise it is not installed, and an installed settings app cannot import it. The dependency builds it before the app, for the compiler of the app's QML and for a run from the build tree. |
+| Do not link a QML module or its plugin into the settings app. The backing library of a SHARED module is correct when the app needs its C++ API, as for `org.phosphor.animation`. | A linked module is a second copy of the module's types. |
+| Put `Q_IMPORT_QML_PLUGIN` (the daemon) at FILE scope. | In an anonymous namespace, the extern symbol binds internally, and the link gives an undefined reference. |
+
 ## See also
 
 - [Build and install](BUILD.md)
