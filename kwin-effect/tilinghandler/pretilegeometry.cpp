@@ -508,8 +508,12 @@ void TilingHandler::payOwedFreePlacement(KWin::EffectWindow* w, const QString& w
         m_desktopMoveStash.setOwed(windowId, false);
         return;
     }
-    // Hidden or presenting: still owed, paid when it is next in view.
-    if (w->isMinimized() || w->isFullScreen()) {
+    // Hidden, presenting or maximized: still owed, paid when it is next in view.
+    // The requested mode, because a release that wrote a restore is already
+    // on its way and owes the placement now.
+    const KWin::Window* const kw = w->window();
+    if (PreTileDecisions::owedPlacementWaits(w->isMinimized(), w->isFullScreen(),
+                                             kw && kw->requestedMaximizeMode() != KWin::MaximizeRestore)) {
         return;
     }
     // Still on another desktop or activity, where its tile frame belongs to
