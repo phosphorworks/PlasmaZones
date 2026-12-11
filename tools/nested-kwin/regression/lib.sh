@@ -209,6 +209,12 @@ maxof() { echo "$1" | grep -o "max=[0-9]*" | cut -d= -f2; }
 nbof() { echo "$1" | grep -o "nb=[a-z]*" | cut -d= -f2; }
 outof() { echo "$1" | grep -o "@[^ ]*$" | cut -c2-; }
 deskof() { echo "$1" | grep -o "d=\[[0-9,]*\]" | sed 's/d=\[//; s/\]//'; }
+# centered GEO OUTPUT -> yes when the frame's horizontal center is within 2 px of the output's center
+centered() {
+    echo "$(rect "$1") $(scr "$2")" | awk '{
+        if (NF != 8 || $3 <= 0 || $7 <= 0) { print "no"; next }
+        d = ($1 + $3 / 2) - ($5 + $7 / 2); print (d >= -2 && d <= 2) ? "yes" : "no" }'
+}
 # wprop CAPTION 'EXPR' -> EXPR evaluated on the window with CAPTION as w (w.pid, w.keepAbove ...)
 wprop() {
     local nonce="$RANDOM$RANDOM"
