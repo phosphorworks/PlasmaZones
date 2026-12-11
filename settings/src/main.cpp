@@ -38,6 +38,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QDirIterator>
+#include <QFileInfo>
 #include <QCommandLineParser>
 #include <QIcon>
 #include <QQmlApplicationEngine>
@@ -45,19 +46,32 @@
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QScopeGuard>
-#include <QtQml/qqmlextensionplugin.h>
 
 #include <memory>
 #include <vector>
 
-// The static QML modules this app links (same pattern as the daemon,
-// plasmazones/src/main.cpp). Each generated plugin carries its own qmldir, so a type
-// cannot silently go missing. org.phosphor.zonerendering serves the shader
-// browser's live zone-shader preview.
-Q_IMPORT_QML_PLUGIN(org_phosphor_zonerenderingPlugin)
-Q_IMPORT_QML_PLUGIN(Phosphor_ComponentsPlugin)
-
 namespace {
+
+/// The import directory of the shared QML modules (settings/CMakeLists.txt):
+/// Phosphor.Components, org.phosphor.zonerendering and phosphor-libs' modules.
+/// The app links no module and no plugin of them (only the backing library of
+/// org.phosphor.animation, for its C++ API), so the process has one copy of
+/// each, which a control module loaded as a plugin can import by URI too. It is in
+/// PlasmaZones' private library directory, relative to this program, so an
+/// install under any prefix finds it. The build tree has a link at the same
+/// place. When PlasmaZones links an installed phosphor-libs, phosphor-libs'
+/// modules come from Qt's QML path instead.
+void addSharedQmlImportDirectory(QQmlEngine& engine)
+{
+    const QString directory = QDir::cleanPath(
+        QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral(PLASMAZONES_SETTINGS_QML_IMPORT_DIR)));
+    if (!QFileInfo::exists(directory)) {
+        qCWarning(PlasmaZones::lcCore) << "The QML import directory" << directory
+                                       << "is missing: the shared QML modules will not load";
+        return;
+    }
+    engine.addImportPath(directory);
+}
 
 constexpr PlasmaZones::SingleInstanceIds kSettingsIds{PlasmaZones::AppIdentity::Settings::ServiceName,
                                                       PlasmaZones::AppIdentity::Settings::ObjectPath,
@@ -341,6 +355,7 @@ int main(int argc, char* argv[])
     }
 
     QQmlApplicationEngine engine;
+    addSharedQmlImportDirectory(engine);
 
     auto* localizedContext = new PhosphorLocalizedContext(&engine);
     engine.rootContext()->setContextObject(localizedContext);

@@ -10,6 +10,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Settings loads the shared QML modules from the PlasmaZones library directory**: the settings app now loads the shared QML modules from `<libdir>/phosphor-works/plasmazones/qml`. Earlier, it had its own copy of each module. Settings looks and works the same. The packages install the new directory.
+
 ## [3.6.1] - 2026-12-10
 
 ### Changed

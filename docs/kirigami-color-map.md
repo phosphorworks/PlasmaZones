@@ -95,19 +95,6 @@ border to `QPalette::Text` @ alpha, which is the same textColor error in C++. Th
 **ZoneColorDefaults flavors:** zone cards in a panel (PopupFrame contents, settings previews) use the opaque
 `preview*` flavor. Only zones drawn directly over the desktop use the alpha overlay flavor.
 
-## Shared QML plugins in the settings app
-
-The settings app links the shared QML plugins. Before, it included a copy of the shared module with a hand-written
-file list and qmldir. The copy changed differently from the source and broke LayoutThumbnail→LayoutCard. The error
-"X is not a type" occurred only in the settings app, and the daemon and the tests worked. Now the settings app links
-the generated static plugins (`PhosphorComponentsQmlplugin`, `PhosphorZoneRenderingQmlplugin`) with
-`Q_IMPORT_QML_PLUGIN`, the same as the daemon.
-
-| Build rule | Reason |
-| --- | --- |
-| Put `Q_IMPORT_QML_PLUGIN` at FILE scope. | In an anonymous namespace, the extern symbol binds internally, and the link gives an undefined reference. |
-| Exclude the importing .cpp from unity builds (`SKIP_UNITY_BUILD_INCLUSION`). | — |
-
 ## Troubleshooting
 
 To debug the settings app past its single-instance guard, start it like this:

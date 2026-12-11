@@ -327,6 +327,12 @@ set(PLASMAZONES_PHOSPHOR_PACKAGES
 # plugin directory of that installation, where the wrapper of the Nix package
 # points Qt.
 macro(plasmazones_add_phosphor_libs)
+    # The settings app loads the SHARED forms of these modules
+    # (settings/CMakeLists.txt). A plain variable, not a cache entry, so that
+    # an OFF that an older build cached cannot turn them off.
+    set(PHOSPHOR_ANIMATION_QML_INSTALL ON)
+    set(PHOSPHOR_CONTROL_QML_INSTALL ON)
+    set(PHOSPHOR_SURFACE_QUICK_QML_INSTALL ON)
     if(PHOSPHOR_LIBS_INSTALLED)
         foreach(_plasmazones_package IN LISTS PLASMAZONES_PHOSPHOR_PACKAGES)
             find_package(${_plasmazones_package} CONFIG REQUIRED)
@@ -371,6 +377,9 @@ macro(plasmazones_add_phosphor_engine_libs)
         message(FATAL_ERROR "plasmazones_add_phosphor_engine_libs() needs phosphor-libs added first "
                             "(plasmazones_add_phosphor_libs)")
     endif()
+    # The SHARED org.phosphor.zonerendering, for the settings app (see
+    # plasmazones_add_phosphor_libs).
+    set(PHOSPHOR_ZONE_RENDERING_QML_INSTALL ON)
     if(PHOSPHOR_DEPS_ARCHIVES)
         plasmazones_fetch_dependency(phosphor-engine-libs)
         set(phosphor-engine-libs_BINARY_DIR "${CMAKE_BINARY_DIR}/_deps/phosphor-engine-libs-build")
@@ -390,16 +399,18 @@ endmacro()
 #
 # Adds the phosphor-components tree as a subproject, after phosphor-libs, which
 # it then builds on rather than fetching its own: its pin is not used here. A
-# macro, like plasmazones_add_phosphor_libs. PlasmaZones links the static
-# module, so the plugin the tree would install into Qt's QML directory is not
-# built; its catalogs are installed.
+# macro, like plasmazones_add_phosphor_libs. The daemon links the static
+# module. The settings app loads the shared one (PHOSPHOR_COMPONENTS_QML_INSTALL),
+# which installs in PlasmaZones' own import directory. Its catalogs are
+# installed too.
 macro(plasmazones_add_phosphor_components)
     if(NOT TARGET PhosphorAnimation::PhosphorAnimation)
         message(FATAL_ERROR "plasmazones_add_phosphor_components() needs phosphor-libs added first "
                             "(plasmazones_add_phosphor_libs)")
     endif()
-    set(PHOSPHOR_COMPONENTS_QML_INSTALL OFF CACHE BOOL
-        "Also build Phosphor.Components as an installed plugin (PlasmaZones links the static module)" FORCE)
+    # The SHARED Phosphor.Components, for the settings app (see
+    # plasmazones_add_phosphor_libs).
+    set(PHOSPHOR_COMPONENTS_QML_INSTALL ON)
     if(PHOSPHOR_DEPS_ARCHIVES)
         plasmazones_fetch_dependency(phosphor-components)
         add_subdirectory("${phosphor-components_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/_deps/phosphor-components-build")
