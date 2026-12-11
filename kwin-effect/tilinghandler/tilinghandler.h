@@ -628,6 +628,13 @@ public:
     /// DecorationManager::restoreAll().
     void clearTiledTracking();
 
+    /// Runs in a teardown, when the daemon goes away or the effect unloads. Moves every strip column that sits at its
+    /// park, below every output, back onto its output (ScrollDecisions::unparkRectAfterDaemonLoss). After the
+    /// teardown, nothing scrolls such a column back into view, and KWin moves it up to the bottom edge of the output.
+    /// Call it before clearTiledTracking and before the commanded rects go. It reads both to tell a strip column from
+    /// a window that the user put off screen.
+    void unparkStripColumnsForTeardown();
+
     // Focus follows mouse: focus the managed window under the cursor.
     // handleCursorMoved routes per screen: the autotile setting governs an
     // autotile screen, the daemon's resolved membership a scrolling one.
@@ -2111,6 +2118,9 @@ private:
     /// sat half-tiled until a manual float/unfloat). Non-desktop invalidation is per-screen: removed screens in
     /// slotScreensChanged, flipped screens in setScrollingScreens.
     uint64_t m_tileStaggerGeneration = 0;
+    /// The global generation that the last switch announce with no seen switch
+    /// set (ScrollDecisions::reemitsVoidedEntry). 0 when there was none.
+    uint64_t m_unseenSwitchGeneration = 0;
     UntileDecisions::SwitchAnnounceLedger m_switchAnnounce; ///< outputs whose context switch is not announced yet
     /// Per-screen stagger generation. A retile bumps only its own screen(s), so a
     /// newer batch for the SAME screen supersedes an earlier one while a batch for

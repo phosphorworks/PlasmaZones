@@ -45,6 +45,8 @@
 
 #include <PhosphorProtocol/ServiceConstants.h>
 
+#include <core/output.h>
+#include <effect/effecthandler.h>
 #include <effect/effectwindow.h>
 
 #include <QDBusVariant>
@@ -52,6 +54,7 @@
 #include <QList>
 #include <QLoggingCategory>
 #include <QMetaType>
+#include <QPointer>
 #include <QVariant>
 
 #include <optional>
@@ -82,6 +85,58 @@ void TilingHandler::clearTiledTracking()
     // scrollingScreenIntersection snapshot/compare/invalidate contract (see
     // the header) — it is valid only while every caller is a teardown.
     m_managedScreens.clear();
+}
+
+void TilingHandler::unparkStripColumnsForTeardown()
+{
+    if (!KWin::effects) {
+        return;
+    }
+    // Collected first: the apply below changes frames, and a frame change can
+    // reach handlers that edit the maps read here. A guarded pointer, because
+    // an apply emits into effect handlers at once (see setScrollingScreens).
+    QList<std::pair<QPointer<KWin::EffectWindow>, QRect>> moves;
+    for (KWin::EffectWindow* w : KWin::effects->stackingOrder()) {
+        if (!w || w->isDeleted() || !m_effect->shouldHandleWindow(w)) {
+            continue;
+        }
+        const QString windowId = m_effect->getWindowId(w);
+        // Only a column the strip put there. A window the user moved off
+        // screen has no strip record, and stays where the user put it.
+        const auto commanded = m_effect->m_scrollCommandedRects.constFind(windowId);
+        const bool stripColumn = isTiledWindow(windowId) || m_effect->m_scrollVisualDelta.contains(windowId)
+            || m_effect->m_scrollOfferedColumn.contains(windowId)
+            || (commanded != m_effect->m_scrollCommandedRects.constEnd() && commanded->parked);
+        const QRect frame = w->frameGeometry().toRect();
+        if (!stripColumn || !rectAtScrollPark(frame)) {
+            continue;
+        }
+        QString screenId = scrollStripScreenFor(windowId);
+        if (screenId.isEmpty()) {
+            screenId = m_notifiedWindowScreens.value(windowId);
+        }
+        const KWin::LogicalOutput* output = screenId.isEmpty() ? nullptr : m_effect->outputForScreenId(screenId);
+        if (!output) {
+            output = m_effect->windowOutput(w);
+        }
+        if (!output) {
+            continue;
+        }
+        const QRect outputArea = QRect(output->geometry());
+        const QRect workArea = KWin::effects->clientArea(KWin::MaximizeArea, output).toRect();
+        const QRect freeFrame =
+            screenId.isEmpty() ? QRect() : preTileRestoreRectFor(windowId, screenId, QRectF(frame)).toRect();
+        moves.append({w, ScrollDecisions::unparkRectAfterDaemonLoss(frame, freeFrame, outputArea, workArea)});
+    }
+    for (const auto& [w, rect] : std::as_const(moves)) {
+        if (!w || w->isDeleted()) {
+            continue;
+        }
+        qCInfo(lcEffect) << "Teardown: moving parked column" << m_effect->getWindowId(w) << "from" << w->frameGeometry()
+                         << "to" << rect;
+        const auto applyGuard = m_effect->geometryApplyScope();
+        m_effect->applyWindowGeometry(w, rect, /*allowDuringDrag=*/false, /*skipAnimation=*/true);
+    }
 }
 
 void TilingHandler::setFocusFollowsMouse(bool enabled)
