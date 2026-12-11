@@ -16,10 +16,8 @@ namespace PlasmaZones {
 EditorLaunchController::EditorLaunchController(EditorController* controller, QObject* parent)
     : QObject(parent)
     , m_controller(controller)
-    , m_singleInstance(std::make_unique<SingleInstanceService>(
-          SingleInstanceIds{PlasmaZones::AppIdentity::Editor::ServiceName, PlasmaZones::AppIdentity::Editor::ObjectPath,
-                            PlasmaZones::AppIdentity::Editor::Interface},
-          this))
+    , m_singleInstance(std::make_unique<PhosphorDBus::SingleInstanceService>(
+          PhosphorDBus::SingleInstanceIds::forAppId(PlasmaZones::AppIdentity::EditorAppId), this))
 {
     Q_ASSERT(m_controller);
     // Parent the adaptor to `this`. SingleInstanceService already has `this`

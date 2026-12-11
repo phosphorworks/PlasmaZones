@@ -304,7 +304,7 @@ option(PHOSPHOR_LIBS_INSTALLED
 # Each finds the packages that it needs itself, and each library of
 # phosphor-engine-libs and phosphor-components finds those that it links.
 set(PLASMAZONES_PHOSPHOR_PACKAGES
-    PhosphorAnimation PhosphorAudio PhosphorCompositor PhosphorConfig PhosphorControl PhosphorFsLoader
+    PhosphorAnimation PhosphorAudio PhosphorCompositor PhosphorConfig PhosphorControl PhosphorDBus PhosphorFsLoader
     PhosphorGeometry PhosphorIdentity PhosphorIpc PhosphorLayer PhosphorLayoutApi PhosphorOverlay PhosphorPaths
     PhosphorPointer PhosphorProtocol PhosphorRegistry PhosphorRendering PhosphorRules PhosphorScreens
     PhosphorScripting PhosphorServiceIdle PhosphorShaders PhosphorShellPatterns PhosphorShortcuts PhosphorSurface

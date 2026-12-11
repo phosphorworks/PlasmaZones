@@ -11,8 +11,6 @@ include(GenerateExportHeader)
 set(plasmazones_core_SRCS
     src/phosphor_qml_i18n.h
     src/phosphor_qml_i18n.cpp
-    src/core/utils/translationloader.h
-    src/core/utils/translationloader.cpp
     # wallpaperprovider moved to PhosphorShaders
     # ilayoutmanager / izonedetector shims removed. Consumers include
     # <PhosphorZones/IZoneLayoutRegistry.h> and
@@ -28,6 +26,7 @@ set(plasmazones_core_SRCS
     # with a borrowed PhosphorRules::RuleStore* + the
     # ConfigKeys::layoutsSubdir() subdir.
     src/common/engineruntimenamespace.h
+    src/common/translationcatalogs.h
     src/common/hostsettings.cpp
     src/common/plasmazoneslogging.cpp
     src/common/plasmazoneslogging.h
@@ -37,8 +36,6 @@ set(plasmazones_core_SRCS
     src/core/platform/supportreport.cpp
     src/core/platform/supportreport.h
     # layersurface moved to PhosphorWayland; shaderregistry/params moved to PhosphorShaders
-    src/core/platform/singleinstanceservice.cpp
-    src/core/platform/singleinstanceservice.h
     # Header-only: the environment the daemon's spawn sites hand the editor and
     # the settings app.
     # screen_resolver.{h,cpp} and screenmanager.{h,cpp} + screenmanager/
@@ -92,8 +89,9 @@ generate_export_header(plasmazones_core
 
 target_link_libraries(plasmazones_core
     PUBLIC
-        # PlasmaZones' folder of the suite (initPlasmaZonesHost(), the
-        # translation loader); the tests and executables name paths through it.
+        # PlasmaZones' folder of the suite (initPlasmaZonesHost()) and the
+        # translation loader that common/translationcatalogs.h calls. The
+        # tests and executables name paths through it.
         PhosphorPaths::PhosphorPaths
         Qt6::Core
         Qt6::Quick

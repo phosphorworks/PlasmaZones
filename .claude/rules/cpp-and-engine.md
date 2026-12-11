@@ -29,8 +29,10 @@ paths:
 - Always forward-declare engine runtime types inside `namespace PhosphorEngineRuntime`. Forward-declaring them inside
   `namespace PlasmaZones` defines a separate, incomplete type.
 - `libs/plasmazones-core/src/core/` and `config/` hold only PlasmaZones-specific code (`supportreport`,
-  `translationloader`, `singleinstanceservice`, `modifierutils`, `dbusvariantutils`, `settingsvaluelabels`, config
-  migration and `version.h`).
+  `modifierutils`, `dbusvariantutils`, `settingsvaluelabels`, config migration and `version.h`). The single-instance
+  service and the translation loader are in phosphor-libs (`PhosphorDBus::SingleInstanceService`,
+  `PhosphorPaths::loadTranslations`). `common/appidentity.h` holds the app ids. `common/translationcatalogs.h` installs
+  the catalogs of each program in the shared order: plasmazones, the program's own, then phosphor-components.
 - Include headers relative to each program's `src/` root (`"pages/x.h"` in settings, `"host/x.h"` in daemon) and
   `"core/..."`, `"common/..."`, `"config/..."` for `plasmazones_core`.
 - Forward-declare in headers. Order includes: own header, project, KDE, Qt.

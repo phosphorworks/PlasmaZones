@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "core/platform/singleinstanceservice.h"
+#include <PhosphorDBus/SingleInstanceService.h>
 
 #include <QObject>
 #include <QString>
@@ -97,7 +97,7 @@ public:
 
 private:
     EditorController* m_controller; ///< Non-owning; must outlive this object.
-    std::unique_ptr<SingleInstanceService> m_singleInstance;
+    std::unique_ptr<PhosphorDBus::SingleInstanceService> m_singleInstance;
 };
 
 } // namespace PlasmaZones

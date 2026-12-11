@@ -127,8 +127,8 @@ public:
 private:
     static QStringList watchedNames()
     {
-        return {QString(PhosphorProtocol::Service::Name), QString(PlasmaZones::AppIdentity::Settings::ServiceName),
-                QString(PlasmaZones::AppIdentity::Editor::ServiceName)};
+        return {QString(PhosphorProtocol::Service::Name), QString(PlasmaZones::AppIdentity::SettingsAppId),
+                QString(PlasmaZones::AppIdentity::EditorAppId)};
     }
 
     QSet<QString> m_preexisting;
