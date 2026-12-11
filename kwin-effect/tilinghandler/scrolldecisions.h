@@ -1256,4 +1256,43 @@ inline QRect unparkRectAfterDaemonLoss(const QRect& parked, const QRect& freeFra
     return out;
 }
 
+/// One window of the stacking order, as the tab-pill depth probe
+/// (TilingHandler::scrollTabPillOccludedAt) reads it. The probe walks from
+/// the top and stops at the first step that is not Skip.
+struct PillProbeWindow
+{
+    bool shown = true; ///< not deleted, minimized or hidden, and on the current desktop and activity
+    bool desktop = false; ///< the desktop (wallpaper) window
+    bool ownPassthroughOverlay = false; ///< a click-through overlay of PlasmaZones itself
+    bool managedHere = false; ///< a strip column of the pill's output
+    bool managedElsewhere = false; ///< a strip column of another output (culled on this pass)
+    bool parked = false; ///< a strip column parked off the output (read only when managedHere)
+    bool coversPointer = false; ///< the frame contains the pointer
+    bool takesInputAtPointer = true; ///< KWin's hit test (the input region) at the pointer
+};
+
+enum class PillProbeStep {
+    Skip, ///< covers nothing for input: walk on
+    StripDepth, ///< strip depth reached: the pills paint above, the pill is shown
+    Occludes, ///< a window over the band takes the click: the pill is covered
+};
+
+/// What @p w means to the pill depth probe. A window that does not take input
+/// at the pointer covers nothing: KWin gives the click to what is under it, so
+/// the pill under it must take it. An input-transparent overlay that a screen
+/// recorder keeps over every desktop is the case (PlasmaZones#136).
+constexpr PillProbeStep pillProbeStep(const PillProbeWindow& w)
+{
+    if (!w.shown || w.desktop || w.ownPassthroughOverlay) {
+        return PillProbeStep::Skip;
+    }
+    if (w.managedHere) {
+        return w.parked ? PillProbeStep::Skip : PillProbeStep::StripDepth;
+    }
+    if (w.managedElsewhere || !w.coversPointer || !w.takesInputAtPointer) {
+        return PillProbeStep::Skip;
+    }
+    return PillProbeStep::Occludes;
+}
+
 } // namespace PlasmaZones::ScrollDecisions

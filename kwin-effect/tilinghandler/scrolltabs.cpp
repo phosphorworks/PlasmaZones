@@ -822,7 +822,9 @@ QString TilingHandler::scrollTabPillAt(const QPointF& pos) const
     // was drawn and then overdrawn. Answer for what is visible: walk the
     // stacking order from the top and find the first paintable window under
     // the pointer — a strip column means the pill over it is showing, any
-    // other window means it is covered, nothing means it sits over the gap.
+    // other window that takes input there means it is covered, nothing means
+    // it sits over the gap. A window that takes no input at the pointer (the
+    // input-transparent frame of a screen recorder) covers nothing.
     return scrollTabPillOccludedAt(pos, out) ? QString() : hit;
 }
 
@@ -846,45 +848,55 @@ bool TilingHandler::scrollTabPillOccludedAt(const QPointF& pos, KWin::LogicalOut
     //    own election rule, so WHICH column the committed lookup lands on
     //    cannot change the answer. Non-managed windows (the only rects the
     //    walk actually hit-tests) paint at their committed rect.
+    //
+    // The verdict for each window is ScrollDecisions::pillProbeStep. The
+    // fields below feed it, each read only where the verdict needs it.
+    using ScrollDecisions::PillProbeStep;
     const QList<KWin::EffectWindow*> stack = KWin::effects->stackingOrder();
     for (auto it = stack.crbegin(); it != stack.crend(); ++it) {
         KWin::EffectWindow* w = *it;
-        if (!w || w->isDeleted() || w->isMinimized() || w->isHidden() || w->isHiddenByShowDesktop()
-            || !w->isOnCurrentDesktop() || !w->isOnCurrentActivity()) {
+        if (!w) {
             continue;
         }
+        ScrollDecisions::PillProbeWindow probe;
+        probe.shown = !w->isDeleted() && !w->isMinimized() && !w->isHidden() && !w->isHiddenByShowDesktop()
+            && w->isOnCurrentDesktop() && w->isOnCurrentActivity();
         // The desktop (wallpaper) window is below every strip column, and
         // with the default outside-the-column placement the band sits over
         // the gap, where it is the topmost window under the pointer. It
         // covers nothing. Docks and override-redirect popups are NOT skipped:
         // a panel or a menu over the band really is drawn after the anchor.
-        if (w->isDesktop()) {
-            continue;
-        }
+        probe.desktop = w->isDesktop();
         // Our own click-through overlays (zone overlay, OSD, drop indicator)
         // stack above everything and take no input; they cover nothing for
         // this purpose.
-        if (PlasmaZonesEffect::isOwnPassthroughOverlayClass(w->windowClass())) {
-            continue;
-        }
-        KWin::LogicalOutput* const managed = m_effect->scrollManagedOutputFor(w);
-        if (managed == out) {
+        probe.ownPassthroughOverlay =
+            probe.shown && !probe.desktop && PlasmaZonesEffect::isOwnPassthroughOverlayClass(w->windowClass());
+        if (probe.shown && !probe.desktop && !probe.ownPassthroughOverlay) {
+            KWin::LogicalOutput* const managed = m_effect->scrollManagedOutputFor(w);
             // Strip depth, unless the column is parked off-screen (paintWindow
-            // culls a parked column, so it marks no depth here).
-            if (m_effect->scrollParkedOffscreen(w, m_effect->getWindowId(w))) {
-                continue;
-            }
+            // culls a parked column, so it marks no depth here). A
+            // foreign-managed strip column (crop-mode straddler) is culled on
+            // this output's pass, so it overdraws nothing here.
+            probe.managedHere = managed == out;
+            probe.managedElsewhere = managed && managed != out;
+            probe.parked = probe.managedHere && m_effect->scrollParkedOffscreen(w, m_effect->getWindowId(w));
+            probe.coversPointer = !managed && w->frameGeometry().contains(pos);
+            // A window that takes no input here (an input-transparent
+            // overlay, such as the frame a screen recorder keeps over every
+            // desktop) hands the click to what is under it, as KWin's own
+            // pick does, so it does not cover the pill.
+            KWin::Window* const kw = w->window();
+            probe.takesInputAtPointer = !probe.coversPointer || !kw || kw->hitTest(pos);
+        }
+        switch (ScrollDecisions::pillProbeStep(probe)) {
+        case PillProbeStep::Skip:
+            continue;
+        case PillProbeStep::StripDepth:
             return false; // at or below the anchor: the pills paint above
+        case PillProbeStep::Occludes:
+            return true; // an ordinary window, dialog, float or panel over the band
         }
-        if (managed) {
-            // A foreign-managed strip column (crop-mode straddler): culled
-            // on this output's pass, so it overdraws nothing here.
-            continue;
-        }
-        if (!w->frameGeometry().contains(pos)) {
-            continue;
-        }
-        return true; // an ordinary window, dialog, float or panel over the band
     }
     return false;
 }
