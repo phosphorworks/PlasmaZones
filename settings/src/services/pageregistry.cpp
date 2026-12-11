@@ -171,7 +171,7 @@ void PageRegistry::setActivePage(const QString& page)
     const QString resolved = resolveToLeaf(page);
 
     if (!validPageNames().contains(resolved)) {
-        // The page name arrives over D-Bus (SettingsAppAdaptor::setActivePage), so it is
+        // The page name arrives over D-Bus (Facet::HostAppAdaptor::setActivePage), so it is
         // caller-supplied and unbounded. A typo still deserves a trace, so keep one — at
         // debug rather than warning, which is what kept the log-flooding concern honest.
         // The NAME is echoed: a trace that cannot say which page was wrong carries none of

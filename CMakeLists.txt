@@ -296,6 +296,8 @@ file(GLOB_RECURSE ALL_CLANG_FORMAT_SOURCE_FILES
     ${PROJECT_SOURCE_DIR}/settings/src/*.cpp
     ${PROJECT_SOURCE_DIR}/settings/src/*.h
     ${PROJECT_SOURCE_DIR}/settings/src/*.hpp
+    ${PROJECT_SOURCE_DIR}/settings/host/*.cpp
+    ${PROJECT_SOURCE_DIR}/settings/host/*.h
     ${PROJECT_SOURCE_DIR}/libs/*.cpp
     ${PROJECT_SOURCE_DIR}/libs/*.h
     ${PROJECT_SOURCE_DIR}/libs/*.hpp

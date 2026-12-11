@@ -31,8 +31,12 @@ paths:
 - `libs/plasmazones-core/src/core/` and `config/` hold only PlasmaZones-specific code (`supportreport`,
   `modifierutils`, `dbusvariantutils`, `settingsvaluelabels`, config migration and `version.h`). The single-instance
   service and the translation loader are in phosphor-libs (`PhosphorDBus::SingleInstanceService`,
-  `PhosphorPaths::loadTranslations`). `common/appidentity.h` holds the app ids. `common/translationcatalogs.h` installs
-  the catalogs of each program in the shared order: plasmazones, the program's own, then phosphor-components.
+  `PhosphorPaths::loadTranslations`). `common/appidentity.h` holds the app id of the editor.
+  `common/translationcatalogs.h` installs their catalogs: plasmazones, then phosphor-components.
+- The settings host (`settings/host/`, namespace `Facet`) holds the navigation, the `ModuleHost`, the deep links, the
+  single-instance claim and the translations of the settings app. It links only phosphor-libs and Qt, and includes no
+  header of the app. Its firewall (`settings/host/cmake/SettingsHostFirewall.cmake`) fails the configure otherwise.
+  The app gives it what is its own at run time (the navigator, the catalogs, the version).
 - Include headers relative to each program's `src/` root (`"pages/x.h"` in settings, `"host/x.h"` in daemon) and
   `"core/..."`, `"common/..."`, `"config/..."` for `plasmazones_core`.
 - Forward-declare in headers. Order includes: own header, project, KDE, Qt.

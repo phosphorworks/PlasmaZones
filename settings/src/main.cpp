@@ -4,13 +4,10 @@
 #include <PhosphorEngineRuntime/AnimationBootstrap.h>
 #include "common/engineruntimenamespace.h"
 #include <PhosphorEngineRuntime/Logging.h>
-#include "common/translationcatalogs.h"
-#include <PhosphorDBus/SingleInstanceService.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include "config/configmigration.h"
 #include "app/compositionroot.h"
 #include "app/pagecheck.h"
-#include "settingslaunchcontroller.h"
 #include "version.h"
 #include "phosphor_i18n.h"
 #include "phosphor_qml_i18n.h"
@@ -27,7 +24,6 @@
 
 #include "common/hostsettings.h"
 #include <PhosphorEngineRuntime/Constants.h>
-#include "common/appidentity.h"
 
 #include <PhosphorAnimation/CurveLoader.h>
 #include <PhosphorAnimation/PhosphorCurve.h>
@@ -35,82 +31,20 @@
 #include <PhosphorShortcuts/GlobalShortcutBlock.h>
 #include <PhosphorAnimation/QtQuickClockManager.h>
 
+#include <hostcommandline.h>
+#include <hostlaunchcontroller.h>
+#include <settingshost.h>
+
 #include <QApplication>
 #include <QDir>
 #include <QDirIterator>
-#include <QFileInfo>
-#include <QCommandLineParser>
-#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlComponent>
 #include <QQmlContext>
-#include <QQuickStyle>
 #include <QScopeGuard>
 
 #include <memory>
 #include <vector>
-
-namespace {
-
-/// The import directory of the shared QML modules (settings/CMakeLists.txt):
-/// Phosphor.Components, org.phosphor.zonerendering and phosphor-libs' modules.
-/// The app links no module and no plugin of them (only the backing library of
-/// org.phosphor.animation, for its C++ API), so the process has one copy of
-/// each, which a control module loaded as a plugin can import by URI too. It is in
-/// PlasmaZones' private library directory, relative to this program, so an
-/// install under any prefix finds it. The build tree has a link at the same
-/// place. When PlasmaZones links an installed phosphor-libs, phosphor-libs'
-/// modules come from Qt's QML path instead.
-void addSharedQmlImportDirectory(QQmlEngine& engine)
-{
-    const QString directory = QDir::cleanPath(
-        QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral(PLASMAZONES_SETTINGS_QML_IMPORT_DIR)));
-    if (!QFileInfo::exists(directory)) {
-        qCWarning(PlasmaZones::lcCore) << "The QML import directory" << directory
-                                       << "is missing: the shared QML modules will not load";
-        return;
-    }
-    engine.addImportPath(directory);
-}
-
-PhosphorDBus::SingleInstanceIds settingsIds()
-{
-    return PhosphorDBus::SingleInstanceIds::forAppId(PlasmaZones::AppIdentity::SettingsAppId);
-}
-
-/// Try to forward a --page request to an already-running instance.
-/// Returns true if a running instance exists (caller should exit).
-///
-/// Forwards only the page switch — does not try to raise the running window.
-/// No Wayland workaround reliably convinces KWin to bring an already-mapped
-/// xdg_toplevel to the front from a programmatic caller, so the user has to
-/// focus the existing window themselves.
-bool activateRunningInstance(const QString& address)
-{
-    const PhosphorDBus::SingleInstanceIds ids = settingsIds();
-    if (!PhosphorDBus::SingleInstanceService::isRunning(ids))
-        return false;
-
-    if (!address.isEmpty()) {
-        // The D-Bus method is still "setActivePage" (signature unchanged); the
-        // running instance routes it through navigateTo(), so an address with a
-        // trailing "#anchor" fragment deep-links to a specific setting.
-        //
-        // A running instance still exists (isRunning above), so we return true
-        // and exit either way — spawning a second window would defeat the
-        // single-instance contract. But forward() reporting false means the
-        // deep-link itself did not land (the peer errored or did not reply), so
-        // surface that instead of dropping it silently: the user asked for a
-        // specific page and it will not appear.
-        if (!PhosphorDBus::SingleInstanceService::forward(ids, QStringLiteral("setActivePage"), {address})) {
-            qCWarning(PlasmaZones::lcCore)
-                << "A settings instance is running but did not accept the --page deep-link:" << address;
-        }
-    }
-    return true;
-}
-
-} // anonymous namespace
 
 int main(int argc, char* argv[])
 {
@@ -137,80 +71,43 @@ int main(int argc, char* argv[])
     // (see ConfigMigration::CorruptConfigHandling).
     PlasmaZones::ConfigMigration::setCorruptConfigHandling(
         PlasmaZones::ConfigMigration::CorruptConfigHandling::LeaveInPlace);
-    // The settings app also has the catalog of its shell and of each of its
-    // modules (settings/cmake/SettingsCatalogs.cmake).
-    PlasmaZones::loadTranslations(&app,
-                                  {QStringLiteral("facet"), QStringLiteral("control-module-placement"),
-                                   QStringLiteral("control-module-plasmazones")});
+    // The host (settings/host) loads the catalogs: the plasmazones catalog,
+    // the catalog of the app shell and of each module
+    // (settings/cmake/SettingsCatalogs.cmake), then the shared
+    // Phosphor.Components catalog. Then it names the app.
+    Facet::SettingsHost::setUpApplication(
+        app,
+        {
+            .applicationName = QStringLiteral("plasmazones-settings"),
+            .version = PlasmaZones::VERSION_STRING,
+            .appCatalogs = {QStringLiteral("plasmazones"), QStringLiteral("facet"),
+                            QStringLiteral("control-module-placement"), QStringLiteral("control-module-plasmazones")},
+            .commonCatalogs = {QStringLiteral("phosphor-components")},
+        });
 
-    app.setApplicationName(QStringLiteral("plasmazones-settings"));
-    app.setApplicationVersion(PlasmaZones::VERSION_STRING);
-    app.setOrganizationName(QStringLiteral("phosphor-works"));
-    app.setOrganizationDomain(QStringLiteral("phosphor-works.org"));
-    app.setDesktopFileName(QStringLiteral("org.phosphor_works.Facet"));
-    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("org.phosphor_works.Facet")));
-
-    QCommandLineParser parser;
-    parser.setApplicationDescription(PhosphorI18n::tr("PlasmaZones Settings"));
-    parser.addHelpOption();
-    parser.addVersionOption();
-
-    QCommandLineOption pageOption(QStringList{QStringLiteral("p"), QStringLiteral("page")},
-                                  PhosphorI18n::tr("Open a specific settings page"), QStringLiteral("name"));
-    parser.addOption(pageOption);
-    QCommandLineOption settingOption(QStringList{QStringLiteral("s"), QStringLiteral("setting")},
-                                     PhosphorI18n::tr("Reveal a specific setting on the page (deep link)"),
-                                     QStringLiteral("anchor"));
-    parser.addOption(settingOption);
-    QCommandLineOption sectionOption(QStringLiteral("section"),
-                                     PhosphorI18n::tr("Reveal a specific section on the page (deep link)"),
-                                     QStringLiteral("anchor"));
-    parser.addOption(sectionOption);
+    Facet::HostCommandLine commandLine(PhosphorI18n::tr("PlasmaZones Settings"));
     // For the test suite: load every QML file and show every page, then exit
     // with 1 on a QML error or warning (app/pagecheck.h). Hidden from --help.
     QCommandLineOption checkPagesOption(QStringLiteral("check-pages"),
                                         QStringLiteral("Load every page, then exit with 1 on a QML warning."));
     checkPagesOption.setFlags(QCommandLineOption::HiddenFromHelp);
-    parser.addOption(checkPagesOption);
-    parser.process(app);
+    commandLine.parser().addOption(checkPagesOption);
+    commandLine.process(app);
 
-    const bool checkPages = parser.isSet(checkPagesOption);
+    const bool checkPages = commandLine.parser().isSet(checkPagesOption);
     if (checkPages) {
         PlasmaZones::PageCheck::install();
     }
 
-    const QString requestedPage = parser.isSet(pageOption) ? parser.value(pageOption) : QString();
-    // --setting takes precedence over --section; either composes a
-    // "pageId#anchor" address consumed by navigateTo(). An anchor is
-    // meaningless without a page, so it's only appended when both are present.
-    const QString requestedAnchor = parser.isSet(settingOption)
-        ? parser.value(settingOption)
-        : (parser.isSet(sectionOption) ? parser.value(sectionOption) : QString());
-    const QString requestedAddress = (!requestedPage.isEmpty() && !requestedAnchor.isEmpty())
-        ? (requestedPage + QLatin1Char('#') + requestedAnchor)
-        : requestedPage;
-    // Every other user-visible failure in this file logs; silently dropping
-    // the anchor here would make `--setting foo` (no --page) exit 0 against a
-    // running instance having done nothing at all.
-    if (!requestedAnchor.isEmpty() && requestedPage.isEmpty()) {
-        qWarning().noquote()
-            << QStringLiteral("Ignoring --setting/--section anchor \"%1\": it requires --page.").arg(requestedAnchor);
-    }
+    const QString requestedAddress = commandLine.address();
 
     // Single-instance: if another instance is running, forward the request and
     // exit. The page check always runs in a process of its own.
-    if (!checkPages && activateRunningInstance(requestedAddress)) {
+    if (!checkPages && Facet::forwardToRunningInstance(requestedAddress)) {
         return 0;
     }
 
-    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
-        const QString desktop = qEnvironmentVariable("XDG_CURRENT_DESKTOP").toLower();
-        if (desktop.contains(QLatin1String("kde")) || desktop.contains(QLatin1String("plasma"))) {
-            QQuickStyle::setStyle(QStringLiteral("org.kde.desktop"));
-        } else {
-            QQuickStyle::setStyle(QStringLiteral("Fusion"));
-        }
-    }
+    Facet::SettingsHost::setUpStyle();
 
     // Ensure INI→JSON migration has run (the daemon does this too, but the
     // settings app may start before the daemon on first upgrade). A failure
@@ -252,20 +149,25 @@ int main(int argc, char* argv[])
         PhosphorAnimation::QtQuickClockManager::setDefaultManager(nullptr);
     });
 
+    // The pages, built into the app. They register into the
+    // ApplicationController of `root`, which the host navigates.
     PlasmaZones::CompositionRoot root;
 
-    // The launch controller owns the D-Bus single-instance lifecycle. Holds a
-    // non-owning pointer to the page registry of `root`, which must outlive it (guaranteed by
-    // reverse destruction order: `root` is declared first and destroyed
-    // last).
-    PlasmaZones::SettingsLaunchController launcher(root.pageRegistry());
+    // The host tier. Declared after `root`, so it is destroyed first: it holds
+    // the ApplicationController of `root`, and its navigator calls the page
+    // registry of `root`. The page registry resolves an address among the
+    // built-in pages (the mode, the counterparts and the anchor).
+    Facet::SettingsHost host(root.app());
+    host.setNavigator([&root](const QString& address) {
+        root.pageRegistry()->navigateTo(address);
+    });
 
-    // Register D-Bus service so future launches can forward to us.
-    // If registration fails, another instance registered between our
-    // activateRunningInstance() check and now — retry forwarding and exit.
-    if (!checkPages && !launcher.registerDBusService()) {
+    // Claim the D-Bus name so that future launches forward to this one. When
+    // the claim fails, another instance claimed it after the check above:
+    // forward to it and exit.
+    if (!checkPages && !host.claimInstance()) {
         qCWarning(PlasmaZones::lcCore) << "D-Bus service already owned; forwarding to running instance";
-        if (activateRunningInstance(requestedAddress)) {
+        if (Facet::forwardToRunningInstance(requestedAddress)) {
             return 0;
         }
         // D-Bus name is taken but we can't reach the owner — bail out
@@ -357,7 +259,7 @@ int main(int argc, char* argv[])
     }
 
     QQmlApplicationEngine engine;
-    addSharedQmlImportDirectory(engine);
+    Facet::SettingsHost::addSharedQmlImportDirectory(engine, QStringLiteral(PLASMAZONES_SETTINGS_QML_IMPORT_DIR));
 
     auto* localizedContext = new PhosphorLocalizedContext(&engine);
     engine.rootContext()->setContextObject(localizedContext);
@@ -366,9 +268,7 @@ int main(int argc, char* argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("hostSettings"), root.hostSettings());
     engine.rootContext()->setContextProperty(QStringLiteral("searchController"), searchController.get());
 
-    if (!requestedAddress.isEmpty()) {
-        root.pageRegistry()->navigateTo(requestedAddress);
-    }
+    host.navigateTo(requestedAddress);
 
     // The shell reads the app-wide state, the profile staging and the
     // workspaces feature through these, and hands each page and dialog the

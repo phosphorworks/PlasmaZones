@@ -9,17 +9,19 @@
 include(${PLASMAZONES_TEST_SUPPORT_DIR}/cmake/PlasmaZonesTestSupport.cmake)
 plasmazones_test_directory()
 
-# Include paths: this directory, for the helpers/ that only these tests use, the
-# daemon's plasmazones/src (source and build tree, for
-# plasmazones_dbus_export.h), and the sources of the settings app (with its build
-# tree) and of the editor, which some contract tests compile or read. Their
-# relative paths do not collide. A target names only the extra roots that it
-# needs (the effect tree, a library's tests directory).
+# Include paths: this directory, for the helpers/ that only these tests use,
+# the daemon's plasmazones/src (source and build tree, for
+# plasmazones_dbus_export.h), and the sources of the settings app (with its
+# host tier and its build tree) and of the editor, which some contract tests
+# compile or read. Their relative paths do not collide. A target names only
+# the extra roots that it needs (the effect tree, a library's tests
+# directory).
 include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${PROJECT_SOURCE_DIR}/plasmazones/src
     ${PROJECT_BINARY_DIR}/plasmazones/src
     ${PROJECT_SOURCE_DIR}/settings/src
+    ${PROJECT_SOURCE_DIR}/settings/host/src
     ${PROJECT_BINARY_DIR}/settings
     ${PROJECT_SOURCE_DIR}/editor/src
 )
@@ -2191,7 +2193,8 @@ add_test(NAME test_preset_registry_wiring COMMAND test_preset_registry_wiring)
 add_executable(test_dbus_contract_sync dbus/test_dbus_contract_sync.cpp)
 target_compile_definitions(test_dbus_contract_sync
                            PRIVATE PLASMAZONES_DBUS_XML_DIR="${PROJECT_SOURCE_DIR}/plasmazones/data/dbus")
-target_link_libraries(test_dbus_contract_sync PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus)
+target_link_libraries(test_dbus_contract_sync PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus
+    plasmazones_settings_host)
 add_test(NAME test_dbus_contract_sync COMMAND test_dbus_contract_sync)
 
 # Every setting the KWin effect fetches must be present in SettingsAdaptor's
