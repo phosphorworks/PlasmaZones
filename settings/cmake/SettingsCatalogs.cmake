@@ -30,8 +30,8 @@ set(PLASMAZONES_SETTINGS_I18N_plasmazones
     src/utils/kzonesimporter.h
 )
 
-# The app shell: the window, the About page, the shared widgets and dialogs,
-# and the app services.
+# The app shell: the host tier (host/), the window, the About page, the shared
+# widgets and dialogs, and the app services.
 file(GLOB _pz_i18n_host_globbed RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/qml/components/*.qml
     ${CMAKE_CURRENT_SOURCE_DIR}/qml/dialogs/*.qml
@@ -39,6 +39,8 @@ file(GLOB _pz_i18n_host_globbed RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_D
     ${CMAKE_CURRENT_SOURCE_DIR}/src/app/*.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/appstate/*.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/appstate/*.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/host/src/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/host/src/*.h
 )
 # The shared widgets that hold a placement concept stay with that module.
 list(FILTER _pz_i18n_host_globbed EXCLUDE REGEX
@@ -54,10 +56,6 @@ set(PLASMAZONES_SETTINGS_I18N_host
     src/pageadapter.h
     src/search/searchcatalog.cpp
     src/search/searchcatalog.h
-    src/settingsappadaptor.cpp
-    src/settingsappadaptor.h
-    src/settingslaunchcontroller.cpp
-    src/settingslaunchcontroller.h
 )
 list(REMOVE_ITEM PLASMAZONES_SETTINGS_I18N_host ${PLASMAZONES_SETTINGS_I18N_plasmazones})
 

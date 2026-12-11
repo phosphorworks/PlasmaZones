@@ -101,7 +101,7 @@ hand-written file list and qmldir changed differently from the source and broke 
 The settings app links no QML module, so that the process has one copy of each, which a control module loaded as a
 plugin can import too. It loads the SHARED form of `Phosphor.Components`, `org.phosphor.zonerendering`,
 `org.phosphor.control`, `org.phosphor.animation` and `org.phosphor.surface` from
-`<libdir>/phosphor-works/plasmazones/qml`, which `main.cpp` adds to its import path. When PlasmaZones links an installed
+`<libdir>/phosphor-works/plasmazones/qml`, which the settings host adds to its import path. When PlasmaZones links an installed
 phosphor-libs, the modules of phosphor-libs come from Qt's QML path. The daemon links the static modules with
 `Q_IMPORT_QML_PLUGIN`.
 
@@ -110,6 +110,37 @@ phosphor-libs, the modules of phosphor-libs come from Qt's QML path. The daemon 
 | Name a new shared module in `QML_MODULES` of `phosphor_install_embedded` in `settings/CMakeLists.txt`, and its `*QmlShared` target in the `add_dependencies` list above it. | Otherwise it is not installed, and an installed settings app cannot import it. The dependency builds it before the app, for the compiler of the app's QML and for a run from the build tree. |
 | Do not link a QML module or its plugin into the settings app. The backing library of a SHARED module is correct when the app needs its C++ API, as for `org.phosphor.animation`. | A linked module is a second copy of the module's types. |
 | Put `Q_IMPORT_QML_PLUGIN` (the daemon) at FILE scope. | In an anonymous namespace, the extern symbol binds internally, and the link gives an undefined reference. |
+
+## The host tier of the settings app
+
+The settings app has two tiers. The host tier in `settings/host/` (namespace `Facet`) is what the app needs for any
+module that it shows. The pages in `settings/src/` and `settings/qml/` are the other tier. The host links only
+phosphor-libs and Qt, and loads the shared QML modules from the import directory.
+
+| Part of the host | What it does |
+| --- | --- |
+| `SettingsHost` | Holds the navigation through the `ApplicationController` of phosphor-control, the `ModuleHost` over it, and the deep links. It also loads the catalogs, names the app, picks the Qt Quick Controls style and adds the import directory. |
+| `HostCommandLine` | Reads `--page`, `--setting` and `--section` into one address (`page#anchor`). The app adds its own options, such as `--check-pages`. |
+| `HostLaunchController`, `HostAppAdaptor` | Claim the D-Bus name `org.phosphor_works.Facet` and export `setActivePage`. A second launch calls `forwardToRunningInstance()` and exits. |
+
+The pages are still built into the app. `main.cpp` gives the host the `ApplicationController` that the pages register
+into, and a navigator that opens an address among them. The host makes its `ModuleHost`, but does not start it while
+the pages are built in.
+
+The host firewall (`settings/host/cmake/SettingsHostFirewall.cmake`) runs at the end of each configure. The configure
+fails in these cases. The error names the link or the include directory, and for a link the chain of links.
+
+- The host links a target of the app, such as `plasmazones_core` or a page library.
+- The host links a library other than phosphor-libs or Qt. This includes a shared QML module, which the host loads
+  from the import directory.
+- The host compiles with an include directory of the app.
+
+| Build rule | Reason |
+| --- | --- |
+| Give the host what is the app's own at run time: the catalogs, the version, the navigator. | A link or an include of the app fails the firewall. |
+| Keep `project()` and the empty `INCLUDE_DIRECTORIES` at the top of `settings/host/CMakeLists.txt`. | The firewall finds the app as every directory outside the project of the host. The root `CMakeLists.txt` gives every directory the include directory of the generated headers, which is the app's. |
+| Before the host links a new library of phosphor-libs, add its package to `PLASMAZONES_PHOSPHOR_PACKAGES` in `cmake/PlasmaZonesDependencies.cmake`. | With `PHOSPHOR_LIBS_INSTALLED` (the Nix package), the firewall allows only the packages of that list. |
+| Add a case to `test_settings_host_firewall_*` (`settings/tests/CMakeLists.txt`) when you change the rule. | Each case configures a fixture with the shape of the app, and a case that breaks the rule must fail with the firewall's message. |
 
 ## See also
 

@@ -1332,6 +1332,54 @@ phosphor_apply_test_isolation(plasmazones-settings test_settings_page_check)
 phosphor_append_test_environment(test_settings_page_check "QT_QPA_PLATFORM=offscreen"
                                  "XDG_DATA_DIRS=${_pz_page_check_data}" "QT_FORCE_STDERR_LOGGING=1")
 
+# The host tier (settings/host): the deep-link address of the command line,
+# the navigation, and the deep-link adaptor on the private bus. It links the
+# host, phosphor-control, phosphor-dbus and Qt, and no source of the app.
+add_executable(test_settings_host host/test_settings_host.cpp)
+target_link_libraries(test_settings_host PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_settings_host
+    PhosphorControl::PhosphorControl PhosphorDBus::PhosphorDBus)
+add_test(NAME test_settings_host COMMAND test_settings_host)
+
+# The host firewall (settings/host/cmake/SettingsHostFirewall.cmake) on a
+# fixture with the shape of the app (host/firewall-fixture). Each case
+# configures the fixture with one link or include directory. A case that
+# breaks the rule must fail the configure with the firewall's message, and the
+# clean cases must configure. The configure of this tree applies the same rule
+# to the real host.
+set(_pz_host_firewall_cases
+    # case                 expected output
+    clean                  ""
+    packages_clean         ""
+    qml_module_link        "Firewall settings-host: fixture_host reaches FakeQmlShared, which matches none of the allowed patterns"
+    packages_other_link    "Firewall settings-host: fixture_host reaches OtherPkg::Lib, which matches none of the allowed patterns"
+    app_link               "Firewall settings-host: fixture_host reaches app_core, which matches none of the allowed patterns"
+    page_link              "Firewall settings-host: fixture_host reaches app_pages, which matches none of the allowed patterns.*fixture_host -> app_pages"
+    library_link           "Firewall settings-host: fixture_host reaches PhosphorFakeEngine, which matches none of the allowed patterns"
+    app_include            "Firewall settings-host: fixture_host compiles with the include directory .*/app-include, which is a directory of the app"
+    app_include_inherited  "Firewall settings-host: fixture_host compiles with the include directory .*/app-include, which is a directory of the app"
+)
+while(_pz_host_firewall_cases)
+    list(POP_FRONT _pz_host_firewall_cases _pz_case _pz_expected)
+    set(_pz_test test_settings_host_firewall_${_pz_case})
+    add_test(NAME ${_pz_test}
+        COMMAND ${CMAKE_COMMAND} -E env --unset=CMAKE_PREFIX_PATH
+            ${CMAKE_COMMAND} --fresh -S "${CMAKE_CURRENT_SOURCE_DIR}/host/firewall-fixture"
+                -B "${CMAKE_CURRENT_BINARY_DIR}/host-firewall/${_pz_case}" -G "${CMAKE_GENERATOR}"
+                "-DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}" "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
+                "-DPHOSPHOR_LIBS_CMAKE_DIR=${PHOSPHOR_LIBS_CMAKE_DIR}"
+                "-DSETTINGS_HOST_CMAKE_DIR=${PROJECT_SOURCE_DIR}/settings/host/cmake"
+                "-DFIXTURE_CASE=${_pz_case}")
+    if(_pz_expected)
+        # CMake wraps the lines of an error message at a space.
+        string(REPLACE " " "[ \n]+" _pz_expected "${_pz_expected}")
+        set_tests_properties(${_pz_test} PROPERTIES PASS_REGULAR_EXPRESSION "${_pz_expected}")
+    else()
+        set_tests_properties(${_pz_test} PROPERTIES FAIL_REGULAR_EXPRESSION "Firewall")
+    endif()
+    set_tests_properties(${_pz_test} PROPERTIES LABELS firewall)
+    phosphor_apply_command_test_isolation(${_pz_test})
+endwhile()
+
 # ─── ABOVE THIS LINE: ADD NEW TESTS ───
 # The isolation reads the TESTS of this folder, so a test registered below it
 # runs on the user's session bus and in the user's XDG folders. The root

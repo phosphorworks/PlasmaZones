@@ -70,6 +70,7 @@
 
 #include <PhosphorProtocol/ServiceConstants.h>
 #include "common/appidentity.h"
+#include "hostidentity.h"
 #include <PhosphorSurface/SurfaceShaderRegistry.h>
 
 using PhosphorSurfaceShaders::SurfaceShaderRegistry;
@@ -127,7 +128,7 @@ public:
 private:
     static QStringList watchedNames()
     {
-        return {QString(PhosphorProtocol::Service::Name), QString(PlasmaZones::AppIdentity::SettingsAppId),
+        return {QString(PhosphorProtocol::Service::Name), QString(Facet::HostIdentity::AppId),
                 QString(PlasmaZones::AppIdentity::EditorAppId)};
     }
 

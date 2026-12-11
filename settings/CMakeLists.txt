@@ -74,6 +74,11 @@ set_target_properties(plasmazones_shaderpreview PROPERTIES
 set_target_properties(plasmazones_shaderpreview PROPERTIES INSTALL_RPATH "$ORIGIN")
 install(TARGETS plasmazones_shaderpreview LIBRARY DESTINATION ${PLASMAZONES_PRIVATE_LIBDIR} NAMELINK_SKIP)
 
+# The host tier: the window's navigation, the ModuleHost, the deep links, the
+# single-instance claim and the translations, behind a firewall that keeps it
+# free of the app (host/CMakeLists.txt). The app links it beside its pages.
+add_subdirectory(host)
+
 set(plasmazones_settings_SRCS
     src/main.cpp
     src/search/searchcatalog.h
@@ -344,10 +349,6 @@ set(plasmazones_settings_SRCS
     src/services/algorithmservice.cpp
     src/services/layoutstore.h
     src/services/layoutstore.cpp
-    src/settingslaunchcontroller.h
-    src/settingslaunchcontroller.cpp
-    src/settingsappadaptor.h
-    src/settingsappadaptor.cpp
     # DaemonController — daemon lifecycle management (start/stop/status)
     src/daemoncontroller.h
     src/daemoncontroller.cpp
@@ -439,6 +440,7 @@ if(Qt6LinguistTools_FOUND AND Python3_Interpreter_FOUND AND TARGET update-ts)
             COMMAND Qt6::lupdate -no-obsolete
                 -I ${PROJECT_SOURCE_DIR}/libs/plasmazones-core/src
                 -I ${CMAKE_CURRENT_SOURCE_DIR}/src
+                -I ${CMAKE_CURRENT_SOURCE_DIR}/host/src
                 -I ${phosphor-libs_SOURCE_DIR}/libs/phosphor-control/include
                 ${_pz_part_cpp} ${_pz_part_extra} "@${_pz_list}"
                 -ts ${_pz_part_work})
@@ -851,8 +853,8 @@ qt_add_resources(plasmazones-settings "whatsnew_data"
 
 target_link_libraries(plasmazones-settings
     PRIVATE
+        plasmazones_settings_host  # the host tier (host/)
         plasmazones_core
-        PhosphorDBus::PhosphorDBus  # SingleInstanceService, so that one settings app runs in each session
         PhosphorZoneRendering::PhosphorZoneRendering
         PhosphorRendering::PhosphorRendering  # ShaderEffect, the raw item the animation and
                                               # pointer previews instantiate (main.cpp and the

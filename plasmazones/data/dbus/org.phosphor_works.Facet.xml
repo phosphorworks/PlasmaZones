@@ -6,29 +6,30 @@ SPDX-License-Identifier: GPL-3.0-or-later
 -->
 <node>
     <!--
-        SettingsApp single-instance D-Bus interface.
+        The deep-link D-Bus interface of Facet, the settings host
+        (settings/host/src/hostappadaptor.h).
 
         Hosted by plasmazones-settings at:
             service: org.phosphor_works.Facet
             path:    /org/phosphor_works/Facet
 
-        A second plasmazones-settings launcher forwards a "page" launch request here
-        so the existing settings window can navigate to the requested page
-        instead of spawning a parallel process. The running instance does NOT
-        attempt to raise its own window — see org.phosphor_works.PlasmaZones.Editor.xml
-        for the Wayland focus-steal rationale.
+        A second plasmazones-settings launch forwards its deep link here, so
+        the running settings window opens the page instead of a second
+        process. The running instance does NOT attempt to raise its own
+        window: see org.phosphor_works.PlasmaZones.Editor.xml for the Wayland
+        focus-steal rationale.
 
-        Mirror interface: EditorApp.
+        Mirror interface: org.phosphor_works.PlasmaZones.Editor.
     -->
     <interface name="org.phosphor_works.Facet">
         <annotation name="org.gtk.GDBus.DocString"
-                    value="Single-instance launch forwarding for plasmazones-settings."/>
+                    value="Deep links for a running plasmazones-settings."/>
         <method name="setActivePage">
             <annotation name="org.gtk.GDBus.DocString"
-                        value="Switch the running settings window to the given page identifier."/>
+                        value="Open the given page in the running settings window, and reveal the anchor when the address has one."/>
             <arg name="page" type="s" direction="in">
                 <annotation name="org.gtk.GDBus.DocString"
-                            value="Page ID (e.g. 'overview', 'snapping', 'tiling'). Must be in validPageNames() (settings/src/pages/pagetopology.h)."/>
+                            value="A page ID (for example 'overview', 'snapping' or 'tiling'), with an optional '#anchor' that names a setting or a section of the page. An unknown page ID is ignored."/>
             </arg>
         </method>
     </interface>
