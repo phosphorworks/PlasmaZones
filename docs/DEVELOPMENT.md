@@ -142,6 +142,22 @@ fails in these cases. The error names the link or the include directory, and for
 | Before the host links a new library of phosphor-libs, add its package to `PLASMAZONES_PHOSPHOR_PACKAGES` in `cmake/PlasmaZonesDependencies.cmake`. | With `PHOSPHOR_LIBS_INSTALLED` (the Nix package), the firewall allows only the packages of that list. |
 | Add a case to `test_settings_host_firewall_*` (`settings/tests/CMakeLists.txt`) when you change the rule. | Each case configures a fixture with the shape of the app, and a case that breaks the rule must fail with the firewall's message. |
 
+## The plasmazones control module
+
+`settings/modules/plasmazones/` builds the plugin `plasmazones` of the `control` seam of phosphor-control. It holds
+what only PlasmaZones has: the About page, and the sections that it adds to pages of the `placement` module of
+phosphor-engine-libs. These are the rendering device, the consent for KWin's per-output virtual desktops and the
+replacement of the KWin desktop shortcuts. Each section has a staging domain over its keys in the config file that the
+two modules share. `settings/placementhost/` holds what PlasmaZones gives the placement module through
+`PlacementSettingsHost`, and `settings/tests/module/` tests both.
+
+| Build rule | Reason |
+| --- | --- |
+| Do not link `PhosphorPlacementSettings` into the plugin. A firewall (`phosphor_link_firewall`) at the end of `settings/modules/plasmazones/CMakeLists.txt` fails the configure when it does. | The two modules meet only through extension slots and the config file. |
+| Translate the QML of the plugin with the `PlasmaZonesI18n` singleton, in the context `plasmazones`. | The strings go to `control-module-plasmazones_*.ts`. The module loads no catalog. Its host loads it, as the settings app does in `settings/src/main.cpp`. |
+| Give the metadata (`plasmazones-module.json`) its translations through `TS_FILES` of `phosphor_add_control_module_metadata`. | The names of pages and search entries are translated at build time. |
+| Keep the keys of a section in the HostSettings schema (`libs/plasmazones-core/src/common/hostsettings.cpp`). | Each domain takes the default and the validator of its keys from the schema. |
+
 ## See also
 
 - [Build and install](BUILD.md)

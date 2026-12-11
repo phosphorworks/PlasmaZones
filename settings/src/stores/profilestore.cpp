@@ -35,13 +35,7 @@ namespace {
 
 // Profiles first shipped in the same release as config schema v5, so no
 // older stamp can name a profile-shaped file this store knows how to read.
-constexpr int kProfOldestReadableVersion = 5;
-// Frozen v5 spellings of the zone-color groups, used only by the pre-v6
-// child-delta refusal below (the same migration-freeze exemption the
-// configmigration_v*.cpp constants carry).
-constexpr QLatin1String kProfV5ColorsGroup{"Snapping.Zones.Colors"};
-constexpr QLatin1String kProfV5LabelsGroup{"Snapping.Zones.Labels"};
-constexpr QLatin1String kProfV5KeyFontColor{"FontColor"};
+constexpr int kProfOldestReadableVersion = ConfigMigration::OldestProfileVersion;
 constexpr QLatin1String kProfIdKey{"id"};
 constexpr QLatin1String kProfNameKey{"name"};
 constexpr QLatin1String kProfDescriptionKey{"description"};
@@ -172,37 +166,7 @@ bool ProfileStore::readProfileFile(const QString& path, Record* out) const
             return false;
         }
 
-        QJsonObject flat = root.value(kProfConfigKey).toObject();
-
-        // A pre-v6 CHILD delta touching the v5 zone-color surface cannot be
-        // migrated faithfully in isolation: whether its color values were
-        // palette snapshots or deliberate picks depends on the UseSystem
-        // state resolved through its parents, which this per-file path does
-        // not see. Drop ONLY the ambiguous color entries and keep the
-        // profile — the child then inherits its parent's colors, the
-        // closest defensible reading — rather than refusing the whole file,
-        // which would silently re-root its own children onto the wrong
-        // resolution baseline. Root profiles diff against the defaults
-        // blob, so their own delta carries the whole story and migrates
-        // confidently.
-        if (fileVersion < 6 && !QUuid(root.value(kProfParentKey).toString()).isNull()) {
-            const bool touchesZoneColors = !flat.value(kProfV5ColorsGroup).toObject().isEmpty()
-                || flat.value(kProfV5LabelsGroup).toObject().contains(kProfV5KeyFontColor);
-            if (touchesZoneColors) {
-                qCWarning(lcConfig) << "ProfileStore: profile file" << path
-                                    << "is a version-5 child profile overriding zone colors; their"
-                                    << "snapshot-vs-pick intent needs its parents, so the color entries are"
-                                    << "dropped and the profile inherits its parent's colors";
-                flat.remove(kProfV5ColorsGroup);
-                QJsonObject labels = flat.value(kProfV5LabelsGroup).toObject();
-                labels.remove(kProfV5KeyFontColor);
-                if (labels.isEmpty()) {
-                    flat.remove(kProfV5LabelsGroup);
-                } else {
-                    flat[kProfV5LabelsGroup] = labels;
-                }
-            }
-        }
+        const QJsonObject flat = root.value(kProfConfigKey).toObject();
 
         // Translate the flat delta into the nested config.json shape the
         // migration steps walk, run the chain, then flatten back through the
@@ -224,11 +188,12 @@ bool ProfileStore::readProfileFile(const QString& path, Record* out) const
             setGroupAtSegments(nested, segments, it.value().toObject());
         }
         nested[ConfigKeys::versionKey()] = fileVersion;
-        // ExternalImports::Disabled: this root is a profile's sparse DELTA,
-        // not the live config. A step that reads the filesystem (v7→v8 imports
-        // the per-event timing override files) would otherwise stamp the
-        // migrating machine's own state into every profile it touches.
-        ConfigMigration::runMigrationChainInMemory(nested, ConfigMigration::ExternalImports::Disabled);
+        // The same migration that the settings module runs through the
+        // ConfigMigrationHost. The chain runs with ExternalImports::Disabled,
+        // because this root is the sparse delta of a profile, not the live
+        // config. A pre-v6 child also loses its zone colors, whose meaning
+        // depends on its parents.
+        ConfigMigration::migrateProfileDelta(nested, !QUuid(root.value(kProfParentKey).toString()).isNull());
         // The chain advances to ConfigSchemaVersion; a store configured for a
         // DIFFERENT target (tests inject formatVersion) cannot use the result.
         if (nested.value(ConfigKeys::versionKey()).toInt() != m_config.formatVersion) {

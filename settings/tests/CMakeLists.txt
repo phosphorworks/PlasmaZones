@@ -2,7 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # The tests of the settings app. They link only libs/ and the shared test
-# support, so that they can move to the Facet repository with the app.
+# support, so that they can move to the Facet repository with the app. The
+# tests in module/ are the exception. They test the `plasmazones` module
+# plugin and the host registrations of PlasmaZones (settings/placementhost),
+# which stay in PlasmaZones.
 
 include(${PLASMAZONES_TEST_SUPPORT_DIR}/cmake/PlasmaZonesTestSupport.cmake)
 plasmazones_test_directory()
@@ -1379,6 +1382,42 @@ while(_pz_host_firewall_cases)
     set_tests_properties(${_pz_test} PROPERTIES LABELS firewall)
     phosphor_apply_command_test_isolation(${_pz_test})
 endwhile()
+
+# The `plasmazones` control module plugin, and what the app gives the
+# settings modules through the host contracts of the engine runtime. The
+# module tests load the plugin of this build and the `placement` plugin of
+# the engine-libs tree. Both are staged under the build tree, which allows the
+# loading of a library where /tmp may not.
+set(PZ_MODULE_STAGING_DIR ${CMAKE_CURRENT_BINARY_DIR}/module-staging)
+file(MAKE_DIRECTORY ${PZ_MODULE_STAGING_DIR})
+foreach(_pz_test test_plasmazones_module_testhost test_plasmazones_module_domains)
+    add_executable(${_pz_test} module/${_pz_test}.cpp module/PlasmaZonesModuleHarness.cpp
+        module/PlasmaZonesModuleHarness.h)
+    target_include_directories(${_pz_test} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/module)
+    target_link_libraries(${_pz_test} PRIVATE Qt6::Test Qt6::Core Qt6::Gui plasmazones_core
+        plasmazones_placement_host PhosphorControl::PhosphorControl PhosphorControl::PhosphorControlTest
+        PhosphorRegistry::PhosphorRegistry Qt6::Qml Qt6::Quick)
+    add_dependencies(${_pz_test} plasmazones_control_module PhosphorPlacementSettingsModule)
+    # The QML of the module imports org.phosphor.control, which imports
+    # org.phosphor.animation. The test loads both from qml_install/.
+    foreach(_pz_qml_shared IN ITEMS PhosphorControlQmlSharedplugin PhosphorAnimationQmlSharedplugin)
+        if(TARGET ${_pz_qml_shared})
+            add_dependencies(${_pz_test} ${_pz_qml_shared})
+        endif()
+    endforeach()
+    target_compile_definitions(${_pz_test} PRIVATE
+        "P_PLASMAZONES_MODULE_PLUGIN=\"$<TARGET_FILE:plasmazones_control_module>\""
+        "P_PLACEMENT_MODULE_PLUGIN=\"$<TARGET_FILE:PhosphorPlacementSettingsModule>\""
+        "P_MODULE_STAGING_DIR=\"${PZ_MODULE_STAGING_DIR}\""
+        # The shared QML modules of the build, such as org.phosphor.control,
+        # where the settings app loads them from in the build tree.
+        "P_QML_IMPORT_DIR=\"${CMAKE_BINARY_DIR}/qml_install\"")
+    add_test(NAME ${_pz_test} COMMAND ${_pz_test})
+endforeach()
+add_executable(test_plasmazones_host_registrations module/test_plasmazones_host_registrations.cpp)
+target_link_libraries(test_plasmazones_host_registrations PRIVATE Qt6::Test Qt6::Core plasmazones_core
+    plasmazones_placement_host)
+add_test(NAME test_plasmazones_host_registrations COMMAND test_plasmazones_host_registrations)
 
 # ─── ABOVE THIS LINE: ADD NEW TESTS ───
 # The isolation reads the TESTS of this folder, so a test registered below it

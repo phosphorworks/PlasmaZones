@@ -33,6 +33,10 @@ set(plasmazones_core_SRCS
     src/common/hostsettings.h
     src/common/kwinperoutputdesktops.cpp
     src/common/kwinperoutputdesktops.h
+    src/common/workspacesprerequisite.cpp
+    src/common/watchpath.cpp
+    src/common/workspacesprerequisite.h
+    src/common/watchpath.h
     src/core/platform/supportreport.cpp
     src/core/platform/supportreport.h
     # layersurface moved to PhosphorWayland; shaderregistry/params moved to PhosphorShaders
@@ -46,6 +50,7 @@ set(plasmazones_core_SRCS
     src/core/utils/modifierutils.cpp
     src/core/utils/modifierutils.h
     src/config/configmigration.cpp
+    src/config/configmigration_imports.cpp
     src/config/configmigration.h
     src/config/configmigration_v2.cpp
     src/config/configmigration_v3.cpp

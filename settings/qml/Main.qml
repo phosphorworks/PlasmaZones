@@ -180,6 +180,11 @@ PhosphorUi.SettingsAppWindow {
                 window.showToast(i18n("Your settings could not be written, so nothing was reset."));
                 return;
             }
+            // The page has nothing that a reset can put back to its default.
+            if (reason === "reset-unsupported") {
+                window.showToast(i18n("This page cannot be reset."));
+                return;
+            }
             if (reason === "config-unreadable") {
                 window.showToast(i18n("Nothing was reset because %1 cannot be read. Repair that file, then try again.", window.appState.configFile.path));
                 return;

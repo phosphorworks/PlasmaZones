@@ -15,6 +15,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Settings has a host tier**: the deep links, the single-instance claim and the loading of the translations of Settings now use only phosphor-libs and Qt. A build check stops the build when this part uses code of PlasmaZones. Settings looks and works the same.
 - **Settings loads the shared QML modules from the PlasmaZones library directory**: the settings app now loads the shared QML modules from `<libdir>/phosphor-works/plasmazones/qml`. Earlier, it had its own copy of each module. Settings looks and works the same. The packages install the new directory.
 - **A second launch stops waiting sooner for a hung editor or Settings**: when you open the editor, or a page of Settings, while it already runs, the new launch sends its request to the running window. When that window does not answer, the editor now stops waiting after about 6 seconds, where it took about 56. Settings stops after about 3 seconds, where it took about 28.
+- **The PlasmaZones part of Settings is also a control module plugin**: the plugin `plasmazones` holds the About page, the rendering device, the consent for KWin's per-output virtual desktops and the replacement of the KWin desktop shortcuts. A settings app of phosphor-control can load it next to the `placement` module, and it saves to the same config file. The build installs both plugins in `<Qt plugin dir>/phosphor-works/control`. The Settings app of PlasmaZones looks and works the same.
 
 ## [3.6.1] - 2026-12-10
 
