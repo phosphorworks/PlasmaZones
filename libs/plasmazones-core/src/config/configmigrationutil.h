@@ -3,9 +3,10 @@
 
 // Helpers shared across the per-version migration steps. The dot-path JSON
 // helpers walk a nested QJsonObject by a dot-separated group path, preserving
-// sibling sub-groups at every ancestor; withRuleSet at the end is the one
-// rules.json read-modify-write scaffold every finalizer that touches the rule
-// store goes through. Inline so each consumer TU (the migration steps
+// sibling sub-groups at every ancestor; withRuleSet at the end is the
+// rules.json read-modify-write scaffold of the finalizers that touch the rule
+// store. The v11 capture-overlay seed reads the store itself, because it must
+// know when the load fails. Inline so each consumer TU (the migration steps
 // configmigration_v2/v4/v5/v6.cpp, the v4 and v8 finalizers, plus
 // ProfileStore's delta translation) gets one definition without an ODR clash.
 

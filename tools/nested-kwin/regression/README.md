@@ -35,6 +35,7 @@ The exit status of run.sh:
 - The build tree (`build/bin`), `qdbus6`, `gdbus`, `dbus-monitor` and `kscreen-doctor`.
 - python3 with the GTK4 bindings (PyGObject).
 - PySide6 for `f345-caption-push`, `f1154`, `f1156`, `f1157` (with its xcb platform plugin for `f1157`), `f1182` and `f1333`.
+- Spectacle for `f136-capture-overlay-scroll` and `f136-capture-overlay-snap`.
 - Xwayland for flag X.
 - Flag F probes use `fakeinput/`. run.sh builds it into `<build>/regression-fakeinput` (Qt6 Gui and KWayland).
 - Flag U probes use `untiledclient/`. run.sh builds it into `<build>/regression-untiledclient` (a C compiler,
@@ -251,6 +252,7 @@ daemon died or was replaced.
 | f105-own-workspace-strip-focus-fullscreen-center / -maximize-center | 1 | the row without `-center`, with the strip set to center the focused column (CenterFocusedColumn always). The strip must center s2 again after its return (PlasmaZones#105) |
 | fown-borderless | 1 | with the BorderlessOwnWorkspace option on, a window with no title bar that covers the output moves to a new workspace, and comes back when it gets its title bar and frame back (#1201) |
 | fown-visitor | 1 | a window that opens while the monitor shows an own workspace goes to the workspace the owner came from, and its close brings the monitor back to the owner (#1201, kde-fullscreen-spaces#3) |
+| f136-capture-overlay-scroll / -snap | 1, F | Needs Spectacle. Every own-workspace option is on. The premade rule refuses the Spectacle region selector an own workspace. While the selector is up and after the recording starts, the monitor stays on its workspace, and a click on a window reaches it. On a scrolling screen, a click on a tab pill activates its tab while the input-transparent recording frame covers every desktop (PlasmaZones#136) |
 | fclaim-release-PATH-MODE | 1 (2 for output) | each release path of the maximize-to-edges claim (PATH float, snap, flip, desktop, fullscreen, output; MODE tile or scroll) leaves KWin's maximize bit where the engine has the window, and the next maximize and restore move both together (workspace#28) |
 | fmaximize-daemon-restart-tile / -scroll / -monocle | 1 | a window an engine maximized (a tile or a column maximized to the edges, or a monocle stack) keeps its maximize while the daemon is down and after it returns, with no un-maximize on the way, and a user restore after the restart still restores it |
 | fscale-fixed-device-pixels | 1, S | at scale 1.25, a layout whose fixed zones count device pixels snaps a window to the zone divided by the scale; the same zones counted in logical pixels are the control |

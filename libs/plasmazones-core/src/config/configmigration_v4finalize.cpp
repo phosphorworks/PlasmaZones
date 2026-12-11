@@ -867,6 +867,13 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
         appendLayoutAppRulesAsSnapToZone(rules, layoutsDir);
     }
 
+    // ── Premade capture-overlay rules ──────────────────────────────────────
+    // Seeded here for the same reason as the Steam rule. Last, so that the
+    // band priorities of the converted rules stay what they were before these
+    // rules existed. A config that was converted earlier gets them through
+    // the v11 step (see seedCaptureOverlayRules).
+    appendCaptureOverlayDefaultRules(rules);
+
     // Stamp a band priority onto the Exclude / animation-exclusion / SnapToZone
     // rules the helpers above left at 0, so they display sensibly on a fresh load instead of all
     // reading "Priority 0".

@@ -124,7 +124,11 @@ namespace PlasmaZones {
 /// v10: Rendering.Backend is retired, because plasmazonesd renders through
 ///     Vulkan only. The key goes, and the Rendering group with it when the key
 ///     was all it held (see migrateV9ToV10).
-inline constexpr int ConfigSchemaVersion = 10;
+/// v11: the premade capture-overlay rules, which keep the region selectors of
+///     screenshot and screen-cast tools out of the own workspaces. The step
+///     leaves a marker key in the root, and seedCaptureOverlayRules adds the
+///     rules to rules.json once in the finalize pass (see migrateV10ToV11).
+inline constexpr int ConfigSchemaVersion = 11;
 
 class PLASMAZONES_EXPORT ConfigMigration
 {
@@ -448,6 +452,24 @@ public:
     /// it held. Rendering.Gpu and every other key stay. Pure config → config,
     /// so it is correct for a sparse profile delta too. Stamps `_version = 10`.
     static void migrateV9ToV10(QJsonObject& root);
+
+    /// v10 → v11: the premade capture-overlay rules.
+    ///
+    /// On the live config (@p liveConfig, the chain's ExternalImports::Enabled),
+    /// leaves the marker key `_v11CaptureOverlayRulesStash` in the root, for
+    /// seedCaptureOverlayRules. On a profile delta or an imported file it only
+    /// stamps the version: a marker there would reach the live config when the
+    /// profile is applied, and bring back a rule the user deleted. Stamps
+    /// `_version = 11`.
+    static void migrateV10ToV11(QJsonObject& root, bool liveConfig);
+
+    /// Add each premade capture-overlay rule (captureOverlayDefaultRules) that
+    /// is not in rules.json, when the config root holds the v11 marker key,
+    /// then remove the key. A rule that the user deletes later does not come
+    /// back. Runs in the finalize pass, after finalizeV4Conversion. Returns
+    /// false when a write fails, when the timing curves of rules.json are not
+    /// split, or when the store refuses a rule.
+    static bool seedCaptureOverlayRules(const QString& jsonPath);
 
     /// Prune the retired provider-default catch-all assignment rule from
     /// rules.json. Runs from @ref finalizeV4Conversion's idempotent cleanup

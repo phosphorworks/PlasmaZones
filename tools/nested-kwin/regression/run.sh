@@ -228,6 +228,8 @@ fclaim-release-output-scroll fclaim-release.sh 2 - PZ_CLAIM_PATH=output PZ_FOWN_
 fown-visitor fown-visitor.sh 1 -
 fown-restart-tile fown-restart.sh 1 - PZ_FOWN_MODE=tile
 fown-restart-scroll fown-restart.sh 1 - PZ_FOWN_MODE=scroll
+f136-capture-overlay-scroll f136-capture-overlay-input.sh 1 F PZ_F136_MODE=scroll
+f136-capture-overlay-snap f136-capture-overlay-input.sh 1 F PZ_F136_MODE=snap
 f1266-strip-fullscreen-keeps-column f1266-strip-fullscreen-keeps-column.sh 1 -
 f105-own-workspace-strip-focus-fullscreen f105-own-workspace-strip-focus.sh 1 - PZ_FOWN_MODE=fullscreen
 f105-own-workspace-strip-focus-maximize f105-own-workspace-strip-focus.sh 1 - PZ_FOWN_MODE=maximize

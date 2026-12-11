@@ -122,9 +122,10 @@ private Q_SLOTS:
 
     void init()
     {
-        // The controller restores last session's map from this file and
-        // writes it back on destruction; every case starts from no file.
+        // The controller restores last session's map and its own workspaces
+        // from these files and writes them back. Every case starts from none.
         QFile::remove(PhosphorPaths::appStateDir() + QStringLiteral("/workspaces.json"));
+        QFile::remove(PhosphorPaths::appStateDir() + QStringLiteral("/own-workspaces.json"));
     }
 
     /// With no per-output report at all the compositor is not there, nothing
@@ -195,6 +196,64 @@ private Q_SLOTS:
         QTest::qWait(400);
         for (const QList<QVariant>& call : std::as_const(removes)) {
             QVERIFY2(call.at(0).toString() != QStringLiteral("d3"), "a desktop holding a window was reaped");
+        }
+    }
+
+    /// A window that goes fullscreen takes an own workspace, unless it is a
+    /// dialog, a notification, a helper window that keeps out of the task bar
+    /// or a window that a rule keeps out. Those stay with what is on their
+    /// workspace, as the region selector of a screenshot tool must.
+    void ownWorkspace_isRefusedForAccessoriesAndRuleExclusions_data()
+    {
+        QTest::addColumn<QString>("kind");
+        QTest::addColumn<bool>("opens");
+        QTest::newRow("plain") << QStringLiteral("plain") << true;
+        QTest::newRow("transient") << QStringLiteral("transient") << false;
+        QTest::newRow("notification") << QStringLiteral("notification") << false;
+        QTest::newRow("skip taskbar") << QStringLiteral("skipTaskbar") << false;
+        QTest::newRow("excluded by rule") << QStringLiteral("rule") << false;
+    }
+    void ownWorkspace_isRefusedForAccessoriesAndRuleExclusions()
+    {
+        QFETCH(QString, kind);
+        QFETCH(bool, opens);
+        World world;
+        world.addScreen(ScreenA, 0);
+        // d1 holds a second window, so the fullscreen one is not alone there,
+        // and d2 is the trailing empty an own workspace takes.
+        world.vdm.commit({QStringLiteral("d1"), QStringLiteral("d2")});
+        world.registry.upsert(QStringLiteral("other"), onDesktop(1));
+        world.build();
+        world.controller->setOwnWorkspaceOptions(/*fullscreen=*/true, /*maximized=*/false, /*borderless=*/false);
+        PhosphorEngine::WindowRegistry* const registry = &world.registry;
+        world.controller->setOwnWorkspaceStateProvider([registry, kind](const QString& instanceId) {
+            WorkspaceController::OwnWorkspaceWindowState state;
+            const auto meta = registry->metadata(instanceId);
+            state.fullscreen = meta && meta->isFullscreen.value_or(false);
+            return state;
+        });
+        world.controller->setOwnWorkspaceRefusal([kind](const QString&) {
+            return kind == QStringLiteral("rule");
+        });
+        world.controller->start();
+        world.vdm.updateScreenDesktop(ScreenA, 1);
+        QVERIFY(world.reconciler().isAdopted());
+        QTest::qWait(150);
+
+        QSignalSpy moves(world.controller.get(), &WorkspaceController::windowWorkspaceMoveRequested);
+        PhosphorEngine::WindowMetadata meta = onDesktop(1);
+        meta.isFullscreen = true;
+        meta.isTransient = kind == QStringLiteral("transient");
+        meta.isNotification = kind == QStringLiteral("notification");
+        meta.skipTaskbar = kind == QStringLiteral("skipTaskbar");
+        world.registry.upsert(QStringLiteral("w"), meta);
+        if (opens) {
+            QTRY_VERIFY_WITH_TIMEOUT(!moves.isEmpty(), 1000);
+            QCOMPARE(moves.at(0).at(0).toString(), QStringLiteral("w"));
+            QCOMPARE(moves.at(0).at(2).toInt(), 2);
+        } else {
+            QTest::qWait(500);
+            QVERIFY2(moves.isEmpty(), "the window was moved to an own workspace");
         }
     }
 

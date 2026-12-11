@@ -321,6 +321,9 @@ QString actionLabel(const RuleAction& action, const RuleModel::LabelLookup& snap
     if (action.type == ActionType::ExcludePlacement) {
         return PhosphorI18n::tr("Excluded from placement");
     }
+    if (action.type == ActionType::ExcludeOwnWorkspace) {
+        return PhosphorI18n::tr("Excluded from own workspaces");
+    }
     if (action.type == ActionType::ExcludeAnimations) {
         return PhosphorI18n::tr("Excluded from animations");
     }

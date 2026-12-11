@@ -28,6 +28,7 @@ enum class Flag {
     Modal,
     Maximizable,
     Decoration,
+    Tag, ///< the xdg-toplevel tag, a string field and no flag, but the same edge
 };
 
 struct Actions
@@ -48,6 +49,7 @@ constexpr Actions actionsFor(Flag flag)
     case Flag::SkipTaskbar:
     case Flag::SkipPager:
     case Flag::Maximizable:
+    case Flag::Tag:
         return {false, true, true};
     case Flag::SkipSwitcher:
     case Flag::Transient:
