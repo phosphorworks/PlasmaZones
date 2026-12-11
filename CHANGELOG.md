@@ -16,6 +16,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Settings loads the shared QML modules from the PlasmaZones library directory**: the settings app now loads the shared QML modules from `<libdir>/phosphor-works/plasmazones/qml`. Earlier, it had its own copy of each module. Settings looks and works the same. The packages install the new directory.
 - **A second launch stops waiting sooner for a hung editor or Settings**: when you open the editor, or a page of Settings, while it already runs, the new launch sends its request to the running window. When that window does not answer, the editor now stops waiting after about 6 seconds, where it took about 56. Settings stops after about 3 seconds, where it took about 28.
 
+### Fixed
+
+- **A maximize holds when only some desktops scroll**: with "Maximized windows get their own workspace" on, a window that you maximized in the scrolling strip was un-maximized on its own workspace at once, and came back to the strip. This occurred when the own workspace used no placement mode. For example, snapping and tiling were off, and a rule set the scrolling mode for one desktop only. Now the window stays maximized on its own workspace until you restore it. ([#137](https://github.com/phosphorworks/PlasmaZones/issues/137))
+
 ## [3.6.1] - 2026-12-10
 
 ### Changed

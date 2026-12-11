@@ -264,6 +264,25 @@ private Q_SLOTS:
         QCOMPARE(resolvePreTileRestore(/*haveLocalRect=*/true, true, false, true), PreTileRestore::Apply);
         QCOMPARE(resolvePreTileRestore(/*haveLocalRect=*/false, true, false, true), PreTileRestore::AskDaemon);
     }
+
+    // ── owedPlacementWaits ───────────────────────────────────────────────────
+    // A window in view in none of the states is placed now (F364).
+    void owedPlacement_plainWindow_paidNow()
+    {
+        QVERIFY(!owedPlacementWaits(/*minimized=*/false, /*fullscreen=*/false, /*maximized=*/false));
+    }
+    void owedPlacement_hiddenOrPresenting_waits()
+    {
+        QVERIFY(owedPlacementWaits(/*minimized=*/true, /*fullscreen=*/false, /*maximized=*/false));
+        QVERIFY(owedPlacementWaits(/*minimized=*/false, /*fullscreen=*/true, /*maximized=*/false));
+    }
+    // A strip window maximized onto its own workspace that does not tile keeps
+    // its maximize. Paying the placement there un-maximized it, and the daemon
+    // moved it back at once (#137).
+    void owedPlacement_maximized_waits()
+    {
+        QVERIFY(owedPlacementWaits(/*minimized=*/false, /*fullscreen=*/false, /*maximized=*/true));
+    }
 };
 
 QTEST_MAIN(TestPreTileDecisions)
