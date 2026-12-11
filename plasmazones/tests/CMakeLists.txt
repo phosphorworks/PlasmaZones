@@ -740,6 +740,12 @@ add_executable(test_migration_v9_to_v10 config/migrations/test_migration_v9_to_v
 target_link_libraries(test_migration_v9_to_v10 PRIVATE Qt6::Test Qt6::Core plasmazones_core)
 add_test(NAME test_migration_v9_to_v10 COMMAND test_migration_v9_to_v10)
 
+# v10 → v11: the premade capture-overlay rules, seeded once.
+add_executable(test_migration_v10_to_v11 config/migrations/test_migration_v10_to_v11.cpp)
+target_link_libraries(test_migration_v10_to_v11
+    PRIVATE Qt6::Test Qt6::Core plasmazones_core PhosphorRules::PhosphorRules)
+add_test(NAME test_migration_v10_to_v11 COMMAND test_migration_v10_to_v11)
+
 # Retired provider-default rule pruned from rules.json (finalizeV4Conversion cleanup).
 add_executable(test_provider_default_cleanup config/test_provider_default_cleanup.cpp)
 target_link_libraries(test_provider_default_cleanup

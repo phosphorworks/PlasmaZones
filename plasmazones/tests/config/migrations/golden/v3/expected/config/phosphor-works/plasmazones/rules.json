@@ -475,6 +475,90 @@
             },
             "name": "",
             "priority": 291
+        },
+        {
+            "actions": [
+                {
+                    "type": "excludeOwnWorkspace"
+                }
+            ],
+            "enabled": true,
+            "id": "{22f91005-ec73-5cfe-8922-4a45c67c7963}",
+            "match": {
+                "all": [
+                    {
+                        "field": "appId",
+                        "op": "equals",
+                        "value": "org.kde.spectacle"
+                    },
+                    {
+                        "field": "windowTag",
+                        "op": "equals",
+                        "value": "region-editor"
+                    }
+                ]
+            },
+            "name": "Spectacle region selector",
+            "priority": 290
+        },
+        {
+            "actions": [
+                {
+                    "type": "excludeOwnWorkspace"
+                }
+            ],
+            "enabled": true,
+            "id": "{c7de7c73-16c2-523c-8f07-2ea0f32b7070}",
+            "match": {
+                "all": [
+                    {
+                        "any": [
+                            {
+                                "field": "appId",
+                                "op": "equals",
+                                "value": "flameshot"
+                            },
+                            {
+                                "field": "appId",
+                                "op": "equals",
+                                "value": "org.flameshot.flameshot"
+                            }
+                        ]
+                    },
+                    {
+                        "field": "isFullscreen",
+                        "op": "equals",
+                        "value": true
+                    }
+                ]
+            },
+            "name": "Flameshot capture",
+            "priority": 598
+        },
+        {
+            "actions": [
+                {
+                    "type": "excludeOwnWorkspace"
+                }
+            ],
+            "enabled": true,
+            "id": "{114c5470-0a05-595e-9087-5c2dd421add2}",
+            "match": {
+                "all": [
+                    {
+                        "field": "appId",
+                        "op": "equals",
+                        "value": "org.freedesktop.impl.portal.desktop.kde"
+                    },
+                    {
+                        "field": "isFullscreen",
+                        "op": "equals",
+                        "value": true
+                    }
+                ]
+            },
+            "name": "Screen cast region selector",
+            "priority": 289
         }
     ]
 }

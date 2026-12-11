@@ -54,6 +54,9 @@ PickerCategory fieldCategory(Field f)
     if (f == MatchField::Mode || f == MatchField::TiledWindowCount || f == MatchField::ActiveLayout) {
         return {PhosphorI18n::tr("Context"), 0};
     }
+    if (f == MatchField::WindowTag) {
+        return {PhosphorI18n::tr("Identity"), 1};
+    }
     switch (f) {
     // Who the window is — identifiers a rule matches against.
     case Field::AppId:
@@ -133,6 +136,11 @@ QString fieldDescription(Field f)
     }
     if (f == MatchField::Mode) {
         return PhosphorI18n::tr("The engine mode the window is placed by (snapping, tiling or scrolling).");
+    }
+    if (f == MatchField::WindowTag) {
+        return PhosphorI18n::tr(
+            "The tag that the application gives the window, so that a rule can tell its windows apart. Empty when "
+            "the application gives none.");
     }
     if (f == MatchField::TiledWindowCount) {
         return PhosphorI18n::tr(

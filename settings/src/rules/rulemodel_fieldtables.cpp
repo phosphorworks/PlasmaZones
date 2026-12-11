@@ -68,6 +68,9 @@ QString RuleModel::fieldLabel(PhosphorRules::Field field)
     if (field == MatchField::ActiveLayout) {
         return PhosphorI18n::tr("Active layout");
     }
+    if (field == MatchField::WindowTag) {
+        return PhosphorI18n::tr("Window tag");
+    }
     switch (field) {
     case Field::AppId:
         return PhosphorI18n::tr("Application");

@@ -439,6 +439,9 @@ QString actionTypeLabelImpl(const QString& type)
     if (type == ActionType::ExcludePlacement) {
         return PhosphorI18n::tr("Exclude from placement");
     }
+    if (type == ActionType::ExcludeOwnWorkspace) {
+        return PhosphorI18n::tr("Exclude from own workspaces");
+    }
     if (type == ActionType::Float) {
         return PhosphorI18n::tr("Float window");
     }

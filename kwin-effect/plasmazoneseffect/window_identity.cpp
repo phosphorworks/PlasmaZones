@@ -6,6 +6,7 @@
 #include "window_query.h"
 
 #include <PhosphorAnimation/ProfilePaths.h>
+#include <PhosphorEngineRules/MatchFields.h>
 #include <PhosphorIdentity/WindowId.h>
 #include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
@@ -302,6 +303,10 @@ void PlasmaZonesEffect::pushWindowMetadata(KWin::EffectWindow* w, bool includeEx
         }
         if (props.captionNormal) {
             extended.insert(Key::CaptionNormal, *props.captionNormal);
+        }
+        if (const auto tag = props.registeredValues.constFind(PhosphorEngineRules::MatchField::WindowTag);
+            tag != props.registeredValues.constEnd()) {
+            extended.insert(Key::WindowTag, tag.value());
         }
         // The multi-desktop and multi-activity span lists, present only for a
         // window on several (see liveContextFields).

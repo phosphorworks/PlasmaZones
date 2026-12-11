@@ -33,7 +33,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSet>
 #include <QTest>
+#include <QUuid>
 
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include <PhosphorEngineRuntime/ConfigKeys.h>
@@ -77,9 +79,26 @@ private:
         QVERIFY(set.saveToFile(ConfigDefaults::rulesFilePath()));
     }
 
+    /// The rules that v5 wrote: the premade capture-overlay rules, which the
+    /// v11 step adds to every converted config, are left out.
     QJsonArray rules()
     {
-        return readJson(ConfigDefaults::rulesFilePath()).value(QStringLiteral("rules")).toArray();
+        QJsonArray out;
+        const QJsonArray all = readJson(ConfigDefaults::rulesFilePath()).value(QStringLiteral("rules")).toArray();
+        // The fixed ids of the premade rules: UUIDv5 over their namespace and
+        // the length-prefixed segment (see test_migration_v10_to_v11).
+        const QUuid ns(QStringLiteral("{3c6d2a1e-8f47-4b5a-9e21-7d0c4b6a1f38}"));
+        QSet<QUuid> premade;
+        for (const QString& segment : {QStringLiteral("spectacle-region-editor"), QStringLiteral("flameshot-capture"),
+                                       QStringLiteral("portal-region-selector")}) {
+            premade.insert(QUuid::createUuidV5(ns, QString::number(segment.size()) + QLatin1Char(':') + segment));
+        }
+        for (const QJsonValue& v : all) {
+            if (!premade.contains(QUuid::fromString(v.toObject().value(QStringLiteral("id")).toString()))) {
+                out.append(v);
+            }
+        }
+        return out;
     }
 
     /// Merge @p keys into the nested group at @p segments of @p root, preserving
