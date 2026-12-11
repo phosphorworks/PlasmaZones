@@ -17,6 +17,8 @@
 #   opens b's own workspace. The move and the desktop switch are sent by then, and the destination
 #   strip's batch is not. So b's client answers whatever the move asked of KWin before the
 #   destination maximizes b again, every run (PlasmaZones#105).
+#   PZ_FOWN_CENTER (0, 1 or 2) sets Scrolling.CenterFocusedColumn in the scroll modes, and makes b
+#   active before the maximize. 1 is always.
 #   Two optional knobs rebuild a reporter's scene. PZ_FOWN_SCALE (default 1) is the output scale.
 #   PZ_FOWN_CONFIG names a JSON file whose groups are merged into the config before the
 #   own-workspace option is set.
@@ -24,11 +26,11 @@
 #   Workspaces.Behavior MaximizedOwnWorkspace option on (config file and reloadSettings), three
 #   windows a, b and c on desktop D0, b in the middle of the order, so a return to the end would
 #   show. Staging gate: a and c are on b's desktop D0, Virtual-0 shows D0, b is in the strip in the
-#   scroll modes, and the daemon runs dynamic workspaces.
+#   scroll modes, and the daemon runs dynamic workspaces. With PZ_FOWN_CENTER=1, the strip centers b.
 # Asserts: b's maximize moves b to a new desktop that Virtual-0 then shows, b stays maximized there
 #   and covers the output, and a and c stay on D0. The restore moves b back to D0 at the frame it
-#   had before, shows D0, and the emptied desktop goes. KWin reports no un-maximize of b between
-#   its maximize and its restore.
+#   had before, shows D0, and the emptied desktop goes. With PZ_FOWN_CENTER=1, the strip centers b
+#   again. KWin reports no un-maximize of b between its maximize and its restore.
 # A FAIL means: the maximize edge did not open an own workspace, the move dropped the maximize, b's
 #   frame does not cover the output on its own workspace, or the restore did not bring b back to its
 #   place. With scroll-desktop, it can also mean that the effect moved b to its free rect on the own
@@ -49,9 +51,12 @@ case "$MODE" in
     *) stage_fail "unknown PZ_FOWN_MODE $MODE" ;;
 esac
 CFG="$XDG_CONFIG_HOME/phosphor-works/plasmazones/config.json"
-python3 -I - "$CFG" "${PZ_FOWN_CONFIG:-}" "$MODE" <<'PYEOF'
+CENTER="${PZ_FOWN_CENTER:-}"
+case "$CENTER" in "" | 0 | 1 | 2) ;; *) stage_fail "PZ_FOWN_CENTER must be 0, 1 or 2" ;; esac
+[ -z "$CENTER" ] || [ "${MODE#scroll}" != "$MODE" ] || stage_fail "PZ_FOWN_CENTER needs a scroll mode"
+python3 -I - "$CFG" "${PZ_FOWN_CONFIG:-}" "$MODE" "$CENTER" <<'PYEOF' || stage_fail "could not write the config"
 import json, os, sys
-path, extra, mode = sys.argv[1], sys.argv[2], sys.argv[3]
+path, extra, mode, center = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 data = json.load(open(path)) if os.path.exists(path) else {}
 if mode == "scroll-desktop":
     data.setdefault("Snapping", {})["Enabled"] = False
@@ -65,6 +70,8 @@ def merge(into, add):
             into[key] = value
 if extra:
     merge(data, json.load(open(extra)))
+if center:
+    data.setdefault("Scrolling", {})["CenterFocusedColumn"] = int(center)
 behavior = data.setdefault("Workspaces", {}).setdefault("Behavior", {})
 behavior["Enabled"] = True
 behavior["MaximizedOwnWorkspace"] = True
@@ -125,8 +132,11 @@ qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "$HOOK" >/dev/n
 qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.start >/dev/null 2>&1
 sleep 0.7
 
-if [ "$MODE" = scroll-desktop ]; then
+if [ "$MODE" = scroll-desktop ] || [ -n "$CENTER" ]; then
     activate b 1.5
+fi
+if [ "$CENTER" = 1 ]; then
+    [ "$(centered "$(geo b)" Virtual-0)" = yes ] || stage_fail "the strip does not center the active b"
 fi
 echo "== user maximize of b"
 emark
@@ -189,6 +199,9 @@ check "own workspace closed" "$(dlog 'closing own workspace' | wc -l)" -ge 1
 check "b back on D0" "$(deskof "$R")" = "$D0"
 check "Virtual-0 shows D0 again" "$(cur)" = "$D0"
 check "b and c back at their places" "$(placenow)" = "$P0"
+if [ "$CENTER" = 1 ]; then
+    check "the strip centers b again" "$(centered "$R" Virtual-0)" = yes
+fi
 check "the emptied desktop is gone" "$(count)" -eq "$N0"
 # The return activates b, and the daemon names it by its full id: the effect finds no window by a
 # bare instance id.
