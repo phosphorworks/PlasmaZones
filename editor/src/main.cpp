@@ -16,8 +16,8 @@
 #include <PhosphorAnimation/PhosphorCurve.h>
 #include <PhosphorAnimation/QtQuickClockManager.h>
 #include <PhosphorScreens/Resolver.h>
-#include "core/platform/singleinstanceservice.h"
-#include "core/utils/translationloader.h"
+#include "common/translationcatalogs.h"
+#include <PhosphorDBus/SingleInstanceService.h>
 #include "version.h"
 
 #include <QApplication>
@@ -36,9 +36,10 @@ using namespace PlasmaZones;
 
 namespace {
 
-constexpr PlasmaZones::SingleInstanceIds kEditorIds{PlasmaZones::AppIdentity::Editor::ServiceName,
-                                                    PlasmaZones::AppIdentity::Editor::ObjectPath,
-                                                    PlasmaZones::AppIdentity::Editor::Interface};
+PhosphorDBus::SingleInstanceIds editorIds()
+{
+    return PhosphorDBus::SingleInstanceIds::forAppId(PlasmaZones::AppIdentity::EditorAppId);
+}
 
 /// Try to forward a launch request to an already-running editor instance.
 /// Returns true if the running instance accepted the request (caller should exit).
@@ -53,8 +54,8 @@ bool activateRunningInstance(const QString& screenId, const QString& layoutId, b
     // Hand-maintained trio: this arg list, EditorAppAdaptor::handleLaunchRequest,
     // and data/dbus/org.phosphor_works.PlasmaZones.Editor.xml must agree (the contract test
     // documents that XML as out of scope). Change all three together.
-    return PlasmaZones::SingleInstanceService::forward(
-        kEditorIds, QStringLiteral("handleLaunchRequest"),
+    return PhosphorDBus::SingleInstanceService::forward(
+        editorIds(), QStringLiteral("handleLaunchRequest"),
         {screenId, layoutId, createNew, preview, templateId, newTemplate});
 }
 
@@ -256,7 +257,7 @@ int main(int argc, char* argv[])
                                     newTemplateArg)) {
             return 0;
         }
-        qCCritical(lcEditor) << "Editor D-Bus name" << PlasmaZones::AppIdentity::Editor::ServiceName
+        qCCritical(lcEditor) << "Editor D-Bus name" << PlasmaZones::AppIdentity::EditorAppId
                              << "is held by an unreachable instance. The existing editor may be hung, or it"
                              << "may be an older build whose launch-request signature no longer matches"
                              << "(in-place upgrade) — kill the stale plasmazones-editor process and try again.";

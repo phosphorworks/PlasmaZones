@@ -5,21 +5,15 @@
 
 #include <QLatin1String>
 
-/// The single-instance identities of PlasmaZones' programs. Each one claims
-/// its service name and exports a small controller object, so a second
-/// launch finds the running instance on the bus. They belong to PlasmaZones,
-/// not to phosphor-libs: a library names no app.
+/// The app ids of PlasmaZones' single-instance programs. Each one claims its
+/// app id as its D-Bus name and exports a small controller object, so a
+/// second launch finds the running instance on the bus.
+/// PhosphorDBus::SingleInstanceIds::forAppId() makes the object path and the
+/// interface from the app id. The ids belong to PlasmaZones, not to
+/// phosphor-libs: a library names no app.
 namespace PlasmaZones::AppIdentity {
 /// Facet, the settings app (plasmazones-settings).
-namespace Settings {
-inline constexpr QLatin1String ServiceName("org.phosphor_works.Facet");
-inline constexpr QLatin1String ObjectPath("/org/phosphor_works/Facet");
-inline constexpr QLatin1String Interface("org.phosphor_works.Facet");
-}
+inline constexpr QLatin1String SettingsAppId("org.phosphor_works.Facet");
 /// The layout editor (plasmazones-editor).
-namespace Editor {
-inline constexpr QLatin1String ServiceName("org.phosphor_works.PlasmaZones.Editor");
-inline constexpr QLatin1String ObjectPath("/org/phosphor_works/PlasmaZones/Editor");
-inline constexpr QLatin1String Interface("org.phosphor_works.PlasmaZones.Editor");
-}
+inline constexpr QLatin1String EditorAppId("org.phosphor_works.PlasmaZones.Editor");
 } // namespace PlasmaZones::AppIdentity

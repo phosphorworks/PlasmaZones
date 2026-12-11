@@ -12,11 +12,8 @@ namespace PlasmaZones {
 SettingsLaunchController::SettingsLaunchController(PageRegistry* pages, QObject* parent)
     : QObject(parent)
     , m_pages(pages)
-    , m_singleInstance(
-          std::make_unique<SingleInstanceService>(SingleInstanceIds{PlasmaZones::AppIdentity::Settings::ServiceName,
-                                                                    PlasmaZones::AppIdentity::Settings::ObjectPath,
-                                                                    PlasmaZones::AppIdentity::Settings::Interface},
-                                                  this))
+    , m_singleInstance(std::make_unique<PhosphorDBus::SingleInstanceService>(
+          PhosphorDBus::SingleInstanceIds::forAppId(PlasmaZones::AppIdentity::SettingsAppId), this))
 {
     Q_ASSERT(m_pages);
     // Parent the adaptor to `this`. SingleInstanceService stored `this` as its

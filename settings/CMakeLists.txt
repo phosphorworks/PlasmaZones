@@ -852,6 +852,7 @@ qt_add_resources(plasmazones-settings "whatsnew_data"
 target_link_libraries(plasmazones-settings
     PRIVATE
         plasmazones_core
+        PhosphorDBus::PhosphorDBus  # SingleInstanceService, so that one settings app runs in each session
         PhosphorZoneRendering::PhosphorZoneRendering
         PhosphorRendering::PhosphorRendering  # ShaderEffect, the raw item the animation and
                                               # pointer previews instantiate (main.cpp and the

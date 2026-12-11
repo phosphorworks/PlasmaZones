@@ -4,8 +4,8 @@
 #include <PhosphorEngineRuntime/AnimationBootstrap.h>
 #include "common/engineruntimenamespace.h"
 #include <PhosphorEngineRuntime/Logging.h>
-#include "core/platform/singleinstanceservice.h"
-#include "core/utils/translationloader.h"
+#include "common/translationcatalogs.h"
+#include <PhosphorDBus/SingleInstanceService.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include "config/configmigration.h"
 #include "app/compositionroot.h"
@@ -73,9 +73,10 @@ void addSharedQmlImportDirectory(QQmlEngine& engine)
     engine.addImportPath(directory);
 }
 
-constexpr PlasmaZones::SingleInstanceIds kSettingsIds{PlasmaZones::AppIdentity::Settings::ServiceName,
-                                                      PlasmaZones::AppIdentity::Settings::ObjectPath,
-                                                      PlasmaZones::AppIdentity::Settings::Interface};
+PhosphorDBus::SingleInstanceIds settingsIds()
+{
+    return PhosphorDBus::SingleInstanceIds::forAppId(PlasmaZones::AppIdentity::SettingsAppId);
+}
 
 /// Try to forward a --page request to an already-running instance.
 /// Returns true if a running instance exists (caller should exit).
@@ -86,7 +87,8 @@ constexpr PlasmaZones::SingleInstanceIds kSettingsIds{PlasmaZones::AppIdentity::
 /// focus the existing window themselves.
 bool activateRunningInstance(const QString& address)
 {
-    if (!PlasmaZones::SingleInstanceService::isRunning(kSettingsIds))
+    const PhosphorDBus::SingleInstanceIds ids = settingsIds();
+    if (!PhosphorDBus::SingleInstanceService::isRunning(ids))
         return false;
 
     if (!address.isEmpty()) {
@@ -100,7 +102,7 @@ bool activateRunningInstance(const QString& address)
         // deep-link itself did not land (the peer errored or did not reply), so
         // surface that instead of dropping it silently: the user asked for a
         // specific page and it will not appear.
-        if (!PlasmaZones::SingleInstanceService::forward(kSettingsIds, QStringLiteral("setActivePage"), {address})) {
+        if (!PhosphorDBus::SingleInstanceService::forward(ids, QStringLiteral("setActivePage"), {address})) {
             qCWarning(PlasmaZones::lcCore)
                 << "A settings instance is running but did not accept the --page deep-link:" << address;
         }

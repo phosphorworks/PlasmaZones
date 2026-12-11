@@ -10,7 +10,7 @@
 #include <PhosphorEngineRuntime/Constants.h>
 #include <PhosphorEngineRuntime/RuntimeI18n.h>
 #include <PhosphorEngineRuntime/Logging.h>
-#include "core/utils/translationloader.h"
+#include "common/translationcatalogs.h"
 #include "phosphor_i18n.h"
 #include "version.h"
 #include "rendering/vulkansupport.h"
