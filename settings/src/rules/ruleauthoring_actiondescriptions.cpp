@@ -74,6 +74,11 @@ QString actionDescription(const QString& type)
             "Keeps matching windows out of snapping, tiling and scrolling while their decorations "
             "and animations still apply.");
     }
+    if (type == ActionType::ExcludeOwnWorkspace) {
+        return PhosphorI18n::tr(
+            "Keeps matching windows on their workspace when they go fullscreen, are maximized or cover their "
+            "screen with no frame. No own workspace opens for them.");
+    }
     if (type == ActionType::ExcludeAnimations) {
         return PhosphorI18n::tr("Turns off every PlasmaZones animation for matching windows.");
     }

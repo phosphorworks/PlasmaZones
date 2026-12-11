@@ -10,6 +10,12 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Rules can match the window tag**: an application can give a window a tag that names its role. For example, the Spectacle region selector has the tag "region-editor". The rules editor has the field "Window tag".
+- **A rule can keep a window out of the own workspaces**: the action "Exclude from own workspaces" keeps a matching window on its workspace when it goes fullscreen, is maximized or covers its screen with no frame.
+- **Premade rules for capture overlays**: the rules list has three new rules. They keep the region selectors of Spectacle, Flameshot and the screen-cast portal out of the own workspaces. You can turn off, edit or delete each one, and a rule that you delete does not come back.
+
 ### Changed
 
 - **Settings has a host tier**: the deep links, the single-instance claim and the loading of the translations of Settings now use only phosphor-libs and Qt. A build check stops the build when this part uses code of PlasmaZones. Settings looks and works the same.
@@ -22,6 +28,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Parked windows stay below the screen across a desktop switch**: in the scrolling mode, the strip parks some windows below the screen. When you came back to their desktop, their title bars showed at the bottom edge of the screen. A bottom panel that hides when a window covers it could then hide and show again. These windows now stay below the screen until the strip scrolls them into view. ([#140](https://github.com/phosphorworks/PlasmaZones/issues/140))
 - **Parked windows come back when PlasmaZones stops**: when the PlasmaZones daemon stops, each window that the scrolling strip parked below the screen now comes back onto the screen. It goes to the place it had before the strip took it, or to the center of the screen. Earlier it stayed below the screen, and later only its title bar showed at the bottom edge. When the daemon starts again, the strip places these windows again. ([#141](https://github.com/phosphorworks/PlasmaZones/issues/141))
 - **A maximize of a window that is not active covers its own workspace**: with "Maximized windows get their own workspace" on, a strip window that a script or a shortcut maximized while another window was active could land mostly off the screen on its own workspace. Now it covers the work area there. ([#144](https://github.com/phosphorworks/PlasmaZones/issues/144))
+- **A screen capture no longer moves the screen to an empty workspace**: with "Fullscreen windows get their own workspace" on, the region selector of Spectacle opened a workspace of its own. The screen went there for the time of the selection. A dialog, a notification or a window that keeps out of the task bar no longer gets an own workspace either. ([#136](https://github.com/phosphorworks/PlasmaZones/issues/136))
 - **The tab indicator takes clicks during a screen recording**: while Spectacle recorded a region, a click on a tab of the tab indicator did nothing. The input-transparent frame of the recording, which is over every desktop, was read as a window over the indicator. ([#136](https://github.com/phosphorworks/PlasmaZones/issues/136))
 
 ## [3.6.1] - 2026-12-10

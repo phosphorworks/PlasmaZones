@@ -699,11 +699,11 @@ private Q_SLOTS:
 
         QVERIFY(QFile::exists(ConfigDefaults::rulesFilePath()));
         const QJsonArray rules = rulesFromRules();
-        // Exactly one rule: the premade Steam exclusion rule (seeded
-        // unconditionally on every fresh/migrated v4 config). No provider-default
-        // catch-all rule is emitted — the global default now comes from the gated
-        // resolver, not a rule.
-        QCOMPARE(rules.size(), 1);
+        // Exactly the premade rules, seeded unconditionally on every
+        // fresh/migrated v4 config: the Steam exclusion rule and the three
+        // capture-overlay rules. No provider-default catch-all rule is
+        // emitted. The global default comes from the gated resolver.
+        QCOMPARE(rules.size(), 4);
 
         // No empty-All{} catch-all assignment rule (one carrying a setEngineMode
         // action) may be present.

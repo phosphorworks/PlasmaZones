@@ -272,6 +272,11 @@ PhosphorRules::WindowQuery ruleQueryFor(KWin::EffectWindow* w, const QString& sc
         if (!captionNormal.isEmpty()) {
             query.captionNormal = captionNormal;
         }
+        // The xdg-toplevel tag, engaged also when empty: a window with no tag
+        // is a known answer, so `WindowTag Equals ""` and a negated tag leaf
+        // read it as they read any other string field. The tag edge
+        // (window_output_connections.cpp) refreshes the daemon's copy.
+        query.windowTag = kw->tag();
     }
     // isFocused mirrors the live active-window state so a rule like
     // "isFocused=false ⇒ SetBorderColorActive(gray)" resolves correctly. The

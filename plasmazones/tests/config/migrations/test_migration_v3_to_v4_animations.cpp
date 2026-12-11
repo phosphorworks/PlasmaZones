@@ -582,7 +582,7 @@ private Q_SLOTS:
         // path is gated off (rules.json exists), so the main path
         // tested by other cases never re-runs to clean up.
         //
-        // Fixture: a v4-stamped config.json that carries both stash keys,
+        // Fixture: a config.json at the current version that carries both stash keys,
         // plus an existing v4 rules.json (so rulesAlreadyConverted
         // returns true). ensureJsonConfigImpl's "Already at OR above current
         // version" branch still calls finalizeV4Conversion on every startup,
@@ -593,7 +593,10 @@ private Q_SLOTS:
         IsolatedConfigGuard guard;
 
         QJsonObject cfg;
-        cfg.insert(QStringLiteral("_version"), 4);
+        // At the current version, so that the chain leaves no v11 marker. With
+        // the marker, the capture-overlay seed of the finalize pass would add
+        // its rules, and the byte check below is about the v4 cleanup branch only.
+        cfg.insert(QStringLiteral("_version"), ConfigSchemaVersion);
         // Plausible stash content for both keys — content is irrelevant to
         // the stripping logic; presence is what the predicate keys off.
         QJsonObject disableStash;

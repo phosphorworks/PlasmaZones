@@ -226,12 +226,11 @@ SettingsFlickable {
         // =================================================================
         // Algorithm Card (per-monitor) — opts into the header scope chip.
         // =================================================================
-        SettingsCard {
+        ScopedSettingsCard {
             Layout.fillWidth: true
             headerText: i18n("Algorithm")
             searchAnchor: "algorithm"
             collapsible: true
-            scopeEnabled: true
             scope: root.controller.parts.scope
             scopeOverrides: root.controller.parts.overrides
             // Algorithm sub-domain only — must not report/reset the Gaps card's

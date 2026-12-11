@@ -687,6 +687,7 @@ qt_add_qml_module(plasmazones-settings
         ${_pz_settings_qml}/pages/screens/PerScreenOverrideHelper.qml
         ${_pz_settings_qml}/pages/screens/DisplayMap.qml
         ${_pz_settings_qml}/pages/screens/MonitorScopeChip.qml
+        ${_pz_settings_qml}/pages/screens/ScopedSettingsCard.qml
         ${_pz_settings_qml}/pages/layouts/LayoutGridDelegate.qml
         ${_pz_settings_qml}/pages/layouts/LayoutManageCard.qml
         ${_pz_settings_qml}/pages/layouts/KZonesImportLabels.qml

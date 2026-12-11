@@ -736,6 +736,63 @@ private Q_SLOTS:
     }
 
     // ────────────────────────────────────────────────────────────────────
+    // The xdg-toplevel tag rides the extended a{sv} to the rule matcher, and an
+    // ExcludeOwnWorkspace rule keyed on it answers refusesOwnWorkspace. The
+    // region selector of a screenshot tool is the case: one app, one tag, and
+    // only that window is kept out of the own workspaces.
+    // ────────────────────────────────────────────────────────────────────
+    void excludeOwnWorkspaceRule_matchesWindowTag()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        PhosphorRules::RuleStore store(dir.filePath(QStringLiteral("rules.json")));
+
+        PhosphorRules::Rule rule;
+        rule.id = QUuid::createUuid();
+        rule.name = QStringLiteral("region-selector");
+        rule.enabled = true;
+        rule.priority = 100;
+        rule.match = PhosphorRules::MatchExpression::makeLeaf(
+            PhosphorRules::Field::WindowTag, PhosphorRules::Operator::Equals, QStringLiteral("region-editor"));
+        PhosphorRules::RuleAction action;
+        action.type = QString(PhosphorEngineRules::ActionType::ExcludeOwnWorkspace);
+        rule.actions.append(action);
+        QVERIFY(store.addRule(rule));
+
+        m_wta->setRuleStore(&store);
+        const auto detach = qScopeGuard([this] {
+            m_wta->setRuleStore(nullptr);
+        });
+
+        namespace Key = PhosphorProtocol::Service::WindowMetadataKey;
+        const QString appId = QStringLiteral("org.kde.spectacle");
+        const int normalType = static_cast<int>(PhosphorProtocol::WindowType::Normal);
+        const auto refuses = [&](const QString& instance, const QVariantMap& extended) {
+            m_wta->setWindowMetadata(instance, appId, QString(), QString(), QString(), 0, 0, QString(), normalType,
+                                     extended);
+            return m_wta->refusesOwnWorkspace(instance);
+        };
+
+        QVariantMap tagged;
+        tagged.insert(Key::IsFullscreen, true);
+        tagged.insert(Key::WindowTag, QStringLiteral("region-editor"));
+        QVERIFY2(refuses(QStringLiteral("selector-1"), tagged), "the tagged region selector is kept out");
+
+        QVariantMap untagged;
+        untagged.insert(Key::IsFullscreen, true);
+        untagged.insert(Key::WindowTag, QString());
+        QVERIFY2(!refuses(QStringLiteral("main-window-1"), untagged), "the app's untagged window is not");
+
+        QVERIFY2(!refuses(QStringLiteral("no-tag-key-1"), QVariantMap()),
+                 "with no tag reported, a tag rule stays inert");
+
+        // The caption-only refresh keeps the tag with the rest of the snapshot.
+        m_wta->setWindowMetadata(QStringLiteral("selector-1"), appId, QString(), QStringLiteral("Recording"), QString(),
+                                 0, 0, QString(), normalType, QVariantMap());
+        QVERIFY2(m_wta->refusesOwnWorkspace(QStringLiteral("selector-1")), "a caption tick does not drop the tag");
+    }
+
+    // ────────────────────────────────────────────────────────────────────
     // A caption-only metadata refresh (chatty title tick) sends an EMPTY extended
     // a{sv}; the daemon must PRESERVE the window's prior extended snapshot rather
     // than wipe it. Without the merge, the next title tick would clear IsModal /

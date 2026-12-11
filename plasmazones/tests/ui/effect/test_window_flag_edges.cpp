@@ -25,6 +25,7 @@ void addEveryFlag()
     QTest::newRow("modal") << Flag::Modal;
     QTest::newRow("maximizable") << Flag::Maximizable;
     QTest::newRow("decoration") << Flag::Decoration;
+    QTest::newRow("tag") << Flag::Tag;
 }
 
 } // namespace
@@ -75,6 +76,7 @@ private Q_SLOTS:
         QTest::newRow("modal") << Flag::Modal << true;
         QTest::newRow("maximizable") << Flag::Maximizable << false;
         QTest::newRow("decoration") << Flag::Decoration << false;
+        QTest::newRow("tag") << Flag::Tag << false;
     }
     void structuralFiltersEvict()
     {
@@ -94,6 +96,7 @@ private Q_SLOTS:
         QTest::newRow("transient") << Flag::Transient;
         QTest::newRow("modal") << Flag::Modal;
         QTest::newRow("maximizable") << Flag::Maximizable;
+        QTest::newRow("tag") << Flag::Tag;
     }
     void ruleFieldsInvalidate()
     {
