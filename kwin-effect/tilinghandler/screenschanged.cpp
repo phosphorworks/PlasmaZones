@@ -860,6 +860,7 @@ void TilingHandler::slotScreensChanged(const QStringList& screenIds, bool isDesk
     if (isDesktopSwitch) {
         if (!sawEdge) {
             ++m_tileStaggerGeneration;
+            m_unseenSwitchGeneration = m_tileStaggerGeneration;
         }
         for (const QString& screenId : m_managedScreens + newScreens) {
             if (switched.contains(PhosphorIdentity::VirtualScreenId::extractPhysicalId(screenId))) {

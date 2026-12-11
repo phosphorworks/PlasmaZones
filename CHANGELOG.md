@@ -14,6 +14,11 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **A mouse resize of a centered column in the scrolling strip moves both edges**: the strip centers a column when "Center the focused column" is set to Always. It also centers a lone column when "Center a lone column" is on. In such a column, a drag of the left or right edge now moves the other edge out or in by the same distance while you drag. On a vertical strip this applies to the top and bottom edges. The window gets wider or narrower by twice your drag and stays centered, so nothing moves when you release it. The width stops at the width of the work area and at the window's own minimum and maximum width. It also stops at the minimum of the other windows in its column. At a limit, the width stops changing while the pointer goes on. A tabbed column keeps its tab indicator in view. Some windows keep a size other than the one they get, such as a terminal that sizes to whole character cells. Such a window can still move by a few pixels at the release. Columns that the strip does not center, a drag across the strip and X11 windows keep the resize of one edge.
 
+### Fixed
+
+- **Parked windows stay below the screen across a desktop switch**: in the scrolling mode, the strip parks some windows below the screen. When you came back to their desktop, their title bars showed at the bottom edge of the screen. A bottom panel that hides when a window covers it could then hide and show again. These windows now stay below the screen until the strip scrolls them into view. ([#140](https://github.com/phosphorworks/PlasmaZones/issues/140))
+- **Parked windows come back when PlasmaZones stops**: when the PlasmaZones daemon stops, each window that the scrolling strip parked below the screen now comes back onto the screen. It goes to the place it had before the strip took it, or to the center of the screen. Earlier it stayed below the screen, and later only its title bar showed at the bottom edge. When the daemon starts again, the strip places these windows again. ([#141](https://github.com/phosphorworks/PlasmaZones/issues/141))
+
 ## [3.6.1] - 2026-12-10
 
 ### Changed

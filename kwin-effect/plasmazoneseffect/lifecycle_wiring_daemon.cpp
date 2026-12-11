@@ -268,6 +268,9 @@ void PlasmaZonesEffect::connectDaemonSubscriptions()
         // command stamp; moving every stamp on retires them before the
         // teardown below hands the windows back (F405).
         m_daemonGate.commandStamps.supersedeAll();
+        // Parked strip columns first, while the strip records that tell them
+        // from a window the user put off screen still exist.
+        m_tilingHandler->unparkStripColumnsForTeardown();
         m_tilingHandler->clearTiledTracking();
         // The scrolling set is a dead session's Mode discriminator: keeping
         // it would stamp Mode "scrolling" into rule verdicts resolved

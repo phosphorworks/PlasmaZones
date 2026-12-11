@@ -1504,6 +1504,97 @@ private Q_SLOTS:
         QCOMPARE(reportedCommittedSize(offered, offered, QSize(1909, 2052)), offered);
         QCOMPARE(reportedCommittedSize(offered, offered, QSize(2880, 1948)), QSize(2880, 1948));
     }
+
+    // The park hold applies only while the strip is not in view. The column
+    // must be parked, its park command must be the latest and off every output,
+    // and KWin must have moved it off the park. With the strip in view, the
+    // ordinary counter-assert decides.
+    void holdsHiddenPark_table_data()
+    {
+        QTest::addColumn<bool>("armedPark");
+        QTest::addColumn<bool>("current");
+        QTest::addColumn<bool>("parkOff");
+        QTest::addColumn<bool>("stripInView");
+        QTest::addColumn<bool>("atPark");
+        QTest::addColumn<bool>("userMoving");
+        QTest::addColumn<bool>("expected");
+        QTest::newRow("hidden, clamped up") << true << true << true << false << false << false << true;
+        QTest::newRow("strip in view") << true << true << true << true << false << false << false;
+        QTest::newRow("still at the park") << true << true << true << false << true << false << false;
+        QTest::newRow("not a park") << false << true << true << false << false << false << false;
+        QTest::newRow("stale command") << true << false << true << false << false << false << false;
+        QTest::newRow("park now on an output") << true << true << false << false << false << false << false;
+        QTest::newRow("user moves it") << true << true << true << false << false << true << false;
+    }
+    void holdsHiddenPark_table()
+    {
+        QFETCH(bool, armedPark);
+        QFETCH(bool, current);
+        QFETCH(bool, parkOff);
+        QFETCH(bool, stripInView);
+        QFETCH(bool, atPark);
+        QFETCH(bool, userMoving);
+        QFETCH(bool, expected);
+        QCOMPARE(holdsHiddenPark(armedPark, current, parkOff, stripInView, atPark, userMoving), expected);
+    }
+
+    // A strip entry voided by a switch announce with no switch seen asks for
+    // its rect again. One voided by any newer command, or captured after that
+    // announce, or with the daemon gone or the screen no longer scrolling,
+    // does not.
+    void reemitsVoidedEntry_table()
+    {
+        QVERIFY(reemitsVoidedEntry(7, 8, true, true, true));
+        QVERIFY(!reemitsVoidedEntry(8, 8, true, true, true));
+        QVERIFY(!reemitsVoidedEntry(7, 0, true, true, true));
+        QVERIFY(!reemitsVoidedEntry(7, 8, false, true, true));
+        QVERIFY(!reemitsVoidedEntry(7, 8, true, false, true));
+        QVERIFY(!reemitsVoidedEntry(7, 8, true, true, false));
+    }
+
+    // A parked column goes back to its free frame when the daemon is gone,
+    // and the park itself is never kept.
+    void unparkAfterDaemonLoss_freeFrameOnTheOutput()
+    {
+        const QRect output(0, 0, 1829, 1029);
+        const QRect work(0, 0, 1829, 1029);
+        const QRect parked(749, 1045, 1080, 750);
+        const QRect free(300, 100, 900, 500);
+        QCOMPARE(unparkRectAfterDaemonLoss(parked, free, output, work), free);
+    }
+
+    // With no free frame, or one on another output, the column keeps its
+    // size and goes to the center of the work area, wholly on the output.
+    void unparkAfterDaemonLoss_noFreeFrameCentersInTheWorkArea()
+    {
+        const QRect output(0, 0, 1829, 1029);
+        const QRect work(0, 0, 1829, 990);
+        const QRect parked(749, 1045, 1080, 750);
+        const QRect expected(375, 120, 1080, 750);
+        QCOMPARE(unparkRectAfterDaemonLoss(parked, QRect(), output, work), expected);
+        QCOMPARE(unparkRectAfterDaemonLoss(parked, QRect(2000, 100, 900, 500), output, work), expected);
+        const QRect got = unparkRectAfterDaemonLoss(parked, QRect(), output, work);
+        QVERIFY(work.contains(got));
+    }
+
+    // A column bigger than the work area is cut to it, so no part of it
+    // stays below the output.
+    void unparkAfterDaemonLoss_oversizedIsCut()
+    {
+        const QRect output(0, 0, 1600, 900);
+        const QRect work(0, 0, 1600, 860);
+        const QRect got = unparkRectAfterDaemonLoss(QRect(0, 916, 1700, 1200), QRect(), output, work);
+        QCOMPARE(got, work);
+    }
+
+    // An output that is going away can report an empty work area. The column
+    // then centers on the output, at a size that the apply accepts.
+    void unparkAfterDaemonLoss_emptyWorkAreaUsesTheOutput()
+    {
+        const QRect output(0, 0, 1600, 900);
+        const QRect got = unparkRectAfterDaemonLoss(QRect(0, 916, 800, 500), QRect(), output, QRect());
+        QCOMPARE(got, QRect(400, 200, 800, 500));
+    }
 };
 
 QTEST_APPLESS_MAIN(TestScrollDecisions)
