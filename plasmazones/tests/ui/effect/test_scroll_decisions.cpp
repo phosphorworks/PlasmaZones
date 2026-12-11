@@ -1595,6 +1595,45 @@ private Q_SLOTS:
         const QRect got = unparkRectAfterDaemonLoss(QRect(0, 916, 800, 500), QRect(), output, QRect());
         QCOMPARE(got, QRect(400, 200, 800, 500));
     }
+
+    // The tab-pill depth probe, window by window. A window over the band that
+    // takes no input at the pointer covers nothing: the overlay a screen
+    // recorder keeps over every desktop left the pills dead (PlasmaZones#136).
+    void pillProbeStep_table()
+    {
+        const auto over = [](bool takesInput) {
+            PillProbeWindow w;
+            w.coversPointer = true;
+            w.takesInputAtPointer = takesInput;
+            return w;
+        };
+        QCOMPARE(pillProbeStep(over(true)), PillProbeStep::Occludes);
+        QCOMPARE(pillProbeStep(over(false)), PillProbeStep::Skip);
+
+        PillProbeWindow w = over(true);
+        w.shown = false;
+        QCOMPARE(pillProbeStep(w), PillProbeStep::Skip);
+        w = over(true);
+        w.desktop = true;
+        QCOMPARE(pillProbeStep(w), PillProbeStep::Skip);
+        w = over(true);
+        w.ownPassthroughOverlay = true;
+        QCOMPARE(pillProbeStep(w), PillProbeStep::Skip);
+        w = over(true);
+        w.coversPointer = false;
+        QCOMPARE(pillProbeStep(w), PillProbeStep::Skip);
+        w = over(true);
+        w.managedElsewhere = true;
+        QCOMPARE(pillProbeStep(w), PillProbeStep::Skip);
+
+        // A strip column of the output marks strip depth wherever the pointer
+        // is, unless it is parked.
+        PillProbeWindow column;
+        column.managedHere = true;
+        QCOMPARE(pillProbeStep(column), PillProbeStep::StripDepth);
+        column.parked = true;
+        QCOMPARE(pillProbeStep(column), PillProbeStep::Skip);
+    }
 };
 
 QTEST_APPLESS_MAIN(TestScrollDecisions)

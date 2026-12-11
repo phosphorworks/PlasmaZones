@@ -1702,7 +1702,9 @@ private:
     /// Whether the topmost paintable window under @p pos on @p out is
     /// something other than a strip column (a dialog, a floating window, a
     /// panel): the pills are blitted below such windows, so a pill there is
-    /// overdrawn and must not answer input.
+    /// overdrawn and must not answer input. A window whose input region does
+    /// not take @p pos (KWin hitTest) covers nothing, for example the
+    /// input-transparent frame of a screen recorder.
     bool scrollTabPillOccludedAt(const QPointF& pos, KWin::LogicalOutput* out) const;
     /// Hold (or release) the mouse interception that shows the pointing hand
     /// over a pill. Idempotent: tracks the held state so enter and leave each
