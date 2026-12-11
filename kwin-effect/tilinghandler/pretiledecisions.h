@@ -157,4 +157,18 @@ inline PreTileRestore resolvePreTileRestore(bool haveLocalRect, bool wasTracked,
     return wasWindowedFs ? PreTileRestore::QueueForWindowedFullscreen : PreTileRestore::Apply;
 }
 
+/// Whether the free placement that a window is owed (DesktopMoveStash) waits
+/// for a later view of the window. The placement moves the window to its free
+/// rect, and that move ends a maximize or a fullscreen. So a window that KWin
+/// holds minimized, fullscreen or maximized keeps the debt, and it is paid when
+/// the window is next in view in none of these states. A strip window that the
+/// user maximizes moves to its own workspace with its maximize kept. On an own
+/// workspace that does not tile, a placement would end that maximize, and the
+/// daemon would read the end as a restore and move the window back
+/// (PlasmaZones#137).
+inline constexpr bool owedPlacementWaits(bool minimized, bool fullscreen, bool maximized)
+{
+    return minimized || fullscreen || maximized;
+}
+
 } // namespace PlasmaZones::PreTileDecisions
