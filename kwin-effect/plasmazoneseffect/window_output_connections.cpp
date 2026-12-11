@@ -129,6 +129,9 @@ void PlasmaZonesEffect::wireOutputChangeHandlers(KWin::EffectWindow* w)
         connect(kw, &KWin::Window::modalChanged, this, [flagEdge]() {
             flagEdge(Flag::Modal);
         });
+        connect(kw, &KWin::Window::tagChanged, this, [flagEdge]() {
+            flagEdge(Flag::Tag);
+        });
         // KWin emits this on every min or max size change of a Wayland client,
         // whether or not the answer moved, so only a real change is an edge
         // (F1066).

@@ -15,8 +15,10 @@ import org.phosphor.animation
  * shows the connector name + an override dot, and the popover offers a reset.
  *
  * Drives the shared scope (`scopeScreenName`), so the pick persists across
- * every per-monitor card and page. Lives in SettingsCard's header next to the
- * title (see SettingsCard `scopeEnabled`).
+ * every per-monitor card and page. Lives in a card header next to the title:
+ * the app's SettingsCard shows it with `scopeEnabled`, and ScopedSettingsCard
+ * shows it through `headerAccessory` of the SettingsCard of
+ * org.phosphor.control.
  *
  * The chip takes the `scope` part of the page (MonitorScope), its `overrides`
  * part (PerScreenOverrides) and the `section` of the card.

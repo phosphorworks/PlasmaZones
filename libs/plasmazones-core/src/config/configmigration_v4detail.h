@@ -95,6 +95,10 @@ void assignBandPrioritiesToZeroRules(QList<PhosphorRules::Rule>& rules);
 void appendAnimationRulesFromStash(QList<PhosphorRules::Rule>& rules, const QJsonArray& stash);
 void appendExclusionRulesFromStash(QList<PhosphorRules::Rule>& rules, const QJsonObject& stash);
 void appendSteamDefaultRule(QList<PhosphorRules::Rule>& rules);
+/// The premade capture-overlay rules (configmigration_v11.cpp), with fixed ids.
+QList<PhosphorRules::Rule> captureOverlayDefaultRules();
+/// Append each premade capture-overlay rule whose id @p rules does not hold.
+void appendCaptureOverlayDefaultRules(QList<PhosphorRules::Rule>& rules);
 /// The premade Steam rule's fixed identity. Shared by the seeder above and the
 /// repair in configmigration_v4finalize.cpp so both agree on which stored rule
 /// is ours.

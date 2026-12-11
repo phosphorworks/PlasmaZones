@@ -18786,5 +18786,30 @@
         <source>Remember saves a layout that you select with a shortcut, the layout picker or the zone selector. It also saves a mode change from the mode toggle. This session only keeps these changes until you log out. A layout that you assign on these pages is always saved.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../../settings/src/rules/ruleauthoring.cpp" line="219"/>
+        <source>The tag that the application gives the window, so that a rule can tell its windows apart. Empty when the application gives none.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../settings/src/rules/ruleauthoring_actions.cpp" line="443"/>
+        <source>Exclude from own workspaces</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../settings/src/rules/rulemodel_labels.cpp" line="325"/>
+        <source>Excluded from own workspaces</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../settings/src/rules/rulemodel_fieldtables.cpp" line="137"/>
+        <source>Window tag</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../settings/src/rules/ruleauthoring_actiondescriptions.cpp" line="78"/>
+        <source>Keeps matching windows on their workspace when they go fullscreen, are maximized or cover their screen with no frame. No own workspace opens for them.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 </TS>

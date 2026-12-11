@@ -80,6 +80,10 @@ PhosphorConfig::Schema makeMigrationSchema(ConfigMigration::ExternalImports impo
          }},
         {8, &ConfigMigration::migrateV8ToV9},
         {9, &ConfigMigration::migrateV9ToV10},
+        {10,
+         [importFiles](QJsonObject& root) {
+             ConfigMigration::migrateV10ToV11(root, importFiles);
+         }},
     };
     // clang-format on
     return s;
@@ -366,20 +370,24 @@ void retireLegacyAssignmentsFile(const QString& assignmentsPath)
 
 namespace {
 
-/// Both filesystem finalizers, unconditionally, then the combined verdict.
+/// The filesystem finalizers, unconditionally, then the combined verdict.
 ///
-/// NOT `a() && b()`. They share nothing: one folds assignments.json and the
-/// `_v4*Stash` keys into rules.json, the other lifts overlay-shader assignments
-/// out of the layout-settings sidecar. Short-circuiting means a v4 finalizer
-/// that keeps failing (an unwritable rules.json, a permissions problem)
-/// indefinitely blocks a lift that would have succeeded, on every startup, with
-/// the user's shader assignments stranded in the sidecar the whole time. Run
-/// both, report if either failed.
+/// NOT `a() && b() && c()`. The v4 finalizer folds assignments.json and the
+/// `_v4*Stash` keys into rules.json, the overlay lift moves overlay-shader
+/// assignments out of the layout-settings sidecar, and the v11 seed adds the
+/// premade capture-overlay rules. Short-circuiting means a v4 finalizer that
+/// keeps failing (an unwritable rules.json, a permissions problem) blocks a
+/// lift that would have succeeded, on every startup, with the user's shader
+/// assignments stranded in the sidecar the whole time. Run all three, and
+/// report if any failed.
 bool runFilesystemFinalizers(const QString& jsonPath)
 {
     const bool v4 = ConfigMigration::finalizeV4Conversion(jsonPath);
     const bool overlay = ConfigMigration::relocateOverlayShaderAssignments(jsonPath);
-    return v4 && overlay;
+    // After the v4 finalizer, which builds rules.json with these rules on a
+    // fresh install or a v3 conversion, so that the seeding finds them there.
+    const bool captureOverlays = ConfigMigration::seedCaptureOverlayRules(jsonPath);
+    return v4 && overlay && captureOverlays;
 }
 
 } // namespace
@@ -520,6 +528,8 @@ bool ConfigMigration::ensureJsonConfigImpl()
                     // assignments.json artifacts or `_v4*Stash` keys that a prior
                     // crash may have left behind (and prunes the retired
                     // provider-default rule from rules.json), a no-op once clean.
+                    // The v11 capture-overlay seed retries here while its
+                    // marker is left.
                     return runFilesystemFinalizers(jsonPath);
                 }
                 corrupt = true;
@@ -576,12 +586,12 @@ bool ConfigMigration::ensureJsonConfigImpl()
     const QString iniPath = legacyConfigFilePath();
     if (!QFile::exists(iniPath)) {
         // Fresh install, or a config that was just removed as empty — no old
-        // config to migrate. Still run all three finalizers: the v4 one folds a
+        // config to migrate. Still run all four finalizers: the v4 one folds a
         // stray assignments.json from a partial earlier conversion into
         // rules.json rather than leaving it orphaned, the v8 motion one recovers
-        // per-event timing files the chain never got to look at, and the v8
+        // per-event timing files the chain never got to look at, the v8
         // overlay one lifts a layout-settings sidecar left behind by a partial
-        // run.
+        // run, and the v11 one adds the premade capture-overlay rules.
         finalizeV8MotionImport(jsonPath);
         return runFilesystemFinalizers(jsonPath);
     }
@@ -608,11 +618,11 @@ bool ConfigMigration::ensureJsonConfigImpl()
     // converts the snapping zone colors to theme-fallback strings; v7
     // renames the placement animation nodes; v8 only stamps the version; v9
     // turns JSON-encoded structured values native; v10 removes the retired
-    // rendering backend key), so
+    // rendering backend key; v11 only leaves the capture-overlay marker), so
     // the filesystem-touching finalizers run here: finalizeV4Conversion
     // (which also adopts a legacy windowrules.json as rules.json and prunes
-    // the retired provider-default rule) plus the v8 overlay-shader sidecar
-    // lift.
+    // the retired provider-default rule), the v8 overlay-shader sidecar
+    // lift and the v11 capture-overlay seed.
     return runFilesystemFinalizers(jsonPath);
 }
 

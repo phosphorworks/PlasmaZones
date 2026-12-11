@@ -60,6 +60,7 @@ set(plasmazones_core_SRCS
     src/config/configmigration_v8overlay.cpp
     src/config/configmigration_v9.cpp
     src/config/configmigration_v10.cpp
+    src/config/configmigration_v11.cpp
     src/config/configmigrationutil.h
     src/config/legacyconfigkeys.h
     src/config/settingsvaluelabels.cpp

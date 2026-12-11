@@ -121,7 +121,7 @@ SettingsFlickable {
         // =================================================================
         // New Columns Card
         // =================================================================
-        SettingsCard {
+        ScopedSettingsCard {
             id: newColumnsCard
 
             Layout.fillWidth: true
@@ -135,7 +135,6 @@ SettingsFlickable {
             // scopes to the sizing sub-domain and its reset leaves the
             // monitor's strip direction alone. Everything else scrolling
             // offers is app-wide, with rules as the per-context escape hatch.
-            scopeEnabled: true
             scope: root.controller.parts.scope
             scopeOverrides: root.controller.parts.overrides
             scopeSection: "sizing"

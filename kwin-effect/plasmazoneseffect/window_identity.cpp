@@ -303,6 +303,9 @@ void PlasmaZonesEffect::pushWindowMetadata(KWin::EffectWindow* w, bool includeEx
         if (props.captionNormal) {
             extended.insert(Key::CaptionNormal, *props.captionNormal);
         }
+        if (props.windowTag) {
+            extended.insert(Key::WindowTag, *props.windowTag);
+        }
         // The multi-desktop and multi-activity span lists, present only for a
         // window on several (see liveContextFields).
         if (!context.desktops.isEmpty()) {

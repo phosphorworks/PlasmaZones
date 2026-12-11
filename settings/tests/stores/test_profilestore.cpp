@@ -880,7 +880,9 @@ private Q_SLOTS:
         // v10 qualifies: migrateV9ToV10 only removes Rendering.Backend, and
         // the Rendering group when the key was all it held, and adds nothing
         // (see olderProfileV9FileDropsRenderingBackend).
-        QCOMPARE(ConfigSchemaVersion, 10);
+        // v11: olderProfileV10FileGetsNoMarker. migrateV10ToV11 runs with
+        // ExternalImports::Disabled here, so it only stamps the version.
+        QCOMPARE(ConfigSchemaVersion, 11);
     }
 
     // The two below are FIXTURE HELPERS, not tests, and they live in a private
@@ -1081,6 +1083,37 @@ private Q_SLOTS:
         const QJsonValue profile =
             m_lastApplied.value(QStringLiteral("Animations")).toObject().value(QStringLiteral("Profile"));
         QCOMPARE(profile.toObject().value(QStringLiteral("duration")).toInt(), 300);
+    }
+
+    /// A v10 profile never gets the v11 marker of the capture-overlay rules.
+    /// With the marker, applying the profile would bring back a premade rule
+    /// that the user deleted. Two things keep it out: `readProfileFile`
+    /// migrates with `ExternalImports::Disabled`, so the step only stamps the
+    /// version, and the flatten back keeps only the keys of schema groups,
+    /// never a key of the root. This checks the outcome of both.
+    void olderProfileV10FileGetsNoMarker()
+    {
+        const QString marker = QStringLiteral("_v11CaptureOverlayRulesStash");
+        const QUuid id = QUuid::createUuid();
+        QJsonObject delta;
+        delta.insert(QStringLiteral("Animations"),
+                     QJsonObject{{QStringLiteral("Profile"), QJsonObject{{QStringLiteral("duration"), 250}}}});
+        QVERIFY(writeProfileFileFixture(id, 10, delta));
+
+        auto config = makeCurrentVersionConfig();
+        config.defaultConfig = []() {
+            QJsonObject defaults = baseDefaults();
+            defaults[QStringLiteral("Animations")] = QJsonObject{{QStringLiteral("Profile"), QJsonObject()}};
+            defaults[QStringLiteral("_version")] = ConfigSchemaVersion;
+            return defaults;
+        };
+        ProfileStore store(config);
+        QVERIFY(store.activateProfile(id.toString()));
+
+        QVERIFY2(!m_lastApplied.value(marker).toBool(), "the v10 profile got the v11 marker");
+        const QJsonValue profile =
+            m_lastApplied.value(QStringLiteral("Animations")).toObject().value(QStringLiteral("Profile"));
+        QCOMPARE(profile.toObject().value(QStringLiteral("duration")).toInt(), 250);
     }
 
     /// A settings profile must never acquire the LOADING machine's own
