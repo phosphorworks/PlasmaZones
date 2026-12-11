@@ -3,16 +3,13 @@
     "ApiVersion": 1,
     "Name": "KWin and Plasma",
     "Pages": [
-        {"Id": "animations-shell", "Name": "Shell", "Keywords": ["shell", "plasma", "panel", "launcher", "kickoff", "system tray", "tray", "applet", "popup"], "Anchors": ["shell.appletPopup.show", "shell.appletPopup.hide"]},
-        {"Id": "decorations-shell", "Name": "Shell", "Keywords": ["shell", "panel", "plasma", "taskbar", "decoration", "applet", "applet popup", "launcher", "tray", "system tray", "dock", "widget"]}
+        {"Id": "about", "Name": "About", "Icon": "help-about"}
     ],
     "Extensions": [
         {"Id": "rendering", "Target": "placement:general", "Slot": "after:onScreenDisplay", "Name": "Rendering", "Anchors": ["gpuDevice"]},
         {"Id": "workspacesRebindKWinShortcuts", "Target": "placement:workspaces-behavior", "Slot": "after:workspacesBehavior", "Name": "Replace KWin desktop shortcuts", "Keywords": ["shortcut", "kwin", "switch desktop", "rebind"]}
     ],
     "Search": [
-        {"Extension": "rendering", "Anchor": "gpuDevice", "Title": "Rendering device", "Keywords": ["gpu", "graphics card", "device", "vulkan", "graphics"]},
-        {"Page": "animations-shell", "Anchor": "shell.appletPopup.show", "Title": "Applet Popup Shown", "Keywords": ["launcher", "system tray", "tray", "plasma"]},
-        {"Page": "animations-shell", "Anchor": "shell.appletPopup.hide", "Title": "Applet Popup Hidden", "Keywords": ["launcher", "system tray", "tray", "plasma"]}
+        {"Extension": "rendering", "Anchor": "gpuDevice", "Title": "Rendering device", "Keywords": ["gpu", "graphics card", "device", "vulkan", "graphics"]}
     ]
 }

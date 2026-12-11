@@ -261,12 +261,11 @@ private Q_SLOTS:
         QCOMPARE(labels.modules().size(), PlasmaZones::ModuleLabels::moduleIds().size());
         QCOMPARE(labels.pageName(QStringLiteral("general")), QStringLiteral("General"));
         QCOMPARE(labels.pageName(QStringLiteral("decorations-shell")), QStringLiteral("Shell"));
-        // The pages of the app shell are in no module.
-        QVERIFY(labels.pageName(QStringLiteral("about")).isEmpty());
+        // The About page is a page of the plasmazones module. Its search
+        // keywords are in searchcatalog.cpp.
+        QCOMPARE(labels.pageName(QStringLiteral("about")), QStringLiteral("About"));
         for (const QString& id : kPages + kWorkspacePages) {
-            if (id != QLatin1String("about")) {
-                QVERIFY2(!labels.pageName(id).isEmpty(), qPrintable(id));
-            }
+            QVERIFY2(!labels.pageName(id).isEmpty(), qPrintable(id));
         }
     }
 

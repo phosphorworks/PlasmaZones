@@ -21,6 +21,7 @@ path = [
     "kcm/about/kcm_plasmazones_about.json",
     "kwin-effect/metadata.json",
     "settings/modules/*.json",
+    "settings/modules/plasmazones/plasmazones-module.json",
     "tools/nested-kwin/regression/clients/electron/package.json",
     "plasmazones/data/translations/*.ts",
     "plasmazones/tests/scripting/data/golden_zones.txt",

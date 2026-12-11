@@ -355,6 +355,9 @@ I18N_BRIDGE_ALLOW = {
     "libs/plasmazones-core/src/phosphor_i18n.h",
     "libs/plasmazones-core/src/phosphor_qml_i18n.h",
     "libs/plasmazones-core/src/phosphor_qml_i18n.cpp",
+    # The QML singleton of the control module plugin, in its own context.
+    "settings/modules/plasmazones/plasmazonesqmli18n.h",
+    "settings/modules/plasmazones/plasmazonesqmli18n.cpp",
 }
 
 I18N_CALL = re.compile(r"(?<![\w:.])(i18n|i18nc|i18np|i18ncp)\s*\(")

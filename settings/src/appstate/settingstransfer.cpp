@@ -64,17 +64,14 @@ BlobSchema importedBlobSchema(const QJsonObject& root)
     return version.toInt() <= PlasmaZones::ConfigSchemaVersion ? BlobSchema::Upgradable : BlobSchema::Newer;
 }
 
-/// The first schema version whose config lives alongside a rules.json store. A
-/// blob stamped below this still carries its zone assignments, disable lists and
-/// exclusions inside config.json.
-constexpr int FirstRuleStoreSchemaVersion = 4;
-
-/// Whether an imported settings blob predates the v4 rule-store conversion. An
-/// absent version stamp is a pre-versioning (v1-era) config, older than v4 too.
+/// Whether an imported settings blob predates the v4 rule-store conversion
+/// (ConfigMigration::FirstRuleStoreSchemaVersion). Such a blob still carries
+/// its zone assignments, disable lists and exclusions inside config.json. An absent
+/// version stamp is a pre-versioning (v1-era) config, older than v4 too.
 bool importedBlobIsPreV4(const QJsonObject& root)
 {
     const QJsonValue version = root.value(PlasmaZones::ConfigDefaults::versionKey());
-    return !version.isDouble() || version.toInt() < FirstRuleStoreSchemaVersion;
+    return !version.isDouble() || version.toInt() < PlasmaZones::ConfigMigration::FirstRuleStoreSchemaVersion;
 }
 
 /// Whether a valid rules.json is already on disk for this profile. See the
@@ -450,19 +447,12 @@ bool SettingsTransfer::importAll(const QString& filePath)
                 QFile::remove(configPath);
             }
             configWritten = true;
-            // finalizeV4Conversion is PAIRED with the conversion here as at every
-            // other call site. migrateIniToJson runs the chain in-memory, and its
-            // v3→v4 step only STASHES the exclusion, assignment and animation
-            // data under _v4* root keys. The finalize step is what turns those
-            // into rules.json and quicklayouts.json and strips the scratch keys.
-            // Unpaired, the stashes sit orphaned in config.json and the next
-            // launch strips them unported, dropping every imported assignment.
-            // Imports disabled for the same reason as the JSON arm below: an
-            // imported INI is stamped v1, so the chain runs every step
-            // including the import-bearing ones, and the file is the sender's.
-            ok = PlasmaZones::ConfigMigration::migrateIniToJson(safeFilePath, configPath,
-                                                                ConfigMigration::ExternalImports::Disabled)
-                && PlasmaZones::ConfigMigration::finalizeV4Conversion(configPath);
+            // The conversion that the settings module runs through the
+            // ConfigMigrationHost (ConfigMigration::convertLegacyConfig). The
+            // INI to JSON chain runs with the v4 finalize pass, which turns the
+            // _v4* stashes into rules.json and quicklayouts.json. Imports are
+            // off, because the file is the sender's.
+            ok = PlasmaZones::ConfigMigration::convertLegacyConfig(safeFilePath, configPath);
             if (!ok) {
                 qCWarning(PlasmaZones::lcCore) << "Failed to convert legacy INI file:" << safeFilePath;
                 Q_EMIT failed(PhosphorI18n::tr("Could not read that older settings file."));
@@ -552,16 +542,15 @@ bool SettingsTransfer::importAll(const QString& filePath)
                     // their own durations — a state neither machine ever had.
                     // Every export in the wild today is pre-v8, so this is the
                     // common path, not the edge case.
-                } else if (!ConfigMigration::runMigrationChain(configPath, ConfigMigration::ExternalImports::Disabled)
-                           || !ConfigMigration::finalizeV4Conversion(configPath)) {
+                } else if (!ConfigMigration::migrateImportedConfig(configPath)) {
                     // An imported blob can be ANY older schema version, and
                     // ensureJsonConfig's one-shot latch has long since fired, so
                     // nothing else would migrate it. An unmigrated blob reads as
                     // "every moved key absent", load() takes the schema
                     // defaults, and the first Save stamps the current version
-                    // over them with the backup already removed. The finalize
-                    // step is paired with the chain for the reason the INI arm
-                    // above spells out.
+                    // over them with the backup already removed. The migration
+                    // is the one that the settings module runs through the
+                    // ConfigMigrationHost: the chain and the v4 finalize pass.
                     //
                     // The blob is parsed, object-validated and version-checked
                     // by this point, so the only way this arm fires is a file

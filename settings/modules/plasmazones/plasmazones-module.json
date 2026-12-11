@@ -1,0 +1,17 @@
+{
+    "Id": "plasmazones",
+    "ApiVersion": 1,
+    "Name": "PlasmaZones",
+    "Icon": "org.phosphor_works.PlasmaZones",
+    "Pages": [
+        {"Id": "about", "Name": "About", "Icon": "help-about", "Keywords": ["about", "version", "license", "credits"]}
+    ],
+    "Extensions": [
+        {"Id": "rendering", "Target": "placement:general", "Slot": "after:onScreenDisplay", "Name": "Rendering", "Anchors": ["gpuDevice"]},
+        {"Id": "workspacesKWinConsent", "Target": "placement:workspaces-behavior", "Slot": "before:workspacesBehavior", "Name": "KWin per-output virtual desktops", "Keywords": ["kwin", "virtual desktop", "per-output", "monitor"]},
+        {"Id": "workspacesRebindKWinShortcuts", "Target": "placement:workspaces-behavior", "Slot": "after:workspacesBehavior", "Name": "Replace KWin desktop shortcuts", "Keywords": ["shortcut", "kwin", "switch desktop", "rebind"]}
+    ],
+    "Search": [
+        {"Extension": "rendering", "Anchor": "gpuDevice", "Title": "Rendering device", "Keywords": ["gpu", "graphics card", "device", "vulkan", "graphics"]}
+    ]
+}

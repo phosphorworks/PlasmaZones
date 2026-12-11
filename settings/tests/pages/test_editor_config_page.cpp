@@ -94,6 +94,24 @@ private Q_SLOTS:
         QCOMPARE(changedSpy.count(), 1);
     }
 
+    /// The page reports clean whatever its keys hold (SettingsSession keeps
+    /// the dirty marks), also when it is built over an unsaved edit. So a
+    /// later change of the key announces no dirty edge.
+    void builtOverAnEdit_announcesNoDirtyEdge()
+    {
+        IsolatedConfigGuard guard;
+        Settings settings;
+        settings.setEditorBackgroundOpacity(0.4);
+        QVERIFY(settings.isKeyModified(ConfigDefaults::editorBackgroundGroup(), ConfigDefaults::opacityKey()));
+        EditorPage editor(settings);
+        QSignalSpy dirtySpy(&editor.page, &ConfigPage::dirtyChanged);
+
+        settings.setEditorBackgroundOpacity(0.5);
+
+        QVERIFY(!editor.page.isDirty());
+        QCOMPARE(dirtySpy.count(), 0);
+    }
+
     /// A write from QML goes to Settings through its generic setValue, clamped
     /// by the schema, and fires the key's own signal and settingsChanged, as
     /// the hand-written setter did.

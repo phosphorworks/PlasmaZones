@@ -11,8 +11,19 @@
 # A file belongs to the placement module unless the lists below name it.
 # Included from settings/CMakeLists.txt after the module targets.
 
-# The plasmazones module: what only KWin and Plasma have.
+# The plasmazones module: what only KWin and Plasma have. The list also holds
+# its plugin (modules/plasmazones/), what the app gives the placement module
+# (placementhost/), and the pages of the app that the plugin replaces.
+file(GLOB _pz_i18n_plasmazones_module RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/modules/plasmazones/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/modules/plasmazones/*.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/modules/plasmazones/qml/*.qml
+    ${CMAKE_CURRENT_SOURCE_DIR}/placementhost/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/placementhost/*.h
+)
 set(PLASMAZONES_SETTINGS_I18N_plasmazones
+    ${_pz_i18n_plasmazones_module}
+    qml/AboutPage.qml
     qml/WhatsNewPage.qml
     qml/RenderingCard.qml
     qml/pages/animations/AnimationsShellPage.qml
@@ -30,8 +41,8 @@ set(PLASMAZONES_SETTINGS_I18N_plasmazones
     src/utils/kzonesimporter.h
 )
 
-# The app shell: the host tier (host/), the window, the About page, the shared
-# widgets and dialogs, and the app services.
+# The app shell: the host tier (host/), the window, the shared widgets and
+# dialogs, and the app services.
 file(GLOB _pz_i18n_host_globbed RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/qml/components/*.qml
     ${CMAKE_CURRENT_SOURCE_DIR}/qml/dialogs/*.qml
@@ -48,7 +59,6 @@ list(FILTER _pz_i18n_host_globbed EXCLUDE REGEX
 set(PLASMAZONES_SETTINGS_I18N_host
     ${_pz_i18n_host_globbed}
     qml/Main.qml
-    qml/AboutPage.qml
     src/main.cpp
     src/daemoncontroller.cpp
     src/daemoncontroller.h

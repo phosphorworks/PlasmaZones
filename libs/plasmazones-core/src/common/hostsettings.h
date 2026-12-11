@@ -103,6 +103,19 @@ public:
     /// The keys, in ConfigDefaults::workspacesBehaviorGroup().
     static QString manageKWinPerOutputKey();
     static QString rebindKWinDesktopShortcutsKey();
+    /// Off: the kwinrc key is never written without the user accepting the
+    /// inline confirmation on the Workspaces settings page.
+    static constexpr bool defaultManageKWinPerOutput()
+    {
+        return false;
+    }
+    /// On: KWin's stock chords walk the global desktop pool and would trip
+    /// owner-wins snap-back on nearly every press, and the default focus
+    /// shortcuts reuse Meta+Ctrl+Up/Down.
+    static constexpr bool defaultRebindKWinDesktopShortcuts()
+    {
+        return true;
+    }
     /// PlasmaZones' Rendering group and its key.
     static QString renderingGroup();
     static QString gpuKey();

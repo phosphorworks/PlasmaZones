@@ -10,96 +10,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="6"/>
-        <source>Shell</source>
-        <extracomment>control module metadata: name of page &quot;animations-shell&quot;; name of page &quot;decorations-shell&quot;</extracomment>
-        <translation type="unfinished">Shell</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="8"/>
-        <source>shell</source>
-        <extracomment>control module metadata: a search keyword of page &quot;animations-shell&quot;; a search keyword of page &quot;decorations-shell&quot;</extracomment>
-        <translation>shell</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="10"/>
-        <source>plasma</source>
-        <extracomment>control module metadata: a search keyword of page &quot;animations-shell&quot;; a search keyword of page &quot;decorations-shell&quot;; a search keyword of search entry &quot;animations-shell#shell.appletPopup.show&quot;; a search keyword of search entry &quot;animations-shell#shell.appletPopup.hide&quot;</extracomment>
-        <translation>plasma</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="12"/>
-        <source>panel</source>
-        <extracomment>control module metadata: a search keyword of page &quot;animations-shell&quot;; a search keyword of page &quot;decorations-shell&quot;</extracomment>
-        <translation>paneel</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="14"/>
-        <source>launcher</source>
-        <extracomment>control module metadata: a search keyword of page &quot;animations-shell&quot;; a search keyword of page &quot;decorations-shell&quot;; a search keyword of search entry &quot;animations-shell#shell.appletPopup.show&quot;; a search keyword of search entry &quot;animations-shell#shell.appletPopup.hide&quot;</extracomment>
-        <translation>starter</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="16"/>
-        <source>kickoff</source>
-        <extracomment>control module metadata: a search keyword of page &quot;animations-shell&quot;</extracomment>
-        <translation>kickoff</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="18"/>
-        <source>system tray</source>
-        <extracomment>control module metadata: a search keyword of page &quot;animations-shell&quot;; a search keyword of page &quot;decorations-shell&quot;; a search keyword of search entry &quot;animations-shell#shell.appletPopup.show&quot;; a search keyword of search entry &quot;animations-shell#shell.appletPopup.hide&quot;</extracomment>
-        <translation>systeemvak</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="20"/>
-        <source>tray</source>
-        <extracomment>control module metadata: a search keyword of page &quot;animations-shell&quot;; a search keyword of page &quot;decorations-shell&quot;; a search keyword of search entry &quot;animations-shell#shell.appletPopup.show&quot;; a search keyword of search entry &quot;animations-shell#shell.appletPopup.hide&quot;</extracomment>
-        <translation>systeemvak</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="22"/>
-        <source>applet</source>
-        <extracomment>control module metadata: a search keyword of page &quot;animations-shell&quot;; a search keyword of page &quot;decorations-shell&quot;</extracomment>
-        <translation>applet</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="24"/>
-        <source>popup</source>
-        <extracomment>control module metadata: a search keyword of page &quot;animations-shell&quot;</extracomment>
-        <translation>pop-up</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="26"/>
-        <source>taskbar</source>
-        <extracomment>control module metadata: a search keyword of page &quot;decorations-shell&quot;</extracomment>
-        <translation>taakbalk</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="28"/>
-        <source>decoration</source>
-        <extracomment>control module metadata: a search keyword of page &quot;decorations-shell&quot;</extracomment>
-        <translation>decoratie</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="30"/>
-        <source>applet popup</source>
-        <extracomment>control module metadata: a search keyword of page &quot;decorations-shell&quot;</extracomment>
-        <translation>applet-pop-up</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="32"/>
-        <source>dock</source>
-        <extracomment>control module metadata: a search keyword of page &quot;decorations-shell&quot;</extracomment>
-        <translation>dock</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="34"/>
-        <source>widget</source>
-        <extracomment>control module metadata: a search keyword of page &quot;decorations-shell&quot;</extracomment>
-        <translation>widget</translation>
-    </message>
-    <message>
         <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="36"/>
         <source>Rendering</source>
         <extracomment>control module metadata: name of extension &quot;rendering&quot;</extracomment>
@@ -120,7 +30,9 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="42"/>
         <source>kwin</source>
-        <extracomment>control module metadata: a search keyword of extension &quot;workspacesRebindKWinShortcuts&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of extension &quot;workspacesRebindKWinShortcuts&quot;
+----------
+control module metadata: a search keyword of extension &quot;workspacesKWinConsent&quot;; a search keyword of extension &quot;workspacesRebindKWinShortcuts&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -172,16 +84,65 @@
         <translation>grafische weergave</translation>
     </message>
     <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="64"/>
-        <source>Applet Popup Shown</source>
-        <extracomment>control module metadata: title of search entry &quot;animations-shell#shell.appletPopup.show&quot;</extracomment>
-        <translation>Applet-pop-up getoond</translation>
+        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="6"/>
+        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="6"/>
+        <source>About</source>
+        <extracomment>control module metadata: name of page &quot;about&quot;</extracomment>
+        <translation>Over</translation>
     </message>
     <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="66"/>
-        <source>Applet Popup Hidden</source>
-        <extracomment>control module metadata: title of search entry &quot;animations-shell#shell.appletPopup.hide&quot;</extracomment>
-        <translation>Applet-pop-up verborgen</translation>
+        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="4"/>
+        <source>PlasmaZones</source>
+        <extracomment>control module metadata: name of module</extracomment>
+        <translation>PlasmaZones</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="8"/>
+        <source>about</source>
+        <extracomment>control module metadata: a search keyword of page &quot;about&quot;</extracomment>
+        <translation>over</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="10"/>
+        <source>version</source>
+        <extracomment>control module metadata: a search keyword of page &quot;about&quot;</extracomment>
+        <translation>versie</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="12"/>
+        <source>license</source>
+        <extracomment>control module metadata: a search keyword of page &quot;about&quot;</extracomment>
+        <translation>licentie</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="14"/>
+        <source>credits</source>
+        <extracomment>control module metadata: a search keyword of page &quot;about&quot;</extracomment>
+        <translation>met dank aan</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="18"/>
+        <source>KWin per-output virtual desktops</source>
+        <extracomment>control module metadata: name of extension &quot;workspacesKWinConsent&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="22"/>
+        <source>virtual desktop</source>
+        <extracomment>control module metadata: a search keyword of extension &quot;workspacesKWinConsent&quot;</extracomment>
+        <translation>virtueel bureaublad</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="24"/>
+        <source>per-output</source>
+        <extracomment>control module metadata: a search keyword of extension &quot;workspacesKWinConsent&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="26"/>
+        <source>monitor</source>
+        <extracomment>control module metadata: a search keyword of extension &quot;workspacesKWinConsent&quot;</extracomment>
+        <translation>scherm</translation>
     </message>
 </context>
 <context>
@@ -585,6 +546,146 @@
         <source>Release note</source>
         <comment>@info:whatsthis accessible name of a release note with no title</comment>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../settings/placementhost/plasmazonesplacementhost.cpp" line="96"/>
+        <source>JSON files (*.json)</source>
+        <translation>JSON-bestanden (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../../../settings/placementhost/plasmazonesplacementhost.cpp" line="96"/>
+        <source>All files (*)</source>
+        <translation>Alle bestanden (*)</translation>
+    </message>
+    <message>
+        <location filename="../../../settings/modules/plasmazones/hostkeydomain.cpp" line="145"/>
+        <source>The settings file cannot be written.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../settings/modules/plasmazones/plasmazonescomposition.cpp" line="101"/>
+        <source>PlasmaZones is not running.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../settings/modules/plasmazones/plasmazonescomposition.cpp" line="102"/>
+        <source>Saved settings apply when it starts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="22"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="16"/>
+        <source>PlasmaZones</source>
+        <translation>PlasmaZones</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="24"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="18"/>
+        <source>Version %1</source>
+        <translation>Versie %1</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="24"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="18"/>
+        <source>Version unknown</source>
+        <translation>Versie onbekend</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="25"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="19"/>
+        <source>Window snapping, tiling and scrolling for Wayland compositors. Snap windows into zones you draw, let an algorithm tile them for you, or scroll them along an endless strip. Every monitor picks its own mode.</source>
+        <translation>Vensters vastklikken, tegelen en scrollen voor Wayland-compositors. Klik vensters vast in zones die u zelf tekent, laat een algoritme ze voor u tegelen, of scrol ze langs een eindeloze strook. Elke monitor kiest zijn eigen modus.</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="28"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="22"/>
+        <source>PlasmaZones is free software licensed under the GNU General Public License version 3 or later (GPL-3.0-or-later).</source>
+        <translation>PlasmaZones is vrije software, gelicentieerd onder de GNU General Public License versie 3 of hoger (GPL-3.0-or-later).</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="34"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="28"/>
+        <source>Links</source>
+        <translation>Koppelingen</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="40"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="34"/>
+        <source>GitHub Repository</source>
+        <translation>GitHub-repository</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="46"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="40"/>
+        <source>Report a Bug</source>
+        <translation>Een bug melden</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="52"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="46"/>
+        <source>Discord Community</source>
+        <translation>Discord-gemeenschap</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="58"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="52"/>
+        <source>Documentation</source>
+        <translation>Documentatie</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="64"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="58"/>
+        <source>Releases</source>
+        <translation>Releases</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="73"/>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="89"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="67"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="90"/>
+        <source>What&apos;s New</source>
+        <comment>@action:button opens the release history</comment>
+        <translation>Wat is er nieuw</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="110"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="111"/>
+        <source>Credits</source>
+        <translation>Met dank aan</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="128"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="129"/>
+        <source>Created by the Phosphor Works Team</source>
+        <translation>Gemaakt door het Phosphor Works Team</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="138"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="139"/>
+        <source>Snapping is inspired by FancyZones and scrolling by the niri compositor.</source>
+        <translation>Vastklikken is geïnspireerd op FancyZones en scrollen op de niri-compositor.</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="148"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="149"/>
+        <source>Built with Qt, KDE Frameworks, and Kirigami.</source>
+        <translation>Gebouwd met Qt, KDE Frameworks en Kirigami.</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="183"/>
+        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="187"/>
+        <source>Cannot open this link</source>
+        <translation>Kan deze link niet openen</translation>
+    </message>
+    <message>
+        <location filename="../../../settings/modules/plasmazones/hostkeydomain.cpp" line="157"/>
+        <source>The settings file cannot be read. Repair it, then open the settings again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="173"/>
+        <source>Opens %1 in a web browser</source>
+        <translation type="unfinished">Opent %1 in webbrowser</translation>
     </message>
 </context>
 </TS>

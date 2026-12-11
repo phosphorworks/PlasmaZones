@@ -243,11 +243,54 @@ public:
 
     /// Run the migration chain in-memory. Two callers: ensureJsonConfig's
     /// INI→JSON + upgrade single pass (a full nested config root), and
-    /// ProfileStore::readProfileFile, which feeds it a profile's SPARSE
+    /// migrateProfileDelta, which feeds it a profile's SPARSE
     /// config delta translated into the nested shape — so a step must be
     /// correct for a sparse input too (write retired values' replacements
     /// explicitly; removal there means "inherit", not "default").
     static void runMigrationChainInMemory(QJsonObject& root, ExternalImports imports);
+
+    // ── What a settings module asks of the config history ──────────────────
+    // initPlasmaZonesHost() installs these in the ConfigMigrationHost of the
+    // engine runtime. The settings app calls them itself too, so each import
+    // and each profile goes through the same steps.
+
+    /// The first schema version whose config lives beside a rules.json
+    /// store. An older imported file stashes data that only the build of a
+    /// new store ports. So it must not replace the config while a rule store
+    /// holds rules (ConfigMigrationHost::oldestImportOverRules).
+    static constexpr int FirstRuleStoreSchemaVersion = 4;
+    /// The oldest schema version of a settings profile file. Profiles first
+    /// shipped at version 5 (ConfigMigrationHost::oldestProfileVersion).
+    static constexpr int OldestProfileVersion = 5;
+
+    /// Bring an imported config file at @p configPath up to
+    /// ConfigSchemaVersion, in place. It runs the chain, then the v4 finalize
+    /// pass. Both run with ExternalImports::Disabled, since the file is the
+    /// sender's.
+    /// A config file at ConfigSchemaVersion does not change, but the finalize
+    /// pass can still tidy the layout and rule files of this machine. Returns
+    /// false on a write failure.
+    static bool migrateImportedConfig(const QString& configPath);
+    /// Convert the imported legacy INI file at @p sourcePath into a config
+    /// file at @p configPath at ConfigSchemaVersion. Then run the v4 finalize
+    /// pass. Both steps use ExternalImports::Disabled. Returns false when
+    /// the file cannot be read or the result cannot be written.
+    ///
+    /// Both functions write the side files of the chain (rules.json,
+    /// quicklayouts.json, the legacy assignments) at the paths of
+    /// ConfigDefaults, not beside @p configPath. A host that redirects its
+    /// config file gets its imported rules in the default folder.
+    static bool convertLegacyConfig(const QString& sourcePath, const QString& configPath);
+    /// Bring the sparse config delta of one settings profile up to
+    /// ConfigSchemaVersion in memory, with ExternalImports::Disabled. The
+    /// delta has the nested shape of config.json and carries the version of
+    /// its file. A child profile (@p hasParent) older than version 6 loses
+    /// its zone colors, the keys of `Snapping.Zones.Colors` and
+    /// `Snapping.Zones.Labels/FontColor`. Each can be a palette snapshot or a
+    /// pick. Which one depends on the UseSystem state of its parents, and the
+    /// delta does not hold that state. So the child takes the colors of its
+    /// parent. Returns true.
+    static bool migrateProfileDelta(QJsonObject& delta, bool hasParent);
 
     // Schema migration functions (one per version bump).
     // Public so the `PhosphorConfig::MigrationStep` registry built in

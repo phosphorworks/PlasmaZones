@@ -51,7 +51,8 @@ void seedSearchCatalog(PhosphorControl::SearchController* search, const ModuleLa
                PhosphorI18n::tr("help")});
 
     // ── The pages of the app shell ───────────────────────────────────────
-    // The About page is in no module, so its synonyms are here.
+    // The metadata of the About page gives it no keywords, so its synonyms
+    // are here.
     search->setPageKeywords(QStringLiteral("about"),
                             {PhosphorI18n::tr("about"), PhosphorI18n::tr("version"), PhosphorI18n::tr("license"),
                              PhosphorI18n::tr("credits")});

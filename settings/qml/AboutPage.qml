@@ -166,7 +166,7 @@ PhosphorUi.AboutPageShell {
         horizontalPadding: Kirigami.Units.largeSpacing
         Accessible.name: linkText
         Accessible.role: Accessible.Link
-        Accessible.description: i18n("Opens %1 in web browser", url)
+        Accessible.description: i18n("Opens %1 in a web browser", url)
         // Scheme-gate Qt.openUrlExternally — the LinkButton component
         // is reusable and a future consumer wiring a user-controlled
         // URL through it could otherwise navigate the browser to a
