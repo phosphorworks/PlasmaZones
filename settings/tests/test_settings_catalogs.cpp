@@ -6,12 +6,13 @@
  * @brief Each part of the settings app has its catalog, and the strings of a
  *        part are translated from it.
  *
- * settings/cmake/SettingsCatalogs.cmake gives the part of each file: the placement module,
- * the plasmazones module or the app shell (facet). The build compiles one
- * catalog for each part, and the settings app loads them with the
- * plasmazones catalog of the other programs. The cases load the German
- * catalogs of the build and check one string of each part, and that a
- * string that only the settings app uses left the plasmazones catalog.
+ * settings/cmake/SettingsCatalogs.cmake gives the part of each file: the placement module
+ * of phosphor-engine-libs, the plasmazones module or the app shell (facet).
+ * The build compiles one catalog for each part, and the settings app loads
+ * them with the plasmazones catalog of the other programs. The cases load the
+ * German catalogs of the build and check one string of each part in its
+ * context, and that a string that only the settings app uses left the
+ * plasmazones catalog.
  */
 
 #include <QTest>
@@ -19,15 +20,15 @@
 
 namespace {
 
-/// The translation of @p source in context "plasmazones" by the German
-/// catalog @p name of the build, or an empty string.
-QString german(const QString& name, const char* source)
+/// The translation of @p source in @p context by the German catalog @p name
+/// of the build, or an empty string.
+QString german(const QString& name, const char* source, const char* context = "plasmazones")
 {
     QTranslator translator;
     if (!translator.load(QStringLiteral(P_QM_DIR "/%1_de.qm").arg(name))) {
         return QStringLiteral("<no catalog %1>").arg(name);
     }
-    return translator.translate("plasmazones", source);
+    return translator.translate(context, source);
 }
 
 } // namespace
@@ -37,10 +38,10 @@ class TestSettingsCatalogs : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
-    /// A card of a placement page.
+    /// A card of a placement page, in the context of the placement module.
     void placement_translatesItsPages()
     {
-        QCOMPARE(german(QStringLiteral("control-module-placement"), "On-Screen Display"),
+        QCOMPARE(german(QStringLiteral("control-module-placement"), "On-Screen Display", "PhosphorPlacementSettings"),
                  QStringLiteral("Bildschirmanzeige"));
     }
 
@@ -63,6 +64,7 @@ private Q_SLOTS:
     void plasmazones_hasNoSettingsOnlyString()
     {
         QCOMPARE(german(QStringLiteral("plasmazones"), "On-Screen Display"), QString());
+        QCOMPARE(german(QStringLiteral("plasmazones"), "On-Screen Display", "PhosphorPlacementSettings"), QString());
     }
 };
 

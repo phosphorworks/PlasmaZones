@@ -18,10 +18,17 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- **Settings has a host tier**: the deep links, the single-instance claim and the loading of the translations of Settings now use only phosphor-libs and Qt. A build check stops the build when this part uses code of PlasmaZones. Settings looks and works the same.
-- **Settings loads the shared QML modules from the PlasmaZones library directory**: the settings app now loads the shared QML modules from `<libdir>/phosphor-works/plasmazones/qml`. Earlier, it had its own copy of each module. Settings looks and works the same. The packages install the new directory.
+- **Settings has a host tier**: the deep links, the single-instance claim and the loading of the translations of Settings now use only phosphor-libs and Qt. A build check stops the build when this part uses code of PlasmaZones.
+- **Settings loads the shared QML modules from the PlasmaZones library directory**: the settings app now loads the shared QML modules from `<libdir>/phosphor-works/plasmazones/qml`. Earlier, it had its own copy of each module. The packages install the new directory.
 - **A second launch stops waiting sooner for a hung editor or Settings**: when you open the editor, or a page of Settings, while it already runs, the new launch sends its request to the running window. When that window does not answer, the editor now stops waiting after about 6 seconds, where it took about 56. Settings stops after about 3 seconds, where it took about 28.
-- **The PlasmaZones part of Settings is also a control module plugin**: the plugin `plasmazones` holds the About page, the rendering device, the consent for KWin's per-output virtual desktops and the replacement of the KWin desktop shortcuts. A settings app of phosphor-control can load it next to the `placement` module, and it saves to the same config file. The build installs both plugins in `<Qt plugin dir>/phosphor-works/control`. The Settings app of PlasmaZones looks and works the same.
+- **The PlasmaZones part of Settings is also a control module plugin**: the plugin `plasmazones` holds the About page, the rendering device, the consent for KWin's per-output virtual desktops and the replacement of the KWin desktop shortcuts and the Focused animation choice. A settings app of phosphor-control can load it next to the `placement` module, and it saves to the same config file. The build installs both plugins in `<Qt plugin dir>/phosphor-works/control`.
+- **Settings loads its pages from the control modules**: the settings app no longer has pages of its own. It loads the `placement` module of phosphor-engine-libs, which holds the pages of the placement modes. It also loads the `plasmazones` module, which holds the About page and the sections that only KWin and Plasma have. Each of these sections shows the caption "From PlasmaZones". One Save writes the settings of both modules. The window keeps the search, the daemon switch, the shortcut overlay, What's New and the simple or advanced mode.
+- **Settings page addresses name their module**: a page address is now `<module>:<page>`, for example `plasmazones-settings --page placement:snapping-layouts` or `--page plasmazones:about`. An anchor of a PlasmaZones section on a placement page also names its module, for example `placement:general#plasmazones:gpuDevice`. The addresses of earlier versions, such as `snapping-layouts`, `about` or `general#gpuDevice`, still open the same pages.
+- **Settings discards unsaved changes when it ends without a close of its window**: when the session ends or the app quits in another way, Settings discards the unsaved changes. A close of the window still asks you first.
+
+### Fixed
+
+- **The shortcut overlay shows the saved shortcuts**: the overlay of Settings (`?`) lists the global shortcuts that are saved, which are the ones that work. Earlier, it showed a shortcut that you changed on a page and did not save yet. A shortcut that you cleared shows as "Unassigned", not as its default.
 
 ### Fixed
 

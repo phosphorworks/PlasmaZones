@@ -37,11 +37,11 @@ paths:
   single-instance claim and the translations of the settings app. It links only phosphor-libs and Qt, and includes no
   header of the app. Its firewall (`settings/host/cmake/SettingsHostFirewall.cmake`) fails the configure otherwise.
   The app gives it what is its own at run time (the navigator, the catalogs, the version).
-- Include headers relative to each program's `src/` root (`"pages/x.h"` in settings, `"host/x.h"` in daemon) and
+- Include headers relative to each program's `src/` root (`"app/x.h"` in settings, `"host/x.h"` in daemon) and
   `"core/..."`, `"common/..."`, `"config/..."` for `plasmazones_core`.
 - Forward-declare in headers. Order includes: own header, project, KDE, Qt.
-- Put `PLASMAZONES_EXPORT` on public classes in `libs/plasmazones-core`. `plasmazones_shaderpreview` and
-  `plasmazones_dbus` define their own export macros. Libraries use `PHOSPHOR<LIB>_EXPORT`; `PLASMAZONES_EXPORT` is
+- Put `PLASMAZONES_EXPORT` on public classes in `libs/plasmazones-core`. `plasmazones_dbus` defines its own
+  export macro. Libraries use `PHOSPHOR<LIB>_EXPORT`. `PLASMAZONES_EXPORT` is
   undefined in library headers.
 - `QUuid::toString()` keeps braces everywhere except filesystem paths, which use `WithoutBraces`.
 - C++ uses `PhosphorI18n::tr()`. Never use `KLocalizedString`, `i18n()` or `i18nc()` in C++.

@@ -242,4 +242,47 @@ void storeLastSeenWhatsNewVersion(const QString& version)
     QSettings().setValue(ConfigDefaults::settingsAppLastSeenWhatsNewVersionKey(), version);
 }
 
+WhatsNew::WhatsNew(WhatsNewHistory history, QObject* parent)
+    : QObject(parent)
+    , m_history(std::move(history))
+    , m_lastSeenVersion(m_history.baselineVersion)
+{
+}
+
+QVariantList WhatsNew::entries() const
+{
+    return m_history.entries;
+}
+
+QString WhatsNew::baselineVersion() const
+{
+    return m_history.baselineVersion;
+}
+
+int WhatsNew::unseenReleaseCount() const
+{
+    return m_history.unseenReleaseCount;
+}
+
+bool WhatsNew::hasUnseen() const
+{
+    return whatsNewHasUnseen(m_history.entries, m_lastSeenVersion, m_history.appVersion);
+}
+
+QString WhatsNew::lastSeenVersion() const
+{
+    return m_lastSeenVersion;
+}
+
+void WhatsNew::markSeen()
+{
+    const QString latest = latestWhatsNewVersion(m_history.entries);
+    if (latest.isEmpty() || m_lastSeenVersion == latest) {
+        return;
+    }
+    m_lastSeenVersion = latest;
+    storeLastSeenWhatsNewVersion(latest);
+    Q_EMIT hasUnseenChanged();
+}
+
 } // namespace PlasmaZones

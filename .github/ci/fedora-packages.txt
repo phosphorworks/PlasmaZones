@@ -34,7 +34,7 @@ kf6-kcoreaddons-devel
 kf6-kglobalaccel-devel
 kf6-kirigami-devel
 # The Qt Quick Controls style the settings app runs (org.kde.desktop). The
-# settings QML tests need it, such as test_combo_popup_delegates.
+# page check of the settings app needs it (test_settings_page_check).
 kf6-qqc2-desktop-style
 kf6-kwindowsystem-devel
 kwin-devel

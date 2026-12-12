@@ -11,11 +11,11 @@ import org.kde.kirigami as Kirigami
  *
  * Mounted in SettingsAppWindow's `headerExtras` slot. Binds the search field to
  * `searchController.query` and the dropdown to `searchController.results`;
- * selecting a result calls `view.navigateTo(address)`, which
- * drills to the page and (for setting/section anchors) reveals the target.
+ * selecting a result calls `host.navigateTo(address)`, which
+ * opens the page and (for setting/section anchors) reveals the target.
  * Results span both simple and advanced mode: a mode-specific result carries a
  * Simple/Advanced badge, and activating one the live mode does not show flips
- * `view.advancedMode` before navigating.
+ * `registry.showAdvanced` before navigating.
  *
  * `searchOpen` exposes dropdown state so the host can suppress page-step
  * shortcuts while searching.
@@ -23,9 +23,12 @@ import org.kde.kirigami as Kirigami
 Item {
     id: root
 
-    /// The ViewState slice of the app state: the simple or advanced mode, and
-    /// the navigation to a result.
-    required property QtObject view
+    /// The page registry of the window, which holds the simple or advanced
+    /// mode (`showAdvanced`).
+    required property QtObject registry
+    /// The host tier (Facet::SettingsHost), which opens the address of a
+    /// result.
+    required property QtObject host
     readonly property bool searchOpen: resultsPopup.visible
 
     /// An action-kind result was selected. The host (Main.qml) dispatches
@@ -55,12 +58,12 @@ Item {
             // 2 = advanced-only) switches the mode FIRST, so the page gate
             // cannot redirect the navigation away and an advanced-gated row
             // is actually rendered when the reveal fires. Main.qml persists
-            // the flip via its advancedModeChanged connection.
-            if (entry.mode === 1 && root.view.advancedMode)
-                root.view.setAdvancedMode(false);
-            else if (entry.mode === 2 && !root.view.advancedMode)
-                root.view.setAdvancedMode(true);
-            root.view.navigateTo(entry.address);
+            // the flip via its showAdvancedChanged connection.
+            if (entry.mode === 1 && root.registry.showAdvanced)
+                root.registry.showAdvanced = false;
+            else if (entry.mode === 2 && !root.registry.showAdvanced)
+                root.registry.showAdvanced = true;
+            root.host.navigateTo(entry.address);
             root.dismiss();
         }
     }

@@ -188,6 +188,11 @@ void HostKeyDomain::discard()
     Q_EMIT discardResult(true, QString());
 }
 
+bool HostKeyDomain::supportsReset() const
+{
+    return true;
+}
+
 void HostKeyDomain::resetToDefaults()
 {
     if (m_backend == nullptr) {

@@ -487,7 +487,7 @@ private Q_SLOTS:
 
     /// Cross-root isolation of the per-page Reset mechanism: clearing the
     /// "osd" root's overrides from the merged view (what
-    /// SettingsSession::resetPage does for the OSDs page) reveals the osd
+    /// SettingsSession::resetPage of phosphor-engine-libs does for the OSDs page) reveals the osd
     /// seed again while a real popup edit stands, and the stored blob keeps
     /// only that edit.
     void testDecorationProfileTree_rootScopedClearPreservesSiblingRoots()

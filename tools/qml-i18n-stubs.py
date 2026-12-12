@@ -37,6 +37,14 @@ generated .ts is identical on every machine.
 Calls whose text argument is not a literal cannot be extracted; they are
 reported on stderr and counted, because each one is a string that silently
 stays English.
+
+QML of a library translates in a context of its own, such as the placement
+settings module (`PlacementI18n.i18n()`, context "PhosphorPlacementSettings").
+With --context NAME, each stub calls QCoreApplication::translate("NAME", ...)
+instead, so lupdate files the messages under that context:
+
+    i18nc("c", "t")          -> QCoreApplication::translate("NAME", "t", "c")
+    i18np("s", "p", n)       -> QCoreApplication::translate("NAME", "s", nullptr, 2)
 """
 
 import argparse
@@ -161,7 +169,12 @@ def cxx_escape(s):
     return s.replace("\\'", "'")
 
 
-def render(variant, args):
+def render(variant, args, context=None):
+    if context:
+        text = cxx_escape(args[0] if variant in ("i18n", "i18np") else args[1])
+        disambiguation = '"%s"' % cxx_escape(args[0]) if variant in ("i18nc", "i18ncp") else "nullptr"
+        count = ", 2" if variant in ("i18np", "i18ncp") else ""
+        return 'QCoreApplication::translate("%s", "%s", %s%s);' % (context, text, disambiguation, count)
     if variant == "i18n":
         return 'PhosphorI18n::tr("%s");' % cxx_escape(args[0])
     if variant == "i18nc":
@@ -176,8 +189,12 @@ def main():
     ap.add_argument("--source-root", required=True)
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--list", help="write the generated stub paths here, one per line")
+    ap.add_argument("--context", help="the translation context of the messages (default: the one of PhosphorI18n::tr)")
     ap.add_argument("qml", nargs="+")
     args = ap.parse_args()
+    # The context goes into a C++ string literal as it is.
+    if args.context is not None and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.:]*", args.context):
+        ap.error("--context must be an identifier, such as PhosphorPlacementSettings, not %r" % args.context)
 
     written = []
     total = skipped = 0
@@ -203,10 +220,11 @@ def main():
         # L has to land at index L-1 for the .ts location to point at it.
         body = {}
         for line, variant, a in calls:
-            body.setdefault(line, []).append(render(variant, a))
+            body.setdefault(line, []).append(render(variant, a, args.context))
         last = max(body)
         lines = [""] * last
-        lines[0] = '#include "phosphor_i18n.h"'
+        include = "#include <QCoreApplication>" if args.context else '#include "phosphor_i18n.h"'
+        lines[0] = include
         for line, stmts in body.items():
             lines[line - 1] = " ".join(stmts)
         # The opening brace has to precede the first statement; put it on the
@@ -228,7 +246,7 @@ def main():
             body_lines = [""] * last
             for line, stmts in body.items():
                 body_lines[line - 1] = " ".join(stmts)
-            lines = ['#include "phosphor_i18n.h"', opening, "#line 1"] + body_lines
+            lines = [include, opening, "#line 1"] + body_lines
         lines.append("}")
 
         os.makedirs(os.path.dirname(out_path), exist_ok=True)

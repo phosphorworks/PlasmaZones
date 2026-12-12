@@ -25,12 +25,10 @@ Rectangle {
     /// Drives visibility + animation direction. Consumers bind this to
     /// their window-scope toggle.
     property bool shown: false
-    /// Settings facade exposing `openSettingsShortcut` / `openEditorShortcut`.
-    /// Declared as a required property so the dependency is explicit
-    /// — previously read via the implicit context property, which
-    /// would silently bind to whatever `appSettings` resolved to at
-    /// each consumer's scope.
-    required property var appSettings
+    /// The chords of the global shortcuts (ShortcutReference):
+    /// `openSettingsShortcut`, `openEditorShortcut` and
+    /// `toggleCheatsheetShortcut`. It only reads them.
+    required property QtObject shortcuts
     // The scrim is plain black so it darkens on every theme — 0.4 alpha,
     // matching InputCapture's capture scrim.
     readonly property color overlayBg: Qt.rgba(0, 0, 0, 0.4)
@@ -44,22 +42,22 @@ Rectangle {
     /// shortcut strings, language change re-running i18n()) actually
     /// change.
     ///
-    /// The `appSettings` reads use optional chaining: during creation the
+    /// The `shortcuts` reads use optional chaining: during creation the
     /// binding can evaluate before the required property is assigned, and a
-    /// plain member read threw a TypeError on that first pass. When the read
-    /// yields undefined the ternary falls through to the legacy default, so
-    /// the model stays sane until the property lands and the binding re-runs.
+    /// plain member read threw a TypeError on that first pass. The defaults
+    /// come from ShortcutReference, so an empty chord is one that the user
+    /// cleared, and the overlay says that it is unassigned.
     readonly property var shortcutsModel: [
         {
-            "key": (root.appSettings?.openSettingsShortcut && root.appSettings.openSettingsShortcut.length > 0) ? root.appSettings.openSettingsShortcut : "Meta+Shift+P",
+            "key": root.shortcuts?.openSettingsShortcut || i18nc("@info:shortcut no key is assigned", "Unassigned"),
             "action": i18n("Open PlasmaZones Settings")
         },
         {
-            "key": (root.appSettings?.openEditorShortcut && root.appSettings.openEditorShortcut.length > 0) ? root.appSettings.openEditorShortcut : "Meta+Shift+E",
+            "key": root.shortcuts?.openEditorShortcut || i18nc("@info:shortcut no key is assigned", "Unassigned"),
             "action": i18n("Open Zone Editor")
         },
         {
-            "key": (root.appSettings?.toggleCheatsheetShortcut && root.appSettings.toggleCheatsheetShortcut.length > 0) ? root.appSettings.toggleCheatsheetShortcut : "Meta+Alt+/",
+            "key": root.shortcuts?.toggleCheatsheetShortcut || i18nc("@info:shortcut no key is assigned", "Unassigned"),
             "action": i18n("Open Shortcut Cheatsheet")
         },
         {

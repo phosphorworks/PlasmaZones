@@ -63,11 +63,18 @@ PlasmaZones keeps its data in these locations:
 You change all settings in the settings app:
 
 ```bash
-plasmazones-settings                           # overview
-plasmazones-settings -p snapping-layouts       # jump straight to the snapping layout library
-plasmazones-settings --page tiling-behavior
-plasmazones-settings --page scrolling-templates
+plasmazones-settings                                      # overview
+plasmazones-settings -p placement:snapping-layouts        # the snapping layout library
+plasmazones-settings --page placement:tiling-behavior
+plasmazones-settings --page placement:scrolling-templates
+plasmazones-settings --page plasmazones:about
+plasmazones-settings --page placement:general --setting plasmazones:gpuDevice
 ```
+
+A page address is `<module>:<page>`. The `placement` module holds the pages of the placement modes, and the
+`plasmazones` module holds the About page and the sections that only KWin and Plasma have. An anchor of a section
+that a module adds to a page of another module also starts with its module, such as `plasmazones:gpuDevice`. The
+addresses of earlier versions, such as `snapping-layouts`, `about` or `general#gpuDevice`, open the same pages.
 
 The app has a single instance. If you start it again while it runs, the open window comes to the front and shows
 the page that you asked for.

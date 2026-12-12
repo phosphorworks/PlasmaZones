@@ -173,7 +173,12 @@ PhosphorControl::StagingDomain* PlasmaZonesModuleHarness::extension(const QStrin
 
 QJsonValue PlasmaZonesModuleHarness::fileValue(const QString& group, const QString& key) const
 {
-    QJsonObject node = readObject(configPath);
+    return configFileValue(configPath, group, key);
+}
+
+QJsonValue configFileValue(const QString& path, const QString& group, const QString& key)
+{
+    QJsonObject node = readObject(path);
     for (const QString& segment : group.split(QLatin1Char('.'))) {
         node = node.value(segment).toObject();
     }

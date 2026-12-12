@@ -111,6 +111,14 @@ public:
     /// Stage the consent.
     Q_INVOKABLE void consent();
 
+    /// False: a Reset of the page keeps the consent that the user gave. Only
+    /// a factory reset clears it.
+    bool supportsReset() const override;
+
+public Q_SLOTS:
+    /// Does nothing, for the same reason as supportsReset().
+    void resetToDefaults() override;
+
 Q_SIGNALS:
     void shownChanged();
 
@@ -139,5 +147,27 @@ HostKeyDomain* createRebindShortcutsDomain(PhosphorConfig::IBackend& backend, co
 
 /// The local name of the key of createRebindShortcutsDomain().
 QString rebindShortcutsName();
+
+/**
+ * The domain of the Focused animation row, at the extension point
+ * "focused-event" of the Windows animations page of the placement module. It
+ * says when the Focused animation of the KWin effect plays, and on which part
+ * of the window (the key `focusedMode`).
+ */
+class FocusedModeDomain : public HostKeyDomain
+{
+    Q_OBJECT
+    /// The choices of the key, as `[{ text, value }, ...]` for a WideComboBox.
+    Q_PROPERTY(QVariantList options READ options CONSTANT)
+
+public:
+    /// The local name of the key.
+    static QString focusedModeName();
+
+    FocusedModeDomain(PhosphorConfig::IBackend& backend, const QString& configPath,
+                      PhosphorControl::ApplicationController* app, QObject* parent = nullptr);
+
+    QVariantList options() const;
+};
 
 } // namespace PlasmaZones

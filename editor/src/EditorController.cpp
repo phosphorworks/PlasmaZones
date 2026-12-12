@@ -126,10 +126,9 @@ EditorController::EditorController(QObject* parent)
     const QString iface = QString(PhosphorProtocol::Service::Interface::LayoutRegistry);
     // A subscription that returns false leaves the editor on a stale snapshot
     // with nothing to say so. Accumulate the misses and report them in one
-    // line at the end of the wiring, the same batched shape as
-    // the settings app's CompositionRoot constructor: when the daemon is not up
-    // at construction they all fail together, and one summary reads far
-    // better than seven scattered warnings.
+    // line at the end of the wiring: when the daemon is not up at
+    // construction they all fail together, and one summary reads far better
+    // than seven scattered warnings.
     QStringList failedSubscriptions;
     const auto subscribe = [&](const QString& interfaceName, const QString& signalName, QObject* receiver,
                                const char* slot) {

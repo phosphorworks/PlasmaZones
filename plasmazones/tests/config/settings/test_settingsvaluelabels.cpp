@@ -180,7 +180,7 @@ private Q_SLOTS:
     /// anything while still reading as a live exemption. The gate stays honest
     /// either way (an unmatched entry excuses nothing), but the list would
     /// quietly rot. Mirrors deliberateExclusionsAreRealKeys in
-    /// test_page_owned_config_keys.cpp.
+    /// test_page_owned_config_keys.cpp of phosphor-engine-libs.
     void everyUnitlessDeclarationNamesARealKey()
     {
         const PhosphorConfig::Schema schema = buildSettingsSchema();

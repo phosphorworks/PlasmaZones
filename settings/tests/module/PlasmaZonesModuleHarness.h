@@ -37,6 +37,10 @@ QString moduleStagingDirectory();
 /// and the PlacementSettingsHost of PlasmaZones. Once for the process.
 void setUpPlasmaZonesHost();
 
+/// The value of @p key in the group @p group (a dot path) of the config file
+/// @p path. It is undefined when the file does not hold it.
+QJsonValue configFileValue(const QString& path, const QString& group, const QString& key);
+
 struct PlasmaZonesModuleHarness
 {
     /// The XDG folders of the test, so a test run by hand reads no file of

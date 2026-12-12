@@ -5,7 +5,7 @@
  * @file test_settings_pagereset.cpp
  * @brief Unit tests for the per-page Discard/Reset primitives on Settings.
  *
- * Covers the mutation engine the per-page kebab of SettingsSession drives:
+ * Covers the mutation engine the per-page kebab of SettingsSession (phosphor-engine-libs) drives:
  *   - captureBaseline() (via load()/save()) + isKeyModified() value tracking
  *   - discardKeys() — revert listed keys to the committed baseline
  *   - resetKeys()   — set listed keys to their schema default

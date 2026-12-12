@@ -635,49 +635,6 @@ private Q_SLOTS:
         QVERIFY(sawPreview);
     }
 
-    /// The settings host reaches LayoutCard through LayoutThumbnail, which
-    /// needs its OWN declarations and its own forwarding pair. That middle hop
-    /// is the same shape as the osdSlot one that broke: tested at the page and
-    /// at the card, it would pass with the thumbnail unwired.
-    void testLayoutThumbnailForwardsTheStripPropertiesToItsCard()
-    {
-        // Loaded from the source tree, not by import: the settings QML module
-        // is attached to the settings EXECUTABLE target and cannot be linked
-        // into a test binary. LayoutThumbnail's own imports (QtQuick, Kirigami,
-        // Phosphor.Components) all resolve here.
-        QQmlComponent component(
-            &m_engine,
-            QUrl::fromLocalFile(QStringLiteral(P_SOURCE_DIR "/settings/qml/pages/layouts/LayoutThumbnail.qml")));
-        QTRY_VERIFY_WITH_TIMEOUT(component.status() != QQmlComponent::Loading, 5000);
-        QVERIFY2(component.isReady(), qPrintable(component.errorString()));
-
-        QVariantMap initial;
-        QVariantMap layout;
-        layout[QStringLiteral("zones")] = QVariantList();
-        // Named, so the thumbnail does not take its i18n("Unnamed") branch.
-        // `i18n` is injected by KLocalizedContext and this is a bare
-        // QQmlEngine, so that branch throws a ReferenceError — harmless to
-        // this assertion but exactly the console noise that hides a real
-        // error later.
-        layout[QStringLiteral("displayName")] = QStringLiteral("Fixture");
-        initial[QStringLiteral("layout")] = layout;
-        initial[QStringLiteral("stripAxisHint")] = QStringLiteral("vertical");
-        initial[QStringLiteral("stripEmptyCaption")] = QStringLiteral("No windows on the strip yet");
-        auto* thumb = qobject_cast<QQuickItem*>(component.createWithInitialProperties(initial));
-        QVERIFY2(thumb, qPrintable(component.errorString()));
-        thumb->setParent(&m_engine);
-
-        bool sawCaption = false;
-        for (QQuickItem* kid : thumb->findChildren<QQuickItem*>()) {
-            const QVariant caption = kid->property("caption");
-            if (caption.isValid() && caption.toString() == QLatin1String("No windows on the strip yet")) {
-                sawCaption = true;
-                QCOMPARE(kid->property("verticalAxis").toBool(), true);
-            }
-        }
-        QVERIFY(sawCaption);
-    }
-
     /// StripEmptyState's own arrow geometry. Its arrowheads are the shared
     /// AxisChevron, the same component the ticks use, so the rotated legs get
     /// the same treatment here that the ticks get above — including the

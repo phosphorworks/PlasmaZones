@@ -101,6 +101,9 @@ public:
     QVariant savedValue(const QString& name) const;
 
     bool isDirty() const override;
+    /// True: resetToDefaults() stages the default of each key that
+    /// acceptsChange() takes now.
+    bool supportsReset() const override;
 
 public Q_SLOTS:
     void apply() override;
