@@ -260,6 +260,7 @@ fstrip-epoch-seed fstrip-epoch-seed.sh 1 -
 ffocus-covered-raise ffocus-covered-raise.sh 1 S
 fdesk-return-parked fdesk-return-parked.sh 1 S
 fdaemon-exit-parked fdaemon-exit-parked.sh 1 S
+ftab-close-parked ftab-close-parked.sh 1 S
 fu-optout-inview-evacuee fu-optout-inview-evacuee.sh 2 -
 fu-optout-hidden-evacuee fu-optout-hidden-evacuee.sh 2 -
 fu-optout-cross-screen-move fu-optout-cross-screen-move.sh 2 -
