@@ -18,6 +18,7 @@
 #include "waylandsessioncheck.h"
 
 #include <PhosphorConfig/HostDirectory.h>
+#include <PhosphorPaths/QmlRuntime.h>
 #include <PhosphorProtocol/Registration.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorWayland/LayerShellPluginLoader.h>
@@ -383,6 +384,9 @@ KWinPresence waitForKWin(QDBusConnection& bus)
 
 int main(int argc, char* argv[])
 {
+    // Before the first QML engine: works around a defect of the QML garbage
+    // collector in the Qt that runs, when it has one.
+    PhosphorPaths::applyQmlRuntimeFixes();
     // Before anything reads a config or data path.
     PlasmaZones::initPlasmaZonesHost();
 

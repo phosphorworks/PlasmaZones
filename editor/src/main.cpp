@@ -15,6 +15,7 @@
 #include "common/appidentity.h"
 #include <PhosphorAnimation/PhosphorCurve.h>
 #include <PhosphorAnimation/QtQuickClockManager.h>
+#include <PhosphorPaths/QmlRuntime.h>
 #include <PhosphorScreens/Resolver.h>
 #include "core/platform/singleinstanceservice.h"
 #include "core/utils/translationloader.h"
@@ -62,6 +63,9 @@ bool activateRunningInstance(const QString& screenId, const QString& layoutId, b
 
 int main(int argc, char* argv[])
 {
+    // Before the first QML engine: works around a defect of the QML garbage
+    // collector in the Qt that runs, when it has one.
+    PhosphorPaths::applyQmlRuntimeFixes();
     // Before anything reads a config or data path.
     PlasmaZones::initPlasmaZonesHost();
 
