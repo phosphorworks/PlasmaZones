@@ -4,12 +4,6 @@
 <context>
     <name>PhosphorControlModule</name>
     <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="4"/>
-        <source>KWin and Plasma</source>
-        <extracomment>control module metadata: name of module</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="36"/>
         <source>Rendering</source>
         <extracomment>control module metadata: name of extension &quot;rendering&quot;</extracomment>
@@ -30,9 +24,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="42"/>
         <source>kwin</source>
-        <extracomment>control module metadata: a search keyword of extension &quot;workspacesRebindKWinShortcuts&quot;
-----------
-control module metadata: a search keyword of extension &quot;workspacesKWinConsent&quot;; a search keyword of extension &quot;workspacesRebindKWinShortcuts&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of extension &quot;workspacesKWinConsent&quot;; a search keyword of extension &quot;workspacesRebindKWinShortcuts&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -144,6 +136,42 @@ control module metadata: a search keyword of extension &quot;workspacesKWinConse
         <extracomment>control module metadata: a search keyword of extension &quot;workspacesKWinConsent&quot;</extracomment>
         <translation>scherm</translation>
     </message>
+    <message>
+        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="28"/>
+        <source>Focused animation</source>
+        <extracomment>control module metadata: name of extension &quot;focusedMode&quot;; title of search entry &quot;extension focusedMode#animationFocusedMode&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="50"/>
+        <source>focus</source>
+        <extracomment>control module metadata: a search keyword of search entry &quot;extension focusedMode#animationFocusedMode&quot;</extracomment>
+        <translation>focus</translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="52"/>
+        <source>raise</source>
+        <extracomment>control module metadata: a search keyword of search entry &quot;extension focusedMode#animationFocusedMode&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="54"/>
+        <source>covered</source>
+        <extracomment>control module metadata: a search keyword of search entry &quot;extension focusedMode#animationFocusedMode&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="56"/>
+        <source>overlap</source>
+        <extracomment>control module metadata: a search keyword of search entry &quot;extension focusedMode#animationFocusedMode&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="58"/>
+        <source>front</source>
+        <extracomment>control module metadata: a search keyword of search entry &quot;extension focusedMode#animationFocusedMode&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>plasmazones</name>
@@ -230,16 +258,6 @@ control module metadata: a search keyword of extension &quot;workspacesKWinConse
         <translation>Automatisch</translation>
     </message>
     <message>
-        <location filename=".qml-stubs/settings/qml/pages/decoration/DecorationShellPage.qml.cpp" line="30"/>
-        <source>Panels</source>
-        <translation>Panelen</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/pages/decoration/DecorationShellPage.qml.cpp" line="36"/>
-        <source>Applet Popups</source>
-        <translation>Applet-pop-ups</translation>
-    </message>
-    <message>
         <location filename=".qml-stubs/settings/qml/RenderingCard.qml.cpp" line="26"/>
         <source>Rendering</source>
         <translation>Weergave</translation>
@@ -249,16 +267,6 @@ control module metadata: a search keyword of extension &quot;workspacesKWinConse
         <location filename=".qml-stubs/settings/qml/RenderingCard.qml.cpp" line="46"/>
         <source>Rendering device</source>
         <translation>Renderapparaat</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/pages/animations/AnimationsShellPage.qml.cpp" line="30"/>
-        <source>Applet Popup Shown</source>
-        <translation>Applet-pop-up getoond</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/pages/animations/AnimationsShellPage.qml.cpp" line="35"/>
-        <source>Applet Popup Hidden</source>
-        <translation>Applet-pop-up verborgen</translation>
     </message>
     <message>
         <location filename=".qml-stubs/settings/qml/RenderingCard.qml.cpp" line="35"/>
@@ -299,34 +307,6 @@ control module metadata: a search keyword of extension &quot;workspacesKWinConse
         <location filename="../../../settings/src/utils/gpudevicelist.cpp" line="236"/>
         <source>GPU %1</source>
         <translation>GPU %1</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/pages/decoration/DecorationShellPage.qml.cpp" line="19"/>
-        <source>Shell decoration surfaces</source>
-        <translation>Decoratieoppervlakken van de shell</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/pages/decoration/DecorationShellPage.qml.cpp" line="20"/>
-        <source>Decoration for surfaces the Plasma shell owns: the panels and the applet popups. The global default decoration never applies to them, so they stay undecorated until a decoration is enabled here.</source>
-        <translation>Decoratie voor oppervlakken die de Plasma-shell bezit: de panelen en de applet-pop-ups. De algemene standaarddecoratie geldt nooit voor deze, dus ze blijven zonder decoratie totdat hier een decoratie wordt ingeschakeld.</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/pages/animations/AnimationsShellPage.qml.cpp" line="20"/>
-        <source>Plasma shell animation events</source>
-        <translation>Animatiegebeurtenissen van de Plasma-shell</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/pages/animations/AnimationsShellPage.qml.cpp" line="21"/>
-        <source>Animations for the surfaces the Plasma shell owns, like the application launcher and the system tray popups. No shader you pick for your own windows reaches them, so every row starts with no shader and picking one is the whole opt-in. Until you pick one, these surfaces animate the way Plasma animates them. “All Shell Surfaces” is the default for both events, and either can override it. Panels have no rows here, because a panel stays on screen for the whole session instead of opening and closing.</source>
-        <oldsource>Animations for the surfaces the Plasma shell owns, like the application launcher and the system tray popups. No shader you pick for your own windows reaches them, so every row starts with no shader and picking one is the whole opt-in. Until you pick one, these surfaces animate the way Plasma animates them. &quot;All Shell Surfaces&quot; is the default for both events, and either can override it. Panels have no rows here, because a panel stays on screen for the whole session instead of opening and closing.</oldsource>
-        <translation>Animaties voor de oppervlakken die de Plasma-shell bezit, zoals de programmastarter en de pop-ups van het systeemvak. Geen shader die u voor uw eigen vensters kiest bereikt ze, dus elke rij begint zonder shader en er een kiezen is alles wat nodig is om ze in te schakelen. Tot u er een kiest, animeren deze oppervlakken zoals Plasma ze animeert. “Alle shell-oppervlakken” is de standaard voor beide gebeurtenissen, en beide kunnen die overschrijven. Panelen hebben hier geen rijen, omdat een paneel de hele sessie op het scherm blijft in plaats van te openen en te sluiten.</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/pages/animations/AnimationsShellPage.qml.cpp" line="25"/>
-        <location filename=".qml-stubs/settings/qml/pages/decoration/DecorationShellPage.qml.cpp" line="24"/>
-        <source>All Shell Surfaces</source>
-        <comment>@item the category root card that every shell surface inherits from</comment>
-        <translation>Alle shell-oppervlakken</translation>
     </message>
     <message>
         <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="99"/>
@@ -686,6 +666,17 @@ control module metadata: a search keyword of extension &quot;workspacesKWinConse
         <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="173"/>
         <source>Opens %1 in a web browser</source>
         <translation type="unfinished">Opent %1 in webbrowser</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/FocusedModeSection.qml.cpp" line="21"/>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/FocusedModeSection.qml.cpp" line="27"/>
+        <source>Focused animation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/FocusedModeSection.qml.cpp" line="22"/>
+        <source>Choose when the Focused animation plays, and on which part of the window.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>
