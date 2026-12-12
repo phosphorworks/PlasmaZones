@@ -57,7 +57,7 @@ private:
             QStringLiteral("Snapping.Zones.Labels/FontWeight"),
             QStringLiteral("Scrolling.TabIndicator/FontWeight"),
             // A 0-100 strength knob that the UI deliberately renders with no
-            // suffix (GeneralPage.qml sets valueSuffix to empty). It is not a
+            // suffix (GeneralPage.qml of phosphor-engine-libs sets valueSuffix to empty). It is not a
             // percentage OF anything, so a "%" would assert a meaning the
             // value does not carry.
             QStringLiteral("Shaders.Audio/NoiseReduction"),

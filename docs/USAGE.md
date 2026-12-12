@@ -71,7 +71,7 @@ plasmazones-settings --page plasmazones:about
 plasmazones-settings --page placement:general --setting plasmazones:gpuDevice
 ```
 
-A page address is `<module>:<page>`. The `placement` module holds the pages of the placement modes, and the
+A page address is `<module>:<page>`. The `placement` module holds the pages of the placement modes. The
 `plasmazones` module holds the About page and the sections that only KWin and Plasma have. An anchor of a section
 that a module adds to a page of another module also starts with its module, such as `plasmazones:gpuDevice`. The
 addresses of earlier versions, such as `snapping-layouts`, `about` or `general#gpuDevice`, open the same pages.

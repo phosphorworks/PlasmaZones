@@ -156,7 +156,7 @@ QJsonArray readPreV8OverrideFiles()
         // and everything that survives here is written verbatim into ONE shared
         // config key that every read of the timing tree copies. The UI write
         // path applies exactly this allowlist and bound (see
-        // animationspagecontroller_groupwrites.cpp); without it here a stray key
+        // animationspagecontroller_groupwrites.cpp of phosphor-engine-libs); without it here a stray key
         // or a 64 KB string entered through the migration door instead and then
         // stayed, since nothing downstream prunes it. `Profile::fromJson`
         // ignoring unknown keys makes that silent rather than harmless.

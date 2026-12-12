@@ -221,7 +221,7 @@ PhosphorRules::Rule buildAnimationAppRule(const QJsonObject& source, int i, int 
 /// This is NOT a dedup against hand-authored rules: a user authoring an
 /// `AppId AppIdMatches firefox → Exclude` rule through the Rules
 /// page receives a fresh `QUuid::createUuid()` random id at allocation
-/// time (rulecontroller.cpp / Rule default-constructed `id`),
+/// time (rulecontroller.cpp of phosphor-engine-libs / Rule default-constructed `id`),
 /// not the deterministic UUIDv5 the migration derives. The migration's
 /// rule and the user's rule will coexist as two distinct entries with
 /// semantically-equivalent matches — the store dedups on id, not on
@@ -298,9 +298,9 @@ void assignBandPrioritiesToZeroRules(QList<PhosphorRules::Rule>& rules)
 {
     using PhosphorRules::MatchExpression;
     using PhosphorRules::Rule;
-    // Bands mirror RuleTemplates (src/settings/rules/ruletemplates.h) — duplicated as
-    // literals because that header lives in the settings tree and the core
-    // library cannot link it.
+    // Bands mirror RuleTemplates (libs/phosphor-placement-settings/src/rules/ruletemplates.h
+    // of phosphor-engine-libs), copied as literals because that header is in the
+    // placement settings module, which the core library cannot link.
     constexpr int kApplicationBandBase = 200;
     constexpr int kAdvancedBandBase = 500;
     constexpr int kBandWidth = 100;
