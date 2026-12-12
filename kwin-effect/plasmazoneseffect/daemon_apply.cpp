@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "plasmazoneseffect.h"
+#include "desktopvisibility.h"
+#include "placementstatement.h"
 #include "runningwindowsdecisions.h"
 #include "windowcontexthold.h"
 
@@ -612,6 +614,12 @@ void PlasmaZonesEffect::slotApplyGeometryRequested(const QString& windowId, int 
     // permanently hidden title bar. Every other commit path (batch, drag,
     // snap assist) already keys by the live id.
     const QString liveWindowId = getWindowId(w);
+    // The mode that judges this apply: the screen's, as the desktop in view
+    // runs it, unless this is a zone apply to a window out of view on the
+    // target output, whose own desktop snaps (PlacementStatement::appliesAsManaged).
+    const bool managedTarget = PlacementStatement::appliesAsManaged(
+        m_tilingHandler->isManagedScreen(screenId), !zoneId.isEmpty(),
+        isOnDesktopShownOnTarget(w, outputForScreenId(screenId)) && w->isOnCurrentActivity());
     // An open-path apply arrives under first-frame suppression, before the
     // window has painted, so it is a teleport: an animated move would play
     // over the open shader from a spot the user never saw. An apply that
@@ -726,7 +734,7 @@ void PlasmaZonesEffect::slotApplyGeometryRequested(const QString& windowId, int 
         // alike. After the pre-seed above, whose coverage its committed
         // configure rides; before the bracketed apply.
         const std::optional<PlacementStatement::Purpose> statement = PlacementStatement::statementFor(
-            !screenId.isEmpty(), m_tilingHandler->isManagedScreen(screenId),
+            !screenId.isEmpty(), managedTarget,
             purpose == PhosphorProtocol::PlacementPurpose::Restatement ? PlacementStatement::Purpose::Restatement
                                                                        : PlacementStatement::Purpose::UserVerb);
         bool keptState = false;
@@ -776,7 +784,9 @@ void PlasmaZonesEffect::slotApplyGeometryRequested(const QString& windowId, int 
     //   - empty/autotile screen → autotile-managed or unresolved: leave the set
     //                             (TilingHandler tracks autotile-screen windows)
     //   - snap-mode screen      → snap commit
-    if (zoneId.isEmpty() || screenId.isEmpty() || m_tilingHandler->isManagedScreen(screenId)) {
+    // A zone apply to a window out of view counts as on a snap-mode screen:
+    // its own desktop snaps, even when the desktop in view tiles.
+    if (zoneId.isEmpty() || screenId.isEmpty() || managedTarget) {
         m_snapHandler->clearWindowSnapped(liveWindowId);
     } else {
         // Clear any stale float marker before marking snapped (mirrors the
@@ -941,9 +951,14 @@ void PlasmaZonesEffect::slotApplyGeometriesBatch(const PhosphorProtocol::WindowG
                 const QString target = p.screenId.isEmpty()
                     ? resolveEffectiveScreenId(p.geometry.center(), KWin::effects->screenAt(p.geometry.center()))
                     : p.screenId;
-                const std::optional<PlacementStatement::Purpose> statement =
-                    PlacementStatement::statementFor(!target.isEmpty(), m_tilingHandler->isManagedScreen(target),
-                                                     PlacementStatement::Purpose::Restatement);
+                // Every batch comes from the snapping side, so an entry with a
+                // screen is a zone placement: out of view on its output it is
+                // judged as snapping (PlacementStatement::appliesAsManaged).
+                const bool managedTarget = PlacementStatement::appliesAsManaged(
+                    m_tilingHandler->isManagedScreen(target), !p.screenId.isEmpty(),
+                    isOnDesktopShownOnTarget(p.window, outputForScreenId(target)) && p.window->isOnCurrentActivity());
+                const std::optional<PlacementStatement::Purpose> statement = PlacementStatement::statementFor(
+                    !target.isEmpty(), managedTarget, PlacementStatement::Purpose::Restatement);
                 bool keptState = false;
                 QRect applyRect = p.geometry;
                 if (statement) {
@@ -976,8 +991,14 @@ void PlasmaZonesEffect::slotApplyGeometriesBatch(const PhosphorProtocol::WindowG
             //   - autotile-mode screen → now autotile-managed: leave snap set
             //                            (TilingHandler tracks it)
             //   - snap-mode screen     → snap commit (clears any stale float marker)
+            //   - a window out of view on the screen's output counts as on a
+            //     snap-mode screen: its own desktop snaps (PlasmaZones#163)
             const QString batchWid = getWindowId(p.window);
-            if (p.screenId.isEmpty() || m_tilingHandler->isManagedScreen(p.screenId)) {
+            if (p.screenId.isEmpty()
+                || PlacementStatement::appliesAsManaged(
+                    m_tilingHandler->isManagedScreen(p.screenId), /*zoneApply=*/true,
+                    isOnDesktopShownOnTarget(p.window, outputForScreenId(p.screenId))
+                        && p.window->isOnCurrentActivity())) {
                 m_snapHandler->clearWindowSnapped(batchWid);
             } else if (m_snapHandler->isMinimizeFloated(batchWid)) {
                 // Its minimize floated it after this batch was scheduled

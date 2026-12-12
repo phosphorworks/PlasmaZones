@@ -249,6 +249,9 @@ f105-own-workspace-strip-focus-fullscreen-center f105-own-workspace-strip-focus.
 f105-own-workspace-strip-focus-maximize-center f105-own-workspace-strip-focus.sh 1 - PZ_FOWN_MODE=maximize PZ_FOWN_CENTER=1
 f1301-resume-strip-returns f1301-resume-strip-returns.sh 2 -
 f163-hidden-snap-returns f163-hidden-snap-returns.sh 2 -
+f163-hidden-snap-tiled-view f163-hidden-snap-returns.sh 2 - PZ_F163_VIEW=tile
+f163-hidden-snap-scrolled-view f163-hidden-snap-returns.sh 2 - PZ_F163_VIEW=scroll
+f163-hidden-snap-per-output f163-hidden-snap-returns.sh 2 - PZ_F163_VIEW=tile PZ_F163_PER_OUTPUT=1
 f1313-desktop-move-follows f1313-desktop-move-follows.sh 1 -
 f1381-snapped-on-second-output f1381-snapped-on-second-output.sh 2 S
 f1381-login-autostart f1381-login-autostart.sh 2 SK after=f1381-snapped-on-second-output PZR_LOGIN=1

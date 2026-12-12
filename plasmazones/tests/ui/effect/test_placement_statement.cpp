@@ -4,6 +4,7 @@
 #include <QTest>
 #include "plasmazoneseffect/placementstatement.h"
 
+using PlasmaZones::PlacementStatement::appliesAsManaged;
 using PlasmaZones::PlacementStatement::decide;
 using PlasmaZones::PlacementStatement::fullscreenBails;
 using PlasmaZones::PlacementStatement::Inputs;
@@ -258,6 +259,42 @@ private Q_SLOTS:
     {
         QVERIFY(!statementFor(/*targetKnown=*/true, /*managedTarget=*/true, Purpose::UserVerb));
         QVERIFY(!statementFor(/*targetKnown=*/false, /*managedTarget=*/false, Purpose::Restatement));
+    }
+
+    // A zone apply to a window out of view, on a screen whose desktop in
+    // view tiles, is judged as snapping: the window's own desktop snaps, so
+    // it takes a statement and its snapped mark (PlasmaZones#163).
+    void aHiddenZoneApplyIsJudgedAsSnapping()
+    {
+        const bool managed = appliesAsManaged(/*managedScreen=*/true, /*zoneApply=*/true, /*shownInView=*/false);
+        QVERIFY(!managed);
+        QVERIFY(statementFor(/*targetKnown=*/true, managed, Purpose::Restatement).has_value());
+    }
+
+    // Every other apply follows the screen as the desktop in view runs it: a
+    // zone apply to a window in view, and a free apply in view or out of it.
+    void otherAppliesFollowTheScreen_data()
+    {
+        QTest::addColumn<bool>("managedScreen");
+        QTest::addColumn<bool>("zoneApply");
+        QTest::addColumn<bool>("shownInView");
+        QTest::addColumn<bool>("managed");
+        QTest::newRow("tiling screen, zone, in view") << true << true << true << true;
+        QTest::newRow("tiling screen, free, in view") << true << false << true << true;
+        QTest::newRow("tiling screen, free, out of view") << true << false << false << true;
+        QTest::newRow("snapping screen, zone, out of view") << false << true << false << false;
+        QTest::newRow("snapping screen, zone, in view") << false << true << true << false;
+        QTest::newRow("snapping screen, free, out of view") << false << false << false << false;
+        QTest::newRow("snapping screen, free, in view") << false << false << true << false;
+    }
+
+    void otherAppliesFollowTheScreen()
+    {
+        QFETCH(bool, managedScreen);
+        QFETCH(bool, zoneApply);
+        QFETCH(bool, shownInView);
+        QFETCH(bool, managed);
+        QCOMPARE(appliesAsManaged(managedScreen, zoneApply, shownInView), managed);
     }
 
     // A plain window re-stated: nothing to keep or hand back.

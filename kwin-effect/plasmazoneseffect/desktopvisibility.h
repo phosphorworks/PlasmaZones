@@ -73,6 +73,16 @@ inline bool isOnDesktopShownOn(const KWin::EffectWindow* w, KWin::LogicalOutput*
     return shown ? w->isOnDesktop(shown) : w->isOnCurrentDesktop();
 }
 
+/// Whether the window is on the desktop shown by the output a placement on
+/// @p target lands on. A placement is about where the window goes, and KWin
+/// can still hold the window on another output (an evacuee that waits for its
+/// desktop). With per-output desktops that output can show another desktop.
+/// Without a target output, the window's own output decides.
+inline bool isOnDesktopShownOnTarget(const KWin::EffectWindow* w, KWin::LogicalOutput* target)
+{
+    return target ? isOnDesktopShownOn(w, target) : isOnOwnOutputCurrentDesktop(w);
+}
+
 /// Whether the window lives in more than one desktop or activity context: on
 /// every desktop or several, or on every activity or several. KWin state such
 /// a window holds (its border, a maximize, its geometry) is global, so it may

@@ -74,8 +74,12 @@ void SnapHandler::markWindowSnapped(const QString& windowId, const QString& scre
     m_restoreCache.remove(::PhosphorIdentity::WindowId::extractAppId(windowId));
     m_restartSnapCandidates.remove(windowId);
     // A zone apply in view lands and ends the park; one on a hidden desktop
-    // parks the window to re-apply its zone when the desktop is shown.
-    m_desktopArrivalParks.onZoneApplied(windowId, isOnOwnOutputCurrentDesktop(w) && w->isOnCurrentActivity());
+    // parks the window to re-apply its zone when the desktop is shown. In
+    // view means on the desktop that the zone's output shows: KWin can still
+    // hold the window on another output, which with per-output desktops can
+    // show another desktop (PlasmaZones#163).
+    m_desktopArrivalParks.onZoneApplied(
+        windowId, isOnDesktopShownOnTarget(w, m_effect->outputForScreenId(screenId)) && w->isOnCurrentActivity());
     // The record holds a window in one mode on one screen, so the mark moves
     // it off any other screen. The write rebuilds the border and, when the
     // mark flips, queues the rule re-resolve that reconciles the title bar and
