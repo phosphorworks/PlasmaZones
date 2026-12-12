@@ -1,0 +1,88 @@
+# SPDX-FileCopyrightText: 2026 Phosphor Works Team
+# SPDX-License-Identifier: CC0-1.0
+# Diagnostic only (do not merge): repeats the settings page check of the
+# build with KDE Frameworks off, as the CI job of that variant runs it, and
+# keeps a backtrace when a Kirigami "Cannot find member" warning fires.
+name: Diagnose the page check
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  repeat:
+    name: Page check (${{ matrix.mode }} ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {mode: normal, shard: 1, runs: 13}
+          - {mode: normal, shard: 2, runs: 13}
+          - {mode: loaded, shard: 1, runs: 13}
+          - {mode: loaded, shard: 2, runs: 13}
+          - {mode: cpu1, shard: 1, runs: 6}
+          - {mode: gc, shard: 1, runs: 1}
+    container:
+      image: ghcr.io/phosphorworks/ci-arch:latest
+    env:
+      PRESET: dev
+    steps:
+      - name: Bootstrap git
+        run: pacman -Syu --noconfirm --needed git
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t packages < <(sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$/d' .github/ci/arch-packages.txt)
+          packages+=(mold gdb)
+          pacman -S --noconfirm --needed "${packages[@]}"
+      - name: Restore the dependency archives
+        uses: actions/cache/restore@v5
+        with:
+          path: .cache/cpm
+          key: cpm-${{ hashFiles('cmake/PlasmaZonesDependencies.cmake') }}
+      - name: Set up the compiler cache
+        run: |
+          {
+            echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache"
+            echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+            echo "CCACHE_NOHASHDIR=true"
+            echo "CCACHE_COMPILERCHECK=content"
+            echo "CCACHE_SLOPPINESS=pch_defines,time_macros,include_file_mtime,include_file_ctime"
+            echo "CCACHE_MAXSIZE=2G"
+          } >> "$GITHUB_ENV"
+      - name: Restore the compiler cache
+        uses: actions/cache/restore@v5
+        with:
+          path: .ccache
+          key: ccache-arch-variant-dev-main-none
+          restore-keys: ccache-arch-variant-dev-main-
+      - name: Configure
+        run: cmake --preset "$PRESET" -DCMAKE_LINKER_TYPE=MOLD -DPLASMAZONES_USE_KDE_FRAMEWORKS=OFF
+      - name: Build
+        shell: bash
+        run: |
+          if [ "${{ matrix.mode }}" = loaded ]; then
+            cmake --build --preset "$PRESET" -j "$(nproc)"
+          else
+            cmake --build --preset "$PRESET" -j "$(nproc)" --target plasmazones-settings
+          fi
+      - name: Repeat the page check
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          XDG_RUNTIME_DIR="$(mktemp -d)"
+          export XDG_RUNTIME_DIR
+          tools/diag-pagecheck.sh "${{ matrix.mode }}" "${{ matrix.runs }}"
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: diag-${{ matrix.mode }}-${{ matrix.shard }}
+          path: diag-out/

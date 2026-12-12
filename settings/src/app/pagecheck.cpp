@@ -22,6 +22,7 @@
 #include <QStringList>
 
 #include <algorithm>
+#include <csignal>
 #include <cstdio>
 
 namespace PlasmaZones::PageCheck {
@@ -63,6 +64,15 @@ void recordMessage(QtMsgType type, const QMessageLogContext& context, const QStr
     if (type != QtDebugMsg && type != QtInfoMsg && namesQml) {
         QMutexLocker lock(&s_mutex);
         s_warnings.append(message);
+    }
+    // Diagnostic only (do not merge): stop in the debugger at the warning.
+    if (qEnvironmentVariableIsSet("PZ_PAGECHECK_TRAP")
+        && (message.contains(QLatin1String("Cannot find member"))
+            || message.contains(QLatin1String("is not a function"))
+            || message.contains(QLatin1String("Cannot read property")))) {
+        std::fprintf(stderr, "PZ_PAGECHECK_TRAP: %s\n", qPrintable(message));
+        std::fflush(stderr);
+        std::raise(SIGTRAP);
     }
     if (s_previousHandler != nullptr) {
         s_previousHandler(type, context, message);
