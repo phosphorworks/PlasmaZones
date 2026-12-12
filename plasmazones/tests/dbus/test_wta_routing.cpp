@@ -30,6 +30,8 @@
 #include <PhosphorWorkspaces/VirtualDesktopManager.h>
 
 #include <QCoreApplication>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QScopeGuard>
 
 namespace {
@@ -2011,6 +2013,289 @@ private Q_SLOTS:
         wta->moveWindowToWorkspaceVerb(own, screen, 1, QString(), QStringLiteral("up"), /*moveOutput=*/false,
                                        /*subjectOfVerb=*/false);
         QVERIFY(!arrivesMaximized(own));
+    }
+
+    void testMoveWindowToOwnWorkspace_snapSourceKeepsMaximizeAndZone_data()
+    {
+        QTest::addColumn<bool>("toScroll");
+        QTest::newRow("snapping to autotile") << false;
+        QTest::newRow("snapping to scrolling") << true;
+    }
+
+    // A snapped window that KWin maximized goes to its own workspace, which a
+    // tiling engine runs. The move hands the maximize to that engine for the
+    // arrival, and the snap engine keeps the zone that the window leaves. The
+    // return to the desktop it left takes that zone back, not the entry zone
+    // of the crossing. The ordinary verb hands no maximize over.
+    void testMoveWindowToOwnWorkspace_snapSourceKeepsMaximizeAndZone()
+    {
+        QFETCH(bool, toScroll);
+        using Mode = PhosphorZones::AssignmentEntry::Mode;
+        const QString screen = QStringLiteral("DP-1");
+        PhosphorScreens::FakePhysicalScreenSource fake;
+        fake.addScreen(screen, QRect(0, 0, 1920, 1080), screen);
+        PhosphorScreens::ScreenManager screenMgr(
+            PhosphorScreens::ScreenManagerConfig{.physicalScreenSource = &fake, .useGeometrySensors = false});
+        screenMgr.start();
+        m_layoutManager->assignLayout(screen, 1, QString(), m_testLayout);
+
+        QObject parent;
+        auto* wta =
+            new WindowTracker(m_layoutManager, m_zoneDetector, &screenMgr, m_settings, nullptr, nullptr, &parent);
+        const auto snap =
+            std::make_unique<SnapEngine>(m_layoutManager, wta->service(), m_zoneDetector, nullptr, nullptr);
+        snap->setEngineSettings(m_settings);
+        wta->service()->setSnapState(snap->snapState());
+        wta->service()->setSnapEngine(snap.get());
+        wta->service()->setSnapStateResolver(PhosphorPlacement::snapStateResolverFor(snap.get()));
+        auto* autotile =
+            new PhosphorTileEngine::AutotileEngine(nullptr, nullptr, nullptr, TestHelpers::testRegistry(), &parent);
+        auto* scroll = new PhosphorScrollEngine::ScrollEngine(nullptr, nullptr, &parent);
+        PhosphorEngine::WindowRegistry registry;
+        wta->setWindowRegistry(&registry);
+        wta->setEngines(snap.get(), autotile, scroll);
+        const auto teardown = qScopeGuard([wta] {
+            wta->setEngines(nullptr, nullptr, nullptr);
+            wta->setWindowRegistry(nullptr);
+            wta->service()->setSnapEngine(nullptr);
+            wta->service()->setSnapState(nullptr);
+        });
+        // The origin desktop 1 snaps, and the own workspace on desktop 2
+        // autotiles or scrolls.
+        wta->setContextModeResolver([toScroll](const QString&, int desktop, const QString&) {
+            if (desktop == 1) {
+                return Mode::Snapping;
+            }
+            return toScroll ? Mode::Scrolling : Mode::Autotile;
+        });
+        snap->setCurrentDesktopForScreen(screen, 1);
+        const QString desktopId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        // A window snapped to the second zone, which KWin then maximized.
+        const auto openSnappedMaximized = [&](const QString& instance) {
+            PhosphorEngine::WindowMetadata meta;
+            meta.appId = QStringLiteral("app");
+            meta.isMaximized = true;
+            registry.upsert(instance, meta);
+            const QString windowId = QStringLiteral("app|") + instance;
+            snap->commitSnap(windowId, m_zoneIds[1], screen);
+            return windowId;
+        };
+        // What the destination engine holds for the window's arrival.
+        const auto arrivesMaximized = [&](const QString& windowId) {
+            return toScroll
+                ? scroll->ownWorkspaceHoldJson(windowId).value(QLatin1String("maximizedToEdges")).toBool(false)
+                : autotile->isMaximizedToEdges(windowId);
+        };
+
+        const QString control = openSnappedMaximized(QStringLiteral("control"));
+        QCOMPARE(snap->zoneForWindow(control), m_zoneIds[1]);
+        wta->moveWindowToWorkspaceVerb(control, screen, 2, desktopId, QStringLiteral("down"), /*moveOutput=*/false,
+                                       /*subjectOfVerb=*/false);
+        QVERIFY2(!arrivesMaximized(control), "control: the verb hands no maximize over");
+
+        const QString own = openSnappedMaximized(QStringLiteral("own"));
+        // What the daemon's hold handler does before the move. The handler
+        // names the window by its instance id, which the nested KWin rows
+        // cover.
+        snap->holdForOwnWorkspace(own);
+        wta->moveWindowToOwnWorkspace(own, screen, 2, desktopId, QStringLiteral("down"), /*moveOutput=*/false);
+        QVERIFY(arrivesMaximized(own));
+        QVERIFY2(!snap->ownWorkspaceHoldJson(own).isEmpty(), "the release on the trip out keeps the hold");
+
+        // The return from the tiling desktop names the entry zone of the crossing.
+        PhosphorEngine::IPlacementEngine::HandoffContext back;
+        back.windowId = own;
+        back.toScreenId = screen;
+        back.toDesktop = 1;
+        back.fromEngineId = toScroll ? QStringLiteral("scrolling") : QStringLiteral("autotile");
+        back.sourceZoneIds = {m_zoneIds[0]};
+        snap->handoffReceive(back);
+        QCOMPARE(snap->zoneForWindow(own), m_zoneIds[1]);
+        QVERIFY2(snap->ownWorkspaceHoldJson(own).isEmpty(), "the return takes the hold back");
+    }
+
+    // A snapped window goes to its own workspace, which snaps too. The window
+    // arrives with no zone, and the state of the own workspace keeps none of
+    // the zone that it left. The return takes that zone back from the hold.
+    void testMoveWindowToOwnWorkspace_snapToSnapCarriesNoZone()
+    {
+        const QString screen = QStringLiteral("DP-1");
+        PhosphorScreens::FakePhysicalScreenSource fake;
+        fake.addScreen(screen, QRect(0, 0, 1920, 1080), screen);
+        PhosphorScreens::ScreenManager screenMgr(
+            PhosphorScreens::ScreenManagerConfig{.physicalScreenSource = &fake, .useGeometrySensors = false});
+        screenMgr.start();
+        m_layoutManager->assignLayout(screen, 1, QString(), m_testLayout);
+        m_layoutManager->assignLayout(screen, 2, QString(), m_testLayout);
+
+        QObject parent;
+        auto* wta =
+            new WindowTracker(m_layoutManager, m_zoneDetector, &screenMgr, m_settings, nullptr, nullptr, &parent);
+        const auto snap =
+            std::make_unique<SnapEngine>(m_layoutManager, wta->service(), m_zoneDetector, nullptr, nullptr);
+        snap->setEngineSettings(m_settings);
+        wta->service()->setSnapState(snap->snapState());
+        wta->service()->setSnapEngine(snap.get());
+        wta->service()->setSnapStateResolver(PhosphorPlacement::snapStateResolverFor(snap.get()));
+        wta->setEngines(snap.get(), nullptr, nullptr);
+        const auto teardown = qScopeGuard([wta] {
+            wta->setEngines(nullptr, nullptr, nullptr);
+            wta->service()->setSnapEngine(nullptr);
+            wta->service()->setSnapState(nullptr);
+        });
+        snap->setCurrentDesktopForScreen(screen, 1);
+        const QString desktopId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+
+        const QString control = QStringLiteral("app|control");
+        snap->commitSnap(control, m_zoneIds[1], screen);
+        wta->moveWindowToWorkspaceVerb(control, screen, 2, desktopId, QStringLiteral("down"), /*moveOutput=*/false,
+                                       /*subjectOfVerb=*/false);
+        QVERIFY2(!snap->zoneForWindow(control).isEmpty(), "control: the verb lands the window in a zone");
+
+        const QString own = QStringLiteral("app|own");
+        snap->commitSnap(own, m_zoneIds[1], screen);
+        snap->holdForOwnWorkspace(own);
+        wta->moveWindowToOwnWorkspace(own, screen, 2, desktopId, QStringLiteral("down"), /*moveOutput=*/false);
+        QCOMPARE(snap->heldKeyForWindow(own).value_or(PhosphorEngine::PlacementStateKey{}).desktop, 2);
+        QVERIFY(snap->zoneForWindow(own).isEmpty());
+        QVERIFY(!snap->ownWorkspaceHoldJson(own).isEmpty());
+
+        // The controller's return is the ordinary verb. The window is free
+        // on its own workspace, and the hold gives it the zone it left.
+        wta->moveWindowToWorkspaceVerb(own, screen, 1, QString(), QStringLiteral("up"), /*moveOutput=*/false,
+                                       /*subjectOfVerb=*/false);
+        QCOMPARE(snap->heldKeyForWindow(own).value_or(PhosphorEngine::PlacementStateKey{}).desktop, 1);
+        QCOMPARE(snap->zoneForWindow(own), m_zoneIds[1]);
+        QVERIFY(snap->ownWorkspaceHoldJson(own).isEmpty());
+    }
+
+    // The hold of a snapped window outlives its arrival on its own workspace,
+    // round-trips through its JSON, and ends on a drop. A desktop
+    // removal moves the desktop it names.
+    void testSnapOwnWorkspaceHold_outlivesTheTripOutAndRoundTrips()
+    {
+        const QString screen = m_screenId;
+        m_wta->service()->setSnapStateResolver(PhosphorPlacement::snapStateResolverFor(m_snapEngine));
+        m_snapEngine->setCurrentDesktopForScreen(screen, 2);
+        const QString own = QStringLiteral("app|own-hold");
+        m_snapEngine->commitSnap(own, m_zoneIds[1], screen);
+        m_snapEngine->holdForOwnWorkspace(own);
+        const QJsonObject json = m_snapEngine->ownWorkspaceHoldJson(own);
+        QCOMPARE(json.value(QLatin1String("desktop")).toInt(), 2);
+        QCOMPARE(json.value(QLatin1String("zones")).toArray(), QJsonArray{m_zoneIds[1]});
+
+        // The trip out lands on desktop 3 with no zone, and keeps the hold.
+        PhosphorEngine::IPlacementEngine::HandoffContext out;
+        out.windowId = own;
+        out.toScreenId = screen;
+        out.toDesktop = 3;
+        out.fromEngineId = QStringLiteral("snap");
+        m_snapEngine->handoffReceive(out);
+        QVERIFY(m_snapEngine->zoneForWindow(own).isEmpty());
+        QCOMPARE(m_snapEngine->ownWorkspaceHoldJson(own), json);
+
+        m_snapEngine->dropOwnWorkspaceHold(own);
+        QVERIFY(m_snapEngine->ownWorkspaceHoldJson(own).isEmpty());
+        m_snapEngine->restoreOwnWorkspaceHold(own, json);
+        QCOMPARE(m_snapEngine->ownWorkspaceHoldJson(own), json);
+
+        // Desktop 1 goes, so desktop 2 is desktop 1 now.
+        m_snapEngine->renumberDesktopsAfterRemoval(1);
+        QCOMPARE(m_snapEngine->ownWorkspaceHoldJson(own).value(QLatin1String("desktop")).toInt(), 1);
+        m_snapEngine->setCurrentDesktopForScreen(screen, 1);
+
+        PhosphorEngine::IPlacementEngine::HandoffContext back;
+        back.windowId = own;
+        back.toScreenId = screen;
+        back.toDesktop = 1;
+        back.fromEngineId = QStringLiteral("snap");
+        back.sourceZoneIds = {m_zoneIds[0]};
+        m_snapEngine->handoffReceive(back);
+        QCOMPARE(m_snapEngine->zoneForWindow(own), m_zoneIds[1]);
+        QVERIFY(m_snapEngine->ownWorkspaceHoldJson(own).isEmpty());
+
+        // A window that closes away has no return to wait for.
+        m_snapEngine->restoreOwnWorkspaceHold(own, json);
+        QVERIFY(!m_snapEngine->ownWorkspaceHoldJson(own).isEmpty());
+        m_snapEngine->pruneStaleWindows({own, QStringLiteral("app|other")});
+        QVERIFY2(!m_snapEngine->ownWorkspaceHoldJson(own).isEmpty(), "a live window keeps its hold");
+        m_snapEngine->pruneStaleWindows({QStringLiteral("app|other")});
+        QVERIFY(m_snapEngine->ownWorkspaceHoldJson(own).isEmpty());
+    }
+
+    // The layout of the desktop that the window left changes while the
+    // window is on its own workspace. The return does not put the window into
+    // a zone of the old layout, which that desktop no longer shows. It lands
+    // where the crossing names, and the hold is gone. A second trip replaces
+    // the hold of the first.
+    /// The workspace controller names a window by its bare instance id. The
+    /// registry does not know a window that closed while the daemon was down,
+    /// so each engine must still find the hold that it restored for that
+    /// window under its full id: to save it again, and to drop it.
+    void testOwnWorkspaceHold_bareInstanceIdFindsARestoredHold()
+    {
+        QObject parent;
+        auto* const autotile =
+            new PhosphorTileEngine::AutotileEngine(nullptr, nullptr, nullptr, TestHelpers::testRegistry(), &parent);
+        auto* const scroll = new PhosphorScrollEngine::ScrollEngine(nullptr, nullptr, &parent);
+        const QString instance = QStringLiteral("closed-while-down");
+        const QString full = QStringLiteral("org.example.gone|") + instance;
+        QJsonObject restored;
+        restored[QLatin1String("id")] = full;
+        restored[QLatin1String("screen")] = m_screenId;
+        restored[QLatin1String("desktop")] = 1;
+        restored[QLatin1String("activity")] = QString();
+        restored[QLatin1String("zones")] = QJsonArray{m_zoneIds[0]};
+        restored[QLatin1String("order")] = QJsonArray{full};
+        for (PhosphorEngine::PlacementEngineBase* engine :
+             std::initializer_list<PhosphorEngine::PlacementEngineBase*>{m_snapEngine, autotile, scroll}) {
+            engine->restoreOwnWorkspaceHold(instance, restored);
+            QCOMPARE(engine->ownWorkspaceHoldJson(full).value(QLatin1String("id")).toString(), full);
+            QVERIFY2(!engine->ownWorkspaceHoldJson(instance).isEmpty(), qPrintable(engine->engineId()));
+            engine->dropOwnWorkspaceHold(instance);
+            QVERIFY2(engine->ownWorkspaceHoldJson(full).isEmpty(), qPrintable(engine->engineId()));
+        }
+    }
+
+    void testSnapOwnWorkspaceHold_returnRefusesZonesOfAnotherLayout()
+    {
+        const QString screen = m_screenId;
+        m_wta->service()->setSnapStateResolver(PhosphorPlacement::snapStateResolverFor(m_snapEngine));
+        m_layoutManager->assignLayout(screen, 2, QString(), m_testLayout);
+        m_snapEngine->setCurrentDesktopForScreen(screen, 2);
+        const QString own = QStringLiteral("app|own-layout");
+        m_snapEngine->commitSnap(own, m_zoneIds[1], screen);
+        m_snapEngine->holdForOwnWorkspace(own);
+        // The window is free at its next trip, so that trip holds nothing.
+        m_snapEngine->uncommitSnap(own);
+        m_snapEngine->holdForOwnWorkspace(own);
+        QVERIFY2(m_snapEngine->ownWorkspaceHoldJson(own).isEmpty(), "a trip replaces the hold of the trip before");
+        m_snapEngine->commitSnap(own, m_zoneIds[2], screen);
+        m_snapEngine->holdForOwnWorkspace(own);
+        QCOMPARE(m_snapEngine->ownWorkspaceHoldJson(own).value(QLatin1String("zones")).toArray(),
+                 QJsonArray{m_zoneIds[2]});
+
+        PhosphorEngine::IPlacementEngine::HandoffContext out;
+        out.windowId = own;
+        out.toScreenId = screen;
+        out.toDesktop = 3;
+        out.fromEngineId = QStringLiteral("snap");
+        m_snapEngine->handoffReceive(out);
+
+        PhosphorZones::Layout* other = createTestLayout(3, m_layoutManager);
+        m_layoutManager->addLayout(other);
+        m_layoutManager->assignLayout(screen, 2, QString(), other);
+        const QString entry = other->zones().first()->id().toString();
+
+        PhosphorEngine::IPlacementEngine::HandoffContext back;
+        back.windowId = own;
+        back.toScreenId = screen;
+        back.toDesktop = 2;
+        back.fromEngineId = QStringLiteral("snap");
+        back.sourceZoneIds = {entry};
+        m_snapEngine->handoffReceive(back);
+        QCOMPARE(m_snapEngine->zoneForWindow(own), entry);
+        QVERIFY(m_snapEngine->ownWorkspaceHoldJson(own).isEmpty());
     }
 
     // ── Per-output desktops report ──

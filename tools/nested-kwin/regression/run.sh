@@ -221,6 +221,8 @@ fown-maximize-scroll-desktop-background fown-maximize.sh 1 - PZ_FOWN_MODE=scroll
 fown-maximize-tile-desktop fown-maximize.sh 1 - PZ_FOWN_MODE=tile-desktop
 fown-maximize-tile-desktop-snap fown-maximize.sh 1 - PZ_FOWN_MODE=tile-desktop PZ_FOWN_DEST=snap
 fown-maximize-tile-desktop-scroll fown-maximize.sh 1 - PZ_FOWN_MODE=tile-desktop PZ_FOWN_DEST=scroll
+fown-maximize-snap-desktop-tile fown-maximize.sh 1 - PZ_FOWN_MODE=snap-desktop PZ_FOWN_DEST=tile
+fown-maximize-snap-desktop-scroll fown-maximize.sh 1 - PZ_FOWN_MODE=snap-desktop PZ_FOWN_DEST=scroll
 fown-restart-snap fown-restart.sh 1 - PZ_FOWN_MODE=snap
 fown-borderless fown-borderless.sh 1 -
 fclaim-release-float-tile fclaim-release.sh 1 - PZ_CLAIM_PATH=float PZ_FOWN_MODE=tile
