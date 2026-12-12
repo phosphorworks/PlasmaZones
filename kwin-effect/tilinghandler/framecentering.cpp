@@ -208,6 +208,10 @@ void TilingHandler::slotWindowFrameGeometryChanged(KWin::EffectWindow* w, const 
                 qCDebug(lcEffect) << "Holding parked column" << windowId << "at its park from" << w->frameGeometry();
                 const auto holdGuard = m_effect->geometryApplyScope();
                 kwCounter->move(QPointF(park));
+            } else {
+                qCDebug(lcEffect) << "Hold of parked column" << windowId << "at" << w->frameGeometry()
+                                  << "refused by its budget, switchesOutput" << switchesOutput << "burst"
+                                  << cit->burstCount;
             }
             return;
         }
@@ -376,6 +380,53 @@ void TilingHandler::slotWindowFrameGeometryChanged(KWin::EffectWindow* w, const 
                     m_effect->m_daemonGate.commandStamps.carryStaleAck(w, applyStamp);
                     return;
                 }
+            }
+        }
+    }
+
+    // Every put-back of the counter-assert above returns. A frame of a column
+    // outside its output that gets here stays where its mover put it, and this
+    // debug line names each gate input, so a report shows which gate refused
+    // (#152). The parked hold above logs its own refusal. This block writes no
+    // state. It looks up the entry again, because the X11 arm above can call
+    // code that this slot does not own. It reads the burst budget and does not
+    // spend it. It uses the screen that the gate resolved, or the same resolve
+    // without the clip-loss report of scrollTrackedScreenFor.
+    if (lcEffect().isDebugEnabled()) {
+        const auto traced = m_effect->m_scrollCommandedRects.constFind(windowId);
+        const QRect actual = w->frameGeometry().toRect();
+        const auto offer = m_effect->m_scrollOfferedColumn.constFind(windowId);
+        const bool gesture = w->isUserMove() || w->isUserResize()
+            || (m_effect->m_dragTracker->isDragging() && windowId == m_effect->m_dragTracker->draggedWindowId());
+        if (traced != m_effect->m_scrollCommandedRects.constEnd()) {
+            const QPoint seat = ScrollDecisions::reseatOrigin(
+                offer != m_effect->m_scrollOfferedColumn.constEnd() ? offer->rect : traced->rect, actual.size());
+            if (ScrollDecisions::tracesDeclinedReseat(traced->outOfView, m_effect->m_daemonGate.inGeometryApply,
+                                                      gesture, actual.topLeft() == seat)) {
+                const QString stripScreen = scrollStripScreenFor(windowId);
+                const bool connected = m_effect->connectedPhysicalIds().contains(
+                    PhosphorIdentity::VirtualScreenId::extractPhysicalId(stripScreen));
+                const QString gateScreen =
+                    trackedScreenCache ? *trackedScreenCache : (connected ? stripScreen : QString());
+                const bool switchesOutput = kwCounter
+                    && KWin::Workspace::self()->outputAt(
+                           QRectF(QPointF(seat), QRectF(kwCounter->moveResizeGeometry()).size()).center())
+                        != kwCounter->moveResizeOutput();
+                qCDebug(lcEffect) << "Counter-assert left scroll-managed window" << windowId << "at" << actual << "seat"
+                                  << seat << "commanded" << traced->rect << "parked" << traced->parked << "kwinWindow"
+                                  << (kwCounter != nullptr) << "wayland" << w->isWaylandClient()
+                                  << "inMaximizeTransition" << inMaximizeTransition << "maximizedMember"
+                                  << maximizedMember << "movable" << externallyMovable << "fullscreenBails"
+                                  << m_effect->fullscreenBailsApply(w) << "kwinMove"
+                                  << isKWinMoveOfStripTile(w, windowId) << "screen" << gateScreen << "stripScreen"
+                                  << stripScreen << "connected" << connected << "scrolling"
+                                  << isScrollingScreen(gateScreen) << "stampCurrent"
+                                  << m_effect->m_daemonGate.commandStamps.isCurrent(w, traced->commandStamp) << "atPark"
+                                  << rectAtScrollPark(traced->rect) << "screenChange"
+                                  << m_effect->m_screenChangeHandler->isScreenChangeInProgress() << "outputMoved"
+                                  << stripOutputMovedSinceBatch(gateScreen) << "switchesOutput" << switchesOutput
+                                  << "burst" << traced->burstCount << "burstAgeMs"
+                                  << (ShaderInternal::shaderClockNowMs() - traced->burstStartMs);
             }
         }
     }
