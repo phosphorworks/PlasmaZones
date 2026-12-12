@@ -20,7 +20,7 @@ namespace PlasmaZones {
 /// presentation and belong here, where translation is available.
 ///
 /// The kinds mirror the rule editor's param `kind` vocabulary
-/// (ruleauthoring.cpp), and for the same reason: a caller cannot format a value
+/// (ruleauthoring.cpp of phosphor-engine-libs), and for the same reason: a caller cannot format a value
 /// correctly from its C++ type alone. An int is a count, a pixel width, a
 /// millisecond duration, a virtual-desktop number, or an enum, and each reads
 /// differently.

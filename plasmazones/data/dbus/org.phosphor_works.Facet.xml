@@ -29,7 +29,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
                         value="Open the given page in the running settings window, and reveal the anchor when the address has one."/>
             <arg name="page" type="s" direction="in">
                 <annotation name="org.gtk.GDBus.DocString"
-                            value="A page ID (for example 'overview', 'snapping' or 'tiling'), with an optional '#anchor' that names a setting or a section of the page. An unknown page ID is ignored."/>
+                            value="A page address, '&lt;module&gt;:&lt;page&gt;' (for example 'placement:snapping' or 'plasmazones:about'), with an optional '#anchor' that names a setting or a section of the page. The page IDs of earlier versions, such as 'snapping', open the same pages. An unknown page is ignored."/>
             </arg>
         </method>
     </interface>

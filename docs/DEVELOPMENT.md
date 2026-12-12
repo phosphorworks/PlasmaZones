@@ -140,7 +140,7 @@ The pages come from two control modules, which the `ModuleHost` loads as plugins
 `main.cpp` makes the `ApplicationController` and the `SearchController`, and gives them to the host. The host sets up
 the `ModuleHost` and starts it. `main.cpp` loads the `plasmazones` module at once, so that its notice shows on every
 page. The `placement` module loads with its first page. When the app ends, the host discards the staged edits before
-the `ApplicationController` goes. Then the config backends of the modules do not save them. The window asks the user
+the `ApplicationController` goes. As a result, the config backends of the modules do not save them. The window asks the user
 first when the user closes it.
 
 The host maps each address of an earlier version (`snapping-layouts`, `about`, `general#gpuDevice`) to its page in the
