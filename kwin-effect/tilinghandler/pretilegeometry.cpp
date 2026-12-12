@@ -514,6 +514,26 @@ void TilingHandler::payOwedFreePlacement(KWin::EffectWindow* w, const QString& w
     const KWin::Window* const kw = w->window();
     if (PreTileDecisions::owedPlacementWaits(w->isMinimized(), w->isFullScreen(),
                                              kw && kw->requestedMaximizeMode() != KWin::MaximizeRestore)) {
+        // A maximize keeps the debt, but its frame is still the one the tile
+        // had. KWin does not place a maximized window again by itself, so the
+        // frame goes to the maximize area here. The output comes from
+        // screenId. A frame off its output can be nearest to a neighbor output.
+        KWin::LogicalOutput* output = m_effect->outputForScreenId(screenId);
+        if (!output) {
+            output = m_effect->windowOutput(w);
+        }
+        QRect area;
+        if (output) {
+            area = KWin::effects->clientArea(KWin::MaximizeArea, output).toRect();
+        }
+        if (PreTileDecisions::maximizedFrameNeedsArea(w->isMinimized(), w->isFullScreen(),
+                                                      kw && kw->requestedMaximizeMode() == KWin::MaximizeFull,
+                                                      spansContexts(w), w->frameGeometry().toRect(), area)) {
+            qCInfo(lcEffect) << "Desktop move: maximized" << windowId << "on" << screenId << "fills" << area;
+            const auto geomGuard = m_effect->geometryApplyScope();
+            m_effect->applyWindowGeometry(w, area, /*allowDuringDrag=*/false, /*skipAnimation=*/true);
+            m_effect->m_trackedScreenPerWindow[w] = m_effect->getWindowScreenId(w);
+        }
         return;
     }
     // Still on another desktop or activity, where its tile frame belongs to
