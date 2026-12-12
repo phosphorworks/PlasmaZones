@@ -230,6 +230,86 @@ private Q_SLOTS:
                      QStringList({QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")}));
     }
 
+    // A window restored on an own workspace that this engine does not run
+    // comes back with the maximize that the hold kept for the trip. The
+    // return ends it: the window came back because it is no longer
+    // maximized. A maximized return made the workspace controller open a new
+    // own workspace for it again and again.
+    void ownWorkspaceReturn_endsTheHeldMaximize()
+    {
+        auto world =
+            makeWorld(QStringLiteral("columns"), {QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")});
+        AutotileEngine& engine = *world->engine;
+        PhosphorTiles::TilingState* state = engine.tilingStateForScreen(Screen);
+        QTRY_COMPARE(state->calculatedZones().size(), 3);
+
+        QVERIFY(engine.toggleMaximizeToEdges(Screen, QStringLiteral("b")));
+        engine.holdForOwnWorkspace(QStringLiteral("b"));
+        engine.handoffRelease(QStringLiteral("b"));
+        QVERIFY(engine.isMaximizedToEdges(QStringLiteral("b")));
+
+        QSignalSpy tiledSpy(&engine, &AutotileEngine::windowsTiled);
+        engine.windowOpened(QStringLiteral("b"), Screen);
+        QTRY_COMPARE(state->tiledWindows(),
+                     QStringList({QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")}));
+        QVERIFY(!engine.isMaximizedToEdges(QStringLiteral("b")));
+        QTRY_VERIFY(lastBatch(tiledSpy).contains(QStringLiteral("b")));
+        QVERIFY(!maximizedFlag(lastBatch(tiledSpy).value(QStringLiteral("b"))));
+    }
+
+    // The window that a maximize was kept for went elsewhere. The drop
+    // removes it, and leaves alone a window that this engine tracks and the
+    // hold of a window away on its own workspace.
+    void maximizeOnArrival_dropWhenTheArrivalDidNotCome()
+    {
+        auto world = makeWorld(QStringLiteral("columns"), {QStringLiteral("a"), QStringLiteral("c")});
+        AutotileEngine& engine = *world->engine;
+        QTRY_COMPARE(engine.tilingStateForScreen(Screen)->calculatedZones().size(), 2);
+
+        engine.maximizeToEdgesOnArrival(QStringLiteral("b"));
+        QVERIFY(engine.isMaximizedToEdges(QStringLiteral("b")));
+        engine.dropMaximizeOnArrival(QStringLiteral("b"));
+        QVERIFY(!engine.isMaximizedToEdges(QStringLiteral("b")));
+
+        QVERIFY(engine.toggleMaximizeToEdges(Screen, QStringLiteral("a")));
+        engine.dropMaximizeOnArrival(QStringLiteral("a"));
+        QVERIFY(engine.isMaximizedToEdges(QStringLiteral("a")));
+
+        QVERIFY(engine.toggleMaximizeToEdges(Screen, QStringLiteral("c")));
+        engine.holdForOwnWorkspace(QStringLiteral("c"));
+        engine.handoffRelease(QStringLiteral("c"));
+        engine.dropMaximizeOnArrival(QStringLiteral("c"));
+        QVERIFY(engine.isMaximizedToEdges(QStringLiteral("c")));
+
+        // The trip ends without a return to this engine: the maximize goes
+        // with the hold.
+        engine.dropOwnWorkspaceHold(QStringLiteral("c"));
+        QVERIFY(!engine.isMaximizedToEdges(QStringLiteral("c")));
+    }
+
+    // A window that another engine had maximized comes here with its
+    // maximize, as a maximized strip window does on its way to its own
+    // workspace (PlasmaZones#145). Its first tile is maximized to the edges,
+    // and the state then ends as any other maximize does.
+    void maximizeOnArrival_firstTileIsMaximized()
+    {
+        auto world = makeWorld(QStringLiteral("columns"), {QStringLiteral("a")});
+        AutotileEngine& engine = *world->engine;
+        QTRY_COMPARE(engine.tilingStateForScreen(Screen)->calculatedZones().size(), 1);
+
+        engine.maximizeToEdgesOnArrival(QStringLiteral("b"));
+        QSignalSpy tiledSpy(&engine, &AutotileEngine::windowsTiled);
+        engine.windowOpened(QStringLiteral("b"), Screen);
+        QTRY_VERIFY(lastBatch(tiledSpy).contains(QStringLiteral("b")));
+        QVERIFY(maximizedFlag(lastBatch(tiledSpy).value(QStringLiteral("b"))));
+        QVERIFY(engine.isMaximizedToEdges(QStringLiteral("b")));
+        QVERIFY(lastBatch(tiledSpy).contains(QStringLiteral("a")));
+        QVERIFY(!maximizedFlag(lastBatch(tiledSpy).value(QStringLiteral("a"))));
+
+        QVERIFY(engine.toggleMaximizeToEdges(Screen, QStringLiteral("b")));
+        QVERIFY(!engine.isMaximizedToEdges(QStringLiteral("b")));
+    }
+
     // Without a hold the handoff ends the maximize, as every per-mode state
     // ends when the window leaves the engine.
     void handoffWithoutHold_endsTheMaximize()

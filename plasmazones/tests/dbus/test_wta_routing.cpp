@@ -12,6 +12,8 @@
  */
 
 #include "wta_convenience_fixture.h"
+#include "helpers/AutotileTestHelpers.h"
+#include "helpers/StubPlacementEngine.h"
 #include <PhosphorEngineRules/ActionParams.h>
 #include <PhosphorEngineRules/ActionSlots.h>
 #include <PhosphorEngineRules/ActionTypes.h>
@@ -21,7 +23,10 @@
 #include <PhosphorEngine/DesktopRemap.h>
 #include <PhosphorEngine/EngineTypes.h>
 #include <PhosphorPlacement/SnapStateResolver.h>
+#include <PhosphorSnapEngine/IZoneAdjacencyResolver.h>
 #include <PhosphorProtocol/WindowTypes.h>
+#include <PhosphorScrollEngine/ScrollEngine.h>
+#include <PhosphorTileEngine/AutotileEngine.h>
 #include <PhosphorWorkspaces/VirtualDesktopManager.h>
 
 #include <QCoreApplication>
@@ -1823,6 +1828,189 @@ private Q_SLOTS:
         QCOMPARE(m_snapEngine->heldKeyForWindow(w).value_or(PhosphorEngine::PlacementStateKey{}).screenId,
                  QStringLiteral("DP-2"));
         QCOMPARE(markerSpy.count(), 1);
+    }
+
+    // A tiled window on its way to its own workspace keeps its maximize. Onto
+    // a desktop that snaps (snapping on, or the default layout on new
+    // desktops), the snap engine takes it with no zone, so its frame stays
+    // KWin's maximize. The ordinary verb lands a tiled window in the entry
+    // zone (PlasmaZones#143).
+    void testMoveWindowToOwnWorkspace_snapDestinationGivesNoZone()
+    {
+        class TilingStub : public StubPlacementEngine
+        {
+        public:
+            using StubPlacementEngine::StubPlacementEngine;
+            bool isWindowTiled(const QString& windowId) const override
+            {
+                return heldScreen.contains(windowId);
+            }
+        };
+        // The entry zone of every crossing is the layout's first zone.
+        class FirstZoneResolver : public PhosphorSnapEngine::IZoneAdjacencyResolver
+        {
+        public:
+            QString zone;
+            QString getAdjacentZone(const QString&, const QString&, const QString&) const override
+            {
+                return {};
+            }
+            QString getFirstZoneInDirection(const QString&, const QString&) const override
+            {
+                return zone;
+            }
+            QString getFirstZoneInDirectionOnDesktop(const QString&, const QString&, int) const override
+            {
+                return zone;
+            }
+        };
+
+        const QString screen = QStringLiteral("DP-1");
+        PhosphorScreens::FakePhysicalScreenSource fake;
+        fake.addScreen(screen, QRect(0, 0, 1920, 1080), screen);
+        PhosphorScreens::ScreenManager screenMgr(
+            PhosphorScreens::ScreenManagerConfig{.physicalScreenSource = &fake, .useGeometrySensors = false});
+        screenMgr.start();
+        m_layoutManager->assignLayout(screen, 1, QString(), m_testLayout);
+        m_layoutManager->assignLayout(screen, 2, QString(), m_testLayout);
+
+        QObject parent;
+        auto* wta =
+            new WindowTracker(m_layoutManager, m_zoneDetector, &screenMgr, m_settings, nullptr, nullptr, &parent);
+        const auto snap =
+            std::make_unique<SnapEngine>(m_layoutManager, wta->service(), m_zoneDetector, nullptr, nullptr);
+        snap->setEngineSettings(m_settings);
+        wta->service()->setSnapState(snap->snapState());
+        wta->service()->setSnapEngine(snap.get());
+        wta->service()->setSnapStateResolver(PhosphorPlacement::snapStateResolverFor(snap.get()));
+        TilingStub scroll;
+        scroll.id = QStringLiteral("scrolling");
+        wta->setEngines(snap.get(), nullptr, &scroll);
+        FirstZoneResolver resolver;
+        resolver.zone = m_zoneIds[0];
+        snap->setZoneAdjacencyResolver(&resolver);
+        const auto teardown = qScopeGuard([wta, &snap] {
+            snap->setZoneAdjacencyResolver(nullptr);
+            wta->setEngines(nullptr, nullptr, nullptr);
+            wta->service()->setSnapEngine(nullptr);
+            wta->service()->setSnapState(nullptr);
+        });
+        snap->setCurrentDesktopForScreen(screen, 1);
+        const QString desktopId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        QSignalSpy geomSpy(snap.get(), &SnapEngine::applyGeometryRequested);
+
+        const QString moved = QStringLiteral("app|moved");
+        scroll.heldScreen.insert(moved, screen);
+        wta->moveWindowToWorkspaceVerb(moved, screen, 2, desktopId, QStringLiteral("down"), /*moveOutput=*/false,
+                                       /*subjectOfVerb=*/false);
+        QCOMPARE(geomSpy.count(), 1);
+        QVERIFY2(!geomSpy.at(0).at(5).toString().isEmpty(), "control: the verb lands the window in a zone");
+        QCOMPARE(snap->zoneForWindow(moved), m_zoneIds[0]);
+
+        const QString own = QStringLiteral("app|own");
+        scroll.heldScreen.insert(own, screen);
+        wta->moveWindowToOwnWorkspace(own, screen, 2, desktopId, QStringLiteral("down"), /*moveOutput=*/false);
+        QCOMPARE(scroll.handoffReleased.count(own), 1);
+        QCOMPARE(geomSpy.count(), 1);
+        QVERIFY(snap->isWindowTracked(own));
+        QVERIFY(!snap->isFloating(own));
+        QVERIFY(snap->zoneForWindow(own).isEmpty());
+    }
+
+    void testMoveWindowToOwnWorkspace_tilingDestinationKeepsTheMaximize_data()
+    {
+        QTest::addColumn<bool>("fromScroll");
+        QTest::newRow("scrolling to autotile") << true;
+        QTest::newRow("autotile to scrolling") << false;
+    }
+
+    // A window that its tiling engine maximized goes to its own workspace,
+    // which another tiling engine runs. The move hands the maximize to that
+    // engine for the arrival, so the window opens there maximized. The
+    // ordinary verb hands nothing over (PlasmaZones#145).
+    void testMoveWindowToOwnWorkspace_tilingDestinationKeepsTheMaximize()
+    {
+        QFETCH(bool, fromScroll);
+        using Mode = PhosphorZones::AssignmentEntry::Mode;
+        const QString screen = QStringLiteral("DP-1");
+        PhosphorScreens::FakePhysicalScreenSource fake;
+        fake.addScreen(screen, QRect(0, 0, 1920, 1080), screen);
+        PhosphorScreens::ScreenManager screenMgr(
+            PhosphorScreens::ScreenManagerConfig{.physicalScreenSource = &fake, .useGeometrySensors = false});
+        screenMgr.start();
+
+        QObject parent;
+        auto* wta =
+            new WindowTracker(m_layoutManager, m_zoneDetector, &screenMgr, m_settings, nullptr, nullptr, &parent);
+        auto* scroll = new PhosphorScrollEngine::ScrollEngine(nullptr, nullptr, &parent);
+        scroll->setScreenGeometryProviders(
+            [](const QString&) {
+                return QRect(0, 0, 1920, 1080);
+            },
+            [](const QString&) {
+                return QRect(0, 0, 1920, 1080);
+            });
+        auto* autotile =
+            new PhosphorTileEngine::AutotileEngine(nullptr, nullptr, nullptr, TestHelpers::testRegistry(), &parent);
+        wta->setEngines(nullptr, autotile, scroll);
+        const auto teardown = qScopeGuard([wta] {
+            wta->setEngines(nullptr, nullptr, nullptr);
+        });
+        // The origin desktop 1 runs the source engine, and the own workspace
+        // on desktop 2 runs the other one.
+        wta->setContextModeResolver([fromScroll](const QString&, int desktop, const QString&) {
+            return (desktop == 1) == fromScroll ? Mode::Scrolling : Mode::Autotile;
+        });
+
+        const QString control = QStringLiteral("app|control");
+        const QString own = QStringLiteral("app|own");
+        const QString desktopId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        // True when the source engine holds the window maximized to the edges.
+        const auto openMaximized = [&](const QString& windowId) {
+            if (fromScroll) {
+                scroll->setCurrentDesktopForScreen(screen, 1);
+                scroll->setActiveScreens({screen});
+                scroll->windowOpened(windowId, screen, 0, 0);
+                if (!QTest::qWaitFor([&] {
+                        return scroll->isWindowTracked(windowId);
+                    })) {
+                    return false;
+                }
+                return scroll->toggleMaximizeToEdges(screen, windowId) && scroll->isMaximizedToEdges(windowId);
+            }
+            autotile->setCurrentDesktopForScreen(screen, 1);
+            autotile->setAutotileScreens({screen});
+            autotile->windowOpened(windowId, screen);
+            if (!QTest::qWaitFor([&] {
+                    return autotile->isWindowTracked(windowId);
+                })) {
+                return false;
+            }
+            return autotile->toggleMaximizeToEdges(screen, windowId) && autotile->isMaximizedToEdges(windowId);
+        };
+        // What the destination engine holds for the window's arrival.
+        const auto arrivesMaximized = [&](const QString& windowId) {
+            return fromScroll
+                ? autotile->isMaximizedToEdges(windowId)
+                : scroll->ownWorkspaceHoldJson(windowId).value(QLatin1String("maximizedToEdges")).toBool(false);
+        };
+
+        QVERIFY(openMaximized(control));
+        wta->moveWindowToWorkspaceVerb(control, screen, 2, desktopId, QStringLiteral("down"), /*moveOutput=*/false,
+                                       /*subjectOfVerb=*/false);
+        // The scroll engine reads an empty hold for a window that it never took over, so this
+        // fails only when the verb hands a maximize over.
+        QVERIFY2(!arrivesMaximized(control), "control: the verb hands no maximize over");
+
+        QVERIFY(openMaximized(own));
+        wta->moveWindowToOwnWorkspace(own, screen, 2, desktopId, QStringLiteral("down"), /*moveOutput=*/false);
+        QVERIFY(arrivesMaximized(own));
+
+        // The arrival did not come, and the window moves on: the maximize
+        // kept for it goes, so no later context opens the window maximized.
+        wta->moveWindowToWorkspaceVerb(own, screen, 1, QString(), QStringLiteral("up"), /*moveOutput=*/false,
+                                       /*subjectOfVerb=*/false);
+        QVERIFY(!arrivesMaximized(own));
     }
 
     // ── Per-output desktops report ──

@@ -7,12 +7,20 @@
 # Runner: 1 output, no flags. PZ_FOWN_MODE picks the placement mode of Virtual-0: snap (COLS3, the
 #   default), tile (autotile:master-stack) or scroll (scrolling). scroll-desktop makes only the
 #   desktop of a, b and c scroll (assignLayoutToScreenDesktop), as a rule scoped to one desktop does,
-#   so the own workspace does not tile (PlasmaZones#137). As in the reporter's setup, it turns
-#   snapping and tiling off and keeps the default layout off new desktops
-#   (SuppressDefaultLayoutAssignment). As a click on the maximize button does, it activates b before
-#   the maximize. With snapping on, the daemon snaps b into a zone on the own workspace
-#   (PlasmaZones#143). With tiling on, the own workspace autotiles and the daemon reads b as not
-#   maximized (PlasmaZones#145). So this mode keeps both off.
+#   so the own workspace does not tile (PlasmaZones#137). As in the reporter's setup,
+#   scroll-desktop turns snapping and tiling off and keeps the default layout off new desktops
+#   (SuppressDefaultLayoutAssignment). tile-desktop does the same with autotile:master-stack, but
+#   turns tiling on. As a click on the maximize button does, both activate b before the maximize.
+#   PZ_FOWN_DEST picks what the own workspace of a -desktop mode runs. none (the default) keeps
+#   snapping and the default layout off, and tiling too in scroll-desktop. snap turns snapping on
+#   and gives new desktops the default layout. layout gives new desktops the default layout and
+#   keeps snapping off. In both, the own workspace snaps (PlasmaZones#143). tile (scroll-desktop
+#   only) turns tiling on and gives Virtual-0 autotile:master-stack for every other desktop, so the
+#   own workspace autotiles. scroll (tile-desktop only) gives every other desktop scrolling, so the
+#   own workspace scrolls (PlasmaZones#145).
+#   PZ_FOWN_BACKGROUND=1 activates c, not b, before the maximize of b, as a maximize from a script
+#   does. The strip keeps its view on c, so b's maximized frame starts off the output
+#   (PlasmaZones#144).
 #   PZ_FOWN_SLOW_DAEMON=1 freezes the daemon (SIGSTOP) for 1.5 s from the moment its log says it
 #   opens b's own workspace. The move and the desktop switch are sent by then, and the destination
 #   strip's batch is not. So b's client answers whatever the move asked of KWin before the
@@ -34,17 +42,27 @@
 #   show (without PZ_FOWN_TABS). Staging gate: a and c are on b's desktop D0, Virtual-0 shows D0, b
 #   is in the strip in the scroll modes, and the daemon runs dynamic workspaces. With
 #   PZ_FOWN_CENTER=1, the strip centers b. With PZ_FOWN_TABS, a, b and c make one column, and the
-#   active window is b (1) or c (2). With 2, b is a hidden tab, parked below the output.
+#   active window is b (1) or c (2). With 2, b is a hidden tab, parked below the output. With
+#   PZ_FOWN_DEST tile or scroll, the desktop after D0 reads that mode. With snap or layout, the
+#   settings that make it snap are set. With PZ_FOWN_BACKGROUND=1, c is active, and b's maximized
+#   frame starts off the output at least once.
 # Asserts: b's maximize moves b to a new desktop that Virtual-0 then shows, b stays maximized there
 #   and covers the output, and a and c stay on D0. The restore moves b back to D0 at the frame it
 #   had before, shows D0, and the emptied desktop goes. With PZ_FOWN_CENTER=1, the strip centers b
 #   again. KWin reports no un-maximize of b between its maximize and its restore. With PZ_FOWN_TABS,
 #   only b opens an own workspace, and b returns as a column of its own after the column of a and c.
+#   With PZ_FOWN_DEST snap or layout, the own workspace has a layout and b has no zone there. With
+#   tile or scroll, the own workspace runs that mode and b is in its tiles or its strip. b is not
+#   maximized after the restore, and the return opens no own workspace.
 # A FAIL means: the maximize edge did not open an own workspace, the move dropped the maximize, b's
 #   frame does not cover the output on its own workspace, or the restore did not bring b back to its
 #   place. With PZ_FOWN_TABS, it can also mean that a tab other than b opened an own workspace.
 #   With scroll-desktop, it can also mean that the effect moved b to its free rect on the own
 #   workspace, which does not tile. That move un-maximized b, and the daemon moved b back at once.
+#   With PZ_FOWN_DEST snap or layout, it can mean that the daemon snapped b into a zone there. With
+#   tile or scroll, that the daemon read b as not maximized there and moved it back. With
+#   tile-desktop, that b came back still maximized and went to a new own workspace again. With
+#   PZ_FOWN_BACKGROUND=1, that nothing moved b's frame onto the output there.
 set -u
 NEST="$1"
 LOG="$2"
@@ -56,25 +74,37 @@ per_output_desktops
 MODE="${PZ_FOWN_MODE:-snap}"
 case "$MODE" in
     snap) LAYOUT="$COLS3" ;;
-    tile) LAYOUT="autotile:master-stack" ;;
+    tile | tile-desktop) LAYOUT="autotile:master-stack" ;;
     scroll | scroll-desktop) LAYOUT="scrolling:" ;;
     *) stage_fail "unknown PZ_FOWN_MODE $MODE" ;;
 esac
 CFG="$XDG_CONFIG_HOME/phosphor-works/plasmazones/config.json"
 CENTER="${PZ_FOWN_CENTER:-}"
+DEST="${PZ_FOWN_DEST:-none}"
+case "$DEST" in none | snap | layout | tile | scroll) ;; *) stage_fail "PZ_FOWN_DEST must be none, snap, layout, tile or scroll" ;; esac
+case "$MODE" in *-desktop) ;; *) [ "$DEST" = none ] || stage_fail "PZ_FOWN_DEST needs a -desktop mode" ;; esac
+[ "$MODE-$DEST" != scroll-desktop-scroll ] || stage_fail "PZ_FOWN_DEST=scroll needs PZ_FOWN_MODE=tile-desktop"
+[ "$MODE-$DEST" != tile-desktop-tile ] || stage_fail "PZ_FOWN_DEST=tile needs PZ_FOWN_MODE=scroll-desktop"
+BACKGROUND="${PZ_FOWN_BACKGROUND:-0}"
+case "$BACKGROUND" in 0 | 1) ;; *) stage_fail "PZ_FOWN_BACKGROUND must be 0 or 1" ;; esac
+[ "$BACKGROUND" = 0 ] || [ "${MODE#scroll}" != "$MODE" ] || stage_fail "PZ_FOWN_BACKGROUND needs a scroll mode"
+[ "$BACKGROUND" = 0 ] || [ -z "$CENTER" ] || stage_fail "PZ_FOWN_BACKGROUND and PZ_FOWN_CENTER do not go together"
 case "$CENTER" in "" | 0 | 1 | 2) ;; *) stage_fail "PZ_FOWN_CENTER must be 0, 1 or 2" ;; esac
 [ -z "$CENTER" ] || [ "${MODE#scroll}" != "$MODE" ] || stage_fail "PZ_FOWN_CENTER needs a scroll mode"
 TABS="${PZ_FOWN_TABS:-0}"
 case "$TABS" in 0 | 1 | 2) ;; *) stage_fail "PZ_FOWN_TABS must be 0, 1 or 2" ;; esac
 [ "$TABS" = 0 ] || [ "${MODE#scroll}" != "$MODE" ] || stage_fail "PZ_FOWN_TABS needs a scroll mode"
-python3 -I - "$CFG" "${PZ_FOWN_CONFIG:-}" "$MODE" "$CENTER" "$TABS" <<'PYEOF' || stage_fail "could not write the config"
+[ "$TABS" = 0 ] || [ "$BACKGROUND" = 0 ] || stage_fail "PZ_FOWN_TABS and PZ_FOWN_BACKGROUND do not go together"
+[ "$TABS" = 0 ] || [ "$DEST" = none ] || stage_fail "PZ_FOWN_TABS and PZ_FOWN_DEST do not go together"
+python3 -I - "$CFG" "${PZ_FOWN_CONFIG:-}" "$MODE" "$CENTER" "$TABS" "$DEST" <<'PYEOF' || stage_fail "could not write the config"
 import json, os, sys
-path, extra, mode, center, tabs = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
+path, extra, mode, center, tabs, dest = sys.argv[1:7]
 data = json.load(open(path)) if os.path.exists(path) else {}
-if mode == "scroll-desktop":
-    data.setdefault("Snapping", {})["Enabled"] = False
-    data.setdefault("Tiling", {})["Enabled"] = False
-    data["Snapping"].setdefault("Behavior", {}).setdefault("WindowHandling", {})["SuppressDefaultLayoutAssignment"] = True
+if mode.endswith("-desktop"):
+    data.setdefault("Snapping", {})["Enabled"] = dest == "snap"
+    data.setdefault("Tiling", {})["Enabled"] = dest == "tile" or mode == "tile-desktop"
+    handling = data["Snapping"].setdefault("Behavior", {}).setdefault("WindowHandling", {})
+    handling["SuppressDefaultLayoutAssignment"] = dest not in ("snap", "layout")
 def merge(into, add):
     for key, value in add.items():
         if isinstance(value, dict) and isinstance(into.get(key), dict):
@@ -113,7 +143,11 @@ PZ org.phosphor_works.Placement.Settings.reloadSettings >/dev/null
 sleep 3
 dlog "dynamic workspaces active" | grep -q . || stage_fail "the daemon did not start dynamic workspaces"
 setting snapAssistEnabled false
-if [ "$MODE" = scroll-desktop ]; then
+if [ "${MODE%-desktop}" != "$MODE" ]; then
+    # With PZ_FOWN_DEST tile or scroll, every other desktop of Virtual-0, the own workspace too,
+    # autotiles or scrolls.
+    [ "$DEST" != tile ] || assign Virtual-0 "autotile:master-stack"
+    [ "$DEST" != scroll ] || assign Virtual-0 "scrolling:"
     assignd Virtual-0 "$(cur)" "$LAYOUT"
 else
     assign Virtual-0 "$LAYOUT"
@@ -147,16 +181,39 @@ echo "mode $MODE | a $(geo a) | b $B0 | Virtual-0 shows $(cur) | desktops $(coun
 [ "$(cur)" = "$D0" ] || stage_fail "Virtual-0 does not show the desktop of a and b"
 N0=$(count)
 [ "${MODE#scroll}" = "$MODE" ] || [ "$(instrip b)" = yes ] || stage_fail "b is not in the strip of Virtual-0 on D0"
+[ -n "$(uuid b)" ] || stage_fail "the log names no id for b"
+BID="org.pzr.fown.b|$(uuid b)"
+# The daemon must run what PZ_FOWN_DEST asks of the own workspace. A tiling own workspace is the
+# desktop directly after D0, which must already read its mode (1 autotile, 2 scrolling). A
+# snapping one shows only in the settings that make it snap.
+dsetting() { PZ org.phosphor_works.Placement.Settings.getSetting "$1"; }
+case "$DEST" in
+    tile | scroll)
+        WANTMODE=1
+        [ "$DEST" = tile ] || WANTMODE=2
+        NEXTMODE=$(modeof Virtual-0 $((D0 + 1)))
+        [ "$NEXTMODE" = "$WANTMODE" ] || stage_fail "desktop $((D0 + 1)) reads mode $NEXTMODE, not $WANTMODE"
+        ;;
+    snap) [ "$(dsetting snappingEnabled)" = true ] || stage_fail "snapping is not on" ;;
+    layout)
+        [ "$(dsetting suppressDefaultLayoutAssignment)" = false ] \
+            || stage_fail "new desktops get no default layout"
+        ;;
+esac
 
 # Every maximize change of b, so a drop during the move shows even when the end state is right.
 HOOK="$NEST/fown-hook.js"
 on_exit 'qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript "$HOOK" >/dev/null 2>&1; rm -f "$HOOK"'
-printf '%s\n' 'const ws = workspace.windowList(); for (var i = 0; i < ws.length; i++) { if (ws[i].caption === "b") { const w = ws[i]; w.maximizedChanged.connect(function () { print("FOWNMAX " + w.maximizeMode); }); } }' > "$HOOK"
+printf '%s\n' 'const ws = workspace.windowList(); for (var i = 0; i < ws.length; i++) { if (ws[i].caption === "b") { const w = ws[i]; w.maximizedChanged.connect(function () { print("FOWNMAX " + w.maximizeMode); }); w.frameGeometryChanged.connect(function () { print("FOWNGEO " + w.maximizeMode + " " + w.frameGeometry.x); }); } }' > "$HOOK"
 qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "$HOOK" >/dev/null
 qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.start >/dev/null 2>&1
 sleep 0.7
 
-if [ "$MODE" = scroll-desktop ] || [ -n "$CENTER" ] || [ "$TABS" = 1 ]; then
+if [ "$BACKGROUND" = 1 ]; then
+    activate c 1.5
+    echo "  c is active, b $(geo b)"
+    [ "$(activecap)" = c ] || stage_fail "c is not the active window, so b is not maximized in the background"
+elif [ "${MODE%-desktop}" != "$MODE" ] || [ -n "$CENTER" ] || [ "$TABS" = 1 ]; then
     activate b 1.5
 fi
 if [ "$TABS" = 2 ]; then
@@ -229,9 +286,28 @@ check "Virtual-0 shows b's desktop" "$(cur)" = "$(deskof "$M")"
 check "b still maximized there" "$(maxof "$M")" = 3
 SCR=$(screens)
 check "b covers the output" "$(echo "$(rect "$M") $(scr Virtual-0)" | awk '{ d = 0; for (i = 1; i <= 4; i++) { x = $i - $(i + 4); if (x < -2 || x > 2) d = 1 } print d ? "no" : "yes" }')" = yes
-if [ "$MODE" = scroll-desktop ]; then
+if [ "$BACKGROUND" = 1 ]; then
+    # The scene of PlasmaZones#144: b's maximized frame started off the output (x < 0).
+    elog 'FOWNGEO 3 -[0-9]+' | grep -q . || stage_fail "b's maximized frame never started off the output"
+fi
+if [ "$MODE" = scroll-desktop ] && [ "$DEST" != tile ]; then
     check "the own workspace has no strip" "$(striporder Virtual-0)" = "(empty)"
 fi
+case "$DEST" in
+    snap | layout)
+        LAYOUTM=$(layoutof Virtual-0 "$(deskof "$M")")
+        case "$LAYOUTM" in "{"*"}") ;; *) stage_fail "the own workspace has no layout: $LAYOUTM" ;; esac
+        check "b has no zone there" "$(zoneof "$BID")" = ""
+        ;;
+    tile | scroll)
+        check "the own workspace runs the mode of PZ_FOWN_DEST" "$(modeof Virtual-0 "$(deskof "$M")")" = "$WANTMODE"
+        if [ "$DEST" = scroll ]; then
+            check "b is in the strip there" "$(instrip b)" = yes
+        else
+            check "b is in the tiles there" "$(tileorder Virtual-0)" = b
+        fi
+        ;;
+esac
 check "a stays on D0" "$(deskof "$(geo a)")" = "$D0"
 check "c stays on D0" "$(deskof "$(geo c)")" = "$D0"
 
@@ -254,6 +330,8 @@ if [ "$CENTER" = 1 ]; then
     check "the strip centers b again" "$(centered "$R" Virtual-0)" = yes
 fi
 check "the emptied desktop is gone" "$(count)" -eq "$N0"
+check "b not maximized after the restore" "$(maxof "$R")" = 0
+check "no own workspace opened on the return" "$(dlog 'opening own workspace' | wc -l)" -eq 0
 # The return activates b, and the daemon names it by its full id: the effect finds no window by a
 # bare instance id.
 check "the effect found the window the return activates" \
