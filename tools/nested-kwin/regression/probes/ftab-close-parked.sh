@@ -16,7 +16,9 @@
 # A FAIL means: KWin's keep-visible clamp left t1 near the output bottom, and the counter-assert
 #   did not put it back at its park. The strip then animated t1 from the bottom edge up into its
 #   column. The compositor log line "Counter-assert left scroll-managed window" names the gate
-#   that refused. The probe guards the path: #152 did not reproduce with it in a nested session.
+#   that refused. The probe guards the path, but #152 does not reproduce with it. Here t1 is the
+#   only entry of the batch that brings it in, so its arrival applies before the clamp. See
+#   ftab-join-parked, where t1 waits in the cascade behind other columns.
 set -u
 NEST="$1"
 LOG="$2"
