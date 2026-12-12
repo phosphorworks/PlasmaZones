@@ -24,6 +24,7 @@
 #include "audiomock.h"
 #include "encoder.h"
 
+#include <PhosphorPaths/QmlRuntime.h>
 #include <PhosphorPaths/SuiteDirectories.h>
 
 #include <QCommandLineParser>
@@ -173,6 +174,9 @@ QString defaultLayoutDir()
 
 int main(int argc, char* argv[])
 {
+    // Before the first QML engine: works around a defect of the QML garbage
+    // collector in the Qt that runs, when it has one.
+    PhosphorPaths::applyQmlRuntimeFixes();
     // No forced QT_QPA_PLATFORM: the offscreen platform plugin cannot
     // make a Vulkan instance, so QQuickRenderControl::initialize() fails
     // under it. Run under the ambient session (Wayland or X11), or under

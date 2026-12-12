@@ -24,6 +24,7 @@
 #include "rules/rulemodel.h"
 
 #include <PhosphorControl/SearchController.h>
+#include <PhosphorPaths/QmlRuntime.h>
 
 #include "common/hostsettings.h"
 #include <PhosphorEngineRuntime/Constants.h>
@@ -98,6 +99,9 @@ bool activateRunningInstance(const QString& address)
 
 int main(int argc, char* argv[])
 {
+    // Before the first QML engine: works around a defect of the QML garbage
+    // collector in the Qt that runs, when it has one.
+    PhosphorPaths::applyQmlRuntimeFixes();
     // Before anything reads a config or data path.
     PlasmaZones::initPlasmaZonesHost();
 
