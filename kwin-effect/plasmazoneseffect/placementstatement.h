@@ -63,6 +63,18 @@ constexpr std::optional<Purpose> statementFor(bool targetKnown, bool managedTarg
     return purpose;
 }
 
+/// Whether a daemon apply is judged as one on a tiling engine's screen. The
+/// effect knows the mode of each screen only for the desktop and activity in
+/// view. A zone apply to a window that is not shown there is the snapping
+/// engine's placement of the window's own desktop, which snaps whatever the
+/// desktop in view runs. That apply takes a snapping statement and marks the
+/// window snapped, so the window has its mark (and its arrival park) when its
+/// desktop is shown (PlasmaZones#163). Every other apply follows the screen.
+constexpr bool appliesAsManaged(bool managedScreen, bool zoneApply, bool shownInView)
+{
+    return managedScreen && !(zoneApply && !shownInView);
+}
+
 /// The window's KWin state a placement may have to hand back. Requested state
 /// throughout: on Wayland the committed bits trail a client round trip.
 struct Inputs
