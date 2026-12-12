@@ -118,9 +118,13 @@ void TilingHandler::readoptEvacuee(KWin::EffectWindow* w, const QString& screenI
         && !PhosphorIdentity::VirtualScreenId::samePhysical(m_notifiedWindowScreens.value(windowId), screenId)) {
         cleanupAutotileTracking(windowId, ScrollDecisions::ClaimScope::Evacuation);
     }
+    // A window the daemon re-stated into a zone is marked snapped by then:
+    // its own context snaps, even when the desktop in view on this screen
+    // tiles, and a tiling track would let the next desktop switch un-tile it
+    // out of its zone (PlasmaZones#163).
     if (m_notifiedWindows.contains(windowId)) {
         m_notifiedWindowScreens[windowId] = screenId;
-    } else if (m_managedScreens.contains(screenId)) {
+    } else if (m_managedScreens.contains(screenId) && !m_effect->isWindowMarkedSnapped(windowId)) {
         trackWithoutAnnounce(w, screenId, /*knownFreeFloating=*/false);
     }
     // The minimize-float it held when its output went away (adoptEvacuee).
