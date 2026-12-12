@@ -114,8 +114,15 @@ phosphor-libs, the modules of phosphor-libs come from Qt's QML path. The daemon 
 ## The host tier of the settings app
 
 The settings app has two tiers. The host tier in `settings/host/` (namespace `Facet`) is what the app needs for any
-module that it shows. The pages in `settings/src/` and `settings/qml/` are the other tier. The host links only
-phosphor-libs and Qt, and loads the shared QML modules from the import directory.
+module that it shows. The shell of the PlasmaZones window in `settings/src/` and `settings/qml/` is the other tier.
+It has these parts:
+
+- the global search and the daemon switch
+- the shortcut overlay and What's New
+- the simple or advanced mode and the window geometry
+- the Reset and Discard of a page
+
+The host links only phosphor-libs and Qt, and loads the shared QML modules from the import directory.
 
 | Part of the host | What it does |
 | --- | --- |
@@ -123,9 +130,33 @@ phosphor-libs and Qt, and loads the shared QML modules from the import directory
 | `HostCommandLine` | Reads `--page`, `--setting` and `--section` into one address (`page#anchor`). The app adds its own options, such as `--check-pages`. |
 | `HostLaunchController`, `HostAppAdaptor` | Claim the D-Bus name `org.phosphor_works.Facet` and export `setActivePage`. A second launch calls `forwardToRunningInstance()` and exits. |
 
-The pages are still built into the app. `main.cpp` gives the host the `ApplicationController` that the pages register
-into, and a navigator that opens an address among them. The host makes its `ModuleHost`, but does not start it while
-the pages are built in.
+The pages come from two control modules, which the `ModuleHost` loads as plugins:
+
+| Module | Where | What |
+| --- | --- | --- |
+| `placement` | `libs/phosphor-placement-settings` of phosphor-engine-libs | The pages of the placement modes. It is the primary module, so its pages are at the top level of the sidebar. |
+| `plasmazones` | `settings/modules/plasmazones/` | The About page, the notice of a stopped daemon, the Focused animation choice, and the sections that only KWin and Plasma have. Each section shows on a page of `placement` with the caption "From PlasmaZones". |
+
+`main.cpp` makes the `ApplicationController` and the `SearchController`, and gives them to the host. The host sets up
+the `ModuleHost` and starts it. `main.cpp` loads the `plasmazones` module at once, so that its notice shows on every
+page. The `placement` module loads with its first page. When the app ends, the host discards the staged edits before
+the `ApplicationController` goes. Then the config backends of the modules do not save them. The window asks the user
+first when the user closes it.
+
+The host maps each address of an earlier version (`snapping-layouts`, `about`, `general#gpuDevice`) to its page in the
+modules (`settings/src/app/settingsaddress.cpp`). The command line and the deep link of a second launch use this map.
+
+### Run the settings app from the build tree
+
+An installed app finds the installed modules. The build copies the modules of the build tree to
+`<build>/plugins/control/`, and `PHOSPHOR_WORKS_PLUGIN_PATH` makes the app search there first:
+
+```bash
+PHOSPHOR_WORKS_PLUGIN_PATH=$PWD/build/plugins ./build/bin/plasmazones-settings
+```
+
+The plugin catalog refuses a module file that is a symbolic link, or a file or a directory that the group or others
+can write. The page check (`test_settings_page_check`) runs the app in the same way.
 
 The host firewall (`settings/host/cmake/SettingsHostFirewall.cmake`) runs at the end of each configure. The configure
 fails in these cases. The error names the link or the include directory, and for a link the chain of links.

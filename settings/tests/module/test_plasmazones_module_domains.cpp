@@ -12,13 +12,16 @@
  * file by another process shows. An edit of a placement key on the same
  * document leaves the domain clean. An Apply of the placement module
  * saves the staged value of the domain too. The consent message follows the
- * placement switch of dynamic workspaces before it is saved.
+ * placement switch of dynamic workspaces before it is saved. A page Reset
+ * and Discard reach the Focused animation section, and a close of the app
+ * leaves the file as saved.
  */
 
 #include "PlasmaZonesModuleHarness.h"
 
 #include "common/engineruntimenamespace.h"
 #include "common/hostsettings.h"
+#include <settingshost.h>
 
 #include <PhosphorControl/PageController.h>
 #include <PhosphorControl/PageRegistry.h>
@@ -30,10 +33,12 @@
 
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
+#include <QDir>
 #include <QFile>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTest>
 #include <QVariantMap>
@@ -69,6 +74,8 @@ QList<DomainKey> domainKeys()
          ConfigDefaults::workspacesBehaviorGroup(), HostSettings::manageKWinPerOutputKey(), true},
         {QStringLiteral("workspacesRebindKWinShortcuts"), QStringLiteral("rebindKWinShortcuts"),
          ConfigDefaults::workspacesBehaviorGroup(), HostSettings::rebindKWinDesktopShortcutsKey(), false},
+        {QStringLiteral("focusedMode"), QStringLiteral("focusedMode"), ConfigDefaults::animationsGroup(),
+         HostSettings::focusedModeKey(), QStringLiteral("covered")},
     };
 }
 
@@ -658,6 +665,157 @@ private Q_SLOTS:
         QVERIFY(domain->property("shown").toBool());
         toggle->requestChecked(false);
         QVERIFY(!domain->property("shown").toBool());
+    }
+
+    /// The host places every section of the module. The Focused animation row
+    /// goes to the extension point "focused-event" of the placement module.
+    void everyExtension_isPlaced()
+    {
+        PlasmaZonesModuleHarness harness;
+        QVERIFY2(harness.loaded, qPrintable(harness.error));
+        // A build with no dynamic workspaces omits the workspace behavior
+        // page, so the host refuses the two sections on it. It refuses no
+        // other extension.
+        const QStringList omitted = hasDynamicWorkspaces()
+            ? QStringList()
+            : QStringList{QStringLiteral("plasmazones:workspacesKWinConsent"),
+                          QStringLiteral("plasmazones:workspacesRebindKWinShortcuts")};
+        QStringList refusedIds;
+        for (const PhosphorControl::ModuleHost::RefusedExtension& refused : harness.host->refusedExtensions()) {
+            if (!omitted.contains(refused.id)) {
+                QFAIL(qPrintable(refused.id + QStringLiteral(": ") + refused.reason));
+            }
+            refusedIds.append(refused.id);
+        }
+        refusedIds.sort();
+        QCOMPARE(refusedIds, omitted);
+        QVERIFY(harness.extension(QStringLiteral("focusedMode")) != nullptr);
+    }
+
+    /// The Focused animation picker lists the three choices of the key, with
+    /// their labels.
+    void focusedMode_listsTheChoices()
+    {
+        PlasmaZonesModuleHarness harness;
+        QVERIFY2(harness.loaded, qPrintable(harness.error));
+        PhosphorControl::StagingDomain* domain = harness.extension(QStringLiteral("focusedMode"));
+        QVERIFY(domain != nullptr);
+        const QVariantList options = domain->property("options").toList();
+        QCOMPARE(options.size(), HostSettings::focusedModeOptions().size());
+        for (int i = 0; i < options.size(); ++i) {
+            const QVariantMap option = options.at(i).toMap();
+            QCOMPARE(option.value(QStringLiteral("value")).toString(), HostSettings::focusedModeOptions().at(i));
+            QVERIFY(!option.value(QStringLiteral("text")).toString().isEmpty());
+            QVERIFY(option.value(QStringLiteral("text")) != option.value(QStringLiteral("value")));
+        }
+    }
+
+    /// A Reset of the workspace behavior page keeps the consent that the user
+    /// saved. Only a factory reset clears it. The other sections reset.
+    void pageReset_keepsTheConsent()
+    {
+        if (!hasDynamicWorkspaces()) {
+            QSKIP("The build has no dynamic workspaces, so the placement module has no workspace behavior page.");
+        }
+        PlasmaZonesModuleHarness harness;
+        QVERIFY2(harness.loaded, qPrintable(harness.error));
+        PhosphorControl::StagingDomain* consent = harness.extension(QStringLiteral("workspacesKWinConsent"));
+        PhosphorControl::StagingDomain* rebind = harness.extension(QStringLiteral("workspacesRebindKWinShortcuts"));
+        QVERIFY(consent != nullptr);
+        QVERIFY(rebind != nullptr);
+        stage(consent, QStringLiteral("manageKWinPerOutput"), true);
+        stage(rebind, QStringLiteral("rebindKWinShortcuts"), false);
+        consent->apply();
+        rebind->apply();
+        QVERIFY(!consent->isDirty());
+
+        QVERIFY(!consent->supportsReset());
+        QVERIFY(rebind->supportsReset());
+        harness.app.setCurrentPageId(QStringLiteral("placement:workspaces-behavior"));
+        QVERIFY(harness.app.canResetPage(QStringLiteral("placement:workspaces-behavior")));
+        harness.app.resetCurrentPage();
+        QVERIFY(!consent->isDirty());
+        QCOMPARE(valueOf(consent, QStringLiteral("manageKWinPerOutput")).toBool(), true);
+        QVERIFY(rebind->isDirty());
+    }
+
+    /// The Reset and the Discard of the windows animations page reach the
+    /// Focused animation section, and so do those of the condensed animations
+    /// page that covers it in the simple mode.
+    void pageResetAndDiscard_reachTheFocusedMode_data()
+    {
+        QTest::addColumn<bool>("simpleMode");
+        QTest::addColumn<QString>("pageId");
+        QTest::newRow("windows page") << false << QStringLiteral("placement:animations-windows");
+        QTest::newRow("condensed page") << true << QStringLiteral("placement:animations-simple");
+    }
+
+    void pageResetAndDiscard_reachTheFocusedMode()
+    {
+        QFETCH(bool, simpleMode);
+        QFETCH(QString, pageId);
+        PlasmaZonesModuleHarness harness;
+        QVERIFY2(harness.loaded, qPrintable(harness.error));
+        PhosphorControl::StagingDomain* focused = harness.extension(QStringLiteral("focusedMode"));
+        QVERIFY(focused != nullptr);
+        harness.app.registry()->setShowAdvanced(!simpleMode);
+        QVERIFY(harness.app.registry()->hasPage(pageId));
+
+        stage(focused, QStringLiteral("focusedMode"), QStringLiteral("covered"));
+        focused->apply();
+        QVERIFY(!focused->isDirty());
+        harness.app.setCurrentPageId(pageId);
+        QCOMPARE(harness.app.currentPageId(), pageId);
+        QVERIFY(harness.app.canResetPage(pageId));
+        harness.app.resetCurrentPage();
+        QVERIFY(focused->isDirty());
+        QCOMPARE(valueOf(focused, QStringLiteral("focusedMode")).toString(), HostSettings::defaultFocusedMode());
+        QVERIFY(harness.app.isPageOwnDirty(pageId));
+
+        harness.app.discardCurrentPage();
+        QVERIFY(!focused->isDirty());
+        QCOMPARE(valueOf(focused, QStringLiteral("focusedMode")).toString(), QStringLiteral("covered"));
+    }
+
+    /// The config backends of the modules save what is staged in them when
+    /// the controller goes. The SettingsHost goes before the controller and
+    /// discards the staged edits, so an edit that the user did not save
+    /// never reaches the file. Without the host, the edit reaches the file.
+    void closingTheApp_leavesTheFileAsSaved_data()
+    {
+        QTest::addColumn<bool>("withHost");
+        QTest::newRow("with the host") << true;
+        QTest::newRow("without the host") << false;
+    }
+
+    void closingTheApp_leavesTheFileAsSaved()
+    {
+        QFETCH(bool, withHost);
+        auto harness = std::make_unique<PlasmaZonesModuleHarness>();
+        QVERIFY2(harness->loaded, qPrintable(harness->error));
+        harness->root.setAutoRemove(false);
+        const QString rootPath = harness->root.path();
+        // The harness goes first: its config backends write when they go.
+        const auto removeRoot = qScopeGuard([&harness, &rootPath] {
+            harness.reset();
+            QDir(rootPath).removeRecursively();
+        });
+        const QString path = harness->configPath;
+        PhosphorControl::StagingDomain* focused = harness->extension(QStringLiteral("focusedMode"));
+        QVERIFY(focused != nullptr);
+
+        stage(focused, QStringLiteral("focusedMode"), QStringLiteral("covered"));
+        QVERIFY(harness->app.isDirty());
+        if (withHost) {
+            Facet::SettingsHost host(&harness->app);
+        }
+        harness.reset();
+
+        // The value of the key in the file, as the next start reads it.
+        const QString stored = PlasmaZones::TestHelpers::configFileValue(path, ConfigDefaults::animationsGroup(),
+                                                                         HostSettings::focusedModeKey())
+                                   .toString();
+        QCOMPARE(stored == QLatin1String("covered"), !withHost);
     }
 
     /// The picker of the rendering section lists Automatic first. A

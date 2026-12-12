@@ -309,7 +309,7 @@ void EditorController::reloadLiveConfig()
     // whichever write lands last. (The settings app's own Save still rewrites
     // the whole file from its copy; it adopts the editor's writes as their
     // reload reaches it, so only a write landing just before its Save is
-    // lost. See SettingsSession::onExternalSettingsChanged.)
+    // lost. See SettingsSession::onExternalSettingsChanged in phosphor-engine-libs.)
     applyEditorOwnedSettings(*backend);
 
     // A Refused or abandoned write leaves its keys edited with nothing to

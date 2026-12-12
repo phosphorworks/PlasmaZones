@@ -65,14 +65,15 @@ PlasmaZonesComposition::PlasmaZonesComposition(PhosphorControl::ModuleContext& c
     m_rendering = new RenderingDomain(*backend, configFile, *m_daemon, m_app, this);
     m_consent = new KWinConsentDomain(*backend, configFile, m_app, this);
     m_rebind = createRebindShortcutsDomain(*backend, configFile, m_app, this);
+    m_focusedMode = new FocusedModeDomain(*backend, configFile, m_app, this);
 
     connect(m_daemon, &DaemonWatcher::runningChanged, this, &PlasmaZonesComposition::refreshDaemonNotice);
     refreshDaemonNotice();
     // The daemon reads the config file only when it is told to. The placement
     // module tells it after its own save, but an Apply that changes only keys
     // of this module does not run that save.
-    for (HostKeyDomain* domain :
-         {static_cast<HostKeyDomain*>(m_rendering), static_cast<HostKeyDomain*>(m_consent), m_rebind}) {
+    for (HostKeyDomain* domain : {static_cast<HostKeyDomain*>(m_rendering), static_cast<HostKeyDomain*>(m_consent),
+                                  m_rebind, static_cast<HostKeyDomain*>(m_focusedMode)}) {
         connect(domain, &HostKeyDomain::fileWritten, this, &PlasmaZonesComposition::scheduleDaemonReload);
     }
 
@@ -81,6 +82,7 @@ PlasmaZonesComposition::PlasmaZonesComposition(PhosphorControl::ModuleContext& c
     context.registerExtension(QStringLiteral("workspacesKWinConsent"), m_consent, qmlSource("KWinConsentSection.qml"));
     context.registerExtension(QStringLiteral("workspacesRebindKWinShortcuts"), m_rebind,
                               qmlSource("KWinDesktopShortcutsSection.qml"));
+    context.registerExtension(QStringLiteral("focusedMode"), m_focusedMode, qmlSource("FocusedModeSection.qml"));
     context.registerNotice(m_daemonNotice);
 }
 

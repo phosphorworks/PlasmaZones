@@ -4,6 +4,7 @@
 #pragma once
 
 #include <QJsonArray>
+#include <QObject>
 #include <QString>
 #include <QVariantList>
 
@@ -49,5 +50,40 @@ WhatsNewHistory loadWhatsNewHistory();
 
 /// Store @p version as the last seen version in the app settings.
 void storeLastSeenWhatsNewVersion(const QString& version);
+
+/// The release history and what the user has not seen of it yet. It owns the
+/// history (WhatsNewHistory) and the last seen version, which markSeen()
+/// stores in the app settings.
+class WhatsNew : public QObject
+{
+    Q_OBJECT
+
+    Q_PROPERTY(QVariantList entries READ entries CONSTANT)
+    /// The version that the user saw last, when the app started.
+    Q_PROPERTY(QString baselineVersion READ baselineVersion CONSTANT)
+    /// The count of releases after the baseline version, when the app started.
+    Q_PROPERTY(int unseenReleaseCount READ unseenReleaseCount CONSTANT)
+    Q_PROPERTY(bool hasUnseen READ hasUnseen NOTIFY hasUnseenChanged)
+
+public:
+    /// The last seen version starts at the baseline of @p history.
+    explicit WhatsNew(WhatsNewHistory history, QObject* parent = nullptr);
+
+    QVariantList entries() const;
+    QString baselineVersion() const;
+    int unseenReleaseCount() const;
+    bool hasUnseen() const;
+    QString lastSeenVersion() const;
+
+    /// Records that the user saw the newest release, and stores it.
+    Q_INVOKABLE void markSeen();
+
+Q_SIGNALS:
+    void hasUnseenChanged();
+
+private:
+    WhatsNewHistory m_history;
+    QString m_lastSeenVersion;
+};
 
 } // namespace PlasmaZones

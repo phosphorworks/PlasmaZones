@@ -108,7 +108,7 @@ private Q_SLOTS:
 
         QSignalSpy highlightSpy(&settings, &Settings::highlightColorChanged);
 
-        // The session has its own test (test_settings_session), but the session
+        // The session has its own test (test_settings_session of phosphor-engine-libs), but the session
         // side of the phantom-dirty fix (onSettingsPropertyChanged early-
         // returns while the flag is up) is covered here by pinning the flag
         // contract it depends on: isAnnouncingPaletteChange() must be TRUE

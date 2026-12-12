@@ -10,6 +10,7 @@
 #include <PhosphorControl/ModuleHost.h>
 #include <PhosphorPaths/Translations.h>
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -62,9 +63,36 @@ SettingsHost::SettingsHost(PhosphorControl::ApplicationController* controller, Q
     , m_modules(new PhosphorControl::ModuleHost(controller, this))
 {
     Q_ASSERT(controller);
+    // A quit that is not a close of the window: the window asks the user
+    // about the staged edits only when the user closes it.
+    if (QCoreApplication* application = QCoreApplication::instance()) {
+        connect(application, &QCoreApplication::aboutToQuit, this, &SettingsHost::discardStagedEdits);
+    }
 }
 
-SettingsHost::~SettingsHost() = default;
+SettingsHost::~SettingsHost()
+{
+    // Before the controller goes: its config backends save what is staged in
+    // them when they are destroyed.
+    discardStagedEdits();
+}
+
+void SettingsHost::discardStagedEdits()
+{
+    if (!m_controller) {
+        return;
+    }
+    // discardAll() refuses while an async batch waits for a domain, and the
+    // event loop no longer runs to finish it.
+    if (m_controller->isApplying() || m_controller->isDiscarding()) {
+        qCInfo(lcHost) << "Stopping the save or discard that still waits, because the application ends";
+        m_controller->forceResetAsyncState();
+    }
+    if (m_controller->isDirty()) {
+        qCInfo(lcHost) << "Discarding the unsaved changes, because the application ends";
+        m_controller->discardAll();
+    }
+}
 
 PhosphorControl::ApplicationController* SettingsHost::controller() const
 {
@@ -76,15 +104,21 @@ void SettingsHost::setNavigator(Navigator navigator)
     m_navigator = std::move(navigator);
 }
 
+void SettingsHost::setAddressMap(AddressMap map)
+{
+    m_addressMap = std::move(map);
+}
+
 void SettingsHost::navigateTo(const QString& address)
 {
     if (address.isEmpty()) {
         return;
     }
+    const QString target = m_addressMap ? m_addressMap(address) : address;
     if (m_navigator) {
-        m_navigator(address);
+        m_navigator(target);
     } else {
-        navigateController(address);
+        navigateController(target);
     }
 }
 

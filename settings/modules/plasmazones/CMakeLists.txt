@@ -28,6 +28,7 @@ qt_add_qml_module(plasmazones_control_module_qml
     OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml/org/plasmazones/controlmodule
     QML_FILES
         qml/AboutPage.qml
+        qml/FocusedModeSection.qml
         qml/KWinConsentSection.qml
         qml/KWinDesktopShortcutsSection.qml
         qml/RenderingSection.qml

@@ -1096,6 +1096,11 @@ target_compile_definitions(test_placement_host_descriptor PRIVATE "P_SOURCE_DIR=
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
     add_test(NAME test_ts_update COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tools/test_ts_update.py)
+    # tools/qml-i18n-stubs.py, which update-ts runs on the QML: the stub of
+    # each i18n call, in the context of PhosphorI18n or in one that --context
+    # names.
+    add_test(NAME test_qml_i18n_stubs
+             COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tools/test_qml_i18n_stubs.py)
 endif()
 
 # The other direction of the same contract. validate-json-schemas.py checks DATA
@@ -1367,15 +1372,6 @@ add_test(NAME test_zone_shader_item COMMAND test_zone_shader_item)
 # below link its module too (the daemon and the apps link it themselves).
 add_executable(test_zone_preview_highlight ui/zones/test_zone_preview_highlight.cpp)
 target_link_libraries(test_zone_preview_highlight PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick PhosphorComponentsQmlplugin PhosphorAnimation::PhosphorAnimation PhosphorAnimationQmlplugin)
-# The settings app's QML module hangs off its EXECUTABLE target, so it cannot
-# be linked here. LayoutThumbnail imports nothing beyond QtQuick, Kirigami and
-# Phosphor.Components (all present), so its chain case loads the file
-# straight from the source tree instead. That is the only case in this binary
-# reading the SOURCE tree rather than the linked build-tree module, so an edit
-# to that one file without a rebuild would be checked against a stale
-# Phosphor.Components. Running ctest after a build, which is the only
-# supported flow, cannot hit that.
-target_compile_definitions(test_zone_preview_highlight PRIVATE "P_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
 add_test(NAME test_zone_preview_highlight COMMAND test_zone_preview_highlight)
 
 # Component-load canary for the shared QML modules PlasmaZones links:
@@ -1423,13 +1419,16 @@ add_test(NAME test_shader_node_teardown COMMAND test_shader_node_teardown)
 # binding, the only shape that reproduces the silent write failure.
 add_executable(test_shader_item_qml_bindings ui/zones/test_shader_item_qml_bindings.cpp)
 target_link_libraries(test_shader_item_qml_bindings PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::GuiPrivate PhosphorZoneRendering::PhosphorZoneRendering PhosphorSurfaceQuick::PhosphorSurfaceQuick)
-# P_SURFACE_QUICK_QML_DIR as well as P_SOURCE_DIR: the guarded properties are
-# declared on ShaderEffect and their hosts are spread across tiers, so a sweep
-# scoped to plasmazones/src misses SurfaceDecoration.qml — which is the file the
-# silent-Binding regression this test exists for actually lived in. It reads
-# phosphor-libs' QML from the pinned tree, without a build dependency on it.
+# P_SURFACE_QUICK_QML_DIR and P_PLACEMENT_SETTINGS_QML_DIR as well as
+# P_SOURCE_DIR: the guarded properties are declared on ShaderEffect and their
+# hosts are spread across tiers. SurfaceDecoration.qml of phosphor-libs is the
+# file the silent-Binding regression this test exists for lived in, and the
+# settings pages of phosphor-engine-libs hold the shader browser and the
+# decoration previews. It reads that QML from the pinned trees, without a
+# build dependency on them.
 target_compile_definitions(test_shader_item_qml_bindings PRIVATE "P_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\""
-                                                                 "P_SURFACE_QUICK_QML_DIR=\"${phosphor-libs_SOURCE_DIR}/libs/phosphor-surface-quick/qml\"")
+                                                                 "P_SURFACE_QUICK_QML_DIR=\"${phosphor-libs_SOURCE_DIR}/libs/phosphor-surface-quick/qml\""
+                                                                 "P_PLACEMENT_SETTINGS_QML_DIR=\"${phosphor-engine-libs_SOURCE_DIR}/libs/phosphor-placement-settings/qml\"")
 add_test(NAME test_shader_item_qml_bindings COMMAND test_shader_item_qml_bindings)
 
 # Pure-data byte-layout test for the zone UBO extension. No GPU / scene graph

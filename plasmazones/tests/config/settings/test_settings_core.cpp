@@ -1721,7 +1721,7 @@ private Q_SLOTS:
 
     /// The profile round trip over the REAL schema, not a synthetic blob.
     ///
-    /// Every slot in test_profilestore.cpp runs against a hand-built
+    /// Every slot in test_profilestore.cpp of phosphor-engine-libs runs against a hand-built
     /// defaultConfig and never constructs a Settings, so none of them can
     /// notice a real schema key that fails to survive save and restore: the
     /// key simply is not in their fixture. This one drives the two halves the

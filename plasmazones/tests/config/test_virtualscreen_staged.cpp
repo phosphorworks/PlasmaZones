@@ -11,8 +11,9 @@
  * 3. JSON round-trip for D-Bus transport (PhosphorScreens::VirtualScreenConfig <-> JSON)
  * 4. JSON deserialization of invalid/malformed input
  *
- * VirtualScreenStaging (settings/src/pages) has its own tests in the settings
- * app. These cases exercise the same data flow at the data model level.
+ * VirtualScreenStaging has its own tests in the placement settings module of
+ * phosphor-engine-libs. These cases exercise the same data flow at the data
+ * model level.
  */
 
 #include <QTest>

@@ -18,10 +18,16 @@ Kirigami.InlineMessage {
 
     /// The KWinConsentDomain of the section.
     required property QtObject domain
+    /// Read by the ExtensionFrame of phosphor-control: while false, the frame
+    /// hides with its caption, so no empty "From PlasmaZones" stays on the
+    /// page.
+    readonly property bool sectionShown: root.domain !== null && root.domain.shown
 
+    // InlineMessage is hidden by default. The frame hides the section while
+    // sectionShown is false.
+    visible: true
     type: Kirigami.MessageType.Warning
     text: PlasmaZonesI18n.i18n("Dynamic workspaces need KWin to switch virtual desktops independently on each monitor. PlasmaZones can turn on KWin's per-output virtual desktops setting when you save. It never turns the setting back off.")
-    visible: root.domain.shown
 
     actions: [
         Kirigami.Action {

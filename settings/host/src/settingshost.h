@@ -10,6 +10,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
+
 class QGuiApplication;
 class QQmlEngine;
 
@@ -47,11 +49,15 @@ struct HostOptions
 /// (settings/host/cmake/SettingsHostFirewall.cmake) fails the configure when
 /// it links or includes anything of the app.
 ///
-/// The pages of PlasmaZones are still built into the app (settings/src), and
-/// the app gives them to the host as the ApplicationController that they
-/// register into and the navigator that opens an address among them. So the
-/// ModuleHost is made, but not started: modules load when the app switches
-/// from its built-in pages to the loader.
+/// The app makes the ApplicationController and hands it to the host. It sets
+/// up the ModuleHost (modules()) and starts it. The modules then register
+/// their pages into the controller.
+///
+/// The host discards the staged edits of the controller when the application
+/// quits and when the host is destroyed, which is before the controller: the
+/// config backends of the modules go with the controller and save what is
+/// staged in them. The window asks the user first when the user closes it.
+/// Every other way out (a quit from code, the end of the session) discards.
 ///
 /// GUI thread only.
 class SettingsHost : public QObject
@@ -60,6 +66,9 @@ class SettingsHost : public QObject
 
 public:
     using Navigator = HostLaunchController::Navigator;
+    /// Turns an address into the address that opens, for example an address
+    /// of an older version of the app.
+    using AddressMap = std::function<QString(const QString& address)>;
 
     /// Installs the catalogs of @p options on @p app, then gives it the names
     /// of the host: the application name and version of @p options, the
@@ -82,14 +91,14 @@ public:
     static bool addSharedQmlImportDirectory(QQmlEngine& engine, const QString& relativeDirectory);
 
     /// @p controller holds the page tree and the navigation of the window. It
-    /// must outlive the host.
+    /// must outlive the host. The host discards its staged edits when the
+    /// application quits and when the host is destroyed.
     explicit SettingsHost(PhosphorControl::ApplicationController* controller, QObject* parent = nullptr);
     ~SettingsHost() override;
 
     /// Defined in the source file, because QPointer needs the complete type.
     [[nodiscard]] PhosphorControl::ApplicationController* controller() const;
-    /// The module host over controller(). Not started (see the class
-    /// comment).
+    /// The module host over controller(). The app sets it up and starts it.
     [[nodiscard]] PhosphorControl::ModuleHost* modules() const
     {
         return m_modules;
@@ -101,9 +110,21 @@ public:
     /// callable for the life of the host.
     void setNavigator(Navigator navigator);
 
+    /// Replaces the map that navigateTo() applies to each address before the
+    /// navigator gets it. An empty map passes each address as it is, which is
+    /// the default. @p map must stay callable for the life of the host.
+    void setAddressMap(AddressMap map);
+
     /// Opens @p address: a page id with an optional "#anchor". Every deep link
-    /// comes through here.
-    void navigateTo(const QString& address);
+    /// comes through here, and so does each search result of the window.
+    Q_INVOKABLE void navigateTo(const QString& address);
+
+    /// Discards the staged edits of controller(), when it has some. The host
+    /// calls it when the application quits and when it is destroyed. An
+    /// apply or a discard that still waits for a domain then is stopped
+    /// first (ApplicationController::forceResetAsyncState), because the
+    /// event loop no longer runs to finish it.
+    void discardStagedEdits();
 
     /// Claims the single-instance D-Bus name and exports the deep-link
     /// adaptor, which calls navigateTo(). Returns false when another process
@@ -118,6 +139,7 @@ private:
     QPointer<PhosphorControl::ApplicationController> m_controller;
     PhosphorControl::ModuleHost* m_modules = nullptr;
     Navigator m_navigator;
+    AddressMap m_addressMap;
     HostLaunchController* m_launcher = nullptr;
 };
 

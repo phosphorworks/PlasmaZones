@@ -442,8 +442,9 @@ private Q_SLOTS:
     // =========================================================================
     // Borrowed RuleStore ctor — Settings shares the caller's store
     //
-    // The settings app constructs Settings with a RuleStore it owns
-    // elsewhere (CompositionRoot::m_localRuleStore) so the disable-list
+    // The placement settings module constructs Settings with a RuleStore it
+    // owns elsewhere (PlacementComposition::m_ruleStore in
+    // phosphor-engine-libs) so the disable-list
     // writes and the in-process LayoutRegistry read the SAME store instead of
     // two independent copies over rules.json. These tests pin that the
     // borrow ctor genuinely shares the caller's store (mutations land in it)

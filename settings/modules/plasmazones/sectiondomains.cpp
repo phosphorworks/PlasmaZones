@@ -6,6 +6,7 @@
 #include "common/engineruntimenamespace.h"
 #include "common/hostsettings.h"
 #include "common/workspacesprerequisite.h"
+#include "config/settingsvaluelabels.h"
 #include "daemonwatcher.h"
 #include "phosphor_i18n.h"
 #include "plasmazonesmodulelogging.h"
@@ -199,6 +200,15 @@ void KWinConsentDomain::onRefreshed()
     updateShown();
 }
 
+bool KWinConsentDomain::supportsReset() const
+{
+    return false;
+}
+
+void KWinConsentDomain::resetToDefaults()
+{
+}
+
 void KWinConsentDomain::followToggle()
 {
     PhosphorControl::PageToggle* toggle = m_app ? m_app->pageToggle(workspacesPageId()) : nullptr;
@@ -241,6 +251,35 @@ HostKeyDomain* createRebindShortcutsDomain(PhosphorConfig::IBackend& backend, co
                              {schemaKey(rebindShortcutsName(), ConfigDefaults::workspacesBehaviorGroup(),
                                         HostSettings::rebindKWinDesktopShortcutsKey())},
                              app, parent);
+}
+
+// ── Focused animation ───────────────────────────────────────────────────────
+
+QString FocusedModeDomain::focusedModeName()
+{
+    return QStringLiteral("focusedMode");
+}
+
+FocusedModeDomain::FocusedModeDomain(PhosphorConfig::IBackend& backend, const QString& configPath,
+                                     PhosphorControl::ApplicationController* app, QObject* parent)
+    : HostKeyDomain(backend, configPath,
+                    {schemaKey(focusedModeName(), ConfigDefaults::animationsGroup(), HostSettings::focusedModeKey())},
+                    app, parent)
+{
+}
+
+QVariantList FocusedModeDomain::options() const
+{
+    QVariantList options;
+    for (const QString& token : HostSettings::focusedModeOptions()) {
+        QString text =
+            SettingsValueLabels::enumLabel(ConfigDefaults::animationsGroup(), HostSettings::focusedModeKey(), token);
+        if (text.isEmpty()) {
+            text = token;
+        }
+        options.append(QVariantMap{{QStringLiteral("text"), text}, {QStringLiteral("value"), token}});
+    }
+    return options;
 }
 
 } // namespace PlasmaZones

@@ -187,13 +187,13 @@ QStringList guardedProperties()
         }
     }
     // The QML-ONLY RELAY, which no metaobject can supply. Every real host writes
-    // SurfaceDecoration's own `property var backdropTexture` (six sites) rather than the
+    // SurfaceDecoration's own `property var backdropTexture` rather than the
     // item's wallpaperTexture, and SurfaceDecoration forwards it one level down. So the
     // metaobject-derived set guards the inner property while the surface hosts actually
     // drive the outer one, and a Binding element on the relay would be the same shape the
     // inner guard exists for. Every current drive is a direct assignment, so this is a
     // growth guard rather than a live violation — and the two-sided assertion still holds,
-    // because those six direct assignments are what satisfy it.
+    // because those direct assignments are what satisfy it.
     names.insert(QStringLiteral("backdropTexture"));
     QStringList sorted(names.constBegin(), names.constEnd());
     sorted.sort();
@@ -203,11 +203,12 @@ QStringList guardedProperties()
 /// Every shipping .qml that can host a shader item, so a new host cannot be added
 /// outside the sweep's sight.
 ///
-/// TWO roots, because the guarded properties are declared on ShaderEffect and its
+/// THREE roots, because the guarded properties are declared on ShaderEffect and its
 /// hosts do not all live in one tier. editor/qml and settings/qml hold the editor and
-/// settings hosts; phosphor-surface-quick's qml/ holds SurfaceDecoration.qml, the only
-/// library host that drives a guarded property, and the file the silent-Binding
-/// regression this test exists for actually lived in. Scoped to the app QML
+/// the settings window; the qml/ of phosphor-placement-settings (phosphor-engine-libs)
+/// holds the settings pages, among them the shader browser and the decoration
+/// previews; phosphor-surface-quick's qml/ holds SurfaceDecoration.qml, the file the
+/// silent-Binding regression this test exists for actually lived in. Scoped to the app QML
 /// alone the sweep stayed green while that file could reintroduce it, and three
 /// comments in the tree named the sweep as the guard against exactly that.
 QStringList shippingQmlFiles()
@@ -215,7 +216,7 @@ QStringList shippingQmlFiles()
     QStringList files;
     for (const QString& root :
          {QStringLiteral(P_SOURCE_DIR "/editor/qml"), QStringLiteral(P_SOURCE_DIR "/settings/qml"),
-          QStringLiteral(P_SURFACE_QUICK_QML_DIR)}) {
+          QStringLiteral(P_PLACEMENT_SETTINGS_QML_DIR), QStringLiteral(P_SURFACE_QUICK_QML_DIR)}) {
         QDirIterator it(root, QStringList{QStringLiteral("*.qml")}, QDir::Files, QDirIterator::Subdirectories);
         while (it.hasNext())
             files.append(it.next());
@@ -234,8 +235,9 @@ QStringList shippingQmlFiles()
  * phosphor-surface-quick) take an image through a QVariant-typed property, and
  * a QML Binding element hands that setter an invalid variant. The item-level
  * unit tests live beside each item; this test owns the cross-item contract:
- * the source sweep over every host .qml in either tier (plasmazones/src plus
- * phosphor-surface-quick's qml/), and the pinned demonstrations of the shape
+ * the source sweep over every host .qml in each tier (the app QML, the
+ * settings pages of phosphor-placement-settings and phosphor-surface-quick's
+ * qml/), and the pinned demonstrations of the shape
  * that wipes a good payload.
  */
 class TestShaderItemQmlBindings : public QObject
@@ -291,6 +293,12 @@ private Q_SLOTS:
                         }),
             qPrintable(
                 QStringLiteral("the phosphor-surface-quick root contributed no files; swept %1").arg(files.size())));
+        QVERIFY2(std::any_of(files.cbegin(), files.cend(),
+                             [](const QString& p) {
+                                 return p.endsWith(QLatin1String("/ShaderBrowserDetailDialog.qml"));
+                             }),
+                 qPrintable(QStringLiteral("the phosphor-placement-settings root contributed no files; swept %1")
+                                .arg(files.size())));
 
         QSet<QString> directlyAssigned;
         for (const QString& path : files) {

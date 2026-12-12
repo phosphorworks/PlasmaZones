@@ -17,6 +17,7 @@ namespace PlasmaZones {
 
 class AboutPageController;
 class DaemonWatcher;
+class FocusedModeDomain;
 class HostKeyDomain;
 class KWinConsentDomain;
 class RenderingDomain;
@@ -70,6 +71,7 @@ private:
     RenderingDomain* m_rendering = nullptr;
     KWinConsentDomain* m_consent = nullptr;
     HostKeyDomain* m_rebind = nullptr;
+    FocusedModeDomain* m_focusedMode = nullptr;
     bool m_reloadScheduled = false;
 };
 
