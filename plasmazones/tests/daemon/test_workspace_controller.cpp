@@ -24,6 +24,9 @@
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTest>
@@ -107,6 +110,70 @@ struct World
 
 const QString ScreenA = QStringLiteral("PZTEST:A:1");
 const QString ScreenB = QStringLiteral("PZTEST:B:2");
+
+/// One output with desktops d1 and d2, the own-workspace option for
+/// fullscreen windows on, and hold codecs that record what they get.
+/// enter() sends the fullscreen window "w" from d1 to its own workspace d2.
+struct OwnWorkspaceWorld
+{
+    // Before the world: the controller's codecs read them until it goes.
+    QJsonObject holds; ///< what the export gives for "w", per engine
+    QList<QJsonObject> imports;
+    World world;
+    std::unique_ptr<QSignalSpy> moves;
+
+    bool enter()
+    {
+        world.addScreen(ScreenA, 0);
+        // d1 holds a second window, so the fullscreen one is not alone there,
+        // and d2 is the trailing empty an own workspace takes.
+        world.vdm.commit({QStringLiteral("d1"), QStringLiteral("d2")});
+        world.registry.upsert(QStringLiteral("other"), onDesktop(1));
+        world.build();
+        world.controller->setOwnWorkspaceOptions(/*fullscreen=*/true, /*maximized=*/false, /*borderless=*/false);
+        PhosphorEngine::WindowRegistry* const registry = &world.registry;
+        world.controller->setOwnWorkspaceStateProvider([registry](const QString& instanceId) {
+            WorkspaceController::OwnWorkspaceWindowState state;
+            const auto meta = registry->metadata(instanceId);
+            state.fullscreen = meta && meta->isFullscreen.value_or(false);
+            return state;
+        });
+        world.controller->setOwnWorkspaceHoldCodec(
+            [this](const QString& instanceId) {
+                return instanceId == QStringLiteral("w") ? holds : QJsonObject();
+            },
+            [this](const QString&, const QJsonObject& imported) {
+                imports.append(imported);
+            });
+        world.controller->start();
+        world.vdm.updateScreenDesktop(ScreenA, 1);
+        if (!world.reconciler().isAdopted()) {
+            return false;
+        }
+        QTest::qWait(150);
+
+        moves =
+            std::make_unique<QSignalSpy>(world.controller.get(), &WorkspaceController::windowWorkspaceMoveRequested);
+        PhosphorEngine::WindowMetadata fullscreen = onDesktop(1);
+        fullscreen.isFullscreen = true;
+        world.registry.upsert(QStringLiteral("w"), fullscreen);
+        if (!QTest::qWaitFor(
+                [this] {
+                    return !moves->isEmpty();
+                },
+                1000)
+            || moves->last().at(2).toInt() != 2) {
+            return false;
+        }
+        // The window and the output are on the own workspace.
+        fullscreen.virtualDesktop = 2;
+        fullscreen.virtualDesktops = {2};
+        world.registry.upsert(QStringLiteral("w"), fullscreen);
+        world.vdm.updateScreenDesktop(ScreenA, 2);
+        QTest::qWait(150);
+        return world.controller->ownWorkspaceOf(QStringLiteral("w")) == QStringLiteral("d2");
+    }
+};
 
 } // namespace
 
@@ -255,6 +322,108 @@ private Q_SLOTS:
             QTest::qWait(500);
             QVERIFY2(moves.isEmpty(), "the window was moved to an own workspace");
         }
+    }
+
+    /// A window on its own workspace keeps it when the identifier of its
+    /// output flips. This happens when a monitor of the same model connects
+    /// or leaves. The return goes to the output under its new id, and the
+    /// output leaves the own workspace with the window.
+    void ownWorkspace_returnFollowsARenamedScreen()
+    {
+        OwnWorkspaceWorld own;
+        QVERIFY(own.enter());
+        // Each engine's hold of the window. The tracking service runs first,
+        // so the snap engine has already renamed its own hold. The controller
+        // must not import it again.
+        const QString renamed = ScreenA + QStringLiteral("/DP-1");
+        own.holds[QStringLiteral("snap")] = QJsonObject{{QStringLiteral("screen"), renamed}};
+        own.holds[QStringLiteral("autotile")] =
+            QJsonObject{{QStringLiteral("screen"), ScreenA}, {QStringLiteral("desktop"), QJsonValue(1)}};
+        own.holds[QStringLiteral("scroll")] =
+            QJsonObject{{QStringLiteral("screen"), QString(ScreenA + QStringLiteral("/vs:1"))},
+                        {QStringLiteral("desktop"), QJsonValue(1)}};
+
+        own.world.renameScreen(ScreenA, renamed);
+        QCOMPARE(own.world.reconciler().currentDesktopIdOf(renamed), QStringLiteral("d2"));
+        QCOMPARE(own.imports.size(), 1);
+        const QJsonObject imported = own.imports.first();
+        QVERIFY(!imported.contains(QStringLiteral("snap")));
+        QCOMPARE(imported.value(QStringLiteral("autotile")).toObject().value(QStringLiteral("screen")).toString(),
+                 renamed);
+        QCOMPARE(imported.value(QStringLiteral("autotile")).toObject().value(QStringLiteral("desktop")).toInt(), 1);
+        QCOMPARE(imported.value(QStringLiteral("scroll")).toObject().value(QStringLiteral("screen")).toString(),
+                 renamed + QStringLiteral("/vs:1"));
+        // The state file names the new id, so a restart keeps the return.
+        QFile file(PhosphorPaths::appStateDir() + QStringLiteral("/own-workspaces.json"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QJsonArray records =
+            QJsonDocument::fromJson(file.readAll()).object().value(QLatin1String("records")).toArray();
+        QCOMPARE(records.size(), 1);
+        QCOMPARE(records.first().toObject().value(QLatin1String("screen")).toString(), renamed);
+
+        QSignalSpy switches(own.world.controller.get(), &WorkspaceController::screenDesktopSwitchRequested);
+        own.moves->clear();
+        PhosphorEngine::WindowMetadata restored = onDesktop(2);
+        restored.isFullscreen = false;
+        own.world.registry.upsert(QStringLiteral("w"), restored);
+        QTRY_VERIFY_WITH_TIMEOUT(!own.moves->isEmpty(), 1000);
+        QCOMPARE(own.moves->last().at(1).toString(), renamed);
+        QCOMPARE(own.moves->last().at(2).toInt(), 1);
+        QTRY_VERIFY_WITH_TIMEOUT(!switches.isEmpty(), 1000);
+        QCOMPARE(switches.last().at(0).toString(), renamed);
+        QCOMPARE(switches.last().at(1).toString(), QStringLiteral("d1"));
+    }
+
+    /// A window that opens on an own workspace visits the origin, and its
+    /// close brings the output back to the own workspace. The way back
+    /// follows the output when its identifier flips during the visit.
+    void ownWorkspace_visitorReturnFollowsARenamedScreen()
+    {
+        OwnWorkspaceWorld own;
+        QVERIFY(own.enter());
+
+        // A launcher opens on the own workspace and visits the origin.
+        own.moves->clear();
+        own.world.registry.upsert(QStringLiteral("v"), onDesktop(2));
+        QTRY_VERIFY_WITH_TIMEOUT(!own.moves->isEmpty(), 1000);
+        QCOMPARE(own.moves->last().at(0).toString(), QStringLiteral("v"));
+        QCOMPARE(own.moves->last().at(2).toInt(), 1);
+        own.world.registry.upsert(QStringLiteral("v"), onDesktop(1));
+        own.world.vdm.updateScreenDesktop(ScreenA, 1);
+        QTest::qWait(150);
+
+        const QString renamed = ScreenA + QStringLiteral("/DP-1");
+        own.world.renameScreen(ScreenA, renamed);
+        QCOMPARE(own.world.reconciler().currentDesktopIdOf(renamed), QStringLiteral("d1"));
+
+        QSignalSpy switches(own.world.controller.get(), &WorkspaceController::screenDesktopSwitchRequested);
+        own.world.registry.remove(QStringLiteral("v"));
+        QTRY_VERIFY_WITH_TIMEOUT(!switches.isEmpty(), 1000);
+        QCOMPARE(switches.last().at(0).toString(), renamed);
+        QCOMPARE(switches.last().at(1).toString(), QStringLiteral("d2"));
+    }
+
+    /// A visit waits while the desktop structure settles. The identifier of
+    /// the output can flip in that time, and the visit then uses the new id.
+    void ownWorkspace_deferredVisitFollowsARenamedScreen()
+    {
+        OwnWorkspaceWorld own;
+        QVERIFY(own.enter());
+        // The arrival used up the trailing empty desktop, and the new one is
+        // not there yet. So a visit now waits for the structure to settle.
+        QVERIFY(own.world.reconciler().hasPendingStructuralOps());
+
+        own.moves->clear();
+        own.world.registry.upsert(QStringLiteral("v"), onDesktop(2));
+        QVERIFY(own.moves->isEmpty());
+        const QString renamed = ScreenA + QStringLiteral("/DP-1");
+        own.world.renameScreen(ScreenA, renamed);
+        own.world.vdm.commit({QStringLiteral("d1"), QStringLiteral("d2"), QStringLiteral("d3")});
+
+        QTRY_VERIFY_WITH_TIMEOUT(!own.moves->isEmpty(), 2000);
+        QCOMPARE(own.moves->last().at(0).toString(), QStringLiteral("v"));
+        QCOMPARE(own.moves->last().at(1).toString(), renamed);
+        QCOMPARE(own.moves->last().at(2).toInt(), 1);
     }
 
     /// A window placed on several desktops (not all of them) keeps each one
