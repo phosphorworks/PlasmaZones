@@ -91,6 +91,53 @@ jobs:
         plugins=$(grep -a -o -E '/nix/store/[a-z0-9]{32}-phosphor-libs-[0-9a-f]{40}/lib/qt-6/plugins' result/bin/plasmazonesd | head -n 1)
         test -n "$plugins" || { echo "::error::the wrapper of plasmazonesd names no plugin directory of phosphor-libs"; exit 1; }
         ls "$plugins"/wayland-shell-integration/*phosphorwayland* || { echo "::error::$plugins has no layer-shell plugin"; exit 1; }
+        # The settings app loads its two control modules from the Qt plugin
+        # directory of the package, which its wrapper gives to Qt. A missing
+        # module shows as a missing page, not as an error. A module loads
+        # Phosphor and PlasmaZones libraries directly or through each other.
+        # Each one must be in a directory of the run path of the file that
+        # links it.
+        out=$(readlink -f result)
+        grep -a -q -F "$out/lib/qt-6/plugins" result/bin/plasmazones-settings ||
+            { echo "::error::the wrapper of plasmazones-settings does not name $out/lib/qt-6/plugins"; exit 1; }
+        own_libs() { readelf -d "$1" | sed -n 's/.*Shared library: \[\(lib\(Phosphor\|plasmazones\)[^]]*\)\]$/\1/p'; }
+        run_path() { readelf -d "$1" | sed -n 's/.*Library r\(un\)\{0,1\}path: \[\(.*\)\]$/\2/p' | paste -sd: -; }
+        declare -A seen=()
+        for module in placement plasmazones; do
+            so="$out/lib/qt-6/plugins/phosphor-works/control/$module.so"
+            test -f "$so" || { echo "::error::the package has no $so"; exit 1; }
+            test -n "$(own_libs "$so")" || { echo "::error::readelf finds no Phosphor library in $so"; exit 1; }
+            queue=("$so")
+            while ((${#queue[@]})); do
+                file=${queue[0]}
+                queue=("${queue[@]:1}")
+                runpath=$(run_path "$file")
+                origin=$(dirname "$file")
+                for lib in $(own_libs "$file"); do
+                    found=
+                    IFS=: read -r -a dirs <<< "$runpath"
+                    for dir in "${dirs[@]}"; do
+                        dir=${dir//\$\{ORIGIN\}/$origin}
+                        dir=${dir//\$ORIGIN/$origin}
+                        if test -e "$dir/$lib"; then found=$(readlink -f "$dir/$lib"); break; fi
+                    done
+                    test -n "$found" || { echo "::error::$file needs $lib, which no directory of its run path ($runpath) holds"; exit 1; }
+                    if [[ -z ${seen[$found]:-} ]]; then seen[$found]=1; queue+=("$found"); fi
+                done
+            done
+            echo "$module.so: each Phosphor and PlasmaZones library that it loads resolves"
+        done
+        test -f result/share/phosphor-works/placement-hosts/plasmazones.json ||
+            { echo "::error::the package has no share/phosphor-works/placement-hosts/plasmazones.json"; exit 1; }
+        # Each catalog of the settings app and its modules has a .qm for each
+        # language that has a .ts file. The English .ts is the source template,
+        # and the build does not compile it.
+        for ts in plasmazones/data/translations/{control-module-placement,control-module-plasmazones,facet,plasmazones}_*.ts; do
+            name=$(basename "$ts" .ts)
+            [[ $name == *_en ]] && continue
+            test -f "result/share/phosphor-works/plasmazones/translations/$name.qm" ||
+                { echo "::error::the package has no share/phosphor-works/plasmazones/translations/$name.qm"; exit 1; }
+        done
 
   # ─── JSON Schema: validate every bundled data file, and the packs and
   # curves of the pinned phosphor-shader-packs commit, against the committed
