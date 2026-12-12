@@ -25,6 +25,7 @@
 #include "encoder.h"
 
 #include <PhosphorPaths/SuiteDirectories.h>
+#include <PhosphorPaths/QmlRuntime.h>
 
 #include <QCommandLineParser>
 #include <QDir>
@@ -180,6 +181,10 @@ int main(int argc, char* argv[])
     // tests do. The QQuickWindow is never shown, and the frames go to a
     // texture target (QQuickRenderTarget::fromRhiRenderTarget), so an
     // interactive session is not bothered.
+
+    // Before the first QML engine: the incremental garbage collector of Qt up
+    // to 6.12.1 can destroy the wrapper of a live object (QTBUG-152364).
+    PhosphorPaths::applyQmlRuntimeFixes();
 
     QGuiApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("plasmazones-shader-render"));

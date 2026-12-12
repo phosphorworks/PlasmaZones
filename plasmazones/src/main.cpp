@@ -18,6 +18,7 @@
 #include "waylandsessioncheck.h"
 
 #include <PhosphorConfig/HostDirectory.h>
+#include <PhosphorPaths/QmlRuntime.h>
 #include <PhosphorProtocol/Registration.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorWayland/LayerShellPluginLoader.h>
@@ -113,12 +114,15 @@ DaemonOptions configureParser(QCommandLineParser& parser)
 // or the settings app, so a child must not inherit the change. Every variable
 // main() touches before QGuiApplication belongs in this table, except the
 // GPU-preference ones, which daemon/rendering/vulkansupport.cpp tracks itself.
+// QV4_GC_TIMELIMIT (PhosphorPaths::applyQmlRuntimeFixes) is here because each
+// child program applies that fix itself.
 constexpr const char* kDaemonPrivateEnvVars[] = {
     "MANGOHUD",
     "DISABLE_MANGOHUD",
     "QSG_USE_SIMPLE_ANIMATION_DRIVER",
     "QSG_RENDER_LOOP",
     "QT_WAYLAND_SHELL_INTEGRATION",
+    "QV4_GC_TIMELIMIT",
 };
 
 // One variable's state: disengaged when unset, else its value (which may be
@@ -516,6 +520,10 @@ int main(int argc, char* argv[])
     // unconditionally: an inherited value meant for other apps must not cost
     // the daemon a device per screen.
     qputenv("QSG_RENDER_LOOP", "basic");
+
+    // Before the first QML engine: the incremental garbage collector of Qt up
+    // to 6.12.1 can destroy the wrapper of a live object (QTBUG-152364).
+    PhosphorPaths::applyQmlRuntimeFixes();
 
     // Register our layer-shell QPA plugin before QGuiApplication
     PhosphorWayland::registerLayerShellPlugin();

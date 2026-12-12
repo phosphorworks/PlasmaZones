@@ -21,6 +21,7 @@
 #include "rules/rulemodel.h"
 
 #include <PhosphorControl/SearchController.h>
+#include <PhosphorPaths/QmlRuntime.h>
 
 #include "common/hostsettings.h"
 #include <PhosphorEngineRuntime/Constants.h>
@@ -58,6 +59,12 @@ int main(int argc, char* argv[])
     // opt-out set in this process's environment would also reach every
     // program QDesktopServices::openUrl starts (file manager, editor,
     // browser), and openUrl takes no environment to strip it from.
+
+    // Before the first QML engine: the incremental garbage collector of Qt up
+    // to 6.12.1 can destroy the wrapper of a live object (QTBUG-152364). The
+    // programs that QDesktopServices::openUrl starts inherit the setting. It
+    // only makes their QML collector non-incremental, with longer pauses.
+    PhosphorPaths::applyQmlRuntimeFixes();
 
     // QApplication (not QGuiApplication): the org.kde.desktop QtQuick Controls
     // style (qqc2-desktop-style) renders every control through a QtWidgets

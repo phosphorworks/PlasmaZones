@@ -18,6 +18,7 @@
 #include <PhosphorScreens/Resolver.h>
 #include "common/translationcatalogs.h"
 #include <PhosphorDBus/SingleInstanceService.h>
+#include <PhosphorPaths/QmlRuntime.h>
 #include "version.h"
 
 #include <QApplication>
@@ -83,6 +84,10 @@ int main(int argc, char* argv[])
     // shader preview, which moved to the settings app along with shader
     // assignment. The editor window is a plain xdg_toplevel rendering on
     // Qt's default OpenGL backend, so it needs neither.
+
+    // Before the first QML engine: the incremental garbage collector of Qt up
+    // to 6.12.1 can destroy the wrapper of a live object (QTBUG-152364).
+    PhosphorPaths::applyQmlRuntimeFixes();
 
     // QApplication (not QGuiApplication): the org.kde.desktop QtQuick Controls
     // style (qqc2-desktop-style) renders every control through a QtWidgets
