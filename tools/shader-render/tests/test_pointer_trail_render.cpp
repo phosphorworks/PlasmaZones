@@ -17,6 +17,8 @@
 #include "../renderer.h"
 #include "privatexdisplay.h"
 
+#include <PhosphorPaths/QmlRuntime.h>
+
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -239,6 +241,12 @@ private:
 
 int main(int argc, char** argv)
 {
+    // This test builds the renderer of plasmazones-shader-render without its
+    // main(), and its folder does not get the test initializer of
+    // plasmazones-test-support. Before the first QML engine: the incremental
+    // garbage collector of Qt up to 6.12.1 can destroy the wrapper of a live
+    // object (QTBUG-152364). The child on the private X display inherits it.
+    PhosphorPaths::applyQmlRuntimeFixes();
     // The renderer draws through Vulkan, which the offscreen QPA that ctest
     // forces cannot start. Under ctest the test runs on a private X server
     // from xvfb-run (privatexdisplay.h). With PLASMAZONES_GPU_TESTS=1 and a

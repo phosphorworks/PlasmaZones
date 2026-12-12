@@ -1332,8 +1332,15 @@ set_tests_properties(test_settings_page_check PROPERTIES TIMEOUT 900)
 phosphor_apply_test_isolation(plasmazones-settings test_settings_page_check)
 # QT_FORCE_STDERR_LOGGING: without a terminal, Qt sends the messages to the
 # journal, and a page check that fails before its report shows nothing.
+# QML_DISABLE_DISK_CACHE: each run compiles every QML file from source, also
+# the precompiled ones. The cache directory of the test sandbox stays between
+# runs, so without it only the first run compiles. Compiling every page from
+# source showed QTBUG-152364 in local runs (PhosphorPaths/QmlRuntime.h). The
+# settings app turns the bug off itself, so here the check catches a removal
+# of that call only some of the time.
 phosphor_append_test_environment(test_settings_page_check "QT_QPA_PLATFORM=offscreen"
-                                 "XDG_DATA_DIRS=${_pz_page_check_data}" "QT_FORCE_STDERR_LOGGING=1")
+                                 "XDG_DATA_DIRS=${_pz_page_check_data}" "QT_FORCE_STDERR_LOGGING=1"
+                                 "QML_DISABLE_DISK_CACHE=1")
 
 # The host tier (settings/host): the deep-link address of the command line,
 # the navigation, and the deep-link adaptor on the private bus. It links the
