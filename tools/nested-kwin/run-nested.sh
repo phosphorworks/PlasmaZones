@@ -633,6 +633,10 @@ export PATH="$REPO/$BUILD/bin:${PATH:-/usr/local/sbin:/usr/local/bin:/usr/sbin:/
 # libPhosphorWayland, and PhosphorWayland::registerLayerShellPlugin() prepends
 # that directory to Qt's library paths, ahead of any installed copy.
 export QT_PLUGIN_PATH="$REPO/$BUILD/bin:${QT_PLUGIN_PATH:-}"
+# The control modules of the build tree (placement and plasmazones), which
+# the settings app loads from <build>/plugins/control. Without it the app of
+# the build tree finds no module, or the installed ones.
+export PHOSPHOR_WORKS_PLUGIN_PATH="$REPO/$BUILD/plugins"
 export KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1
 # The same categories the daemon's own --debug switches on: plasmazones.* for
 # the daemon and effect, kwin.effect.plasmazones.* for the effect's
@@ -771,6 +775,7 @@ shell_quote() {
     echo "unset QT_WAYLAND_RECONNECT"
     echo "export PATH=$(shell_quote "$REPO/$BUILD/bin"):\"\$PATH\""
     echo "export QT_PLUGIN_PATH=$(shell_quote "$QT_PLUGIN_PATH")"
+    echo "export PHOSPHOR_WORKS_PLUGIN_PATH=$(shell_quote "$PHOSPHOR_WORKS_PLUGIN_PATH")"
     echo "export KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1"
     echo "export QT_LOGGING_RULES=$(shell_quote "$QT_LOGGING_RULES")"
     echo "export QT_FORCE_STDERR_LOGGING=1"
