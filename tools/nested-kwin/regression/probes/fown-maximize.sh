@@ -19,21 +19,31 @@
 #   destination maximizes b again, every run (PlasmaZones#105).
 #   PZ_FOWN_CENTER (0, 1 or 2) sets Scrolling.CenterFocusedColumn in the scroll modes, and makes b
 #   active before the maximize. 1 is always.
+#   PZ_FOWN_TABS (scroll modes only) gives a, b and c one app id and turns on
+#   Scrolling.Behavior.GroupSameAppAsTabs, so they make one tabbed column. With 1, b is the active
+#   tab at the maximize. With 2, c is, and b is a hidden tab that maximizes itself, as an app can.
+#   Only b may get an own workspace. A maximize of a hidden tab opened one for every tab of the
+#   column (PlasmaZones#139), so only 2 reproduces that bug. The maximize takes b out of the tab
+#   column, so b returns as a column of its own beside a and c.
 #   Two optional knobs rebuild a reporter's scene. PZ_FOWN_SCALE (default 1) is the output scale.
 #   PZ_FOWN_CONFIG names a JSON file whose groups are merged into the config before the
 #   own-workspace option is set.
 # Staging: KWin's per-output virtual desktops on, dynamic workspaces and the
 #   Workspaces.Behavior MaximizedOwnWorkspace option on (config file and reloadSettings), three
 #   windows a, b and c on desktop D0, b in the middle of the order, so a return to the end would
-#   show. Staging gate: a and c are on b's desktop D0, Virtual-0 shows D0, b is in the strip in the
-#   scroll modes, and the daemon runs dynamic workspaces. With PZ_FOWN_CENTER=1, the strip centers b.
+#   show (without PZ_FOWN_TABS). Staging gate: a and c are on b's desktop D0, Virtual-0 shows D0, b
+#   is in the strip in the scroll modes, and the daemon runs dynamic workspaces. With
+#   PZ_FOWN_CENTER=1, the strip centers b. With PZ_FOWN_TABS, a, b and c make one column, and the
+#   active window is b (1) or c (2). With 2, b is a hidden tab, parked below the output.
 # Asserts: b's maximize moves b to a new desktop that Virtual-0 then shows, b stays maximized there
 #   and covers the output, and a and c stay on D0. The restore moves b back to D0 at the frame it
 #   had before, shows D0, and the emptied desktop goes. With PZ_FOWN_CENTER=1, the strip centers b
-#   again. KWin reports no un-maximize of b between its maximize and its restore.
+#   again. KWin reports no un-maximize of b between its maximize and its restore. With PZ_FOWN_TABS,
+#   only b opens an own workspace, and b returns as a column of its own after the column of a and c.
 # A FAIL means: the maximize edge did not open an own workspace, the move dropped the maximize, b's
 #   frame does not cover the output on its own workspace, or the restore did not bring b back to its
-#   place. With scroll-desktop, it can also mean that the effect moved b to its free rect on the own
+#   place. With PZ_FOWN_TABS, it can also mean that a tab other than b opened an own workspace.
+#   With scroll-desktop, it can also mean that the effect moved b to its free rect on the own
 #   workspace, which does not tile. That move un-maximized b, and the daemon moved b back at once.
 set -u
 NEST="$1"
@@ -54,9 +64,12 @@ CFG="$XDG_CONFIG_HOME/phosphor-works/plasmazones/config.json"
 CENTER="${PZ_FOWN_CENTER:-}"
 case "$CENTER" in "" | 0 | 1 | 2) ;; *) stage_fail "PZ_FOWN_CENTER must be 0, 1 or 2" ;; esac
 [ -z "$CENTER" ] || [ "${MODE#scroll}" != "$MODE" ] || stage_fail "PZ_FOWN_CENTER needs a scroll mode"
-python3 -I - "$CFG" "${PZ_FOWN_CONFIG:-}" "$MODE" "$CENTER" <<'PYEOF' || stage_fail "could not write the config"
+TABS="${PZ_FOWN_TABS:-0}"
+case "$TABS" in 0 | 1 | 2) ;; *) stage_fail "PZ_FOWN_TABS must be 0, 1 or 2" ;; esac
+[ "$TABS" = 0 ] || [ "${MODE#scroll}" != "$MODE" ] || stage_fail "PZ_FOWN_TABS needs a scroll mode"
+python3 -I - "$CFG" "${PZ_FOWN_CONFIG:-}" "$MODE" "$CENTER" "$TABS" <<'PYEOF' || stage_fail "could not write the config"
 import json, os, sys
-path, extra, mode, center = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+path, extra, mode, center, tabs = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
 data = json.load(open(path)) if os.path.exists(path) else {}
 if mode == "scroll-desktop":
     data.setdefault("Snapping", {})["Enabled"] = False
@@ -72,6 +85,8 @@ if extra:
     merge(data, json.load(open(extra)))
 if center:
     data.setdefault("Scrolling", {})["CenterFocusedColumn"] = int(center)
+if tabs != "0":
+    data.setdefault("Scrolling", {}).setdefault("Behavior", {})["GroupSameAppAsTabs"] = True
 behavior = data.setdefault("Workspaces", {}).setdefault("Behavior", {})
 behavior["Enabled"] = True
 behavior["MaximizedOwnWorkspace"] = True
@@ -104,10 +119,17 @@ else
     assign Virtual-0 "$LAYOUT"
 fi
 sleep 1.5
-# Each window has its own app id, so "Group same app as tabs" in a reporter's config makes no tab group.
-openapp a org.pzr.fown.a
-openapp b org.pzr.fown.b
-openapp c org.pzr.fown.c
+# Each window has its own app id, so GroupSameAppAsTabs in a reporter's config makes no tab
+# group. With PZ_FOWN_TABS, they share one app id, so they make one.
+if [ "$TABS" != 0 ]; then
+    openapp a org.pzr.fown.tabs
+    openapp b org.pzr.fown.tabs
+    openapp c org.pzr.fown.tabs
+else
+    openapp a org.pzr.fown.a
+    openapp b org.pzr.fown.b
+    openapp c org.pzr.fown.c
+fi
 sleep 2
 D0=$(deskof "$(geo b)")
 B0=$(geo b)
@@ -117,6 +139,8 @@ place0() { if [ "${MODE#scroll}" != "$MODE" ]; then striporder Virtual-0; else e
 placenow() { if [ "${MODE#scroll}" != "$MODE" ]; then striporder Virtual-0; else echo "$(rect "$(geo b)") | $(rect "$(geo c)")"; fi; }
 ids
 P0=$(place0)
+# The places that the restore must give: the places before, except with PZ_FOWN_TABS (see below).
+PWANT=$P0
 echo "places before: $P0"
 echo "mode $MODE | a $(geo a) | b $B0 | Virtual-0 shows $(cur) | desktops $(count)"
 [ "$(deskof "$(geo a)")" = "$D0" ] && [ "$(deskof "$(geo c)")" = "$D0" ] || stage_fail "a, b and c are not on one desktop"
@@ -132,8 +156,32 @@ qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "$HOOK" >/dev/n
 qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.start >/dev/null 2>&1
 sleep 0.7
 
-if [ "$MODE" = scroll-desktop ] || [ -n "$CENTER" ]; then
+if [ "$MODE" = scroll-desktop ] || [ -n "$CENTER" ] || [ "$TABS" = 1 ]; then
     activate b 1.5
+fi
+if [ "$TABS" = 2 ]; then
+    activate c 1.5
+fi
+if [ "$TABS" != 0 ]; then
+    # One column: striporder joins the tiles of a column with + and the columns with |.
+    COL0=$(striporder Virtual-0)
+    [ "$(echo "$COL0" | tr '+' '\n' | sort | tr '\n' ' ')" = "a b c " ] \
+        || stage_fail "a, b and c do not make one tabbed column: $COL0"
+    echo "tab column before: $COL0"
+    if [ "$TABS" = 1 ]; then WANT=b; else WANT=c; fi
+    [ "$(activecap)" = "$WANT" ] || stage_fail "the active tab is $(activecap), not $WANT"
+    if [ "$TABS" = 2 ]; then
+        # The strip parks a tab that its column does not show below the output.
+        SCR=$(screens)
+        BY=$(rect "$(geo b)" | cut -d' ' -f2)
+        OB=$(scr Virtual-0 | awk '{ print $2 + $4 }')
+        [ -n "$BY" ] && [ -n "$OB" ] && [ "$BY" -ge "$OB" ] \
+            || stage_fail "b is not a hidden tab: its frame starts at y $BY, above the output bottom $OB"
+    fi
+    # The maximize takes b out of its tab column, as it does with no own workspace, so b comes back
+    # as a column of its own after the column of the other tabs.
+    PWANT="$(echo "$COL0" | tr '+' '\n' | grep -vx b | paste -sd+) | b"
+    echo "places after the restore: $PWANT"
 fi
 if [ "$CENTER" = 1 ]; then
     [ "$(centered "$(geo b)" Virtual-0)" = yes ] || stage_fail "the strip does not center the active b"
@@ -173,6 +221,9 @@ M=$(geo b)
 dlog "opening own workspace.*|closing own workspace.*" | sed 's/^/    /'
 echo "  b $M | a $(geo a) | Virtual-0 shows $(cur) | desktops $(count)"
 check "own workspace opened" "$(dlog 'opening own workspace' | wc -l)" -ge 1
+if [ "$TABS" != 0 ]; then
+    check "only b opened an own workspace" "$(dlog 'opening own workspace' | wc -l)" -eq 1
+fi
 check "b on another desktop" "$(deskof "$M")" != "$D0"
 check "Virtual-0 shows b's desktop" "$(cur)" = "$(deskof "$M")"
 check "b still maximized there" "$(maxof "$M")" = 3
@@ -198,7 +249,7 @@ echo "  b $R | Virtual-0 shows $(cur) | desktops $(count)"
 check "own workspace closed" "$(dlog 'closing own workspace' | wc -l)" -ge 1
 check "b back on D0" "$(deskof "$R")" = "$D0"
 check "Virtual-0 shows D0 again" "$(cur)" = "$D0"
-check "b and c back at their places" "$(placenow)" = "$P0"
+check "b and c at their expected places" "$(placenow)" = "$PWANT"
 if [ "$CENTER" = 1 ]; then
     check "the strip centers b again" "$(centered "$R" Virtual-0)" = yes
 fi
