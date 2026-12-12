@@ -548,6 +548,48 @@ private Q_SLOTS:
         QCOMPARE(zonesOn(1), QStringList{other[1]});
     }
 
+    // The identifier of an output flips when a monitor of the same model
+    // connects or leaves. A float-back owed on a hidden desktop of that
+    // output is re-stated when the desktop shows under the new id.
+    void anOwedFloatBackFollowsARenamedScreen()
+    {
+        QSignalSpy restated(m_engine, &SnapEngine::restatementGeometryRequested);
+        moveSnappedOntoAHiddenFloat();
+        QCOMPARE(restated.count(), 0);
+
+        const QString renamed = QStringLiteral("Make:Model:1/DP-1");
+        m_engine->renameScreen(kScreen, renamed);
+        // The tracking service moves the free geometry to the new id too.
+        recordFreeGeometry(kFree, renamed);
+        m_engine->setCurrentDesktopForScreen(renamed, 2);
+        m_engine->reconcileDesktopMemberships(renamed, spanOf(on({2})));
+        QCOMPARE(restated.count(), 1);
+        QCOMPARE(restated.first().at(0).toString(), kWindow);
+        QCOMPARE(restated.first().at(6).toString(), renamed);
+    }
+
+    // A snap carried to a hidden activity lands when its desktop shows there,
+    // also after the identifier of its output flipped.
+    void aCarryToAHiddenActivityFollowsARenamedScreen()
+    {
+        const QStringList other = activityLayout();
+        showActivity(kActY);
+        snapOn(1, m_zoneIds[1]);
+        m_engine->reconcileWindowMemberships(kWindow, spanOf(on({1}, kActX)));
+        QVERIFY(m_batch.isEmpty());
+
+        const QString renamed = QStringLiteral("Make:Model:1/DP-1");
+        m_engine->renameScreen(kScreen, renamed);
+        m_layoutManager->assignLayout(renamed, 1, kActX, m_layoutManager->layoutForScreen(kScreen, 1, kActX));
+        showActivity(kActX);
+        m_engine->setCurrentDesktopForScreen(renamed, 1);
+        m_engine->reconcileDesktopMemberships(renamed, spanOf(on({1}, kActX)));
+
+        QCOMPARE(m_batch.size(), 1);
+        QCOMPARE(m_batch.first().targetZoneId, other[1]);
+        QCOMPARE(m_batch.first().targetScreenId, renamed);
+    }
+
     // Moved back before it arrived, it returns to the zone it had.
     void aMoveBackBeforeArrivalRestoresTheZone()
     {
@@ -806,14 +848,14 @@ private:
         return rec ? rec->slotFor(WindowPlacement::snapEngineId()).zonesByDesktop : QHash<int, QStringList>{};
     }
 
-    void recordFreeGeometry(const QRect& rect)
+    void recordFreeGeometry(const QRect& rect, const QString& screenId = kScreen)
     {
         WindowPlacement rec;
         rec.windowId = kWindow;
         rec.appId = QStringLiteral("app");
-        rec.screenId = kScreen;
+        rec.screenId = screenId;
         rec.virtualDesktop = 1;
-        rec.freeGeometryByScreen.insert(kScreen, rect);
+        rec.freeGeometryByScreen.insert(screenId, rect);
         m_service->placementStore().record(rec);
     }
 

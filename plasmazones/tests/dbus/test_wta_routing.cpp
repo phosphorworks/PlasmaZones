@@ -22,6 +22,7 @@
 
 #include <PhosphorEngine/DesktopRemap.h>
 #include <PhosphorEngine/EngineTypes.h>
+#include <PhosphorEngine/OwnWorkspaceHoldLookup.h>
 #include <PhosphorPlacement/SnapStateResolver.h>
 #include <PhosphorSnapEngine/IZoneAdjacencyResolver.h>
 #include <PhosphorProtocol/WindowTypes.h>
@@ -2254,6 +2255,88 @@ private Q_SLOTS:
             QVERIFY2(!engine->ownWorkspaceHoldJson(instance).isEmpty(), qPrintable(engine->engineId()));
             engine->dropOwnWorkspaceHold(instance);
             QVERIFY2(engine->ownWorkspaceHoldJson(full).isEmpty(), qPrintable(engine->engineId()));
+        }
+    }
+
+    /// The identifier of an output flips between its bare and its
+    /// connector-qualified spelling when a monitor of the same model connects
+    /// or leaves. The snap engine moves its own-workspace holds on that output
+    /// to the new id. The workspace controller moves the other engines' holds
+    /// through their codecs, and no other field of a hold changes.
+    void testOwnWorkspaceHold_followsARenamedScreen_data()
+    {
+        QTest::addColumn<QString>("origin");
+        QTest::addColumn<QString>("expected");
+        QTest::addColumn<QString>("oldId");
+        QTest::addColumn<QString>("newId");
+        const QString bare = QStringLiteral("PZTEST:Twin:1");
+        const QString renamed = QStringLiteral("PZTEST:Twin:1/DP-2");
+        QTest::newRow("output") << bare << renamed << bare << renamed;
+        QTest::newRow("virtual screen") << QStringLiteral("PZTEST:Twin:1/vs:1") << renamed + QStringLiteral("/vs:1")
+                                        << bare << renamed;
+        QTest::newRow("another output") << QStringLiteral("PZTEST:Other:2") << QStringLiteral("PZTEST:Other:2") << bare
+                                        << renamed;
+        QTest::newRow("same prefix") << QStringLiteral("PZTEST:Twin:10") << QStringLiteral("PZTEST:Twin:10") << bare
+                                     << renamed;
+        QTest::newRow("qualified to bare") << QStringLiteral("PZTEST:Twin:1/DP-2") << QStringLiteral("PZTEST:Twin:1")
+                                           << QStringLiteral("PZTEST:Twin:1/DP-2") << QStringLiteral("PZTEST:Twin:1");
+        QTest::newRow("qualified to bare, virtual screen")
+            << QStringLiteral("PZTEST:Twin:1/DP-2/vs:1") << QStringLiteral("PZTEST:Twin:1/vs:1")
+            << QStringLiteral("PZTEST:Twin:1/DP-2") << QStringLiteral("PZTEST:Twin:1");
+    }
+    void testOwnWorkspaceHold_followsARenamedScreen()
+    {
+        QFETCH(QString, origin);
+        QFETCH(QString, expected);
+        QFETCH(QString, oldId);
+        QFETCH(QString, newId);
+        QObject parent;
+        auto* const autotile =
+            new PhosphorTileEngine::AutotileEngine(nullptr, nullptr, nullptr, TestHelpers::testRegistry(), &parent);
+        auto* const scroll = new PhosphorScrollEngine::ScrollEngine(nullptr, nullptr, &parent);
+        const QString full = QStringLiteral("org.example.away|twin-away");
+        QJsonObject restored;
+        restored[QLatin1String("id")] = full;
+        restored[QLatin1String("screen")] = origin;
+        restored[QLatin1String("desktop")] = 1;
+        restored[QLatin1String("activity")] = QString();
+        restored[QLatin1String("zones")] = QJsonArray{m_zoneIds[0]};
+        restored[QLatin1String("order")] = QJsonArray{full};
+        restored[QLatin1String("leftAnchor")] = QStringLiteral("org.example.left|left");
+        restored[QLatin1String("tileIndex")] = 1;
+        restored[QLatin1String("maximizedToEdges")] = true;
+        m_snapEngine->restoreOwnWorkspaceHold(full, restored);
+        autotile->restoreOwnWorkspaceHold(full, restored);
+        scroll->restoreOwnWorkspaceHold(full, restored);
+        const auto drop = qScopeGuard([this, full] {
+            m_snapEngine->dropOwnWorkspaceHold(full);
+        });
+        const QList<PhosphorEngine::PlacementEngineBase*> engines{m_snapEngine, autotile, scroll};
+        QList<QJsonObject> before;
+        for (PhosphorEngine::PlacementEngineBase* engine : engines) {
+            before.append(engine->ownWorkspaceHoldJson(full));
+            QCOMPARE(before.last().value(QLatin1String("screen")).toString(), origin);
+        }
+
+        m_snapEngine->renameScreen(oldId, newId);
+        // The tiling engines' holds go out and come back under the new id,
+        // as the workspace controller moves them.
+        for (PhosphorEngine::PlacementEngineBase* engine :
+             {static_cast<PhosphorEngine::PlacementEngineBase*>(autotile),
+              static_cast<PhosphorEngine::PlacementEngineBase*>(scroll)}) {
+            QJsonObject hold = engine->ownWorkspaceHoldJson(full);
+            const QString screen =
+                PhosphorEngine::screenIdAfterRename(hold.value(QLatin1String("screen")).toString(), oldId, newId);
+            if (!screen.isEmpty()) {
+                hold[QLatin1String("screen")] = screen;
+                engine->restoreOwnWorkspaceHold(full, hold);
+            }
+        }
+        // Only the screen changes. Every other field of each hold stays.
+        for (qsizetype i = 0; i < engines.size(); ++i) {
+            QJsonObject expectedHold = before.at(i);
+            expectedHold[QLatin1String("screen")] = expected;
+            QCOMPARE(engines.at(i)->ownWorkspaceHoldJson(full), expectedHold);
         }
     }
 
