@@ -9,11 +9,14 @@
  *        the output returns.
  */
 
+#include <QList>
+#include <QRect>
 #include <QSet>
 #include <QSignalSpy>
 #include <QString>
 #include <QStringList>
 #include <QTest>
+#include <QVariant>
 #include <memory>
 
 #include "helpers/IsolatedConfigGuard.h"
@@ -23,6 +26,7 @@
 #include <PhosphorEngine/DesktopRemap.h>
 #include <PhosphorEngine/IPlacementEngine.h>
 #include <PhosphorEngine/WindowPlacement.h>
+#include <PhosphorEngine/WindowRegistry.h>
 #include <PhosphorPlacement/WindowTrackingService.h>
 #include <PhosphorSnapEngine/SnapEngine.h>
 #include <PhosphorSnapEngine/SnapState.h>
@@ -40,6 +44,7 @@ const QString kScreen = QStringLiteral("DP-1");
 const QString kOther = QStringLiteral("DP-2");
 const QString kActA = QStringLiteral("act-a");
 const QString kActB = QStringLiteral("act-b");
+const QString kInstanceA = QStringLiteral("11111111-2222-3333-4444-555555555555");
 } // namespace
 
 class TestSnapEvacueePark : public QObject
@@ -56,6 +61,8 @@ private Q_SLOTS:
         m_service = new PhosphorPlacement::WindowTrackingService(m_layoutManager, nullptr, nullptr);
         m_engine = new SnapEngine(m_layoutManager, m_service, m_zoneDetector, nullptr, nullptr);
         m_engine->setEngineSettings(m_settings);
+        m_registry = std::make_unique<PhosphorEngine::WindowRegistry>();
+        m_engine->setWindowRegistry(m_registry.get());
         m_service->setSnapEngine(m_engine);
         m_service->setSnapStateResolver(PhosphorPlacement::snapStateResolverFor(m_engine));
 
@@ -71,6 +78,8 @@ private Q_SLOTS:
 
     void cleanup()
     {
+        m_engine->setWindowRegistry(nullptr);
+        m_registry.reset();
         m_service->setSnapState(nullptr);
         m_service->setSnapEngine(nullptr);
         delete m_engine;
@@ -207,6 +216,119 @@ private Q_SLOTS:
         m_engine->setCurrentDesktopForScreen(kScreen, 1);
         QVERIFY(m_engine->readoptParked(w, kScreen, kScreen));
         QCOMPARE(zonesOn(1, w), QStringList{m_zoneIds[0]});
+        QCOMPARE(zonesOn(2, w), QStringList{m_zoneIds[1]});
+    }
+
+    // A window snapped only on a desktop out of view is re-stated into its
+    // zone as it comes back, as one in view is. The zone apply marks it
+    // snapped again in the compositor (title bar, border). It also re-applies
+    // the zone when that desktop is shown (PlasmaZones#163).
+    void hiddenDesktopZoneIsRestated()
+    {
+        const QString w = registered(kInstanceA, {2});
+        snapOn(2, w, m_zoneIds[1]);
+        QCOMPARE(m_engine->parkOutput(kScreen), QStringList{w});
+        m_engine->pruneStatesForRemovedScreen(kScreen);
+
+        m_engine->setCurrentDesktopForScreen(kScreen, 1);
+        QSignalSpy restatement(m_engine, &SnapEngine::restatementGeometryRequested);
+        QSignalSpy userVerb(m_engine, &SnapEngine::applyGeometryRequested);
+        QVERIFY(m_engine->readoptParked(w, kScreen, kScreen));
+        QCOMPARE(restatement.count(), 1);
+        QCOMPARE(userVerb.count(), 0);
+        const QList<QVariant> args = restatement.first();
+        QCOMPARE(args.at(0).toString(), w);
+        const QRect zone = m_service->resolveZoneGeometry({m_zoneIds[1]}, kScreen);
+        QVERIFY(zone.isValid());
+        QCOMPARE(QRect(args.at(1).toInt(), args.at(2).toInt(), args.at(3).toInt(), args.at(4).toInt()), zone);
+        QCOMPARE(args.at(5).toString(), m_zoneIds[1]);
+        QCOMPARE(args.at(6).toString(), kScreen);
+        // The assignment stays where it was, and the desktop in view gets none.
+        QCOMPARE(zonesOn(2, w), QStringList{m_zoneIds[1]});
+        QVERIFY(zonesOn(1, w).isEmpty());
+    }
+
+    // A window held on a desktop in view and on one out of view is re-stated
+    // once, into the zone of the desktop in view.
+    void aContextInViewIsRestatedAlone()
+    {
+        const QString w = registered(kInstanceA, {1, 2});
+        snapOn(1, w, m_zoneIds[0]);
+        snapOn(2, w, m_zoneIds[1]);
+        QCOMPARE(m_engine->parkOutput(kScreen), QStringList{w});
+        m_engine->pruneStatesForRemovedScreen(kScreen);
+
+        m_engine->setCurrentDesktopForScreen(kScreen, 1);
+        QSignalSpy restatement(m_engine, &SnapEngine::restatementGeometryRequested);
+        QVERIFY(m_engine->readoptParked(w, kScreen, kScreen));
+        QCOMPARE(restatement.count(), 1);
+        QCOMPARE(restatement.first().at(5).toString(), m_zoneIds[0]);
+    }
+
+    // A window that floats on the desktop in view and is snapped on one out
+    // of view stays where it floats: the hidden zone is not stated onto it.
+    void aFloatInViewKeepsTheHiddenZoneBack()
+    {
+        const QString w = registered(kInstanceA, {1, 2});
+        snapOn(2, w, m_zoneIds[1]);
+        floatOn(w);
+        QCOMPARE(m_engine->parkOutput(kScreen), QStringList{w});
+        m_engine->pruneStatesForRemovedScreen(kScreen);
+
+        m_engine->setCurrentDesktopForScreen(kScreen, 1);
+        QSignalSpy restatement(m_engine, &SnapEngine::restatementGeometryRequested);
+        QVERIFY(m_engine->readoptParked(w, kScreen, kScreen));
+        QCOMPARE(restatement.count(), 0);
+        QCOMPARE(zonesOn(2, w), QStringList{m_zoneIds[1]});
+    }
+
+    // A window snapped on two desktops, both out of view, gets no statement
+    // here: the membership pass re-applies a window with several snap
+    // memberships when one of its desktops is shown.
+    void twoHiddenContextsAreLeftToTheMembershipPass()
+    {
+        const QString w = registered(kInstanceA, {2, 3});
+        snapOn(2, w, m_zoneIds[1]);
+        snapOn(3, w, m_zoneIds[2]);
+        QCOMPARE(m_engine->parkOutput(kScreen), QStringList{w});
+        m_engine->pruneStatesForRemovedScreen(kScreen);
+
+        m_engine->setCurrentDesktopForScreen(kScreen, 1);
+        QSignalSpy restatement(m_engine, &SnapEngine::restatementGeometryRequested);
+        QVERIFY(m_engine->readoptParked(w, kScreen, kScreen));
+        QCOMPARE(restatement.count(), 0);
+        QCOMPARE(zonesOn(2, w), QStringList{m_zoneIds[1]});
+        QCOMPARE(zonesOn(3, w), QStringList{m_zoneIds[2]});
+    }
+
+    // A window that is shown on the desktop in view, and snapped only on
+    // another desktop of its span, is not moved into the hidden zone: on every
+    // desktop, on two desktops, or of a span the registry does not know.
+    void aWindowShownInViewGetsNoHiddenZone_data()
+    {
+        QTest::addColumn<int>("span");
+        QTest::newRow("sticky") << 0;
+        QTest::newRow("two desktops") << 2;
+        QTest::newRow("unknown") << -1;
+    }
+
+    void aWindowShownInViewGetsNoHiddenZone()
+    {
+        QFETCH(int, span);
+        QString w = QStringLiteral("app|") + kInstanceA;
+        if (span == 0) {
+            w = registered(kInstanceA, {}, /*sticky=*/true);
+        } else if (span == 2) {
+            w = registered(kInstanceA, {1, 2});
+        }
+        snapOn(2, w, m_zoneIds[1]);
+        QCOMPARE(m_engine->parkOutput(kScreen), QStringList{w});
+        m_engine->pruneStatesForRemovedScreen(kScreen);
+
+        m_engine->setCurrentDesktopForScreen(kScreen, 1);
+        QSignalSpy restatement(m_engine, &SnapEngine::restatementGeometryRequested);
+        QVERIFY(m_engine->readoptParked(w, kScreen, kScreen));
+        QCOMPARE(restatement.count(), 0);
         QCOMPARE(zonesOn(2, w), QStringList{m_zoneIds[1]});
     }
 
@@ -415,6 +537,21 @@ private:
         m_service->assignWindowToZone(windowId, zoneId, kScreen, desktop);
     }
 
+    // registered(INSTANCE, DESKTOPS, STICKY): the window id of INSTANCE, which
+    // the registry reports on DESKTOPS (or on every desktop when STICKY).
+    QString registered(const QString& instance, const QList<int>& desktops, bool sticky = false)
+    {
+        const QString windowId = QStringLiteral("app|") + instance;
+        m_registry->canonicalizeWindowId(windowId);
+        PhosphorEngine::WindowMetadata meta;
+        meta.appId = QStringLiteral("app");
+        meta.virtualDesktop = desktops.value(0);
+        meta.virtualDesktops = desktops.size() > 1 ? desktops : QList<int>{};
+        meta.isSticky = sticky;
+        m_registry->upsert(instance, meta);
+        return windowId;
+    }
+
     void floatOn(const QString& windowId)
     {
         m_engine->setCurrentDesktopForScreen(kScreen, 1);
@@ -439,6 +576,7 @@ private:
     StubSettings* m_settings = nullptr;
     StubZoneDetector* m_zoneDetector = nullptr;
     PhosphorPlacement::WindowTrackingService* m_service = nullptr;
+    std::unique_ptr<PhosphorEngine::WindowRegistry> m_registry;
     SnapEngine* m_engine = nullptr;
     PhosphorZones::Layout* m_testLayout = nullptr;
     QStringList m_zoneIds;
