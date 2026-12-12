@@ -531,10 +531,16 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
         // re-tiled). req.screenId is the screen the daemon tiled the window on,
         // and TileRequestEntry::validationError() rejects an empty screenId
         // before it ever reaches `entries`, so it is always present here.
+        // A strip entry bumps through bumpScheduledStripEntry. The cascade can
+        // apply it a few frames later, and until then the strip's earlier
+        // command still holds the window where it is
+        // (WindowCommandStamps::stripCommandHolds).
+        auto& stamps = m_effect->m_daemonGate.commandStamps;
+        const quint64 entryStamp =
+            isScrollingScreen(e.screenId) ? stamps.bumpScheduledStripEntry(e.window) : stamps.bump(e.window);
         toApply.append({QPointer<KWin::EffectWindow>(e.window), e.geometry, e.windowId, e.screenId, e.isMonocle,
                         e.isWindowedFullscreen, e.isMaximizedToEdges, e.stacking, e.scrollEdge, e.viewDelta,
-                        e.viewImmediate, e.visualPos, e.hasVisualPos, e.tabFrom,
-                        m_effect->m_daemonGate.commandStamps.bump(e.window)});
+                        e.viewImmediate, e.visualPos, e.hasVisualPos, e.tabFrom, entryStamp});
     }
 
     // Start this batch's view legs, ONCE per output. The delta is a property

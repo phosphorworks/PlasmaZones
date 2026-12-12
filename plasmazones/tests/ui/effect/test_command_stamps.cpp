@@ -6,7 +6,9 @@
  * @brief WindowCommandStamps (plasmazoneseffect/effect_state.h): a daemon loss
  *        supersedes every deferred apply at once (F405), while a zero stamp
  *        stays current as before, and a command that sets no rect carries an
- *        owed stale-ack answer (F1115), never one already voided (F1131).
+ *        owed stale-ack answer (F1115), never one already voided (F1131). A
+ *        strip command holds through the strip entries that a cascade has
+ *        scheduled and not applied yet, and no further (#152).
  */
 
 #include "plasmazoneseffect/effect_state.h"
@@ -98,6 +100,132 @@ private Q_SLOTS:
         stamps.bump(w1);
         stamps.carryStaleAck(w1, previous);
         QVERIFY(stamps.staleAcks.isEmpty());
+    }
+
+    // When a shown tab closes, the batch that brings the hidden tab in bumps
+    // its stamp when it arrives, and its client acks the activation, which
+    // KWin clamps, before the cascade applies the entry. The park the strip
+    // commanded still holds, so the counter-assert puts the clamp back (#152).
+    void stripCommandHolds_throughAScheduledStripEntry()
+    {
+        WindowCommandStamps stamps;
+        const auto* w1 = fakeWindow(0x10);
+        const quint64 park = stamps.bump(w1);
+        const quint64 scheduled = stamps.bumpScheduledStripEntry(w1);
+        QVERIFY(!stamps.isCurrent(w1, park));
+        QVERIFY(stamps.stripCommandHolds(w1, park));
+        QVERIFY(stamps.stripCommandHolds(w1, scheduled));
+    }
+
+    // Two batches can arrive before the cascade of the first fires. The park
+    // holds through both scheduled entries.
+    void stripCommandHolds_throughARunOfScheduledEntries()
+    {
+        WindowCommandStamps stamps;
+        const auto* w1 = fakeWindow(0x10);
+        const quint64 park = stamps.bump(w1);
+        stamps.bumpScheduledStripEntry(w1);
+        stamps.bumpScheduledStripEntry(w1);
+        QVERIFY(stamps.stripCommandHolds(w1, park));
+    }
+
+    // The apply of the scheduled entry is a command of its own: the park no
+    // longer holds once it fires.
+    void stripCommandHolds_endsWhenTheEntryApplies()
+    {
+        WindowCommandStamps stamps;
+        const auto* w1 = fakeWindow(0x10);
+        const quint64 park = stamps.bump(w1);
+        stamps.bumpScheduledStripEntry(w1);
+        stamps.bump(w1);
+        QVERIFY(!stamps.stripCommandHolds(w1, park));
+    }
+
+    // A command of another kind after the scheduled entry (a snap or a float
+    // before the strip's release lands) owns the window, and a strip entry
+    // scheduled after that one does not bring the park back (F71).
+    void stripCommandHolds_endsAtACommandOfAnotherKind()
+    {
+        WindowCommandStamps stamps;
+        const auto* w1 = fakeWindow(0x10);
+        const quint64 park = stamps.bump(w1);
+        stamps.bumpScheduledStripEntry(w1);
+        const quint64 snap = stamps.bump(w1);
+        QVERIFY(!stamps.stripCommandHolds(w1, park));
+        stamps.bumpScheduledStripEntry(w1);
+        QVERIFY(!stamps.stripCommandHolds(w1, park));
+        QVERIFY(stamps.stripCommandHolds(w1, snap));
+    }
+
+    // Only the command that was current when the run of scheduled entries
+    // began holds, not an older one.
+    void stripCommandHolds_notAnOlderCommand()
+    {
+        WindowCommandStamps stamps;
+        const auto* w1 = fakeWindow(0x10);
+        const quint64 older = stamps.bump(w1);
+        stamps.bump(w1);
+        stamps.bumpScheduledStripEntry(w1);
+        QVERIFY(!stamps.stripCommandHolds(w1, older));
+    }
+
+    // The counter-assert of an X11 window re-applies its rect and reinstates
+    // the stamp read before, which is the scheduled entry's: the hold stays.
+    void stripCommandHolds_survivesAReinstate()
+    {
+        WindowCommandStamps stamps;
+        const auto* w1 = fakeWindow(0x10);
+        const quint64 park = stamps.bump(w1);
+        const quint64 scheduled = stamps.bumpScheduledStripEntry(w1);
+        stamps.bump(w1);
+        stamps.reinstate(w1, scheduled);
+        QVERIFY(stamps.stripCommandHolds(w1, park));
+    }
+
+    // Scheduled entries are per window: each window holds its own command,
+    // and not the command of another window.
+    void stripCommandHolds_perWindow()
+    {
+        WindowCommandStamps stamps;
+        const auto* w1 = fakeWindow(0x10);
+        const auto* w2 = fakeWindow(0x20);
+        const quint64 park1 = stamps.bump(w1);
+        stamps.bumpScheduledStripEntry(w1);
+        const quint64 park2 = stamps.bump(w2);
+        stamps.bumpScheduledStripEntry(w2);
+        QVERIFY(stamps.stripCommandHolds(w1, park1));
+        QVERIFY(stamps.stripCommandHolds(w2, park2));
+        QVERIFY(!stamps.stripCommandHolds(w1, park2));
+        QVERIFY(!stamps.stripCommandHolds(w2, park1));
+    }
+
+    // A daemon loss supersedes every command, and a scheduled entry with it.
+    void supersedeAll_endsTheHold()
+    {
+        WindowCommandStamps stamps;
+        const auto* w1 = fakeWindow(0x10);
+        const quint64 park = stamps.bump(w1);
+        stamps.bumpScheduledStripEntry(w1);
+        stamps.supersedeAll();
+        QVERIFY(!stamps.stripCommandHolds(w1, park));
+        QVERIFY(stamps.scheduledStripEntries.isEmpty());
+    }
+
+    void forget_dropsTheScheduledEntry()
+    {
+        WindowCommandStamps stamps;
+        const auto* w1 = fakeWindow(0x10);
+        stamps.bump(w1);
+        stamps.bumpScheduledStripEntry(w1);
+        stamps.forget(w1);
+        QVERIFY(stamps.scheduledStripEntries.isEmpty());
+    }
+
+    void bumpScheduledStripEntry_noWindow()
+    {
+        WindowCommandStamps stamps;
+        QCOMPARE(stamps.bumpScheduledStripEntry(nullptr), quint64(0));
+        QVERIFY(stamps.scheduledStripEntries.isEmpty());
     }
 };
 

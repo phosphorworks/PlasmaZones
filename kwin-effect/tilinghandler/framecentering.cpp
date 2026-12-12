@@ -194,8 +194,9 @@ void TilingHandler::slotWindowFrameGeometryChanged(KWin::EffectWindow* w, const 
         const bool stripInView = isOnDesktopShownOn(w, m_effect->outputForScreenId(heldScreen))
             && w->isOnCurrentActivity() && isScrollingScreen(heldScreen);
         if (ScrollDecisions::holdsHiddenPark(
-                true, m_effect->m_daemonGate.commandStamps.isCurrent(w, cit->commandStamp), rectAtScrollPark(cit->rect),
-                stripInView, rectAtScrollPark(w->frameGeometry().toRect()), w->isUserMove() || w->isUserResize())) {
+                true, m_effect->m_daemonGate.commandStamps.stripCommandHolds(w, cit->commandStamp),
+                rectAtScrollPark(cit->rect), stripInView, rectAtScrollPark(w->frameGeometry().toRect()),
+                w->isUserMove() || w->isUserResize())) {
             const QPoint park = cit->rect.topLeft();
             const bool switchesOutput =
                 KWin::Workspace::self()->outputAt(
@@ -219,27 +220,34 @@ void TilingHandler::slotWindowFrameGeometryChanged(KWin::EffectWindow* w, const 
     const bool externallyMovable = armed
         && ScrollDecisions::counterAssertMovable(inMaximizeTransition, w->isWaylandClient(), maximizedMember,
                                                  cit->outOfView);
-    // Only while the strip apply that armed the rect is still the window's
-    // latest command: a snap or float command issued since (a cross-mode move
-    // before the strip's release lands) owns the window now (F71). Nor while
-    // the outputs are changing or the strip's output has moved since its
-    // batch: the rect is in the old coordinates, and the next batch re-arms
-    // it in the new ones (F815). A PARK is the exception, re-checked against
-    // the outputs as they are now instead: a configure reaches every window
-    // when the outputs change, each ack is clamped, and a rect still off every
-    // output keeps the column out of sight whatever coordinates it was built
-    // in. Nor for a frame KWin moved onto another output whole (its Move to
-    // Screen): a real move, which the output arm hands over (F738). Nor for a
-    // window going fullscreen: KWin commits the fullscreen frame before the
-    // state, and the apply this replaces bailed on it (fullscreenBailsApply).
+    // Only while the strip command that armed the rect still holds the window
+    // (WindowCommandStamps::stripCommandHolds). A snap or float command issued
+    // since (a cross-mode move before the strip's release lands) owns the
+    // window now (F71). A strip entry that a newer batch scheduled does not end
+    // the hold before its cascade applies it, because the window stays at this
+    // rect until then. When the shown tab of a column closes, KWin activates
+    // the hidden tab. Its client can ack that activation while the batch that
+    // brings the tab in waits in its cascade. KWin then clamps the tab to the
+    // output bottom, and without the hold its arrival starts there (#152).
+    //
+    // Nor while the outputs are changing or the strip's output has moved since
+    // its batch: the rect is in the old coordinates, and the next batch re-arms
+    // it in the new ones (F815). A PARK is the exception, re-checked against the
+    // outputs as they are now instead: a configure reaches every window when the
+    // outputs change, each ack is clamped, and a rect still off every output
+    // keeps the column out of sight whatever coordinates it was built in. Nor for
+    // a frame KWin moved onto another output whole (its Move to Screen): a real
+    // move, which the output arm hands over (F738). Nor for a window going
+    // fullscreen: KWin commits the fullscreen frame before the state, and the
+    // apply this replaces bailed on it (fullscreenBailsApply).
     if (externallyMovable && !m_effect->m_daemonGate.inGeometryApply && !w->isUserMove() && !w->isUserResize()
         && !m_effect->fullscreenBailsApply(w) && !isKWinMoveOfStripTile(w, windowId)) {
         const QString& trackedScreen = trackedScreenOf();
         const bool coordinatesHold = cit->parked ? rectAtScrollPark(cit->rect)
                                                  : !m_effect->m_screenChangeHandler->isScreenChangeInProgress()
                 && !stripOutputMovedSinceBatch(trackedScreen);
-        if (isScrollingScreen(trackedScreen) && m_effect->m_daemonGate.commandStamps.isCurrent(w, cit->commandStamp)
-            && coordinatesHold
+        if (isScrollingScreen(trackedScreen)
+            && m_effect->m_daemonGate.commandStamps.stripCommandHolds(w, cit->commandStamp) && coordinatesHold
             && !(m_effect->m_dragTracker->isDragging() && windowId == m_effect->m_dragTracker->draggedWindowId())) {
             const QRect actual = w->frameGeometry().toRect();
             // Within rounding, not exact: QRect sizes from toRect() depend on
@@ -420,9 +428,9 @@ void TilingHandler::slotWindowFrameGeometryChanged(KWin::EffectWindow* w, const 
                                   << m_effect->fullscreenBailsApply(w) << "kwinMove"
                                   << isKWinMoveOfStripTile(w, windowId) << "screen" << gateScreen << "stripScreen"
                                   << stripScreen << "connected" << connected << "scrolling"
-                                  << isScrollingScreen(gateScreen) << "stampCurrent"
-                                  << m_effect->m_daemonGate.commandStamps.isCurrent(w, traced->commandStamp) << "atPark"
-                                  << rectAtScrollPark(traced->rect) << "screenChange"
+                                  << isScrollingScreen(gateScreen) << "stripHolds"
+                                  << m_effect->m_daemonGate.commandStamps.stripCommandHolds(w, traced->commandStamp)
+                                  << "atPark" << rectAtScrollPark(traced->rect) << "screenChange"
                                   << m_effect->m_screenChangeHandler->isScreenChangeInProgress() << "outputMoved"
                                   << stripOutputMovedSinceBatch(gateScreen) << "switchesOutput" << switchesOutput
                                   << "burst" << traced->burstCount << "burstAgeMs"
@@ -1046,7 +1054,7 @@ void TilingHandler::cancelStripQuickTile(KWin::EffectWindow* w)
     const auto offer = m_effect->m_scrollOfferedColumn.constFind(windowId);
     QRect column;
     if (commanded != m_effect->m_scrollCommandedRects.constEnd()
-        && m_effect->m_daemonGate.commandStamps.isCurrent(w, commanded->commandStamp)) {
+        && m_effect->m_daemonGate.commandStamps.stripCommandHolds(w, commanded->commandStamp)) {
         column = commanded->rect;
     } else if (offer != m_effect->m_scrollOfferedColumn.constEnd()) {
         column = offer->rect;
