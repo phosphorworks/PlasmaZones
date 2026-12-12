@@ -380,6 +380,15 @@ macro(plasmazones_add_phosphor_engine_libs)
     # The SHARED org.phosphor.zonerendering, for the settings app (see
     # plasmazones_add_phosphor_libs).
     set(PHOSPHOR_ZONE_RENDERING_QML_INSTALL ON)
+    # The catalogs that translate the names and the search entries of the
+    # metadata of the placement settings module, which PlasmaZones keeps
+    # (control-module-placement_<lang>.ts). The English catalog is the source
+    # template. They ship their unfinished translations, as every catalog of
+    # PlasmaZones does.
+    file(GLOB PHOSPHOR_PLACEMENT_SETTINGS_MODULE_TS_FILES CONFIGURE_DEPENDS
+         "${PROJECT_SOURCE_DIR}/plasmazones/data/translations/control-module-placement_*.ts")
+    list(FILTER PHOSPHOR_PLACEMENT_SETTINGS_MODULE_TS_FILES EXCLUDE REGEX "_en\\.ts$")
+    set(PHOSPHOR_PLACEMENT_SETTINGS_MODULE_TS_UNFINISHED ON)
     if(PHOSPHOR_DEPS_ARCHIVES)
         plasmazones_fetch_dependency(phosphor-engine-libs)
         set(phosphor-engine-libs_BINARY_DIR "${CMAKE_BINARY_DIR}/_deps/phosphor-engine-libs-build")
