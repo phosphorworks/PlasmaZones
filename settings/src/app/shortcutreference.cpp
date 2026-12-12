@@ -6,7 +6,7 @@
 #include "common/engineruntimenamespace.h"
 
 #include <PhosphorConfig/IBackend.h>
-#include <PhosphorConfig/JsonBackend.h>
+#include <PhosphorEngineRuntime/ConfigBackends.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include <PhosphorEngineRuntime/ConfigKeys.h>
 
@@ -42,8 +42,15 @@ void ShortcutReference::refresh()
     QString openEditor = ConfigDefaults::openEditorShortcut();
     QString toggleCheatsheet = ConfigDefaults::toggleCheatsheetShortcut();
     {
-        PhosphorConfig::JsonBackend saved(m_configPath);
-        const std::unique_ptr<PhosphorConfig::IGroup> group = saved.group(ConfigKeys::shortcutsGlobalGroup());
+        // A backend of its own over the file, with the shape of the shared
+        // one, which reads the file and is never written. A file that does not
+        // read keeps the chords that the overlay lists.
+        const std::unique_ptr<PhosphorConfig::IBackend> saved =
+            PhosphorEngineRuntime::createConfigBackend(m_configPath);
+        if (saved->loadFailed()) {
+            return;
+        }
+        const std::unique_ptr<PhosphorConfig::IGroup> group = saved->group(ConfigKeys::shortcutsGlobalGroup());
         if (group) {
             openSettings = group->readString(ConfigKeys::openSettingsKey(), openSettings);
             openEditor = group->readString(ConfigKeys::openEditorKey(), openEditor);

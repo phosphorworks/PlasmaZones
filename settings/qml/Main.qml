@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import QtCore
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -223,23 +222,11 @@ PhosphorUi.SettingsAppWindow {
         }
     }
 
-    // The simple or advanced mode, kept between runs in the app's own
-    // settings. The binding gives the first run the default of the page
-    // registry. Every later change writes back through the Connections
-    // below.
-    Settings {
-        id: uiModeSettings
-
-        property bool advancedMode: window.controller.registry.showAdvanced
-
-        category: "UiMode"
-    }
-
-    // Keep every change of the mode: the footer switch, and a search result
-    // of the other mode, which changes the registry directly.
+    // A change of the mode (the footer switch, or a search result of the
+    // other mode) opens the sidebar at the level of the page. UiMode in
+    // main.cpp keeps the mode between runs.
     Connections {
         function onShowAdvancedChanged() {
-            uiModeSettings.advancedMode = window.controller.registry.showAdvanced;
             // Deferred: `sidebar.flattenTree` binds to the same property, and
             // nothing orders that binding against this handler.
             Qt.callLater(window._drillIntoActivePage);
@@ -263,10 +250,6 @@ PhosphorUi.SettingsAppWindow {
     }
 
     Component.onCompleted: {
-        // The remembered mode first, so the first build of the sidebar and
-        // the drill below see it.
-        window.controller.registry.showAdvanced = uiModeSettings.advancedMode;
-
         var geo = WindowGeometry.load();
         if (geo.width > 0 && geo.height > 0) {
             window.width = geo.width;
@@ -425,6 +408,9 @@ PhosphorUi.SettingsAppWindow {
     }
 
     sidebar.searchEnabled: false
+    // A row whose page, or a page under it, has unsaved changes shows a badge.
+    // This includes the hidden pages that a row of the simple mode stands for.
+    sidebar.dirtyBadges: true
     sidebar.flattenTree: !window.controller.registry.showAdvanced
     sidebar.flatTitleOverrides: ({
             "placement:window-appearance": flatTitleLabelsObject.windowAppearance

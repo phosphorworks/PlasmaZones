@@ -22,4 +22,9 @@ namespace PlasmaZones {
 /// an unknown page stay as they are.
 QString settingsAddress(const QString& address);
 
+/// The address that the window opens at its start: @p requested, the address
+/// of the command line, or the overview of the placement module when the
+/// command line names none.
+QString startAddress(const QString& requested);
+
 } // namespace PlasmaZones

@@ -129,11 +129,16 @@ QString settingsAddress(const QString& address)
         return address;
     }
     QString target = module + QLatin1Char(':') + page;
-    if (hash >= 0) {
+    if (!anchor.isEmpty()) {
         const bool plasmaZonesAnchor = module == QLatin1String("placement") && plasmaZonesAnchors().contains(anchor);
         target += QLatin1Char('#') + (plasmaZonesAnchor ? QStringLiteral("plasmazones:") + anchor : anchor);
     }
     return target;
+}
+
+QString startAddress(const QString& requested)
+{
+    return requested.isEmpty() ? QStringLiteral("placement:overview") : requested;
 }
 
 } // namespace PlasmaZones

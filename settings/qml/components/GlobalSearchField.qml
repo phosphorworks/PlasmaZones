@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.phosphor.control as PhosphorUi
 
 /**
  * @brief Global settings search — header field + ranked results dropdown.
@@ -25,7 +26,7 @@ Item {
 
     /// The page registry of the window, which holds the simple or advanced
     /// mode (`showAdvanced`).
-    required property QtObject registry
+    required property PhosphorUi.PageRegistry registry
     /// The host tier (Facet::SettingsHost), which opens the address of a
     /// result.
     required property QtObject host

@@ -3,16 +3,20 @@
 
 #include "pagecheck.h"
 
+#include "settingsaddress.h"
+
 #include <PhosphorControl/ApplicationController.h>
 #include <PhosphorControl/ModuleHost.h>
 #include <PhosphorControl/PageController.h>
 #include <PhosphorControl/PageRegistry.h>
 #include <PhosphorControl/PageToggle.h>
 #include <PhosphorControl/StagingDomain.h>
+#include <PhosphorRegistry/PluginCatalog.h>
 #include <settingshost.h>
 
 #include <QCoreApplication>
 #include <QDeadlineTimer>
+#include <QFileInfo>
 #include <QMutex>
 #include <QPointer>
 #include <QQmlApplicationEngine>
@@ -444,12 +448,37 @@ int run(QQmlApplicationEngine& engine, PhosphorControl::ApplicationController& a
     QStringList failures;
     PhosphorControl::ModuleHost& modules = *host.modules();
 
+    // The command line of the check names no page, so the window opened at
+    // the overview.
+    const QString startPage = PlasmaZones::startAddress(QString());
+    if (app.currentPageId() != startPage) {
+        failures.append(
+            QStringLiteral("the window opened at page \"%1\" and not at %2").arg(app.currentPageId(), startPage));
+    }
+
     // Both modules, through the loader, as a user who opens their pages gets
     // them.
     for (const QString& id : moduleIds) {
         QString error;
         if (!modules.loadModule(id, &error)) {
             failures.append(QStringLiteral("module %1 did not load: %2").arg(id, error));
+        }
+    }
+    // The catalog takes a module of the same id from a later directory when
+    // it refuses the file of the build tree, so the check would show the
+    // installed pages. A refused file under PHOSPHOR_WORKS_PLUGIN_PATH fails.
+    const QStringList checkedDirs =
+        qEnvironmentVariable("PHOSPHOR_WORKS_PLUGIN_PATH").split(QLatin1Char(':'), Qt::SkipEmptyParts);
+    for (const PhosphorRegistry::RefusedPlugin& refused : modules.refusedModules()) {
+        const QString file = QFileInfo(refused.filePath).absoluteFilePath();
+        const bool checked = std::any_of(checkedDirs.cbegin(), checkedDirs.cend(), [&file](const QString& dir) {
+            const QFileInfo info(dir);
+            return file.startsWith(info.absoluteFilePath() + QLatin1Char('/'))
+                || (!info.canonicalFilePath().isEmpty()
+                    && file.startsWith(info.canonicalFilePath() + QLatin1Char('/')));
+        });
+        if (checked) {
+            failures.append(QStringLiteral("the module file %1 was refused: %2").arg(refused.filePath, refused.reason));
         }
     }
 

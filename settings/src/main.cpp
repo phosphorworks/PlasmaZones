@@ -10,6 +10,7 @@
 #include "app/settingsaddress.h"
 #include "app/shellsearch.h"
 #include "app/shortcutreference.h"
+#include "appstate/uimode.h"
 #include "appstate/whatsnewhistory.h"
 #include "common/hostsettings.h"
 #include "daemoncontroller.h"
@@ -155,7 +156,11 @@ int main(int argc, char* argv[])
     };
     // The callback captures animationBootstrap. Only a Settings that the
     // module makes calls it, and the controller destroys the modules before
-    // animationBootstrap goes.
+    // animationBootstrap goes. The host stays installed until the process
+    // ends, because an install after a module has read it logs a warning.
+    // Its callback runs only when a module makes a Settings, and the modules
+    // go with the controller, so the reference to animationBootstrap is never
+    // used after it goes.
     PhosphorEngineRuntime::setPlacementSettingsHost(std::move(placementHost));
 
     // The pages of the modules register into the controller. The search
@@ -225,7 +230,13 @@ int main(int argc, char* argv[])
     engine.rootContext()->setContextObject(localizedContext);
     engine.rootContext()->setContextProperty(QStringLiteral("searchController"), &searchController);
 
-    host.navigateTo(requestedAddress);
+    // The stored mode before the first navigation, so that the deep link of
+    // the command line opens in it. The page check sets each mode itself and
+    // stores none.
+    if (!checkPages) {
+        PlasmaZones::UiMode::keep(*controller.registry());
+    }
+    host.navigateTo(PlasmaZones::startAddress(requestedAddress));
 
     engine.setInitialProperties({
         {QStringLiteral("controller"), QVariant::fromValue<QObject*>(&controller)},

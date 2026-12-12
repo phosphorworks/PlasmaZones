@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # The tests of the settings app: its shell, its host tier, its catalogs and the
-# page check. The pages are in the control modules. The tests in module/ test
+# page check, and the name clamp of a layout copy (test_layoutadaptor_nameclamp).
+# The pages are in the control modules. The tests in module/ test
 # the `plasmazones` module plugin and the host registrations of PlasmaZones
 # (settings/placementhost). phosphor-engine-libs tests the placement module.
 
@@ -16,14 +17,11 @@ include_directories(
     ${PROJECT_SOURCE_DIR}/settings/src
 )
 
-# clampName is header-only in libs/plasmazones-core/src/core/types/constants.h, so there is no source
-# to compile in beyond the test itself. plasmazones_core supplies LayoutAdaptor
-# (plasmazones/src/dbus/layoutadaptor/layoutadaptor.cpp), whose duplicateLayout clamp the
-# test drives, and carries the include chain constants.h pulls (PhosphorEngine,
-# PhosphorLayoutApi, PhosphorZones). PhosphorZones is named for the
-# LayoutRegistry and Layout symbols the duplicate cases construct — duplicateNameSuffix() alone would need
-# no link, being inline in the header. Qt6::DBus is LayoutAdaptor's own base
-# class (QDBusAbstractAdaptor); the test calls the slot directly, never a bus.
+# clampName is header-only in PhosphorEngineRuntime/Constants.h, so the test
+# compiles no other source. plasmazones_core carries PhosphorEngineRuntime, whose
+# LayoutService::duplicateLayout clamps the name that the test checks.
+# PhosphorZones gives the LayoutRegistry and Layout symbols that the duplicate
+# cases construct. Qt6::DBus is in the include chain of the service.
 add_executable(test_layoutadaptor_nameclamp
     test_layoutadaptor_nameclamp.cpp
 )
@@ -31,7 +29,7 @@ target_link_libraries(test_layoutadaptor_nameclamp PRIVATE Qt6::Test Qt6::Core Q
     PhosphorZones::PhosphorZones)
 add_test(NAME test_layoutadaptor_nameclamp COMMAND test_layoutadaptor_nameclamp)
 
-# The shell of the window: What's New, the window geometry, the chords of the
+# The shell of the window: What's New, the window geometry, the mode, the chords of the
 # shortcut overlay, the addresses of older deep links, and the QML of the
 # shell, read as text.
 add_executable(test_settings_shell
@@ -39,12 +37,16 @@ add_executable(test_settings_shell
     ${PROJECT_SOURCE_DIR}/settings/src/app/settingsaddress.cpp
     ${PROJECT_SOURCE_DIR}/settings/src/app/shellsearch.cpp
     ${PROJECT_SOURCE_DIR}/settings/src/app/shortcutreference.cpp
+    ${PROJECT_SOURCE_DIR}/settings/src/appstate/uimode.cpp
     ${PROJECT_SOURCE_DIR}/settings/src/appstate/whatsnewhistory.cpp
     ${PROJECT_SOURCE_DIR}/settings/src/appstate/windowgeometry.cpp
 )
 target_link_libraries(test_settings_shell PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Qml plasmazones_core
     PhosphorFsLoader::PhosphorFsLoader PhosphorConfig::PhosphorConfig PhosphorControl::PhosphorControl)
-target_compile_definitions(test_settings_shell PRIVATE "P_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
+# The metadata of the pinned placement module, whose page ids the old deep links
+# must reach.
+target_compile_definitions(test_settings_shell PRIVATE "P_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\""
+    "P_PLACEMENT_MODULE_JSON=\"${phosphor-engine-libs_SOURCE_DIR}/libs/phosphor-placement-settings/module/placement-module.json\"")
 add_test(NAME test_settings_shell COMMAND test_settings_shell)
 
 # The compiled catalogs of the parts of the settings app (settings/cmake/SettingsCatalogs.cmake),
