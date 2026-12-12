@@ -429,6 +429,33 @@ private Q_SLOTS:
         QCOMPARE(counterAssertMovable(inTransition, wayland, member, outOfView), movable);
     }
 
+    // Which frame changes log the counter's refusal: a frame off its seat, of a
+    // rect outside the output, after a change that neither the effect nor the
+    // user made.
+    void tracesDeclinedReseatTable_data()
+    {
+        QTest::addColumn<bool>("outOfView");
+        QTest::addColumn<bool>("inApply");
+        QTest::addColumn<bool>("gesture");
+        QTest::addColumn<bool>("atSeat");
+        QTest::addColumn<bool>("traces");
+        QTest::newRow("clamped park left in place") << true << false << false << false << true;
+        QTest::newRow("park back at its seat") << true << false << false << true << false;
+        QTest::newRow("the effect's own apply") << true << true << false << false << false;
+        QTest::newRow("the user's own drag or resize") << true << false << true << false << false;
+        QTest::newRow("column in view") << false << false << false << false << false;
+    }
+
+    void tracesDeclinedReseatTable()
+    {
+        QFETCH(bool, outOfView);
+        QFETCH(bool, inApply);
+        QFETCH(bool, gesture);
+        QFETCH(bool, atSeat);
+        QFETCH(bool, traces);
+        QCOMPARE(tracesDeclinedReseat(outOfView, inApply, gesture, atSeat), traces);
+    }
+
     // How the counter puts a window back: by position (a move that keeps the
     // leaving leg) only out of view, and outside a plain Wayland column only
     // while the size still matches, so a mover that resized gets the size back.
