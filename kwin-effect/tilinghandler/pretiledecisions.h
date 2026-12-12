@@ -4,6 +4,7 @@
 #pragma once
 
 #include <QHash>
+#include <QRect>
 #include <QRectF>
 #include <QString>
 #include <QtGlobal>
@@ -169,6 +170,22 @@ inline PreTileRestore resolvePreTileRestore(bool haveLocalRect, bool wasTracked,
 inline constexpr bool owedPlacementWaits(bool minimized, bool fullscreen, bool maximized)
 {
     return minimized || fullscreen || maximized;
+}
+
+/// Whether a window whose owed placement waits for its maximize gets the
+/// maximize area of its output as its frame now. A tiling engine can move a
+/// maximized window. KWin keeps the maximize but does not place the frame
+/// again. A strip window maximized while another column is active has its
+/// frame at its strip position. That position can be off the output. On a
+/// desktop that does not tile, nothing places the window again, so the frame
+/// stays there (PlasmaZones#144). Only a full maximize that is in view and not
+/// fullscreen gets the area, and only when the frame is not the area already.
+/// A window on more than one desktop or activity keeps its frame, because the
+/// frame can belong to the layout of another context (the pass-2 rule).
+inline bool maximizedFrameNeedsArea(bool minimized, bool fullscreen, bool fullMaximize, bool spansContexts,
+                                    const QRect& frame, const QRect& area)
+{
+    return !minimized && !fullscreen && fullMaximize && !spansContexts && area.isValid() && frame != area;
 }
 
 } // namespace PlasmaZones::PreTileDecisions
