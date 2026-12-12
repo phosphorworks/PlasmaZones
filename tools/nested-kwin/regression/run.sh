@@ -246,6 +246,7 @@ f105-own-workspace-strip-focus-maximize f105-own-workspace-strip-focus.sh 1 - PZ
 f105-own-workspace-strip-focus-fullscreen-center f105-own-workspace-strip-focus.sh 1 - PZ_FOWN_MODE=fullscreen PZ_FOWN_CENTER=1
 f105-own-workspace-strip-focus-maximize-center f105-own-workspace-strip-focus.sh 1 - PZ_FOWN_MODE=maximize PZ_FOWN_CENTER=1
 f1301-resume-strip-returns f1301-resume-strip-returns.sh 2 -
+f163-hidden-snap-returns f163-hidden-snap-returns.sh 2 -
 f1313-desktop-move-follows f1313-desktop-move-follows.sh 1 -
 f1381-snapped-on-second-output f1381-snapped-on-second-output.sh 2 S
 f1381-login-autostart f1381-login-autostart.sh 2 SK after=f1381-snapped-on-second-output PZR_LOGIN=1
