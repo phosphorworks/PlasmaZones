@@ -225,6 +225,7 @@ daemon died or was replaced.
 | f1196-split-schemes | 1, W | on a 32:9 screen a lone tiled window takes the 16:9 single-window shape, centered, and Binary Split's Alternate split direction puts four windows in two columns and two rows (#1196) |
 | f1266-strip-fullscreen-keeps-column | 1 | a strip tile that goes fullscreen keeps its column, so the other columns keep their frames while it covers the output and after it leaves fullscreen (#1266) |
 | f1301-resume-strip-returns | 2 | a scrolling strip whose monitor is dropped and returns, the shape of a sleep that drops the connection, comes back whole: no window floats, the order holds, and each window is back at its frame, the focused one in view (#1301) |
+| f163-hidden-snap-returns | 2 | a window snapped on a desktop out of view, whose monitor is dropped and returns, comes back snapped when its desktop is shown: in its zone rect and with its title bar still hidden (PlasmaZones#163) |
 | f1313-desktop-move-follows | 1 | a move shortcut that takes a snapped window past the last zone to the next desktop also takes the view there, and the window keeps the focus (#1313) |
 | f1381-snapped-on-second-output | 2, S | staging for the two rows below: two apps snapped on Virtual-1 are saved in session.json |
 | f1381-login-autostart | 2, SK | in the login phase, two apps that KWin opens on Virtual-0 are restored to their snapped records on Virtual-1 (#1381) |
