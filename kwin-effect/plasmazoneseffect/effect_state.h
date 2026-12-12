@@ -287,6 +287,42 @@ struct WindowCommandStamps
     {
         return byWindow.value(w);
     }
+    /// bump() for an entry of a strip batch, which the batch's cascade applies
+    /// later. Until it fires, the strip's earlier command still says where the
+    /// window is. stripCommandHolds() keeps that command in force through this
+    /// stamp, and through each later stamp that this call makes before a
+    /// command of another kind.
+    quint64 bumpScheduledStripEntry(const KWin::EffectWindow* w)
+    {
+        if (!w) {
+            return 0;
+        }
+        const quint64 before = byWindow.value(w);
+        quint64 heldFrom = before;
+        if (const auto it = scheduledStripEntries.constFind(w);
+            it != scheduledStripEntries.constEnd() && it->stamp == before) {
+            heldFrom = it->heldFrom;
+        }
+        const quint64 stamp = bump(w);
+        scheduledStripEntries.insert(w, {heldFrom, stamp});
+        return stamp;
+    }
+    /// True when the strip command that @p stamp names still holds @p w. It
+    /// holds while it is the latest command, and while each command since it
+    /// is a strip entry that a cascade scheduled (bumpScheduledStripEntry) and
+    /// has not applied yet. The apply of that entry is a command of its own and
+    /// ends the hold, as does a command of any other kind. The scroll
+    /// counter-assert reads this. It puts back KWin's keep-visible clamp of a
+    /// parked window while the next entry of the window waits in the cascade
+    /// (#152).
+    bool stripCommandHolds(const KWin::EffectWindow* w, quint64 stamp) const
+    {
+        if (isCurrent(w, stamp)) {
+            return true;
+        }
+        const auto it = scheduledStripEntries.constFind(w);
+        return it != scheduledStripEntries.constEnd() && it->stamp == byWindow.value(w) && it->heldFrom == stamp;
+    }
     /// Put back a stamp read before an apply that only RE-ASSERTS a command
     /// already issued (the scroll counter-assert): that apply is not a new
     /// command, so it must not void an entry scheduled after the one it
@@ -317,6 +353,7 @@ struct WindowCommandStamps
         byWindow.remove(w);
         dropsByWindow.remove(w);
         staleAcks.remove(w);
+        scheduledStripEntries.remove(w);
     }
     /// Supersede every pending deferred apply at once (daemon loss, F405):
     /// each window's stamp moves on, so no captured stamp is current any more.
@@ -326,6 +363,7 @@ struct WindowCommandStamps
             it.value() = ++seq;
         }
         staleAcks.clear();
+        scheduledStripEntries.clear();
     }
 
     /// A command KWin applied WITHOUT a configure (it asked for the size the
@@ -352,6 +390,16 @@ struct WindowCommandStamps
         }
     }
 
+    /// The last strip entry that a cascade scheduled for a window
+    /// (bumpScheduledStripEntry): its stamp, and the stamp that was current
+    /// before the first entry of the run of scheduled entries that this entry
+    /// is the latest of.
+    struct ScheduledStripEntry
+    {
+        quint64 heldFrom = 0;
+        quint64 stamp = 0;
+    };
+    QHash<const KWin::EffectWindow*, ScheduledStripEntry> scheduledStripEntries;
     QHash<const KWin::EffectWindow*, quint64> byWindow;
     QHash<const KWin::EffectWindow*, quint64> dropsByWindow;
     quint64 seq = 0;

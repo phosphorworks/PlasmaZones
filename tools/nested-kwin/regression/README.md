@@ -266,6 +266,7 @@ daemon died or was replaced.
 | fdesk-return-parked | 1, S | a parked strip column stays wholly below the output while its desktop is out of view and when the desktop comes back, over four switches |
 | fdaemon-exit-parked | 1, S | when the daemon exits, a parked strip column comes back on the output at its free frame, and every window lies inside the output. After a restart, the strip parks those columns again |
 | ftab-close-parked | 1, S | when the shown tab of a two-tab column closes, the hidden tab comes into its column from its park, not from the bottom edge of the output |
+| ftab-join-parked | 1, S | a new window that joins a parked column as a tab leaves the old window of the column at its park, and the close of the new tab brings the hidden tab in from there |
 
 ## Follow-up probes
 

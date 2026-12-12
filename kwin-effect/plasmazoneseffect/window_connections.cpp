@@ -1212,7 +1212,7 @@ void PlasmaZonesEffect::readColumnAnswer(KWin::EffectWindow* w, const QString& w
     if (x11) {
         const auto commanded = m_scrollCommandedRects.constFind(windowId);
         const bool guarded = commanded != m_scrollCommandedRects.constEnd()
-            && m_daemonGate.commandStamps.isCurrent(w, commanded->commandStamp);
+            && m_daemonGate.commandStamps.stripCommandHolds(w, commanded->commandStamp);
         if (!ScrollDecisions::x11SizeAnswersColumn(guarded, guarded ? commanded->rect.size() : QSize(),
                                                    guarded ? commanded->learnedSize : QSize(), live.size())) {
             return;
@@ -1455,11 +1455,12 @@ void PlasmaZonesEffect::noteForeignStripRequest(KWin::EffectWindow* w)
             gates.leavesOutput = m_tilingHandler->isKWinMoveOfStripTile(w, windowId, requested);
         }
     }
-    // The commanded rect only while the strip apply that recorded it is still
-    // the window's latest command, as the counter-assert reads it.
+    // The commanded rect only while the strip command that recorded it still
+    // holds the window, as the counter-assert reads it
+    // (WindowCommandStamps::stripCommandHolds).
     QRect commanded;
-    if (const auto cit = m_scrollCommandedRects.constFind(windowId);
-        cit != m_scrollCommandedRects.constEnd() && m_daemonGate.commandStamps.isCurrent(w, cit->commandStamp)) {
+    if (const auto cit = m_scrollCommandedRects.constFind(windowId); cit != m_scrollCommandedRects.constEnd()
+        && m_daemonGate.commandStamps.stripCommandHolds(w, cit->commandStamp)) {
         commanded = cit->rect;
     }
     const QRectF putBack = ScrollDecisions::kwinResizePutBackRect(commanded, answer, offered, frame);
