@@ -387,6 +387,23 @@ inline constexpr bool counterAssertsByPosition(bool outOfViewEntry, bool wayland
     return outOfViewEntry && ((waylandClient && !maximizedMember) || sizeMatches);
 }
 
+/// Whether the counter-assert logs a refusal for a frame change of a window
+/// with a commanded rect. Four conditions must all hold:
+/// - @p outOfViewEntry: the rect is outside its output (a park, or a
+///   straddler cropped at the edge).
+/// - not @p inGeometryApply: the effect did not make the change itself.
+/// - not @p userGesture: the user is not moving, resizing or dragging it.
+/// - not @p frameAtSeat: the frame is not where the counter seats it.
+/// Any other frame is no external move, or the user moves it, or the counter
+/// put it back already. A clamped park that stays put shows only at the next
+/// arrival, as a slide from the output edge. So this log is the one record of
+/// the gate that refused.
+inline constexpr bool tracesDeclinedReseat(bool outOfViewEntry, bool inGeometryApply, bool userGesture,
+                                           bool frameAtSeat)
+{
+    return outOfViewEntry && !inGeometryApply && !userGesture && !frameAtSeat;
+}
+
 /// Where a position-only counter seats a frame of size @p live in @p column:
 /// centered, with the shift clamped at zero so a frame larger than its column
 /// stays at the column's origin. The same centering the offered-column pass in
