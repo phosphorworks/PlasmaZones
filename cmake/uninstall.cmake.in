@@ -45,7 +45,7 @@ endif()
 # manifest-less installs and does not cover every artifact (QML plugin dirs
 # under org/phosphor and header/CMake package files stay manifest-covered).
 # Covers: bin, lib, share/applications, share/autostart, share/dbus-1/interfaces,
-# share/icons, share/kglobalaccel, share/phosphor-works/placement-hosts,
+# share/icons, share/kglobalaccel, the control modules under <plugins>/phosphor-works/control, share/phosphor-works/placement-hosts,
 # the shader pack and curve directories under share/phosphor-works (their empty
 # directories only, in step 3),
 # share/phosphor-works/plasmazones, the private library directory, share/licenses/plasmazones
@@ -97,6 +97,10 @@ set(KNOWN_FILES
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_ICONDIR@/hicolor-light/scalable/apps/org.phosphor_works.Facet.svg"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_PLUGINDIR@/kwin/effects/plugins/kwin_effect_plasmazones.so"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_PLUGINDIR@/plasma/kcms/systemsettings/kcm_plasmazones_about.so"
+    # The control modules that the settings app loads. A copy that stays
+    # behind is the first one that the module catalog finds.
+    "$ENV{DESTDIR}@KDE_INSTALL_FULL_PLUGINDIR@/@PHOSPHOR_SUITE_DIRECTORY_NAME@/control/placement.so"
+    "$ENV{DESTDIR}@KDE_INSTALL_FULL_PLUGINDIR@/@PHOSPHOR_SUITE_DIRECTORY_NAME@/control/plasmazones.so"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_APPDIR@/kcm_plasmazones_about.desktop"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_DATADIR@/systemsettings/categories/settings-windowmanagement-plasmazones.desktop"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_SYSTEMDUSERUNITDIR@/plasmazones.service"
@@ -184,6 +188,8 @@ set(PARENT_DIRS
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_QMLDIR@/org/kde/kcms"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_QMLDIR@/org/kde"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_QMLDIR@/org"
+    "$ENV{DESTDIR}@KDE_INSTALL_FULL_PLUGINDIR@/@PHOSPHOR_SUITE_DIRECTORY_NAME@/control"
+    "$ENV{DESTDIR}@KDE_INSTALL_FULL_PLUGINDIR@/@PHOSPHOR_SUITE_DIRECTORY_NAME@"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_PLUGINDIR@/kwin/effects/plugins"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_PLUGINDIR@/kwin/effects"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_PLUGINDIR@/kwin"
