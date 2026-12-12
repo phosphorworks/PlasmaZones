@@ -46,6 +46,8 @@
 #include <algorithm>
 #include <memory>
 
+#include <sys/stat.h>
+
 using namespace PlasmaZones;
 using PlasmaZones::TestHelpers::PlasmaZonesModuleHarness;
 
@@ -350,6 +352,41 @@ private Q_SLOTS:
         stage(domain, name, QStringLiteral("1002:73bf"));
         QCOMPARE(valueOf(domain, name), QVariant(QStringLiteral("1002:73bf")));
         QVERIFY(domain->isDirty());
+    }
+
+    /// startupGpuDevice is the device of the last start of the daemon. A
+    /// device saved while the daemon is stopped becomes startupGpuDevice when
+    /// the daemon starts, with one signal. A stop changes nothing.
+    void rendering_startupDeviceFollowsTheFileWhenTheDaemonStarts()
+    {
+        if (!isPrivateTestBus(QDBusConnection::sessionBus())) {
+            QSKIP("The test needs the private session bus of the test isolation.");
+        }
+        PlasmaZonesModuleHarness harness;
+        QVERIFY2(harness.loaded, qPrintable(harness.error));
+        PhosphorControl::StagingDomain* domain = harness.extension(QStringLiteral("rendering"));
+        QVERIFY(domain != nullptr);
+        QVERIFY(!daemonRunning(harness));
+        QSignalSpy moved(domain, SIGNAL(startupGpuDeviceChanged()));
+        const QString saved = QStringLiteral("10de:2684");
+        stage(domain, QStringLiteral("gpuDevice"), saved);
+        domain->apply();
+        QVERIFY(!domain->isDirty());
+        QCOMPARE(domain->property("startupGpuDevice").toString(), HostSettings::defaultGpuDevice());
+        QCOMPARE(moved.count(), 0);
+
+        BusDaemon daemon;
+        if (!daemon.registered()) {
+            QSKIP("The test needs the private session bus of the test isolation.");
+        }
+        QTRY_VERIFY(daemonRunning(harness));
+        QCOMPARE(domain->property("startupGpuDevice").toString(), saved);
+        QCOMPARE(moved.count(), 1);
+
+        daemon.stop();
+        QTRY_VERIFY(!daemonRunning(harness));
+        QCOMPARE(domain->property("startupGpuDevice").toString(), saved);
+        QCOMPARE(moved.count(), 1);
     }
 
     void eachDomain_applyAsksTheDaemonToReload_data()
@@ -780,7 +817,8 @@ private Q_SLOTS:
     /// The config backends of the modules save what is staged in them when
     /// the controller goes. The SettingsHost goes before the controller and
     /// discards the staged edits, so an edit that the user did not save
-    /// never reaches the file. Without the host, the edit reaches the file.
+    /// never reaches the file, and no write replaces the file. Without the
+    /// host, the edit reaches the file.
     void closingTheApp_leavesTheFileAsSaved_data()
     {
         QTest::addColumn<bool>("withHost");
@@ -791,7 +829,9 @@ private Q_SLOTS:
     void closingTheApp_leavesTheFileAsSaved()
     {
         QFETCH(bool, withHost);
-        auto harness = std::make_unique<PlasmaZonesModuleHarness>();
+        // The file exists, as it does after the first save, so a write would
+        // replace it.
+        auto harness = std::make_unique<PlasmaZonesModuleHarness>(QByteArrayLiteral(R"({"_version": 11})"));
         QVERIFY2(harness->loaded, qPrintable(harness->error));
         harness->root.setAutoRemove(false);
         const QString rootPath = harness->root.path();
@@ -803,6 +843,14 @@ private Q_SLOTS:
         const QString path = harness->configPath;
         PhosphorControl::StagingDomain* focused = harness->extension(QStringLiteral("focusedMode"));
         QVERIFY(focused != nullptr);
+        // A write replaces the file atomically, so the file then has another
+        // inode.
+        const auto inodeOf = [&path] {
+            struct stat info{};
+            return ::stat(QFile::encodeName(path).constData(), &info) == 0 ? static_cast<qint64>(info.st_ino) : -1;
+        };
+        const qint64 inodeBefore = inodeOf();
+        QVERIFY(inodeBefore != -1);
 
         stage(focused, QStringLiteral("focusedMode"), QStringLiteral("covered"));
         QVERIFY(harness->app.isDirty());
@@ -816,6 +864,9 @@ private Q_SLOTS:
                                                                          HostSettings::focusedModeKey())
                                    .toString();
         QCOMPARE(stored == QLatin1String("covered"), !withHost);
+        if (withHost) {
+            QCOMPARE(inodeOf(), inodeBefore);
+        }
     }
 
     /// The picker of the rendering section lists Automatic first. A
