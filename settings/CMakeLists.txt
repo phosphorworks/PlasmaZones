@@ -48,6 +48,9 @@ set(plasmazones_settings_SRCS
     # The chords that the shortcut overlay lists.
     src/app/shortcutreference.h
     src/app/shortcutreference.cpp
+    # The simple or advanced mode, kept between runs.
+    src/appstate/uimode.h
+    src/appstate/uimode.cpp
     src/appstate/whatsnewhistory.h
     src/appstate/whatsnewhistory.cpp
 )
@@ -118,7 +121,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/SettingsCatalogs.cmake)
 # (settings/cmake/SettingsCatalogs.cmake) from the sources of that part: the
 # C++, the QML through the stubs of tools/qml-i18n-stubs.py, and for a module
 # the strings of its metadata (MODULE_STRINGS_FILE, context
-# PhosphorControlModule). The placement module is in phosphor-engine-libs: its
+# PhosphorControlModule). The placement module is in phosphor-engine-libs. Its
 # C++ and its QML translate in the context PhosphorPlacementSettings. One
 # lupdate run for each catalog, so -no-obsolete drops only what the part no
 # longer uses. See cmake/PhosphorTranslations.cmake for the main catalog.

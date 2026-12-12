@@ -24,6 +24,7 @@
 #include <QRect>
 #include <QRegularExpression>
 #include <QScreen>
+#include <QSet>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -32,6 +33,7 @@
 #include "app/settingsaddress.h"
 #include "app/shellsearch.h"
 #include "app/shortcutreference.h"
+#include "appstate/uimode.h"
 #include "appstate/whatsnewhistory.h"
 #include "appstate/windowgeometry.h"
 #include "common/engineruntimenamespace.h"
@@ -343,6 +345,7 @@ private Q_SLOTS:
         QTest::newRow("new address") << QStringLiteral("placement:general#plasmazones:gpuDevice")
                                      << QStringLiteral("placement:general#plasmazones:gpuDevice");
         QTest::newRow("new about") << QStringLiteral("plasmazones:about") << QStringLiteral("plasmazones:about");
+        QTest::newRow("empty anchor") << QStringLiteral("general#") << QStringLiteral("placement:general");
         QTest::newRow("category") << QStringLiteral("@category/system") << QStringLiteral("@category/system");
         QTest::newRow("unknown") << QStringLiteral("nowhere#x") << QStringLiteral("nowhere#x");
     }
@@ -356,8 +359,18 @@ private Q_SLOTS:
         QCOMPARE(PlasmaZones::settingsAddress(address), expected);
     }
 
+    /// The window opens the overview when the command line names no page, as
+    /// the built-in pages did. Otherwise it opens the page of the command line.
+    void startAddress_isTheOverviewWhenTheCommandLineNamesNoPage()
+    {
+        QCOMPARE(PlasmaZones::startAddress(QString()), QStringLiteral("placement:overview"));
+        QCOMPARE(PlasmaZones::startAddress(QStringLiteral("snapping-layouts")), QStringLiteral("snapping-layouts"));
+        QCOMPARE(PlasmaZones::settingsAddress(PlasmaZones::startAddress(QString())),
+                 QStringLiteral("placement:overview"));
+    }
+
     /// Every page of the metadata of the placement module before the module
-    /// loader is a page of the placement module now.
+    /// loader is a page of the pinned placement module now.
     void settingsAddress_coversEveryOldPage()
     {
         const QStringList lines =
@@ -369,8 +382,16 @@ private Q_SLOTS:
             }
         }
         QCOMPARE(pages.size(), 76);
+        QFile moduleFile(QStringLiteral(P_PLACEMENT_MODULE_JSON));
+        QVERIFY2(moduleFile.open(QIODevice::ReadOnly), qPrintable(moduleFile.fileName()));
+        QSet<QString> modulePages;
+        for (const QJsonValue& value :
+             QJsonDocument::fromJson(moduleFile.readAll()).object().value(QLatin1String("Pages")).toArray()) {
+            modulePages.insert(value.toObject().value(QLatin1String("Id")).toString());
+        }
         for (const QString& page : pages) {
             QCOMPARE(PlasmaZones::settingsAddress(page), QStringLiteral("placement:") + page);
+            QVERIFY2(modulePages.contains(page), qPrintable(page));
         }
     }
 
@@ -455,6 +476,47 @@ private Q_SLOTS:
         shortcuts.refresh();
         QCOMPARE(changed.count(), 2);
         QCOMPARE(shortcuts.openSettingsShortcut(), QString());
+
+        // A file that does not read keeps the chords that the overlay lists,
+        // and does not show the defaults as if they were saved.
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        file.write("{ not json");
+        file.close();
+        shortcuts.refresh();
+        QCOMPARE(changed.count(), 2);
+        QCOMPARE(shortcuts.openSettingsShortcut(), QString());
+        QCOMPARE(shortcuts.openEditorShortcut(), QStringLiteral("Meta+F2"));
+    }
+
+    /// A first run opens in the simple mode, although the page registry
+    /// starts in the advanced one. A change of the mode is stored, and the
+    /// next run opens in it.
+    void uiMode_firstRunIsSimpleAndAChangeIsKept()
+    {
+        QSettings().clear();
+        {
+            PhosphorControl::ApplicationController app;
+            QVERIFY(app.registry()->showAdvanced());
+            PlasmaZones::UiMode::keep(*app.registry());
+            QVERIFY(!app.registry()->showAdvanced());
+            QVERIFY(!PlasmaZones::UiMode::storedAdvanced());
+            app.registry()->setShowAdvanced(true);
+            QVERIFY(PlasmaZones::UiMode::storedAdvanced());
+        }
+        PhosphorControl::ApplicationController next;
+        next.registry()->setShowAdvanced(false);
+        PlasmaZones::UiMode::keep(*next.registry());
+        QVERIFY(next.registry()->showAdvanced());
+        QSettings().clear();
+    }
+
+    /// The window draws no badge of its own, so the sidebar shows the dirty
+    /// badge of each row, and the rows of the simple mode show the edits of
+    /// the hidden pages that they stand for.
+    void mainQml_badgesTheDirtyRows()
+    {
+        QVERIFY(readSource("settings/qml/Main.qml").contains(QStringLiteral("sidebar.dirtyBadges: true")));
+        QVERIFY(!readSource("settings/qml/Main.qml").contains(QStringLiteral("sidebar.trailingDelegate")));
     }
 
     /// The search of the window lists the shortcut overlay as an action, and
