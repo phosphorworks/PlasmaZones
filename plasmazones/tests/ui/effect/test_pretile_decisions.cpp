@@ -283,6 +283,33 @@ private Q_SLOTS:
     {
         QVERIFY(owedPlacementWaits(/*minimized=*/false, /*fullscreen=*/false, /*maximized=*/true));
     }
+
+    // ── maximizedFrameNeedsArea ──────────────────────────────────────────────
+    // A strip window maximized while another column is active keeps the frame
+    // at its strip position, off the output. On its own workspace that does not
+    // tile, the frame must become the maximize area (PlasmaZones#144).
+    void maximizedFrame_offTheArea_getsTheArea()
+    {
+        const QRect area(0, 0, 975, 768);
+        QVERIFY(maximizedFrameNeedsArea(false, false, /*fullMaximize=*/true, false, QRect(-838, 0, 975, 768), area));
+    }
+    void maximizedFrame_onTheArea_staysAsItIs()
+    {
+        const QRect area(0, 0, 975, 768);
+        QVERIFY(!maximizedFrameNeedsArea(false, false, true, false, area, area));
+    }
+    // A hidden, presenting or partly maximized window, a window on more than
+    // one desktop or activity, or a window with no known area keeps its frame.
+    void maximizedFrame_otherStates_stayAsTheyAre()
+    {
+        const QRect area(0, 0, 975, 768);
+        const QRect off(-838, 0, 975, 768);
+        QVERIFY(!maximizedFrameNeedsArea(/*minimized=*/true, false, true, false, off, area));
+        QVERIFY(!maximizedFrameNeedsArea(false, /*fullscreen=*/true, true, false, off, area));
+        QVERIFY(!maximizedFrameNeedsArea(false, false, /*fullMaximize=*/false, false, off, area));
+        QVERIFY(!maximizedFrameNeedsArea(false, false, true, false, off, QRect()));
+        QVERIFY(!maximizedFrameNeedsArea(false, false, true, /*spansContexts=*/true, off, area));
+    }
 };
 
 QTEST_MAIN(TestPreTileDecisions)
