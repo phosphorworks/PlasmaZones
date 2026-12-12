@@ -83,10 +83,10 @@ set(PLASMAZONES_DEP_phosphor-libs_SHA256 "5abc108892d0c2b958f17cecfe00e58ce4e24a
 # engine runtime the daemon embeds. Added as a subproject after phosphor-libs, so
 # it builds on this tree's phosphor-libs and its own pin is not used. A commit, so
 # VERSION is the commit hash.
-set(PLASMAZONES_DEP_phosphor-engine-libs_VERSION "471079d4425bab25da6a994a75af68f3b341ff99")
-set(PLASMAZONES_DEP_phosphor-engine-libs_URL "${PHOSPHOR_FORGE}/phosphor-engine-libs/archive/471079d4425bab25da6a994a75af68f3b341ff99.tar.gz")
-set(PLASMAZONES_DEP_phosphor-engine-libs_FILE "phosphor-engine-libs-471079d4425bab25da6a994a75af68f3b341ff99.tar.gz")
-set(PLASMAZONES_DEP_phosphor-engine-libs_SHA256 "b72fac48f7c30b14035b03763d956ad48570858aef78bd9db4f07f0f311fe216")
+set(PLASMAZONES_DEP_phosphor-engine-libs_VERSION "b7737e7a1c019aaba6b3f84eef4b5bfe730aa56f")
+set(PLASMAZONES_DEP_phosphor-engine-libs_URL "${PHOSPHOR_FORGE}/phosphor-engine-libs/archive/b7737e7a1c019aaba6b3f84eef4b5bfe730aa56f.tar.gz")
+set(PLASMAZONES_DEP_phosphor-engine-libs_FILE "phosphor-engine-libs-b7737e7a1c019aaba6b3f84eef4b5bfe730aa56f.tar.gz")
+set(PLASMAZONES_DEP_phosphor-engine-libs_SHA256 "903c770ca27c7ce69e49b0a64eb1ec149071b4a9218554e3cc4aa041b0324b80")
 
 # The phosphor-components commit (LGPL-2.1-or-later,
 # phosphorworks/phosphor-components): the Phosphor.Components QML module the
