@@ -10,6 +10,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.6.2] - 2026-12-13
+
 ### Added
 
 - **Rules can match the window tag**: an application can give a window a tag that names its role, for example the "region-editor" tag of the Spectacle region selector. The rules editor has the field "Window tag".
@@ -27,6 +29,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Snapped windows on other desktops stay snapped after the monitor sleeps**: a monitor can drop its connection in sleep or idle and come back. A snapped window on a desktop out of view then lost its snapped look. It came back with its title bar and without its border, and it could stay out of its zone. Now it gets its zone again, and it has no title bar when "Hide title bars" is on. This also holds when the desktop in view on that monitor tiles or scrolls. ([#163](https://github.com/phosphorworks/PlasmaZones/issues/163))
 - **Parked windows stay below the screen across a desktop switch**: in the scrolling mode, the strip parks some windows below the screen. When you came back to their desktop, their title bars showed at the bottom edge of the screen. A bottom panel that hides when a window covers it could then hide and show again. These windows now stay below the screen until the strip scrolls them into view. ([#140](https://github.com/phosphorworks/PlasmaZones/issues/140))
 - **Parked windows come back when PlasmaZones stops**: when the PlasmaZones daemon stops, each window that the scrolling strip parked below the screen now comes back onto the screen. It goes to the place it had before the strip took it, or to the center of the screen. Earlier it stayed below the screen, and later only its title bar showed at the bottom edge. When the daemon starts again, the strip places these windows again. ([#141](https://github.com/phosphorworks/PlasmaZones/issues/141))
+- **A hidden tab no longer flies in from the bottom edge**: with "Group windows of the same application as tabs" on, the scrolling strip keeps the hidden tabs of a column below the screen. When you closed the shown tab of a column, the next tab sometimes flew in from the bottom edge of the screen. Now it appears in its column. ([#152](https://github.com/phosphorworks/PlasmaZones/issues/152))
 - **A maximize holds when only some desktops scroll**: with "Maximized windows get their own workspace" on, a window that you maximized in the scrolling strip was un-maximized on its own workspace at once, and came back to the strip. This occurred when the own workspace used no placement mode. For example, snapping and tiling were off, and a rule set the scrolling mode for one desktop only. Now the window stays maximized on its own workspace until you restore it. ([#137](https://github.com/phosphorworks/PlasmaZones/issues/137))
 - **A screen capture no longer moves the screen to an empty workspace**: with "Fullscreen windows get their own workspace" on, the region selector of Spectacle opened a workspace of its own. The screen went there for the time of the selection. A dialog, a notification or a window that keeps out of the task bar no longer gets an own workspace either ([#136](https://github.com/phosphorworks/PlasmaZones/issues/136)).
 - **The tab indicator takes clicks during a screen recording**: while Spectacle recorded a region, a click on a tab of the tab indicator did nothing. The input-transparent frame of the recording, which is over every desktop, was read as a window over the indicator ([#136](https://github.com/phosphorworks/PlasmaZones/issues/136)).
@@ -2896,7 +2899,8 @@ Initial packaged release. Wayland-only (X11 support removed). Requires KDE Plasm
 - Session restoration and rotation after login ([#66])
 - Window tracking: snap/restore behavior, zone clearing, startup timing, rotation zone ID matching, floating window exclusion
 
-[Unreleased]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.1...HEAD
+[Unreleased]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.2...HEAD
+[3.6.2]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.1...v3.6.2
 [3.6.1]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.0...v3.6.1
 [3.6.0]: https://github.com/phosphorworks/PlasmaZones/compare/v3.5.5...v3.6.0
 [3.5.5]: https://git.phosphor-works.org/phosphor-works-archive/PlasmaZones/compare/v3.5.4...v3.5.5
