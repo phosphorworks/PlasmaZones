@@ -14,6 +14,13 @@
 // selection, say), so the caller replays the press at once and the rest of
 // the drag goes through as usual.
 //
+// A filter ahead of the caller can consume the release (an effect's mouse
+// interception, an interactive move, the lock screen). The caller then hands
+// the hold the buttons that are down now on each pointer event (sync), and a
+// button that is up leaves the hold. Without that, a later travel replayed a
+// press of a button that was already up, and the compositor kept it pressed:
+// each wheel turn then scrolled the strip with no button held.
+//
 // Pure state, no compositor: the input filter (input_filter.cpp) performs
 // what this decides.
 
@@ -72,6 +79,16 @@ public:
         }
         m_held &= ~dragged;
         return dragged;
+    }
+
+    /// The buttons that are down now are @p down. Each held button that is
+    /// not among them was released where this hold could not see it, so it
+    /// leaves the hold with no replay: the window never saw its press, and
+    /// a replay now would press a button that is up.
+    void sync(Qt::MouseButtons down)
+    {
+        m_held &= down;
+        m_used &= down;
     }
 
     /// A wheel chord fired with @p buttons held. Each held button among them

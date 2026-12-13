@@ -56,12 +56,14 @@ class PlasmaZonesEffect;
  * BEFORE this one and consumes every pointer event for the effect, so a
  * pointer press over a hovered pill reaches PlasmaZonesEffect::pointerButton
  * and never this filter. This filter's pill press branch therefore covers
- * touch (no hover, no interception) and a press that arrives with no prior
- * motion. The same split applies to the tab WHEEL: the interception is held
- * for as long as the pointer sits over a pill, so an unmodified wheel there
- * arrives at PlasmaZonesEffect::pointerAxis, which routes both axis gestures
- * in this filter's order. This filter's axis branch covers the residual
- * cases where no interception is held. Hover updates gate on "some payload exists"
+ * touch (no hover, no interception), a press that arrives with no prior
+ * motion, and a press while another button is down (the hover takes no
+ * interception then, so a release it would consume cannot go astray).
+ * The same split applies to the tab WHEEL: the interception is held for as
+ * long as the pointer sits over a pill, so an unmodified wheel there arrives
+ * at PlasmaZonesEffect::pointerAxis, which routes both axis gestures in this
+ * filter's order. This filter's axis branch covers the residual cases where
+ * no interception is held. Hover updates gate on "some payload exists"
  * (TilingHandler::updateScrollTabHover), so a desktop with no tabbed column
  * pays one branch per motion.
  *
@@ -109,9 +111,9 @@ public:
 private:
     /// Replay the press of a held chord button that no chord used, and with
     /// @p release its release too: the click it was, or the start of a drag
-    /// (#1334). Queued, so the replay is its own event and not one nested
-    /// inside the event this filter is handling, and flagged, so this filter
-    /// lets the replay through.
+    /// (#1334). Sent at once, inside the event this filter is handling, so
+    /// no later event of the same button can overtake it, and flagged, so
+    /// this filter lets the replay through.
     void replayHeldButton(quint32 nativeButton, KWin::InputDevice* device, bool release);
     /// A mouse button a wheel chord uses as its modifier, held back from the
     /// window under the pointer while it is down (chordbuttonhold.h).

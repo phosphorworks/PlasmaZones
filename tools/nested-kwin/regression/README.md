@@ -276,6 +276,8 @@ daemon died or was replaced.
 | fdaemon-exit-parked | 1, S | when the daemon exits, a parked strip column comes back on the output at its free frame, and every window lies inside the output. After a restart, the strip parks those columns again |
 | ftab-close-parked | 1, S | when the shown tab of a two-tab column closes, the hidden tab comes into its column from its park, not from the bottom edge of the output |
 | ftab-join-parked | 1, S | a new window that joins a parked column as a tab leaves the old window of the column at its park, and the close of the new tab brings the hidden tab in from there |
+| fchord-button-held | 1, F | a mouse button used as the modifier of the strip's wheel chord (Back) does not reach the window while a chord uses it. A plain click or drag of it does. A click whose motion and release come in one batch leaves the button up, and so does a press whose release a window move consumes. A later wheel turn then does not scroll the strip (#181) |
+| fchord-button-pill | 1, F | a tab indicator does not take the pointer while a mouse button is down. A Back chord across the indicator reaches no window. A left drag that ends on it reaches the window as a press and a release. With the chord on the left button and the right button down, a left click on a tab shows that tab (#181) |
 
 ## Follow-up probes
 

@@ -42,6 +42,8 @@
 #include <core/rect.h>
 #include <effect/effecthandler.h>
 #include <effect/effectwindow.h>
+#include <input.h>
+#include <pointer_input.h>
 #include <window.h>
 
 #include <QCoreApplication>
@@ -1178,7 +1180,15 @@ void TilingHandler::setScrollTabHoverCursor(bool overPill)
     // being true.
     const bool dragLive =
         m_effect->m_dragTracker->isDragging() || m_effect->m_dragTracker->compositorMoveResizeActive();
-    const bool hold = (overPill && !dragLive) || m_scrollTabPressHeld;
+    // Never TAKE the interception while a pointer button is down: the
+    // interception would consume the release of a press the window already
+    // had (a text selection dragged onto a pill keeps selecting), or of a
+    // wheel-chord button that ScrollOverhangInputFilter holds back, which
+    // then never learns the button came up (#181). An interception already
+    // held stays, so a press it consumed keeps its release.
+    KWin::PointerInputRedirection* pointer = KWin::input() ? KWin::input()->pointer() : nullptr;
+    const bool buttonDown = pointer && pointer->buttons() != Qt::NoButton;
+    const bool hold = (overPill && !dragLive && (m_scrollTabCursorOverridden || !buttonDown)) || m_scrollTabPressHeld;
     if (!KWin::effects) {
         // Belt and braces (the global outlives every effect, see
         // PlasmaZonesEffect::windowOutput): the latch records no interception.
