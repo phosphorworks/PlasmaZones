@@ -65,6 +65,12 @@ in
         # Start after the Wayland/graphical session is up (set by plasma-session).
         PartOf = [ "graphical-session.target" ];
         After = [ "graphical-session.target" ];
+        # Gate startup and D-Bus activation on a KDE Plasma session so non-KDE
+        # sessions (including another org.phosphor_works.Placement host) never
+        # spawn plasmazonesd. AssertEnvironment= fails the start job immediately
+        # without entering the "failed" state, so dbus-broker does not wait out
+        # the activation timeout.
+        AssertEnvironment = "XDG_CURRENT_DESKTOP=KDE";
       };
       Service = {
         ExecStart = "${cfg.package}/bin/plasmazonesd";
@@ -72,9 +78,10 @@ in
         Restart = "on-failure";
         RestartSec = 3;
         # As in the packaged plasmazones.service: SIGABRT is Qt's qFatal, and
-        # 69 is the daemon's "not a session it serves" exit (no Wayland or no
-        # KWin), which graphical-session.target reaches under GNOME, Sway or
-        # X11. Neither is retried.
+        # 69 is the daemon's "not a session it serves" exit. AssertEnvironment
+        # stops non-KDE sessions before launch, and exit 69 covers KDE sessions
+        # without Wayland, KWin, or Vulkan (such as KDE on X11). Neither is
+        # retried.
         RestartPreventExitStatus = "SIGABRT 69";
       };
       Install = lib.mkIf cfg.autostart {

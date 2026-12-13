@@ -6,6 +6,15 @@ Description=PlasmaZones Window Placement Daemon
 Documentation=https://github.com/phosphorworks/PlasmaZones
 PartOf=graphical-session.target
 After=plasma-workspace.target plasma-kglobalaccel.service
+# Gate startup and D-Bus activation on a KDE Plasma session. startplasma sets
+# XDG_CURRENT_DESKTOP to exactly "KDE" before starting plasma-workspace.target
+# (see plasmazones/src/main.cpp). In any other session, such as a Phosphor
+# compositor session, AssertEnvironment= fails the start job immediately. It
+# never spawns plasmazonesd and keeps the unit out of the "failed" state. Use
+# AssertEnvironment= rather than ConditionEnvironment=. A false Condition*=
+# reports job success while the unit stays inactive, which leaves dbus-broker
+# waiting for activation to time out.
+AssertEnvironment=XDG_CURRENT_DESKTOP=KDE
 
 [Service]
 # Type=simple, not Type=dbus with BusName=. systemd stops a Type=dbus unit
