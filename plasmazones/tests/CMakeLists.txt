@@ -428,6 +428,8 @@ target_link_libraries(test_autotile_tile_request_validation PRIVATE PhosphorComp
 # ═══════════════════════════════════════════════════════════════════════════════
 p_add_test(test_autotile_per_screen_desktop autotile/behavior/test_autotile_per_screen_desktop.cpp)
 target_link_libraries(test_autotile_per_screen_desktop PRIVATE PhosphorTileEngine::PhosphorTileEngine)
+p_add_test(test_autotile_screen_rename autotile/state/test_autotile_screen_rename.cpp)
+target_link_libraries(test_autotile_screen_rename PRIVATE PhosphorTileEngine::PhosphorTileEngine)
 
 # Accepting a virtual screen ID needs the manager to resolve real virtual
 # geometry, which needs a backing physical screen — link the
