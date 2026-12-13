@@ -123,6 +123,35 @@ private Q_SLOTS:
         QCOMPARE(hold.motion(QPointF(20, 0), 8.0), Qt::MouseButtons(Qt::BackButton));
         QCOMPARE(hold.held(), Qt::MouseButtons(Qt::ForwardButton));
     }
+
+    // A filter ahead of the hold consumed the release (an effect's mouse
+    // interception, a window move). The next pointer event shows the button
+    // up, so it leaves the hold, and a later travel replays no press: a
+    // replayed press of a button that is up stays pressed in the compositor,
+    // and the wheel then scrolls the strip with no button held.
+    void lostRelease_thenTravel_replaysNoPress()
+    {
+        ChordButtonHold hold;
+        QVERIFY(hold.press(Qt::BackButton, true, QPointF(0, 0)));
+        // (the release never reaches us)
+        hold.sync(Qt::NoButton);
+        QCOMPARE(hold.held(), Qt::MouseButtons());
+        QCOMPARE(hold.motion(QPointF(100, 0), 8.0), Qt::MouseButtons());
+        QCOMPARE(hold.release(Qt::BackButton), Release::PassThrough);
+    }
+
+    // Only the buttons that are up leave the hold. One still down keeps its
+    // state and its chord mark.
+    void sync_keepsTheButtonsThatAreDown()
+    {
+        ChordButtonHold hold;
+        QVERIFY(hold.press(Qt::BackButton, true));
+        QVERIFY(hold.press(Qt::ForwardButton, true));
+        hold.chordFired(Qt::ForwardButton);
+        hold.sync(Qt::ForwardButton | Qt::LeftButton);
+        QCOMPARE(hold.held(), Qt::MouseButtons(Qt::ForwardButton));
+        QCOMPARE(hold.release(Qt::ForwardButton), Release::Swallow);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestChordButtonHold)

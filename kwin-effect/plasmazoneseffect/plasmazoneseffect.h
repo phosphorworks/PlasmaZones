@@ -225,8 +225,8 @@ public:
     void grabbedKeyboardEvent(QKeyEvent* e) override;
     /// Pointer events delivered while this effect holds the mouse
     /// interception — which it does for exactly the span the pointer is over
-    /// a compositor-drawn scrolling tab pill (the pointing-hand cursor is
-    /// only honored under interception), plus the span of a left press that
+    /// a compositor-drawn scrolling tab pill with no button down (the
+    /// pointing-hand cursor is only honored under interception), plus the span of a left press that
     /// started on a pill (held so the release pairs with the press for the
     /// effect, never for the window underneath). Motion keeps the pill hover
     /// tracking and releases the interception the moment the pointer leaves

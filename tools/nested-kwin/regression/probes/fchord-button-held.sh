@@ -11,9 +11,13 @@
 # Asserts: Back held while the wheel turns two notches moves the strip's focus, and w logs no Back
 #   press and no Back release. A plain Back click with no wheel reaches w as one press and one
 #   release, and so does a Back drag of 60 px with no wheel (its press is sent when it starts to
-#   travel).
-# A FAIL means: the chord's button reached the window (a browser goes back a page), or the hold
-#   ate an ordinary click.
+#   travel). A Back click whose last motion and release come in one batch of input reaches w
+#   as a press and then a release, and a wheel turn after it leaves the strip alone. A Back
+#   press whose release a window move consumes reaches w as nothing, and a pointer move and a
+#   wheel turn after it leave the strip alone.
+# A FAIL means: the chord's button reached the window (a browser goes back a page), the hold
+#   ate an ordinary click, or the compositor kept Back pressed after its release, so the wheel
+#   scrolls the strip with no button held (the scroll gets stuck).
 set -u
 NEST="$1"
 LOG="$2"
@@ -68,4 +72,35 @@ fake abs "$PX" "$PY" wait 200 down 275 wait 100 path "$PX" "$PY" $((PX + 60)) "$
 echo "  log: $(tr '\n' ' ' < "$BLOG")"
 check "Back presses w received from the drag" "$(grep -c '^press 8$' "$BLOG")" -eq 1
 check "Back releases w received from the drag" "$(grep -c '^release 8$' "$BLOG")" -eq 1
+
+# The press of a drag is replayed from the motion. When the release waits in the same batch
+# of input, the replay must still come first, or KWin keeps Back pressed after the release.
+echo "== Back clicked while the pointer travels 20 px, the motion and the release in one batch"
+: > "$BLOG"
+activate w
+fake abs "$PX" "$PY" wait 200 down 275 wait 100 abs $((PX + 20)) "$PY" now up 275 wait 500
+echo "  log: $(tr '\n' ' ' < "$BLOG")"
+check "Back presses w received from the click" "$(grep -c '^press 8$' "$BLOG")" -eq 1
+check "the press came before the release" "$(grep -m1 ' 8$' "$BLOG")" = "press 8"
+check "Back releases w received from the click" "$(grep -c '^release 8$' "$BLOG")" -eq 1
+A1=$(activecap)
+fake wheel -15 wait 300 wheel -15 wait 500
+check "a wheel with no button held after the click left the strip's focus" "$(activecap)" = "$A1"
+
+# KWin's move filter, ahead of the effect's, consumes every button event while a window
+# moves, so the effect never sees this Back release. The hold must drop the button, and not
+# replay its press when the pointer travels later.
+echo "== Back pressed, then released during a Meta+left window move"
+: > "$BLOG"
+activate w
+fake abs "$PX" "$PY" wait 200 down 275 wait 100 keydown 125 wait 50 down left wait 150 \
+    path "$PX" "$PY" $((PX + 40)) "$PY" 5 30 wait 100 up 275 wait 100 up left wait 50 keyup 125 wait 300 \
+    path $((PX + 40)) "$PY" $((PX + 40)) $((PY + 40)) 5 30 wait 500
+sleep 1
+echo "  log: $(tr '\n' ' ' < "$BLOG")"
+check "Back presses w received after the lost release" "$(grep -c '^press 8$' "$BLOG")" -eq 0
+check "Back releases w received after the lost release" "$(grep -c '^release 8$' "$BLOG")" -eq 0
+A2=$(activecap)
+fake wheel -15 wait 300 wheel -15 wait 500
+check "a wheel with no button held after the move left the strip's focus" "$(activecap)" = "$A2"
 finish
