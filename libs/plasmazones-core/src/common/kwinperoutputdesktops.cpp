@@ -5,6 +5,7 @@
 #ifdef PLASMAZONES_USE_KDE_FRAMEWORKS
 #include <KConfig>
 #include <KConfigGroup>
+#include <kconfig_version.h>
 #endif
 
 namespace PlasmaZones {
@@ -34,7 +35,13 @@ bool enableKWinPerOutputVirtualDesktops()
         return false;
     }
     windows.writeEntry(kwinPerOutputVirtualDesktopsKey(), true);
+    // KConfig 6.33 deprecates sync() for syncNow(). The caller reads the
+    // result, so the write must finish before this returns.
+#if KCONFIG_VERSION >= QT_VERSION_CHECK(6, 33, 0)
+    return kwinrc.syncNow();
+#else
     return kwinrc.sync();
+#endif
 #else
     return false;
 #endif
