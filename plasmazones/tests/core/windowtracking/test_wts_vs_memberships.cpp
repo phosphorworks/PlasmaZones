@@ -343,6 +343,40 @@ private Q_SLOTS:
         QVERIFY2(!old || !m_engine->holdsWindowInState(kWindow, old), "the old id no longer holds it");
     }
 
+    // The screen that had focus last follows the flip too (workspace#102).
+    // FAILS with the last-active id left under the old id: navigation with no
+    // screen hint then falls back to an id that no monitor answers to.
+    void renameScreen_movesTheLastActiveScreen()
+    {
+        const QString renamed = QStringLiteral("DP-9");
+        m_engine->windowFocused(kWindow, kPhys);
+        QCOMPARE(m_engine->lastActiveScreenId(), kPhys);
+
+        m_engine->renameScreen(kPhys, renamed);
+
+        QCOMPARE(m_engine->lastActiveScreenId(), renamed);
+    }
+
+    // The desktop that the monitor shows follows the flip, so a window that
+    // reaches the monitor under its new id lands on that desktop. FAILS with
+    // the engine's per-output desktop left under the old id: the new id then
+    // reads the global desktop 1.
+    void renameScreen_keepsTheShownDesktop()
+    {
+        const QString renamed = QStringLiteral("DP-9");
+        show(2);
+        m_service->assignWindowToZone(kWindow, m_zoneIds[0], kPhys, 2);
+
+        m_engine->renameScreen(kPhys, renamed);
+        m_engine->migrateWindowToScreen(kWindow, renamed);
+
+        SnapState* store = storeFor(renamed, 2);
+        QVERIFY2(store, "the new id's desktop 2 store exists");
+        QVERIFY(m_engine->holdsWindowInState(kWindow, store));
+        const SnapState* desktopOne = storeFor(renamed, 1);
+        QVERIFY2(!desktopOne || !m_engine->holdsWindowInState(kWindow, desktopOne), "desktop 1 does not take it");
+    }
+
 private:
     /// Every desktop-1 and desktop-2 context of both halves runs @p layout.
     void shareTheLayout(const QStringList& vsIds, PhosphorZones::Layout* layout)
