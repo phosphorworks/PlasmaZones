@@ -1,6 +1,23 @@
 {
     "releases": [
         {
+            "version": "3.6.2",
+            "date": "2026-12-13",
+            "highlights": [
+                "New: A rule can keep a window out of the own workspaces, and premade rules keep capture overlays out",
+                "Changed: A mouse resize of a centered column in the scrolling strip moves both edges",
+                "Fixed: Tiled and scrolled desktops keep their windows when a second monitor of the same model connects",
+                "Fixed: Snapped windows on other desktops stay snapped after the monitor sleeps (#163)",
+                "Fixed: A maximized window stays maximized on its own workspace when that workspace uses another placement mode or none (#137, #143, #145)",
+                "Fixed: A screen capture no longer moves the screen to an empty workspace (#136)",
+                "Fixed: Only the maximized tab leaves its column (#139)",
+                "Fixed: Parked windows stay below the screen across a desktop switch, and come back when PlasmaZones stops (#140, #141)",
+                "Fixed: The wheel stops scrolling the strip when you release the chord's mouse button (#181)",
+                "Fixed: Closing the settings app keeps the changes of the daemon",
+                "Fixed: Dialogs and scroll bars work with Qt 6.12.1 and earlier"
+            ]
+        },
+        {
             "version": "3.6.1",
             "date": "2026-12-10",
             "highlights": [
