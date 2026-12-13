@@ -652,10 +652,9 @@ bool SettingsTransfer::importAll(const QString& filePath)
         // Until then an import does not carry quick-layout slots across, which
         // is what the refusal wording above tells the user.
         if (!DaemonDBus::notifyReload()) {
-            // Same shape as the rules arm below, and the same stakes: the
-            // daemon is still holding its pre-import config, and a backend sync
-            // rewrites the whole document from that in-memory root, so the
-            // imported values get put back at some later flush from any source.
+            // Same shape as the rules arm below. The daemon still holds its
+            // pre-import config and serves it until it reloads. A later write
+            // of the daemon puts back its own changes over the imported keys.
             qCWarning(PlasmaZones::lcCore) << "importAll: the daemon did not reload config.json after the "
                                               "import; it is still serving the pre-import settings";
             Q_EMIT failed(

@@ -306,10 +306,8 @@ void EditorController::reloadLiveConfig()
     // keeps any key edited here and not yet written, and the write that
     // follows carries only those keys, so the editor never writes back a key
     // the settings app changed. The same key changed on both sides goes to
-    // whichever write lands last. (The settings app's own Save still rewrites
-    // the whole file from its copy; it adopts the editor's writes as their
-    // reload reaches it, so only a write landing just before its Save is
-    // lost. See SettingsSession::onExternalSettingsChanged.)
+    // whichever write lands last. The Save of the settings app writes only
+    // its own changes over the file, so it keeps a key that the editor wrote.
     applyEditorOwnedSettings(*backend);
 
     // A Refused or abandoned write leaves its keys edited with nothing to
@@ -481,14 +479,11 @@ EditorController::EditorSettingsWrite EditorController::writeEditorSettingsToDis
     // daemon reparse. Writing only the edited keys onto what disk holds now is
     // what keeps a settings-app change to any other Editor.* key intact.
     //
-    // The reload is load-bearing, not a courtesy. JsonBackend::sync rewrites the
-    // WHOLE document from its in-memory root, and the daemon's root is only
-    // refreshed by a reparse. Without the reload the daemon would keep the
-    // pre-write snapshot and its next flush — any setting change, from any
-    // source — would put the stale Editor.* values back, silently reverting the
-    // editor's settings some arbitrary time later. Group ownership does not
-    // protect against that: the clobber is whole-file, so it does not matter
-    // that the daemon never edits Editor.* itself.
+    // The reload is load-bearing, not a courtesy. The daemon's document is
+    // refreshed only by a reparse. Without the reload, the daemon keeps the
+    // values from before the write and serves them to its clients. A flush of
+    // the daemon writes only its own changes, so it does not put the old
+    // Editor.* values back into the file.
     auto backend = PlasmaZones::createDefaultConfigBackend();
     if (backend->loadFailed()) {
         // The backend would refuse the sync anyway. Saying so here keeps the
