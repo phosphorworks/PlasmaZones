@@ -448,6 +448,39 @@ private Q_SLOTS:
                  "the removed desktop's tuned flag shielded the desktop that took its number");
     }
 
+    // The identifier of an output flips when a monitor of the same model
+    // connects or leaves (workspace#102). A split ratio that the user tuned on
+    // one of its desktops stays tuned under the new id, so a refresh of the
+    // settings does not reset it. FAILS with the tuned flag left under the
+    // old id.
+    void testScreenRename_tunedRatioFollowsTheOutput()
+    {
+        AutotileEngine engine(nullptr, nullptr, nullptr, PlasmaZones::TestHelpers::testRegistry());
+        const QString bare = QStringLiteral("TST:Twin:1");
+        const QString qualified = QStringLiteral("TST:Twin:1/DP-2");
+        Settings settings;
+        engine.setEngineSettings(&settings);
+        settings.setAutotileSplitRatio(0.5);
+        engine.refreshConfigFromSettings();
+        engine.setCurrentDesktopForScreen(bare, 2);
+        engine.setAutotileScreens({bare});
+        engine.windowOpened(QStringLiteral("win1"), bare, 0, 0);
+        engine.windowOpened(QStringLiteral("win2"), bare, 0, 0);
+        QCoreApplication::processEvents();
+        PhosphorTiles::TilingState* state = engine.tilingStateForScreen(bare);
+        QVERIFY(state);
+        state->setSplitRatio(0.7);
+        engine.noteSplitRatioUserTuned(bare);
+
+        engine.renameScreen(bare, qualified);
+        engine.setCurrentDesktopForScreen(qualified, 2);
+        engine.setAutotileScreens({qualified});
+        engine.refreshConfigFromSettings();
+
+        QCOMPARE(engine.tilingStateForScreen(qualified), state);
+        QVERIFY2(qFuzzyCompare(state->splitRatio(), 0.7), "the refresh reset the tuned ratio of the renamed output");
+    }
+
     // The daemon's prune of a shrunk desktop count reaches only the desktops
     // desktopsWithActiveState lists, so a tuned flag no state holds lists its
     // own (F1126).

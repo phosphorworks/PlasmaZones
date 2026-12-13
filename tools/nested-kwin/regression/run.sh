@@ -29,7 +29,8 @@ REPO="$(cd "$HERE/../../.." && pwd)"
 
 # NAME SCRIPT OUTPUTS FLAGS [after=NAME] [kenv=KEY=VALUE ...] [KEY=VALUE ...]
 # FLAGS: X Xwayland, N KWin's permission checks off, F the fakeinput tool (implies N), U the
-# untiledclient test client, S every output 1600x900, W every output 5120x1440 (32:9), K keep the previous probe's state home (with after=NAME, which run.sh runs
+# untiledclient test client, T every Virtual-* output reports one manufacturer and model (the
+# twinoutputs library), S every output 1600x900, W every output 5120x1440 (32:9), K keep the previous probe's state home (with after=NAME, which run.sh runs
 # immediately before), - none. kenv=KEY=VALUE goes into the nested compositor's environment
 # (the effect reads it there), a plain KEY=VALUE into the probe's.
 TABLE='
@@ -295,6 +296,7 @@ fu-dbusctx-spoof-refused fu-dbusctx-spoof-refused.sh 1 -
 fu-dbusctx-settings-errors fu-dbusctx-settings-errors.sh 1 -
 fdbus-typed-array-setting fdbus-typed-array-setting.sh 1 -
 fu-dbusctx-drop-proxy-owner fu-dbusctx-drop-proxy-owner.sh 1 F
+ftwin-output-rename ftwin-output-rename.sh 2 T
 '
 
 usage() { sed -n '7,14p' "$0" | sed 's/^# \{0,1\}//'; }
@@ -404,7 +406,47 @@ for n in "${RUN[@]}"; do
             && cmake --build "$FIB" >> "$FI_LOG" 2>&1 && [ -x "$FIB/fakeinput" ]; then
             FI="$FIB/fakeinput"
         else
-            echo "fakeinput did not build (see $FI_LOG); probes with flag F will not stage" >&2
+            echo "fakeinput did not build (see $FI_LOG). Probes with flag F do not stage." >&2
+        fi
+        break
+        ;;
+    esac
+done
+
+# The twinoutputs library, built once into the build tree when a probe in the run needs it. Every
+# process of the nested session of a probe with flag T preloads it, and the daemon gets it from
+# daemonenv. The installed kwin_wayland has a file capability (cap_sys_nice), and the loader
+# ignores LD_PRELOAD for such a binary. A probe with flag T therefore runs a copy of kwin_wayland
+# from TWBIN. The copy has no file capability, so the nested compositor runs without realtime
+# priority.
+TW=""
+TWBIN=""
+TW_FAIL=""
+TW_LOG="$OUT/twinoutputs-build.log"
+for n in "${RUN[@]}"; do
+    case "$(row "$n" | awk '{ print $4 }')" in
+    *T*)
+        TWB="${PZR_TWINOUTPUTS_BUILD:-$REPO/$BUILD/regression-twinoutputs}"
+        echo "building twinoutputs into $TWB"
+        if { [ -f "$TWB/CMakeCache.txt" ] || cmake -S "$HERE/twinoutputs" -B "$TWB" > "$TW_LOG" 2>&1; } \
+            && cmake --build "$TWB" >> "$TW_LOG" 2>&1 && [ -f "$TWB/libtwinoutputs.so" ]; then
+            TW="$TWB/libtwinoutputs.so"
+            TWBIN="$TWB/bin"
+            # The copy goes to a temporary file beside the target, and mv moves it over the target.
+            # A compositor of another run can still run the old copy, and the kernel refuses to
+            # write a running binary (ETXTBSY).
+            if ! { mkdir -p "$TWBIN" && TWTMP=$(mktemp "$TWBIN/kwin_wayland.XXXXXX") \
+                && cp "$(command -v kwin_wayland)" "$TWTMP" && chmod 755 "$TWTMP" \
+                && mv -f "$TWTMP" "$TWBIN/kwin_wayland"; } >> "$TW_LOG" 2>&1; then
+                rm -f "${TWTMP:-}"
+                TW=""
+                TW_FAIL="the copy of kwin_wayland failed"
+            fi
+        else
+            TW_FAIL="twinoutputs did not build"
+        fi
+        if [ -z "$TW" ]; then
+            echo "$TW_FAIL (see $TW_LOG). Probes with flag T do not stage." >&2
         fi
         break
         ;;
@@ -423,7 +465,7 @@ for n in "${RUN[@]}"; do
             && cmake --build "$UCB" >> "$UC_LOG" 2>&1 && [ -x "$UCB/untiledclient" ]; then
             UC="$UCB/untiledclient"
         else
-            echo "untiledclient did not build (see $UC_LOG); probes with flag U will not stage" >&2
+            echo "untiledclient did not build (see $UC_LOG). Probes with flag U do not stage." >&2
         fi
         break
         ;;
@@ -441,6 +483,14 @@ launch() {
     case "$flags" in *X*) envs+=(PZ_NESTED_XWAYLAND=1) ;; esac
     case "$flags" in *[NF]*) envs+=(KWIN_WAYLAND_NO_PERMISSION_CHECKS=1) ;; esac
     case "$flags" in *K*) envs+=(PZ_NESTED_KEEP_STATE=1) ;; esac
+    local daemonenv=()
+    case "$flags" in *T*)
+        envs+=("LD_PRELOAD=${LD_PRELOAD:+$LD_PRELOAD:}$TW" "PATH=$TWBIN:$PATH")
+        # The library loads before the sanitizer runtime of an ASan build. That
+        # runtime refuses to start in this order unless verify_asan_link_order is 0.
+        daemonenv+=("LD_PRELOAD=${LD_PRELOAD:+$LD_PRELOAD:}$TW" "ASAN_OPTIONS=${ASAN_OPTIONS:+$ASAN_OPTIONS:}verify_asan_link_order=0")
+        ;;
+    esac
     case "$flags" in *S*) size=(1600 900) ;; esac
     case "$flags" in *W*) size=(5120 1440) ;; esac
     : > "$slog"
@@ -482,7 +532,8 @@ launch() {
     # and with activation blocked nothing can take its place.
     local try ok=0
     for try in 1 2 3; do
-        PZ_NESTED_DIR="$NEST" PZ_NESTED_BUILD="$BUILD" "$REPO/tools/nested-kwin/daemon.sh" >> "$slog" 2>&1
+        env "${daemonenv[@]}" PZ_NESTED_DIR="$NEST" PZ_NESTED_BUILD="$BUILD" "$REPO/tools/nested-kwin/daemon.sh" \
+            >> "$slog" 2>&1
         for _ in $(seq 10); do
             if daemon_is_ours; then
                 ok=1
@@ -538,7 +589,14 @@ for name in "${RUN[@]}"; do
     reason=""
     nofi=0
     nouc=0
+    notw=0
     case "$flags" in *F*) [ -n "$FI" ] || nofi=1 ;; esac
+    case "$flags" in *T*)
+        [ -n "$TW" ] || notw=1
+        # drestart (lib.sh) starts the daemon again with the same library.
+        penv+=("PZR_DAEMON_PRELOAD=$TW")
+        ;;
+    esac
     case "$flags" in *U*) [ -n "$UC" ] || nouc=1 ;; esac
     if [ -n "$after" ] && { [ "$LAST_NAME" != "$after" ] || [ "$LAST_RESULT" != PASS ]; }; then
         result=STAGING-FAILED
@@ -549,6 +607,9 @@ for name in "${RUN[@]}"; do
     elif [ "$nouc" = 1 ]; then
         result=STAGING-FAILED
         reason="untiledclient did not build"
+    elif [ "$notw" = 1 ]; then
+        result=STAGING-FAILED
+        reason="$TW_FAIL"
     else
         [ "$first" = 1 ] || sleep "${PZR_SETTLE:-15}"
         first=0
