@@ -6,12 +6,12 @@
 #include "tilinghandler/tilinghandler.h"
 #include "compositor/effectlogging.h"
 
+#include <effect/effecthandler.h>
 #include <input_event.h>
 #include <pointer_input.h>
 #include <chrono>
-#include <QTimer>
 #include <QScopedValueRollback>
-#include <QPointer>
+#include <QTimer>
 #include <window.h>
 #include <workspace.h>
 
@@ -108,7 +108,10 @@ bool ScrollOverhangInputFilter::pointerMotion(KWin::PointerMotionEvent* event)
         tiling->updateScrollTabHover(event->position);
     }
     // A held chord button that travels with no chord is a drag: the window
-    // gets its press now, and the motion and the release that follow.
+    // gets its press now, and the motion and the release that follow. A
+    // held button that is up now lost its release to a filter ahead of this
+    // one, and must not count as a drag (see chordbuttonhold.h).
+    m_chordButtonHold.sync(event->buttons);
     if (m_chordButtonHold.held()) {
         const Qt::MouseButtons dragged = m_chordButtonHold.motion(event->position, kChordButtonDragThreshold);
         const auto bits = static_cast<unsigned>(dragged.toInt());
@@ -132,36 +135,43 @@ bool ScrollOverhangInputFilter::pointerButton(KWin::PointerButtonEvent* event)
     if (m_replayingHeldButton) {
         return false;
     }
-    // A mouse button a wheel chord uses as its modifier (the side Back button
-    // held to scroll the strip) is held back from the window under the
-    // pointer, or a browser goes back a page on every chord (#1334). Ahead of
-    // the pill and the overhang: a held press is not a click on either yet.
-    if (event->state == KWin::PointerButtonState::Pressed) {
-        TilingHandler* tiling = m_effect->tilingHandler();
-        const bool chordable = tiling && tiling->wheelChordUsesButton(event->button, event->modifiers);
-        if (m_chordButtonHold.press(event->button, chordable, event->position, event->nativeButton)) {
-            return true;
-        }
-    } else {
-        switch (m_chordButtonHold.release(event->button)) {
-        case ChordButtonHold::Release::Swallow:
-            return true;
-        case ChordButtonHold::Release::Replay:
-            replayHeldButton(event->nativeButton, event->device, /*release=*/true);
-            return true;
-        case ChordButtonHold::Release::PassThrough:
-            break;
-        }
-    }
+    // KWin sets its button state before any filter runs, so event->buttons
+    // is what is down now, less this button on its release.
+    m_chordButtonHold.sync(event->buttons | event->button);
+    TilingHandler* tiling = m_effect->tilingHandler();
     if (event->state == KWin::PointerButtonState::Released) {
-        // Pair with the consumed press regardless of where the cursor is now
-        // — the client below never saw the press, so it must not see the
-        // release either.
+        bool consumed = true;
         if (m_consumedButtons & event->button) {
+            // Pair with the consumed press regardless of where the cursor is
+            // now — the client below never saw the press, so it must not see
+            // the release either.
             m_consumedButtons &= ~event->button;
-            return true;
+        } else {
+            switch (m_chordButtonHold.release(event->button)) {
+            case ChordButtonHold::Release::Swallow:
+                break;
+            case ChordButtonHold::Release::Replay:
+                replayHeldButton(event->nativeButton, event->device, /*release=*/true);
+                break;
+            case ChordButtonHold::Release::PassThrough:
+                consumed = false;
+                break;
+            }
         }
-        return false;
+        // The tab pills take the pointer only while no button is down
+        // (TilingHandler::setScrollTabHoverCursor), so the last release over
+        // a pill lets the hover take it now, not at the next motion. Queued:
+        // taking the interception inside this event makes KWin move the
+        // pointer focus off the window before the release reaches it, and a
+        // window then never sees the end of a drag that stops on a pill.
+        if (tiling && event->buttons == Qt::NoButton) {
+            QTimer::singleShot(0, m_effect, [effect = m_effect]() {
+                if (TilingHandler* handler = effect->tilingHandler(); handler && KWin::effects) {
+                    handler->updateScrollTabHover(KWin::effects->cursorPos());
+                }
+            });
+        }
+        return consumed;
     }
     // A fresh press proves the previous cycle for this button is over. Filters
     // ordered before this one (lock screen, drag-and-drop, tab box, global
@@ -171,21 +181,29 @@ bool ScrollOverhangInputFilter::pointerButton(KWin::PointerButtonEvent* event)
     // client with a press it never saw released.
     m_consumedButtons &= ~event->button;
     // A press on a compositor-drawn tab pill activates that tab. Tested
-    // BEFORE the overhang: the pills sit over the column they label, and a
-    // pill at a straddler's visible edge must win over retargeting the click
-    // to the column. Reached only when the pill interception is NOT held
-    // (touch, or a press with no prior motion — see the header): a press
-    // over a HOVERED pill is consumed by KWin's Effects filter ahead of this
-    // one and lands on PlasmaZonesEffect::pointerButton instead. Left button
-    // only here; on this path a right or middle press does fall through to
+    // BEFORE the chord hold, so a left button that a wheel chord also uses
+    // still clicks a pill, and BEFORE the overhang: the pills sit over the
+    // column they label, and a pill at a straddler's visible edge must win
+    // over retargeting the click to the column. Reached only when the pill
+    // interception is NOT held (touch, a press with no prior motion, or a
+    // press while another button is down — see the header): a press over a
+    // HOVERED pill is consumed by KWin's Effects filter ahead of this one and
+    // lands on PlasmaZonesEffect::pointerButton instead. Left button only
+    // here; on this path a right or middle press does fall through to
     // whatever is under it. The press is consumed (and its release paired
-    // below), so the column never sees a click it did not get.
-    if (event->button == Qt::LeftButton) {
-        if (TilingHandler* tiling = m_effect->tilingHandler(); tiling && tiling->activateScrollTabAt(event->position)) {
-            m_consumedButtons |= event->button;
-            qCDebug(lcEffect) << "Overhang input filter: consumed press on tab pill at" << event->position;
-            return true;
-        }
+    // above), so the column never sees a click it did not get.
+    if (event->button == Qt::LeftButton && tiling && tiling->activateScrollTabAt(event->position)) {
+        m_consumedButtons |= event->button;
+        qCDebug(lcEffect) << "Overhang input filter: consumed press on tab pill at" << event->position;
+        return true;
+    }
+    // A mouse button a wheel chord uses as its modifier (the side Back button
+    // held to scroll the strip) is held back from the window under the
+    // pointer, or a browser goes back a page on every chord (#1334). Ahead of
+    // the overhang: a held press is not a click there yet.
+    const bool chordable = tiling && tiling->wheelChordUsesButton(event->button, event->modifiers);
+    if (m_chordButtonHold.press(event->button, chordable, event->position, event->nativeButton)) {
+        return true;
     }
     KWin::Window* target = overhangTargetAt(event->position);
     if (!target) {
@@ -200,30 +218,28 @@ bool ScrollOverhangInputFilter::pointerButton(KWin::PointerButtonEvent* event)
 
 void ScrollOverhangInputFilter::replayHeldButton(quint32 nativeButton, KWin::InputDevice* device, bool release)
 {
-    QPointer<KWin::InputDevice> safeDevice(device);
-    const auto send = [this, nativeButton, safeDevice](KWin::PointerButtonState state) {
-        KWin::PointerInputRedirection* pointer = KWin::input() ? KWin::input()->pointer() : nullptr;
-        if (!pointer) {
-            return;
-        }
+    KWin::PointerInputRedirection* pointer = KWin::input() ? KWin::input()->pointer() : nullptr;
+    if (!pointer) {
+        return;
+    }
+    // Sent now, inside the event this filter is handling, and not queued: a
+    // queued press ran after a release that was already waiting in the same
+    // batch of input, so the compositor kept the button pressed for good and
+    // every wheel turn scrolled the strip. KWin's own button rebind filter
+    // feeds its events back in from inside its filter the same way. The flag
+    // lets the replay through this filter.
+    const QScopedValueRollback<bool> replaying(m_replayingHeldButton, true);
+    const auto send = [pointer, nativeButton, device](KWin::PointerButtonState state) {
         const auto now =
             std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch());
-        const QScopedValueRollback<bool> replaying(m_replayingHeldButton, true);
-        pointer->processButton(nativeButton, state, now, safeDevice.data());
+        pointer->processButton(nativeButton, state, now, device);
         // A device ends each event with a frame, and a Wayland client acts
         // on the buttons of a frame only when the frame arrives.
-        pointer->processFrame(safeDevice.data());
+        pointer->processFrame(device);
     };
-    // The effect is the context: this filter is no QObject, and the effect
-    // owns it, so a queued call cannot outlive it. The press and the release
-    // go on two turns of the event loop, as a real click arrives.
-    QTimer::singleShot(0, m_effect, [send]() {
-        send(KWin::PointerButtonState::Pressed);
-    });
+    send(KWin::PointerButtonState::Pressed);
     if (release) {
-        QTimer::singleShot(0, m_effect, [send]() {
-            send(KWin::PointerButtonState::Released);
-        });
+        send(KWin::PointerButtonState::Released);
     }
 }
 
@@ -250,6 +266,7 @@ bool ScrollOverhangInputFilter::pointerAxis(KWin::PointerAxisEvent* event)
     // processAxis, so this is the same field the chords were matched against
     // while they were compositor axis shortcuts. Using the other one here
     // would be a behaviour CHANGE, not a fidelity fix.
+    m_chordButtonHold.sync(event->buttons);
     if (TilingHandler* tiling = m_effect->tilingHandler(); tiling
         && tiling->handleWheelChord(event->delta, event->deltaV120, event->orientation, event->modifiers,
                                     event->buttons)) {
