@@ -130,19 +130,19 @@ let
       };
     }
     {
-      name = "phosphor-components-ba12eece32862860c048dce89c6e29a9496cc169.tar.gz";
+      name = "phosphor-components-e6c4cfb69bf12c85ae52585ee016c8c110d4a0ef.tar.gz";
       path = fetchurl {
-        url = "https://github.com/phosphorworks/phosphor-components/archive/ba12eece32862860c048dce89c6e29a9496cc169.tar.gz";
-        # sha256 3566f103c81d36d36b84f6564a463bcc122e983532e7a37896b8c2061b7fbf54
-        hash = "sha256-NWbxA8gdNtNrhPZWSkY7zBIumDUy56N4lrjCBht/v1Q=";
+        url = "https://github.com/phosphorworks/phosphor-components/archive/e6c4cfb69bf12c85ae52585ee016c8c110d4a0ef.tar.gz";
+        # sha256 1e010e1be9c0fb4c69592f033607172fa3a1e69d326125050d4d530dc9580536
+        hash = "sha256-HgEOG+nA+0xpWS8DNgcXL6Oh5p0yYSUFDU1TDclYBTY=";
       };
     }
     {
-      name = "phosphor-engine-libs-18b78f16d03ed62ad191fbff1fb7d7e8437bdb91.tar.gz";
+      name = "phosphor-engine-libs-3de07f3c38f8ea30f6e303e32938aec1998d12d6.tar.gz";
       path = fetchurl {
-        url = "https://github.com/phosphorworks/phosphor-engine-libs/archive/18b78f16d03ed62ad191fbff1fb7d7e8437bdb91.tar.gz";
-        # sha256 427788ed35b1aeb182ae28253a5ee5e7e9faf9dd5ec7752a6b31fb76a11c1e22
-        hash = "sha256-QneI7TWxrrGCriglOl7l5+n6+d1ex3UqazH7dqEcHiI=";
+        url = "https://github.com/phosphorworks/phosphor-engine-libs/archive/3de07f3c38f8ea30f6e303e32938aec1998d12d6.tar.gz";
+        # sha256 311234f0bc270934fe72cbfeedd5fad9aecdcc8d5b8b1ec9cfce78ace28f7dda
+        hash = "sha256-MRI08LwnCTT+csv+7dX62a7NzI1bix7Jz854rOKPfdo=";
       };
     }
   ];
