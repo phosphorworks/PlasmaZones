@@ -4,10 +4,10 @@
 #include "snapassisthandler.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "compositor/compositorbridge.h"
+#include "compositor/iplacementtransport.h"
 #include "compositor/snapassistthumbnailcapture.h"
 
 #include <PhosphorProtocol/ServiceConstants.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ZoneMarshalling.h>
 #include <PhosphorCompositor/SnapAssistFilter.h>
 #include <PhosphorEngine/SnapAssistSizing.h>
@@ -18,11 +18,6 @@
 #include <effect/effecthandler.h>
 #include <effect/effectwindow.h>
 
-#include <QDBusConnection>
-#include <QDBusMessage>
-#include <QDBusPendingCall>
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QUuid>
 #include <QVector>
 
@@ -52,23 +47,20 @@ void SnapAssistHandler::showContinuationIfNeeded(const QString& screenId, const 
         return;
     }
     qCInfo(lcSnapAssist) << "Snap assist continuation: querying empty zones for screen" << screenId;
-    QDBusPendingCall emptyCall = PhosphorProtocol::ClientHelpers::asyncCall(
-        PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getEmptyZones"), {screenId});
-    auto* watcher = new QDBusPendingCallWatcher(emptyCall, this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, screenId, requireSnappedWindowId](QDBusPendingCallWatcher* w) {
-                w->deleteLater();
-                QDBusPendingReply<PhosphorProtocol::EmptyZoneList> reply = *w;
-                if (!reply.isValid() || reply.value().isEmpty()) {
-                    qCInfo(lcSnapAssist) << "Snap assist continuation: no empty zones"
-                                         << (reply.isValid() ? QStringLiteral("(empty list)")
-                                                             : QStringLiteral("(invalid reply)"));
-                    return;
-                }
-                // When an anchor window is required, it is also the window to
-                // exclude from candidates — it is already placed in a zone.
-                asyncShow(requireSnappedWindowId, screenId, reply.value(), requireSnappedWindowId);
-            });
+    m_effect->placementTransport()->callAsync(
+        this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getEmptyZones"), {screenId},
+        [this, screenId, requireSnappedWindowId](const TransportReply& reply) {
+            const auto emptyZones =
+                reply.ok ? reply.argAt<PhosphorProtocol::EmptyZoneList>(0) : PhosphorProtocol::EmptyZoneList{};
+            if (!reply.ok || emptyZones.isEmpty()) {
+                qCInfo(lcSnapAssist) << "Snap assist continuation: no empty zones"
+                                     << (reply.ok ? QStringLiteral("(empty list)") : QStringLiteral("(invalid reply)"));
+                return;
+            }
+            // When an anchor window is required, it is also the window to
+            // exclude from candidates — it is already placed in a zone.
+            asyncShow(requireSnappedWindowId, screenId, emptyZones, requireSnappedWindowId);
+        });
 }
 
 void SnapAssistHandler::asyncShow(const QString& excludeWindowId, const QString& screenId,
@@ -78,95 +70,92 @@ void SnapAssistHandler::asyncShow(const QString& excludeWindowId, const QString&
     if (!m_effect->isDaemonReady("snap assist snapped windows")) {
         return;
     }
-    QDBusPendingCall snapCall = PhosphorProtocol::ClientHelpers::asyncCall(
-        PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getSnappedWindows"));
-    auto* snapWatcher = new QDBusPendingCallWatcher(snapCall, this);
-    connect(snapWatcher, &QDBusPendingCallWatcher::finished, this,
-            [this, excludeWindowId, screenId, emptyZones, requireSnappedWindowId](QDBusPendingCallWatcher* w) {
-                w->deleteLater();
-                QDBusPendingReply<QStringList> reply = *w;
-                QSet<QString> snappedWindowIds;
-                if (reply.isValid()) {
-                    for (const QString& id : reply.value()) {
-                        snappedWindowIds.insert(id);
-                    }
+    m_effect->placementTransport()->callAsync(
+        this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getSnappedWindows"), {},
+        [this, excludeWindowId, screenId, emptyZones, requireSnappedWindowId](const TransportReply& reply) {
+            QSet<QString> snappedWindowIds;
+            if (reply.ok) {
+                const QStringList snappedList = reply.argAt<QStringList>(0);
+                for (const QString& id : snappedList) {
+                    snappedWindowIds.insert(id);
                 }
-                // Resnap anchor gate: the resnap-completion path keys the
-                // continuation to the active window. If that window is not
-                // among the daemon's snapped windows, the resnap placed
-                // nothing meaningful in a zone (e.g. an autotile→snap toggle
-                // with no prior snap assignments) — every zone is empty and a
-                // "continuation" would just be snap assist for the whole
-                // layout. Bail. Empty requireSnappedWindowId (drag-snap and
-                // overlay-driven continuations) skips the gate entirely.
-                if (!requireSnappedWindowId.isEmpty() && !snappedWindowIds.contains(requireSnappedWindowId)) {
-                    qCInfo(lcSnapAssist) << "Snap assist skipped: anchor window" << requireSnappedWindowId
-                                         << "is not snapped — resnap placed nothing in a zone on" << screenId;
-                    return;
-                }
-                PhosphorProtocol::SnapAssistCandidateList candidates =
-                    buildCandidates(excludeWindowId, screenId, snappedWindowIds);
-                if (candidates.isEmpty()) {
-                    qCInfo(lcSnapAssist) << "Snap assist skipped: no unsnapped candidate windows on" << screenId;
-                    return;
-                }
-                if (!m_effect->isDaemonReady("snap assist show")) {
-                    return;
-                }
+            }
+            // Resnap anchor gate: the resnap-completion path keys the
+            // continuation to the active window. If that window is not
+            // among the daemon's snapped windows, the resnap placed
+            // nothing meaningful in a zone (e.g. an autotile→snap toggle
+            // with no prior snap assignments) — every zone is empty and a
+            // "continuation" would just be snap assist for the whole
+            // layout. Bail. Empty requireSnappedWindowId (drag-snap and
+            // overlay-driven continuations) skips the gate entirely.
+            if (!requireSnappedWindowId.isEmpty() && !snappedWindowIds.contains(requireSnappedWindowId)) {
+                qCInfo(lcSnapAssist) << "Snap assist skipped: anchor window" << requireSnappedWindowId
+                                     << "is not snapped — resnap placed nothing in a zone on" << screenId;
+                return;
+            }
+            PhosphorProtocol::SnapAssistCandidateList candidates =
+                buildCandidates(excludeWindowId, screenId, snappedWindowIds);
+            if (candidates.isEmpty()) {
+                qCInfo(lcSnapAssist) << "Snap assist skipped: no unsnapped candidate windows on" << screenId;
+                return;
+            }
+            if (!m_effect->isDaemonReady("snap assist show")) {
+                return;
+            }
 
-                // Kick off in-process thumbnail captures alongside the
-                // showSnapAssist D-Bus call. The two are independent — the
-                // overlay opens on icons, and per-window setSnapAssistThumbnail
-                // calls land asynchronously as each window is rendered and
-                // posted. Either ordering is safe on the daemon side: a
-                // late thumbnail updates the live candidate list, an early one
-                // is held in the bounded LRU and applied when the overlay
-                // shows.
-                if (!m_capture) {
-                    m_capture = new SnapAssistThumbnailCapture(this);
-                    // The capture draws outside any paint pass, so the decoration
-                    // fold never runs for a candidate. See
-                    // SnapAssistThumbnailCapture::setCaptureDrawGuard and
-                    // PlasmaZonesEffect::neutralisePresentForOutOfBandDraw: a
-                    // candidate that gained its decoration while fully occluded has
-                    // the present shader and no composite to present.
-                    m_capture->setCaptureDrawGuard([this](KWin::EffectWindow* w) {
-                        return m_effect ? m_effect->neutralisePresentForOutOfBandDraw(w) : std::function<void()>();
-                    });
+            // Kick off in-process thumbnail captures alongside the
+            // showSnapAssist D-Bus call. The two are independent — the
+            // overlay opens on icons, and per-window setSnapAssistThumbnail
+            // calls land asynchronously as each window is rendered and
+            // posted. Either ordering is safe on the daemon side: a
+            // late thumbnail updates the live candidate list, an early one
+            // is held in the bounded LRU and applied when the overlay
+            // shows.
+            if (!m_capture) {
+                m_capture = new SnapAssistThumbnailCapture(this);
+                // The capture draws outside any paint pass, so the decoration
+                // fold never runs for a candidate. See
+                // SnapAssistThumbnailCapture::setCaptureDrawGuard and
+                // PlasmaZonesEffect::neutralisePresentForOutOfBandDraw: a
+                // candidate that gained its decoration while fully occluded has
+                // the present shader and no composite to present.
+                m_capture->setCaptureDrawGuard([this](KWin::EffectWindow* w) {
+                    return m_effect ? m_effect->neutralisePresentForOutOfBandDraw(w) : std::function<void()>();
+                });
+            }
+            // Size the capture to what the largest empty zone will draw
+            // for this many candidates on this output, instead of a
+            // fixed box. Zones are logical px; the output scale turns the
+            // card's logical icon size into the device px the texture
+            // needs to be sharp.
+            int zoneMinAxis = 0;
+            for (const auto& z : emptyZones) {
+                zoneMinAxis = std::max(zoneMinAxis, std::min(z.width, z.height));
+            }
+            const KWin::LogicalOutput* output = m_effect->outputForScreenId(screenId);
+            const double outputScale = output ? output->scale() : 1.0;
+            const int boxPx =
+                PhosphorEngine::SnapAssist::thumbnailBoxPx(zoneMinAxis, int(candidates.size()), outputScale);
+            QVector<SnapAssistThumbnailCapture::Candidate> captureList;
+            captureList.reserve(candidates.size());
+            for (const auto& c : candidates) {
+                if (c.compositorHandle.isEmpty()) {
+                    continue;
                 }
-                // Size the capture to what the largest empty zone will draw
-                // for this many candidates on this output, instead of a
-                // fixed box. Zones are logical px; the output scale turns the
-                // card's logical icon size into the device px the texture
-                // needs to be sharp.
-                int zoneMinAxis = 0;
-                for (const auto& z : emptyZones) {
-                    zoneMinAxis = std::max(zoneMinAxis, std::min(z.width, z.height));
+                const QUuid id(c.compositorHandle);
+                if (id.isNull()) {
+                    continue;
                 }
-                const KWin::LogicalOutput* output = m_effect->outputForScreenId(screenId);
-                const double outputScale = output ? output->scale() : 1.0;
-                const int boxPx =
-                    PhosphorEngine::SnapAssist::thumbnailBoxPx(zoneMinAxis, int(candidates.size()), outputScale);
-                QVector<SnapAssistThumbnailCapture::Candidate> captureList;
-                captureList.reserve(candidates.size());
-                for (const auto& c : candidates) {
-                    if (c.compositorHandle.isEmpty()) {
-                        continue;
-                    }
-                    const QUuid id(c.compositorHandle);
-                    if (id.isNull()) {
-                        continue;
-                    }
-                    captureList.append({id});
-                }
-                m_capture->captureCandidates(captureList, QSize(boxPx, boxPx));
+                captureList.append({id});
+            }
+            m_capture->captureCandidates(captureList, QSize(boxPx, boxPx));
 
-                PhosphorProtocol::ClientHelpers::fireAndForget(
-                    m_effect, PhosphorProtocol::Service::Interface::Overlay, QStringLiteral("showSnapAssist"),
-                    {screenId, QVariant::fromValue(emptyZones), QVariant::fromValue(candidates)},
-                    QStringLiteral("showSnapAssist"));
-                qCInfo(lcSnapAssist) << "Snap Assist shown with" << candidates.size() << "candidates";
-            });
+            m_effect->placementTransport()->callFireAndForget(
+                m_effect, PhosphorProtocol::Service::Interface::Overlay, QStringLiteral("showSnapAssist"),
+                {screenId, QVariant::fromValue(emptyZones), QVariant::fromValue(candidates)},
+                QStringLiteral("showSnapAssist"));
+            qCInfo(lcSnapAssist) << "Snap Assist shown with" << candidates.size() << "candidates";
+        });
 }
 
 void SnapAssistHandler::resetRecentlyPostedThumbnails()

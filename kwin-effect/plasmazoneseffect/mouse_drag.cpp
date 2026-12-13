@@ -3,6 +3,7 @@
 
 #include "plasmazoneseffect.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 
 #include <PhosphorAnimation/StaggerTimer.h>
 #include <PhosphorProtocol/ClientHelpers.h>
@@ -109,7 +110,7 @@ void PlasmaZonesEffect::slotMouseChanged(const QPointF& pos, const QPointF& oldp
             if (shouldForward) {
                 // The drag's point, not the pointer's: a touch or tablet drag leaves the pointer idle (F774).
                 const QPointF at = m_dragTracker->dragPoint();
-                PhosphorProtocol::ClientHelpers::fireAndForget(
+                m_placementTransport->callFireAndForget(
                     this, PhosphorProtocol::Service::Interface::WindowDrag, QStringLiteral("updateDragCursor"),
                     {m_dragTracker->draggedWindowId(), qRound(at.x()), qRound(at.y()),
                      static_cast<int>(m_currentModifiers), static_cast<int>(m_currentMouseButtons)},
@@ -141,9 +142,8 @@ void PlasmaZonesEffect::slotMouseChanged(const QPointF& pos, const QPointF& oldp
             m_lastEffectiveScreenId = effectiveScreenId;
             m_lastCursorOutput = connectorName;
             if (m_daemonGate.serviceRegistered) {
-                PhosphorProtocol::ClientHelpers::fireAndForget(
-                    this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("cursorScreenChanged"),
-                    {effectiveScreenId});
+                m_placementTransport->callFireAndForget(this, PhosphorProtocol::Service::Interface::WindowTracking,
+                                                        QStringLiteral("cursorScreenChanged"), {effectiveScreenId});
             }
         }
     }

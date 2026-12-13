@@ -6,14 +6,11 @@
 #include "plasmazoneseffect/desktopvisibility.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 
 #include <PhosphorIdentity/WindowId.h>
 #include <PhosphorProtocol/ServiceConstants.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 
-#include <QDBusPendingCall>
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QLoggingCategory>
 
 namespace PlasmaZones {
@@ -55,23 +52,19 @@ void NavigationHandler::syncFloatingStateForWindow(const QString& windowId)
         return;
     }
 
-    QDBusPendingCall pendingCall = PhosphorProtocol::ClientHelpers::asyncCall(
-        PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("queryWindowFloating"), {windowId});
-    auto* watcher = new QDBusPendingCallWatcher(pendingCall, this);
-
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, windowId](QDBusPendingCallWatcher* w) {
-        QDBusPendingReply<bool> reply = *w;
-        if (reply.isValid()) {
-            bool floating = reply.value();
-            // Per-window sync goes through setWindowFloating so a real change
-            // re-resolves this window's IsFloating-scoped rules.
-            setWindowFloating(windowId, floating);
-            if (floating) {
-                qCDebug(lcEffect) << "Synced floating state for window" << windowId << "- is floating";
+    m_effect->placementTransport()->callAsync(
+        this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("queryWindowFloating"), {windowId},
+        [this, windowId](const TransportReply& reply) {
+            if (reply.ok) {
+                const bool floating = reply.argAt<bool>(0);
+                // Per-window sync goes through setWindowFloating so a real change
+                // re-resolves this window's IsFloating-scoped rules.
+                setWindowFloating(windowId, floating);
+                if (floating) {
+                    qCDebug(lcEffect) << "Synced floating state for window" << windowId << "- is floating";
+                }
             }
-        }
-        w->deleteLater();
-    });
+        });
 }
 
 void NavigationHandler::syncZonesFromDaemon()
@@ -80,74 +73,69 @@ void NavigationHandler::syncZonesFromDaemon()
         return;
     }
 
-    QDBusPendingCall pendingCall = PhosphorProtocol::ClientHelpers::asyncCall(
-        PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getAllWindowStates"));
-    auto* watcher = new QDBusPendingCallWatcher(pendingCall, this);
+    m_effect->placementTransport()->callAsync(
+        this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getAllWindowStates"), {},
+        [this](const TransportReply& reply) {
+            // Authoritative refresh: drop any stale entries from a prior daemon session
+            // up front — this is the ONLY place daemon-ready clears the zone cache, so a
+            // failed reply leaves it empty (no stale matches) rather than keeping last
+            // session's zones, and there is no clear racing the seed below.
+            clearAllZoneState();
 
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher* w) {
-        w->deleteLater();
+            if (!reply.ok) {
+                qCDebug(lcEffect) << "Failed to get window states from daemon";
+                // The unconditional clear above still changed the IsSnapped / Zone
+                // match inputs, so the stale placement-scoped verdicts must drop
+                // (and zone-scoped layer rules release via the sweep inside) on
+                // the failure path too — mirrors the getFloatingWindows reply
+                // handler in daemon_bringup.cpp, which documents the same
+                // invalid-reply reasoning. The border sweep re-folds every
+                // decorated window's placement-scoped appearance slots (opacity,
+                // tint, border color) against the cleared placement — the cache
+                // clear alone revives nothing now that those slots bake at
+                // updateWindowDecoration time.
+                m_effect->invalidateAllRuleCaches();
+                m_effect->scheduleBorderSweep();
+                return;
+            }
 
-        // Authoritative refresh: drop any stale entries from a prior daemon session
-        // up front — this is the ONLY place daemon-ready clears the zone cache, so a
-        // failed reply leaves it empty (no stale matches) rather than keeping last
-        // session's zones, and there is no clear racing the seed below.
-        clearAllZoneState();
-
-        QDBusPendingReply<PhosphorProtocol::WindowStateList> reply = *w;
-        if (!reply.isValid()) {
-            qCDebug(lcEffect) << "Failed to get window states from daemon";
-            // The unconditional clear above still changed the IsSnapped / Zone
-            // match inputs, so the stale placement-scoped verdicts must drop
-            // (and zone-scoped layer rules release via the sweep inside) on
-            // the failure path too — mirrors the getFloatingWindows reply
-            // handler in daemon_bringup.cpp, which documents the same
-            // invalid-reply reasoning. The border sweep re-folds every
-            // decorated window's placement-scoped appearance slots (opacity,
-            // tint, border color) against the cleared placement — the cache
-            // clear alone revives nothing now that those slots bake at
-            // updateWindowDecoration time.
-            m_effect->invalidateAllRuleCaches();
-            m_effect->scheduleBorderSweep();
-            return;
-        }
-
-        // Seed every snapped window's zone. A window with an empty zoneId (floating
-        // / unmanaged) carries no entry. Write the cache DIRECTLY (not setWindowZone)
-        // so this bulk re-seed doesn't enqueue a per-window rule invalidation for
-        // each window — the single invalidateAllRuleCaches below covers the whole
-        // batch. setZone keys by instanceId (see ZoneCache).
-        const PhosphorProtocol::WindowStateList states = reply.value();
-        for (const PhosphorProtocol::WindowStateEntry& state : states) {
-            if (!state.zoneId.isEmpty()) {
-                m_zoneCache.setZone(state.windowId, state.zoneId);
-                // The parks died with the previous effect or daemon: a snapped
-                // window on a hidden desktop is parked again to re-apply its
-                // zone there. Found by instance, since the daemon's id can
-                // carry an older class spelling, and parked under the live id
-                // the arrival drain resolves by (F1079).
-                KWin::EffectWindow* window = m_effect->findWindowByInstanceId(state.windowId);
-                // Filed under the window's own id, as a live notice would be (F1140).
-                if (window) {
-                    m_zoneOwnNotices.insert(::PhosphorIdentity::WindowId::extractInstanceId(state.windowId));
-                }
-                if (window && (!isOnOwnOutputCurrentDesktop(window) || !window->isOnCurrentActivity())) {
-                    m_effect->snapHandler()->armDesktopArrivalRestore(m_effect->getWindowId(window),
-                                                                      DesktopArrivalParks::Cause::ReapplyOnly);
+            // Seed every snapped window's zone. A window with an empty zoneId (floating
+            // / unmanaged) carries no entry. Write the cache DIRECTLY (not setWindowZone)
+            // so this bulk re-seed doesn't enqueue a per-window rule invalidation for
+            // each window — the single invalidateAllRuleCaches below covers the whole
+            // batch. setZone keys by instanceId (see ZoneCache).
+            const PhosphorProtocol::WindowStateList states = reply.argAt<PhosphorProtocol::WindowStateList>(0);
+            for (const PhosphorProtocol::WindowStateEntry& state : states) {
+                if (!state.zoneId.isEmpty()) {
+                    m_zoneCache.setZone(state.windowId, state.zoneId);
+                    // The parks died with the previous effect or daemon: a snapped
+                    // window on a hidden desktop is parked again to re-apply its
+                    // zone there. Found by instance, since the daemon's id can
+                    // carry an older class spelling, and parked under the live id
+                    // the arrival drain resolves by (F1079).
+                    KWin::EffectWindow* window = m_effect->findWindowByInstanceId(state.windowId);
+                    // Filed under the window's own id, as a live notice would be (F1140).
+                    if (window) {
+                        m_zoneOwnNotices.insert(::PhosphorIdentity::WindowId::extractInstanceId(state.windowId));
+                    }
+                    if (window && (!isOnOwnOutputCurrentDesktop(window) || !window->isOnCurrentActivity())) {
+                        m_effect->snapHandler()->armDesktopArrivalRestore(m_effect->getWindowId(window),
+                                                                          DesktopArrivalParks::Cause::ReapplyOnly);
+                    }
                 }
             }
-        }
-        qCDebug(lcEffect) << "Synced" << zoneEntryCount() << "snapped-window zones from daemon";
-        // Re-seeding the zone cache changes the IsSnapped / Zone match inputs;
-        // drop the stale placement-scoped verdicts, then schedule a border
-        // sweep so every decorated window re-folds its appearance slots (a
-        // `WHEN isSnapped` / `Zone(...)` SetOpacity or border rule bakes into
-        // the decoration at updateWindowDecoration time, so a cache clear
-        // without a rebuild would leave the folded values stale). The sweep
-        // is coalesced, so this and the getFloatingWindows re-seed collapse
-        // into one updateAllDecorations pass.
-        m_effect->invalidateAllRuleCaches();
-        m_effect->scheduleBorderSweep();
-    });
+            qCDebug(lcEffect) << "Synced" << zoneEntryCount() << "snapped-window zones from daemon";
+            // Re-seeding the zone cache changes the IsSnapped / Zone match inputs;
+            // drop the stale placement-scoped verdicts, then schedule a border
+            // sweep so every decorated window re-folds its appearance slots (a
+            // `WHEN isSnapped` / `Zone(...)` SetOpacity or border rule bakes into
+            // the decoration at updateWindowDecoration time, so a cache clear
+            // without a rebuild would leave the folded values stale). The sweep
+            // is coalesced, so this and the getFloatingWindows re-seed collapse
+            // into one updateAllDecorations pass.
+            m_effect->invalidateAllRuleCaches();
+            m_effect->scheduleBorderSweep();
+        });
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
