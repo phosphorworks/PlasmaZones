@@ -14,7 +14,8 @@
  * saves the staged value of the domain too. The consent message follows the
  * placement switch of dynamic workspaces before it is saved. A page Reset
  * and Discard reach the Focused animation section, and a close of the app
- * leaves the file as saved.
+ * leaves the file as saved. A close after a Discard keeps a change that
+ * another process made to the file.
  */
 
 #include "PlasmaZonesModuleHarness.h"
@@ -867,6 +868,87 @@ private Q_SLOTS:
         if (withHost) {
             QCOMPARE(inodeOf(), inodeBefore);
         }
+    }
+
+    /// A Discard of a section, of a page or of all modules writes the saved
+    /// value of the section back into the shared document. Then another
+    /// process changes the file, and the app closes. The close keeps the
+    /// change of the other process, and the next start of the placement
+    /// module reads it.
+    void closingAfterADiscard_keepsAnotherWritersChange_data()
+    {
+        QTest::addColumn<QString>("discard");
+        QTest::newRow("section") << QStringLiteral("section");
+        QTest::newRow("page") << QStringLiteral("page");
+        QTest::newRow("all") << QStringLiteral("all");
+    }
+
+    void closingAfterADiscard_keepsAnotherWritersChange()
+    {
+        QFETCH(QString, discard);
+        auto harness = std::make_unique<PlasmaZonesModuleHarness>(QByteArrayLiteral(R"({"_version": 11})"));
+        QVERIFY2(harness->loaded, qPrintable(harness->error));
+        harness->root.setAutoRemove(false);
+        const QString rootPath = harness->root.path();
+        // The harness goes first: its config backends write when they go.
+        const auto removeRoot = qScopeGuard([&harness, &rootPath] {
+            harness.reset();
+            QDir(rootPath).removeRecursively();
+        });
+        const QString path = harness->configPath;
+        PhosphorControl::StagingDomain* focused = harness->extension(QStringLiteral("focusedMode"));
+        PhosphorControl::PageToggle* toggle = scrollingToggle(*harness);
+        QVERIFY(focused != nullptr);
+        QVERIFY(toggle != nullptr);
+        const bool scrollingWasOn = toggle->isChecked();
+
+        stage(focused, QStringLiteral("focusedMode"), QStringLiteral("covered"));
+        QVERIFY(harness->app.isDirty());
+        if (discard == QLatin1String("section")) {
+            focused->discard();
+        } else if (discard == QLatin1String("page")) {
+            const QString pageId = QStringLiteral("placement:animations-windows");
+            harness->app.registry()->setShowAdvanced(true);
+            harness->app.setCurrentPageId(pageId);
+            QCOMPARE(harness->app.currentPageId(), pageId);
+            harness->app.discardCurrentPage();
+        } else {
+            harness->app.discardAll();
+        }
+        QVERIFY(!focused->isDirty());
+        QVERIFY(!harness->app.isDirty());
+
+        // Another process saves a placement key, as the daemon or a hand
+        // edit does.
+        QVERIFY(
+            harness->writeFileValue(ConfigDefaults::scrollingGroup(), ConfigDefaults::enabledKey(), !scrollingWasOn));
+        {
+            Facet::SettingsHost host(&harness->app);
+        }
+        harness.reset();
+
+        QCOMPARE(PlasmaZones::TestHelpers::configFileValue(path, ConfigDefaults::scrollingGroup(),
+                                                           ConfigDefaults::enabledKey())
+                     .toBool(scrollingWasOn),
+                 !scrollingWasOn);
+        QVERIFY(PlasmaZones::TestHelpers::configFileValue(path, ConfigDefaults::animationsGroup(),
+                                                          HostSettings::focusedModeKey())
+                    .toString()
+                != QLatin1String("covered"));
+
+        // The placement settings of the next start read the change.
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QByteArray saved = file.readAll();
+        file.close();
+        harness = std::make_unique<PlasmaZonesModuleHarness>(saved);
+        QVERIFY2(harness->loaded, qPrintable(harness->error));
+        PhosphorControl::PageToggle* reopened = scrollingToggle(*harness);
+        QVERIFY(reopened != nullptr);
+        QCOMPARE(reopened->isChecked(), !scrollingWasOn);
+        const PhosphorControl::StagingDomain* reopenedFocused = harness->extension(QStringLiteral("focusedMode"));
+        QVERIFY(reopenedFocused != nullptr);
+        QVERIFY(valueOf(reopenedFocused, QStringLiteral("focusedMode")).toString() != QLatin1String("covered"));
     }
 
     /// The picker of the rendering section lists Automatic first. A
