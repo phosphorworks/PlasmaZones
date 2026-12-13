@@ -198,6 +198,7 @@ funtiled-nudge-fixed funtiled-nudge.sh 1 US PZ_FNUDGE_MODE=fixed
 fmaximize-tile fmaximize-tile.sh 1 -
 fmaximize-snap fmaximize-snap.sh 1 -
 fchord-button-held fchord-button-held.sh 1 F
+fchord-button-pill fchord-button-pill.sh 1 F
 fmaximize-daemon-restart-tile fmaximize-daemon-restart.sh 1 - PZ_FOWN_MODE=tile
 fmaximize-daemon-restart-scroll fmaximize-daemon-restart.sh 1 - PZ_FOWN_MODE=scroll
 fmaximize-daemon-restart-monocle fmaximize-daemon-restart.sh 1 - PZ_FOWN_MODE=monocle
