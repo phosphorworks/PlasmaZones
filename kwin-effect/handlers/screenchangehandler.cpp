@@ -6,6 +6,7 @@
 #include "handlers/snaphandler.h"
 #include "plasmazoneseffect/desktopvisibility.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
+#include "compositor/iplacementtransport.h"
 
 #include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorProtocol/ClientHelpers.h>
@@ -232,52 +233,49 @@ void ScreenChangeHandler::fetchAndApplyWindowGeometries()
         return;
     }
     m_reapplyInProgress = true;
-    QDBusPendingCall pendingCall = PhosphorProtocol::ClientHelpers::asyncCall(
-        PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getUpdatedWindowGeometries"));
-    auto* watcher = new QDBusPendingCallWatcher(pendingCall, this);
     QPointer<ScreenChangeHandler> self(this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [self](QDBusPendingCallWatcher* w) {
-        w->deleteLater();
-        if (!self) {
-            return;
-        }
-        self->m_reapplyInProgress = false;
-        QDBusPendingReply<PhosphorProtocol::WindowGeometryList> reply = *w;
-        if (!reply.isValid()) {
-            qCDebug(lcScreenChange) << "No window geometries to update";
-        } else {
-            self->applyWindowGeometries(reply.value());
-        }
-        if (self->m_reapplyPending) {
-            self->m_reapplyPending = false;
-            // Still in progress across the hop to the re-fetch (C93): a settle
-            // reply landing in that gap would otherwise read nothing in
-            // progress and finish the change ahead of the re-fetch. Set after
-            // the apply above, which runs outside a reapply as it always has.
-            self->m_reapplyInProgress = true;
-            QTimer::singleShot(0, self, [self]() {
-                // m_stopped as well as the QPointer: stop() can run between
-                // this continuation being posted and dispatched, and the
-                // fetch would then issue a D-Bus call during teardown (same
-                // guard the queued client-area report carries). Stopping is
-                // final (the effect's destructor), so the flag left set then
-                // has no reader.
-                if (!self || self->m_stopped) {
-                    return;
-                }
-                self->m_reapplyInProgress = false;
-                self->fetchAndApplyWindowGeometries();
-                // A re-fetch that could not start (no daemon) leaves nothing
-                // in progress, and nothing else would finish the change. One
-                // that started finishes it from its own reply.
+    m_effect->placementTransport()->callAsync(
+        this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getUpdatedWindowGeometries"), {},
+        [self](const TransportReply& reply) {
+            if (!self) {
+                return;
+            }
+            self->m_reapplyInProgress = false;
+            if (!reply.ok) {
+                qCDebug(lcScreenChange) << "No window geometries to update";
+            } else {
+                self->applyWindowGeometries(reply.argAt<PhosphorProtocol::WindowGeometryList>(0));
+            }
+            if (self->m_reapplyPending) {
+                self->m_reapplyPending = false;
+                // Still in progress across the hop to the re-fetch (C93): a settle
+                // reply landing in that gap would otherwise read nothing in
+                // progress and finish the change ahead of the re-fetch. Set after
+                // the apply above, which runs outside a reapply as it always has.
+                self->m_reapplyInProgress = true;
+                QTimer::singleShot(0, self, [self]() {
+                    // m_stopped as well as the QPointer: stop() can run between
+                    // this continuation being posted and dispatched, and the
+                    // fetch would then issue a D-Bus call during teardown (same
+                    // guard the queued client-area report carries). Stopping is
+                    // final (the effect's destructor), so the flag left set then
+                    // has no reader.
+                    if (!self || self->m_stopped) {
+                        return;
+                    }
+                    self->m_reapplyInProgress = false;
+                    self->fetchAndApplyWindowGeometries();
+                    // A re-fetch that could not start (no daemon) leaves nothing
+                    // in progress, and nothing else would finish the change. One
+                    // that started finishes it from its own reply.
+                    self->finishScreenChange();
+                });
+            } else {
+                // A crossing deferred while this reapply was in flight has no
+                // settle of its own left to replay it.
                 self->finishScreenChange();
-            });
-        } else {
-            // A crossing deferred while this reapply was in flight has no
-            // settle of its own left to replay it.
-            self->finishScreenChange();
-        }
-    });
+            }
+        });
 }
 
 void ScreenChangeHandler::applyWindowGeometries(const PhosphorProtocol::WindowGeometryList& geometries)
@@ -480,7 +478,7 @@ void ScreenChangeHandler::reportClientArea()
             continue;
         }
         qCDebug(lcScreenChange) << "Reporting KWin work area for" << output->name() << "=" << work;
-        PhosphorProtocol::ClientHelpers::fireAndForget(
+        m_effect->placementTransport()->callFireAndForget(
             this, PhosphorProtocol::Service::Interface::Screen, QStringLiteral("setAvailableGeometryFromKWin"),
             {output->name(), work.x(), work.y(), work.width(), work.height()},
             QStringLiteral("setAvailableGeometryFromKWin"));

@@ -47,6 +47,7 @@
 #include "compositor/compositorclock.h"
 #include "handlers/dragtracker.h"
 #include "compositor/compositorbridge.h"
+#include "compositor/dbusplacementtransport.h"
 #include "handlers/navigationhandler.h"
 #include "handlers/screenchangehandler.h"
 #include "handlers/snapassisthandler.h"
@@ -62,6 +63,7 @@ namespace PlasmaZones {
 
 PlasmaZonesEffect::PlasmaZonesEffect()
     : OffscreenEffect()
+    , m_placementTransport(std::make_unique<DBusPlacementTransport>(this))
     , m_tilingHandler(std::make_unique<TilingHandler>(this))
     , m_snapHandler(std::make_unique<SnapHandler>(this))
     , m_navigationHandler(std::make_unique<NavigationHandler>(this))

@@ -227,6 +227,9 @@ set(plasmazones_effect_SRCS
     handlers/snapassisthandler.h
     handlers/dragtracker.cpp
     handlers/dragtracker.h
+    compositor/iplacementtransport.h
+    compositor/dbusplacementtransport.h
+    compositor/dbusplacementtransport.cpp
     compositor/snapassistthumbnailcapture.cpp
     compositor/snapassistthumbnailcapture.h
     compositor/snapassistcapturehelpers.h

@@ -16,6 +16,7 @@
 #include "tilinghandler/tilinghandler.h"
 #include "plasmazoneseffect/desktopvisibility.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
+#include "compositor/iplacementtransport.h"
 #include "plasmazoneseffect/windowcontexthold.h"
 
 #include <PhosphorIdentity/VirtualScreenId.h>
@@ -637,28 +638,24 @@ void ScreenChangeHandler::sendSettleReport()
             record->sentAsS0 = true;
         }
     }
-    QDBusPendingCall call =
-        PhosphorProtocol::ClientHelpers::asyncCall(PhosphorProtocol::Service::Interface::WindowTracking,
-                                                   QStringLiteral("reportOutputSettle"), {QVariant::fromValue(rows)});
-    auto* watcher = new QDBusPendingCallWatcher(call, this);
     QPointer<ScreenChangeHandler> self(this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [self, crossings, skipped, sources](QDBusPendingCallWatcher* pending) {
-                pending->deleteLater();
-                if (!self || self->m_stopped) {
-                    return;
-                }
-                self->m_settlesInFlight = std::max(0, self->m_settlesInFlight - 1);
-                QDBusPendingReply<PhosphorProtocol::OutputSettleVerdictList> reply = *pending;
-                if (!reply.isValid()) {
-                    qCWarning(lcScreenChange) << "reportOutputSettle failed:" << reply.error().message()
-                                              << "- replaying every crossing as a move";
-                }
-                self->applySettleVerdicts(reply.isValid() ? reply.value() : PhosphorProtocol::OutputSettleVerdictList{},
-                                          crossings, skipped, sources);
-                // Crossings deferred while the report was in flight.
-                self->finishScreenChange();
-            });
+    m_effect->placementTransport()->callAsync(
+        this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("reportOutputSettle"),
+        {QVariant::fromValue(rows)}, [self, crossings, skipped, sources](const TransportReply& reply) {
+            if (!self || self->m_stopped) {
+                return;
+            }
+            self->m_settlesInFlight = std::max(0, self->m_settlesInFlight - 1);
+            if (!reply.ok) {
+                qCWarning(lcScreenChange)
+                    << "reportOutputSettle failed:" << reply.errorMessage << "- replaying every crossing as a move";
+            }
+            self->applySettleVerdicts(reply.ok ? reply.argAt<PhosphorProtocol::OutputSettleVerdictList>(0)
+                                               : PhosphorProtocol::OutputSettleVerdictList{},
+                                      crossings, skipped, sources);
+            // Crossings deferred while the report was in flight.
+            self->finishScreenChange();
+        });
 }
 
 void ScreenChangeHandler::applySettleVerdicts(const PhosphorProtocol::OutputSettleVerdictList& verdicts,
@@ -1007,15 +1004,15 @@ void ScreenChangeHandler::reportCrossing(KWin::EffectWindow* w, const QString& o
     if (!tiling->isManagedScreen(oldScreenId) && !tiling->isManagedScreen(newScreenId)) {
         // Snap memory decides: a placement of the daemon's own (a restore or
         // resnap that stored the new screen already) keeps its zone.
-        PhosphorProtocol::ClientHelpers::fireAndForget(m_effect, PhosphorProtocol::Service::Interface::WindowTracking,
-                                                       QStringLiteral("windowScreenChanged"), {windowId, newScreenId},
-                                                       QStringLiteral("cross-screen move"));
+        m_effect->placementTransport()->callFireAndForget(
+            m_effect, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("windowScreenChanged"),
+            {windowId, newScreenId}, QStringLiteral("cross-screen move"));
         return;
     }
     // A tiling engine runs an end: the effect already handed the window over,
     // and the daemon drops every hold left on the screen it came from (F401,
     // F446, F470).
-    PhosphorProtocol::ClientHelpers::fireAndForget(
+    m_effect->placementTransport()->callFireAndForget(
         m_effect, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("windowCrossedScreens"),
         {windowId, oldScreenId, newScreenId}, QStringLiteral("cross-screen move"));
 }

@@ -10,6 +10,7 @@
 #include "handlers/navigationhandler.h"
 #include "handlers/snaphandler.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 
 #include <PhosphorAnimation/ProfilePaths.h>
 #include <PhosphorProtocol/ClientHelpers.h>
@@ -51,16 +52,12 @@ void PlasmaZonesEffect::tryAsyncSnapCall(const QString& interface, const QString
     // then: the drag reached it after the commit, and its end released the
     // zone (F884).
     const quint64 dropAtRequest = window ? m_daemonGate.commandStamps.lastDrop(window) : 0;
-    QDBusPendingCall call = PhosphorProtocol::ClientHelpers::asyncCall(interface, method, args);
-    auto* watcher = new QDBusPendingCallWatcher(call, this);
-    connect(
-        watcher, &QDBusPendingCallWatcher::finished, this,
+    m_placementTransport->callAsync(
+        this, interface, method, args,
         [this, window, windowId, storePreSnap, method, fallback, onSnapSuccess, args, skipAnimation, onComplete,
-         onError, dropAtRequest](QDBusPendingCallWatcher* w) {
-            w->deleteLater();
-            QDBusPendingReply<int, int, int, int, bool> reply = *w;
-            if (reply.isError()) {
-                qCWarning(lcEffect) << method << "failed for" << windowId << ':' << reply.error().message();
+         onError, dropAtRequest](const TransportReply& reply) {
+            if (!reply.ok || reply.count() < 5) {
+                qCWarning(lcEffect) << method << "failed for" << windowId << ':' << reply.errorMessage;
                 if (onError)
                     onError();
                 else if (fallback)
@@ -69,7 +66,8 @@ void PlasmaZonesEffect::tryAsyncSnapCall(const QString& interface, const QString
                     onComplete();
                 return;
             }
-            if (reply.argumentAt<4>() && (!window || window->isDeleted())) {
+            const bool shouldSnap = reply.argAt<bool>(4);
+            if (shouldSnap && (!window || window->isDeleted())) {
                 // The daemon committed and the window died in flight: nothing
                 // to apply, and the miss path owes nothing (its restart
                 // candidate and the suppression die with the window,
@@ -78,7 +76,7 @@ void PlasmaZonesEffect::tryAsyncSnapCall(const QString& interface, const QString
                     onComplete();
                 return;
             }
-            if (reply.argumentAt<4>() && m_daemonGate.commandStamps.lastDrop(window) != dropAtRequest) {
+            if (shouldSnap && m_daemonGate.commandStamps.lastDrop(window) != dropAtRequest) {
                 // The user dropped the window after asking, so the drop is the
                 // placement that stands. The miss path is right for it: it
                 // was placed by hand.
@@ -89,8 +87,8 @@ void PlasmaZonesEffect::tryAsyncSnapCall(const QString& interface, const QString
                     onComplete();
                 return;
             }
-            if (reply.argumentAt<4>() && window && !window->isDeleted()) {
-                QRect geo(reply.argumentAt<0>(), reply.argumentAt<1>(), reply.argumentAt<2>(), reply.argumentAt<3>());
+            if (shouldSnap && window && !window->isDeleted()) {
+                QRect geo(reply.argAt<int>(0), reply.argAt<int>(1), reply.argAt<int>(2), reply.argAt<int>(3));
                 qCInfo(lcEffect) << method << "snapping" << windowId << "to:" << geo;
                 // The placement statement before the apply. The pre-snap
                 // capture ran before the call, so its
