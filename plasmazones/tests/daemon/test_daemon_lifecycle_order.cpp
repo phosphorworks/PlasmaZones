@@ -32,6 +32,10 @@
  *    RestartPreventExitStatus= of plasmazones.service and of the units the
  *    Nix and Home Manager modules declare, so systemd neither restarts the
  *    daemon for it nor reports the start as a success.
+ *  - D-Bus activation for org.phosphor_works.Placement delegates to
+ *    plasmazones.service. Every unit definition gates startup in its unit
+ *    section with AssertEnvironment=XDG_CURRENT_DESKTOP=KDE, not
+ *    ConditionEnvironment=.
  */
 
 #include <QFile>
@@ -93,6 +97,46 @@ QStringList restartPreventStatuses(const QString& unit, const QString& pattern)
     const QRegularExpression re(pattern, QRegularExpression::MultilineOption);
     const QRegularExpressionMatch match = re.match(unit);
     return match.hasMatch() ? match.captured(1).split(QLatin1Char(' '), Qt::SkipEmptyParts) : QStringList();
+}
+
+/// Extract a systemd INI section (from `[Section]` until the next `[Header]` or EOF).
+QString iniSection(const QString& unit, const QString& header)
+{
+    const QRegularExpression startRe(QStringLiteral(R"(^\[%1\]\s*$)").arg(QRegularExpression::escape(header)),
+                                     QRegularExpression::MultilineOption);
+    const QRegularExpressionMatch startMatch = startRe.match(unit);
+    if (!startMatch.hasMatch()) {
+        return {};
+    }
+    const qsizetype bodyStart = startMatch.capturedEnd();
+    const QRegularExpression nextHeader(QStringLiteral(R"(^\[[^\]]+\]\s*$)"), QRegularExpression::MultilineOption);
+    const QRegularExpressionMatch nextMatch = nextHeader.match(unit, bodyStart);
+    return nextMatch.hasMatch() ? unit.mid(bodyStart, nextMatch.capturedStart() - bodyStart) : unit.mid(bodyStart);
+}
+
+/// Extract the body of a Nix attribute block (`<name> = { ... };`) using brace depth.
+QString nixAttrBlock(const QString& source, const QString& attrName)
+{
+    const QRegularExpression startRe(QStringLiteral(R"(^\s*%1\s*=\s*\{)").arg(QRegularExpression::escape(attrName)),
+                                     QRegularExpression::MultilineOption);
+    const QRegularExpressionMatch startMatch = startRe.match(source);
+    if (!startMatch.hasMatch()) {
+        return {};
+    }
+    const qsizetype bodyStart = startMatch.capturedEnd();
+    int depth = 1;
+    for (qsizetype i = bodyStart; i < source.size(); ++i) {
+        const QChar ch = source.at(i);
+        if (ch == QLatin1Char('{')) {
+            ++depth;
+        } else if (ch == QLatin1Char('}')) {
+            --depth;
+            if (depth == 0) {
+                return source.mid(bodyStart, i - bodyStart);
+            }
+        }
+    }
+    return {};
 }
 
 } // namespace
@@ -227,6 +271,52 @@ private Q_SLOTS:
             QVERIFY2(restartPreventStatuses(unit, pattern).contains(code),
                      qPrintable(QStringLiteral("%1: RestartPreventExitStatus must list kExitSessionNotServed (%2)")
                                     .arg(path, code)));
+        }
+    }
+
+    // D-Bus activation for org.phosphor_works.Placement delegates to
+    // plasmazones.service. Every systemd unit definition sets
+    // AssertEnvironment=XDG_CURRENT_DESKTOP=KDE in its unit section so non-KDE
+    // sessions never spawn plasmazonesd. AssertEnvironment= lets dbus-broker
+    // fail activation immediately instead of timing out on a Condition*= no-op.
+    void dbusActivationIsGatedToKdeSessions()
+    {
+        const QString dbusService =
+            readSource(QStringLiteral("/plasmazones/data/org.phosphor_works.Placement.service.in"));
+        QVERIFY2(!dbusService.isEmpty(), "could not read org.phosphor_works.Placement.service.in");
+        QVERIFY2(dbusService.contains(QRegularExpression(QStringLiteral(R"(^SystemdService=plasmazones\.service$)"),
+                                                         QRegularExpression::MultilineOption)),
+                 "org.phosphor_works.Placement.service.in must delegate to SystemdService=plasmazones.service");
+
+        struct UnitSpec
+        {
+            QString path;
+            QString section;
+            bool isIni;
+            QString assertPattern;
+        };
+        const QString systemdAssert = QStringLiteral(R"(^AssertEnvironment=XDG_CURRENT_DESKTOP=KDE$)");
+        const QString nixAssert = QStringLiteral(R"(^\s*AssertEnvironment = "XDG_CURRENT_DESKTOP=KDE";$)");
+        const QList<UnitSpec> units{
+            {QStringLiteral("/plasmazones/data/plasmazones.service.in"), QStringLiteral("Unit"), true, systemdAssert},
+            {QStringLiteral("/nix/module.nix"), QStringLiteral("unitConfig"), false, nixAssert},
+            {QStringLiteral("/nix/hm-module.nix"), QStringLiteral("Unit"), false, nixAssert},
+        };
+        for (const UnitSpec& spec : units) {
+            const QString unit = readSource(spec.path);
+            QVERIFY2(!unit.isEmpty(), qPrintable(QStringLiteral("could not read %1").arg(spec.path)));
+            const QString unitSection = spec.isIni ? iniSection(unit, spec.section) : nixAttrBlock(unit, spec.section);
+            QVERIFY2(!unitSection.isEmpty(),
+                     qPrintable(QStringLiteral("%1: missing %2 section").arg(spec.path, spec.section)));
+            QVERIFY2(unitSection.contains(QRegularExpression(spec.assertPattern, QRegularExpression::MultilineOption)),
+                     qPrintable(QStringLiteral("%1: %2 section must gate startup with "
+                                               "AssertEnvironment=XDG_CURRENT_DESKTOP=KDE")
+                                    .arg(spec.path, spec.section)));
+            QVERIFY2(!unit.contains(QRegularExpression(QStringLiteral(R"(^\s*ConditionEnvironment\s*=)"),
+                                                       QRegularExpression::MultilineOption)),
+                     qPrintable(QStringLiteral("%1: must use AssertEnvironment=, not ConditionEnvironment=, so "
+                                               "dbus-broker fails activation cleanly")
+                                    .arg(spec.path)));
         }
     }
 };
