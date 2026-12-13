@@ -38,6 +38,9 @@ The exit status of run.sh:
 - Spectacle for `f136-capture-overlay-scroll` and `f136-capture-overlay-snap`.
 - Xwayland for flag X.
 - Flag F probes use `fakeinput/`. run.sh builds it into `<build>/regression-fakeinput` (Qt6 Gui and KWayland).
+- Flag T probes use `twinoutputs/`. run.sh builds it into `<build>/regression-twinoutputs` (Qt6 Gui). It copies
+  `kwin_wayland` into the `bin/` directory there. The loader ignores `LD_PRELOAD` for the installed binary, which has
+  a file capability. The copy has none, so the nested compositor runs without realtime priority.
 - Flag U probes use `untiledclient/`. run.sh builds it into `<build>/regression-untiledclient` (a C compiler,
   wayland-client, wayland-protocols and wayland-scanner).
 
@@ -55,6 +58,7 @@ The flags in the tables:
 | X | Xwayland |
 | N | The permission checks of KWin are off. |
 | F | The fakeinput tool (includes N) |
+| T | Every `Virtual-*` output reports the manufacturer TST and the model Twin, as two monitors of one model do. |
 | U | The untiledclient test client |
 | S | Each output is 1600x900. |
 | W | Each output is 5120x1440 (32:9). |
@@ -297,6 +301,7 @@ shows the change.
 | fu-dbusctx-spoof-refused | 1 | a thumbnail push from a shell process gets AccessDenied, with one refusal warning |
 | fu-dbusctx-settings-errors | 1 | bad Settings requests get an InvalidArgs error at once |
 | fu-dbusctx-drop-proxy-owner | 1, F | a drop proxy is retired when the process that registered it exits |
+| ftwin-output-rename | 2, T | the id of the other output flips both ways. Its desktops stay autotile, and the desktop out of view keeps its order and master size |
 
 ## Limits
 
