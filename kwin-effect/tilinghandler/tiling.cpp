@@ -3077,4 +3077,85 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
         onComplete, startedViewLegs || anyTabSwap || !immediateViewScreens.isEmpty());
 }
 
+void TilingHandler::slotHiddenWindowsTileRequested(const PhosphorProtocol::TileRequestList& tileRequests)
+{
+    // The layout of a context that is not in view yet, sent just before the
+    // daemon switches the screen there. Each frame is committed now with no
+    // animation, so KWin shows the desktop with its current layout and not with
+    // a stale one that the forced batch after the switch then animates. Nothing
+    // else changes: the notified set, the tiled state, the stagger generations,
+    // the untile diff, the stacking and the decorations stay as they are. The
+    // forced batch does all of that as usual.
+    if (tileRequests.isEmpty()) {
+        return;
+    }
+    int applied = 0;
+    int skipped = 0;
+    for (const auto& req : tileRequests) {
+        if (const QString err = req.validationError(); !err.isEmpty()) {
+            qCWarning(lcEffect) << "slotHiddenWindowsTileRequested: dropping invalid entry:" << err;
+            ++skipped;
+            continue;
+        }
+        // The exact instance only. The fuzzy same-app fallback could commit a
+        // hidden layout onto a sibling window in view.
+        KWin::EffectWindow* const w = req.floating ? nullptr : m_effect->findWindowByInstanceId(req.windowId);
+        const QRect rect(req.x, req.y, req.width, req.height);
+        // The rect that the apply commits: for an X11 window, the answer of its
+        // size hints (constrainTileGeometry). The park test reads it.
+        const QRect committed = w && !w->isDeleted() ? m_effect->constrainTileGeometry(w, rect) : rect;
+        ScrollDecisions::HiddenLayoutEntryFacts facts;
+        facts.floating = req.floating;
+        facts.windowLive = w && !w->isDeleted();
+        facts.userMoving = facts.windowLive && (w->isUserMove() || w->isUserResize());
+        facts.fullscreenBails = facts.windowLive && m_effect->fullscreenBailsApply(w);
+        facts.rectAtPark = rectAtScrollPark(committed);
+        const ScrollDecisions::HiddenLayoutStep step = ScrollDecisions::hiddenLayoutStep(facts);
+        if (step == ScrollDecisions::HiddenLayoutStep::Skip) {
+            qCDebug(lcEffect) << "Hidden layout: skipping" << req.windowId << "floating" << facts.floating << "live"
+                              << facts.windowLive << "userMoving" << facts.userMoving << "fullscreen"
+                              << facts.fullscreenBails;
+            ++skipped;
+            continue;
+        }
+        // The effect's own id for the window keys its records, as in the
+        // ordinary apply: the instance can match under another prefix.
+        const QString windowId = m_effect->getWindowId(w);
+        // The column goes to the client as an offer, as an ordinary strip
+        // apply records it (recordStripOffer). Otherwise the client's answer to
+        // this size would be read against the column of the earlier batch, and
+        // the window centered back inside that column before the forced batch
+        // comes. The size test reads KWin's state before the apply.
+        const KWin::Window* const kwOffer = w->window();
+        const bool sendsSize = kwOffer
+            && ScrollDecisions::stripEntrySendsSize(QRectF(kwOffer->moveResizeGeometry()).toRect().size(),
+                                                    committed.size(), !w->isWaylandClient());
+        m_effect->recordStripOffer(w, windowId, rect, sendsSize);
+        {
+            const auto applyScope = m_effect->geometryApplyScope();
+            m_effect->applyWindowGeometry(w, rect, /*allowDuringDrag=*/false, /*skipAnimation=*/true);
+        }
+        // The apply took a new command stamp. The offer names it, as the
+        // ordinary apply re-stamps its offer.
+        const quint64 stamp = m_effect->m_daemonGate.commandStamps.current(w);
+        if (const auto offer = m_effect->m_scrollOfferedColumn.find(windowId);
+            offer != m_effect->m_scrollOfferedColumn.end()) {
+            offer->commandStamp = stamp;
+        }
+        // The commanded rect agrees with this apply (ScrollDecisions::hiddenLayoutStep).
+        // A park is armed like an ordinary park: the rect that the client was
+        // sent for Wayland, the committed frame for X11, as the two legs of the
+        // ordinary apply record them.
+        if (step == ScrollDecisions::HiddenLayoutStep::CommitArmPark) {
+            const QRect recorded = w->isWaylandClient() ? committed : QRect(w->frameGeometry().toRect());
+            m_effect->m_scrollCommandedRects.insert(windowId,
+                                                    {recorded, 0, 0, stamp, true, rectAtScrollPark(recorded)});
+        } else {
+            m_effect->m_scrollCommandedRects.remove(windowId);
+        }
+        ++applied;
+    }
+    qCInfo(lcEffect) << "slotHiddenWindowsTileRequested: applied" << applied << "skipped" << skipped;
+}
+
 } // namespace PlasmaZones

@@ -1159,6 +1159,12 @@ public:
 public Q_SLOTS:
     // Autotile D-Bus signal handlers
     void slotWindowsTileRequested(const PhosphorProtocol::TileRequestList& tileRequests);
+    /// The layout of a context that the daemon is about to show, sent just before
+    /// it switches the screen there (hiddenWindowsTileRequested). Commits each
+    /// rect at once with no animation and changes no tracking, so the desktop
+    /// shows its current layout in its first frame. The forced batch that follows
+    /// the switch does the rest (ScrollDecisions::hiddenLayoutStep).
+    void slotHiddenWindowsTileRequested(const PhosphorProtocol::TileRequestList& tileRequests);
     void slotFocusWindowRequested(const QString& windowId);
     void slotEnabledChanged(bool enabled);
     /// @param screenDesktops screenId -> desktop the announced set was resolved

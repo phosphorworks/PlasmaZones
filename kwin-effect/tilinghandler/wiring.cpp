@@ -45,6 +45,9 @@ void TilingHandler::connectSignals()
     // signal to invoke the slot N times after N daemon restarts.
     transport->disconnectSignal(PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("windowsTileRequested"),
                                 this, SLOT(slotWindowsTileRequested(PhosphorProtocol::TileRequestList)));
+    transport->disconnectSignal(PhosphorProtocol::Service::Interface::Tiling,
+                                QStringLiteral("hiddenWindowsTileRequested"), this,
+                                SLOT(slotHiddenWindowsTileRequested(PhosphorProtocol::TileRequestList)));
     transport->disconnectSignal(PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("focusWindowRequested"),
                                 this, SLOT(slotFocusWindowRequested(QString)));
     transport->disconnectSignal(PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("enabledChanged"), this,
@@ -76,6 +79,9 @@ void TilingHandler::connectSignals()
 
     transport->connectSignal(PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("windowsTileRequested"), this,
                              SLOT(slotWindowsTileRequested(PhosphorProtocol::TileRequestList)));
+
+    transport->connectSignal(PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("hiddenWindowsTileRequested"),
+                             this, SLOT(slotHiddenWindowsTileRequested(PhosphorProtocol::TileRequestList)));
 
     transport->connectSignal(PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("focusWindowRequested"), this,
                              SLOT(slotFocusWindowRequested(QString)));
