@@ -13,6 +13,7 @@
 #include "handlers/snaphandler.h"
 #include "compositor/windowanimator.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 #include "desktopvisibility.h"
 
 #include <PhosphorAnimation/AnimationLimits.h>
@@ -31,9 +32,6 @@
 #include <window.h>
 #include <workspace.h>
 
-#include <QDBusConnection>
-#include <QDBusMessage>
-#include <QDBusPendingCall>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QJsonArray>
@@ -147,7 +145,7 @@ void PlasmaZonesEffect::slotDaemonReady()
 
 void PlasmaZonesEffect::continueDaemonReadySetup()
 {
-    // All D-Bus calls use QDBusMessage::createMethodCall + asyncCall (no QDBusInterface)
+    // All calls go through m_placementTransport or ClientHelpers (no QDBusInterface)
     // to avoid synchronous D-Bus introspection that blocks the compositor thread.
 
     // Re-push metadata for every live window. KWin's class/desktop/caption
@@ -411,11 +409,10 @@ void PlasmaZonesEffect::continueDaemonReadySetup()
     // settingsChanged broadcast, and QDBusConnection::connect accepts duplicate
     // subscriptions silently — re-subscribing on each broadcast would grow the
     // connection set unbounded across the effect's lifetime.
-    if (!m_daemonGate.rulesSubscribed) {
-        const bool ok = QDBusConnection::sessionBus().connect(
-            QString(PhosphorProtocol::Service::Name), QString(PhosphorProtocol::Service::ObjectPath),
-            QString(PhosphorProtocol::Service::Interface::Rules), QStringLiteral("rulesChanged"), this,
-            SLOT(slotRulesChanged()));
+    if (!m_daemonGate.rulesSubscribed && m_placementTransport) {
+        const bool ok =
+            m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::Rules,
+                                                QStringLiteral("rulesChanged"), this, SLOT(slotRulesChanged()));
         if (ok) {
             m_daemonGate.rulesSubscribed = true;
         } else {
@@ -423,7 +420,7 @@ void PlasmaZonesEffect::continueDaemonReadySetup()
         }
     }
 
-    // These already use QDBusMessage::createMethodCall (no QDBusInterface)
+    // These use m_placementTransport / ClientHelpers (no QDBusInterface)
     loadCachedSettings();
     // Note: connectNavigationSignals() is NOT called here — it's already called
     // once in the constructor. D-Bus signal subscriptions persist across daemon
@@ -765,63 +762,59 @@ void PlasmaZonesEffect::notifyActiveWindowRawFirst()
 
 void PlasmaZonesEffect::connectNavigationSignals()
 {
+    if (!m_placementTransport) {
+        return;
+    }
+
     // Daemon-driven navigation: daemon computes geometry and emits applyGeometryRequested directly
-    QDBusConnection::sessionBus().connect(
-        PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
+    m_placementTransport->connectSignal(
         PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("applyGeometryRequested"), this,
         SLOT(slotApplyGeometryRequested(QString, int, int, int, int, QString, QString, bool, int)));
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowTracking,
-                                          QStringLiteral("fullscreenHandBackRequested"), this,
-                                          SLOT(slotFullscreenHandBackRequested(QString)));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
+                                        QStringLiteral("fullscreenHandBackRequested"), this,
+                                        SLOT(slotFullscreenHandBackRequested(QString)));
 
     // Daemon-driven focus/cycle: daemon resolves target window and emits activateWindowRequested
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowTracking,
-                                          QStringLiteral("activateWindowRequested"), this,
-                                          SLOT(slotActivateWindowRequested(QString)));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
+                                        QStringLiteral("activateWindowRequested"), this,
+                                        SLOT(slotActivateWindowRequested(QString)));
 
     // Cross-desktop directional move: daemon re-keys its tiling state and asks
     // the effect to move the real KWin window to the target virtual desktop.
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowTracking,
-                                          QStringLiteral("windowDesktopMoveRequested"), this,
-                                          SLOT(slotWindowDesktopMoveRequested(QString, int)));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
+                                        QStringLiteral("windowDesktopMoveRequested"), this,
+                                        SLOT(slotWindowDesktopMoveRequested(QString, int)));
 
     // A dynamic-workspace verb's move: the desktop by its stable id and, when
     // the verb moves the window to another monitor, that output, carried out
     // as one step (applyWorkspaceMove). Every workspace verb's window rides
     // it, whether an engine tracks the window or not; the positional signal
     // above keeps every other desktop move.
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowTracking,
-                                          QStringLiteral("windowWorkspaceMoveRequested"), this,
-                                          SLOT(slotWindowWorkspaceMoveRequested(QString, QString, int, QString)));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
+                                        QStringLiteral("windowWorkspaceMoveRequested"), this,
+                                        SLOT(slotWindowWorkspaceMoveRequested(QString, QString, int, QString)));
 
     // A window's own-workspace hold, sent before the move that takes the window
     // there: that departure keeps the window's column maximize.
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowTracking,
-                                          QStringLiteral("ownWorkspaceHoldChanged"), this,
-                                          SLOT(slotOwnWorkspaceHoldChanged(QString, bool)));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
+                                        QStringLiteral("ownWorkspaceHoldChanged"), this,
+                                        SLOT(slotOwnWorkspaceHoldChanged(QString, bool)));
 
     // Per-output desktop switch command, by desktop id: the workspace focus
     // verbs (shown like any switch) and the owner-wins return (a correction,
     // carried out without the desktop-switch transition).
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowTracking,
-                                          QStringLiteral("setScreenDesktopRequested"), this,
-                                          SLOT(slotSetScreenDesktopRequested(QString, QString, int)));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
+                                        QStringLiteral("setScreenDesktopRequested"), this,
+                                        SLOT(slotSetScreenDesktopRequested(QString, QString, int)));
 
     // Daemon-initiated cross-output move: the daemon already migrated its
     // tiling state and reflowed both outputs; record the window so the
     // autotile handler's reactive outputChanged path updates bookkeeping only
     // instead of re-issuing windowClosed/windowOpened (which would tear down
     // the daemon's placement and strand the source monitor's reflow).
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowTracking,
-                                          QStringLiteral("windowOutputMoveExpected"), this,
-                                          SLOT(slotWindowOutputMoveExpected(QString, QString, QString)));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
+                                        QStringLiteral("windowOutputMoveExpected"), this,
+                                        SLOT(slotWindowOutputMoveExpected(QString, QString, QString)));
 
     // Float toggle is entirely daemon-local: the daemon reads the active
     // window from its own shadow, calls toggleFloatForWindow internally, and
@@ -830,98 +823,83 @@ void PlasmaZonesEffect::connectNavigationSignals()
 
     // Daemon-driven batch operations (rotate, resnap, vs_reconfigure emit
     // applyGeometriesBatch; effect-local snap_all calls the slot directly)
-    QDBusConnection::sessionBus().connect(
-        PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-        PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("applyGeometriesBatch"), this,
-        SLOT(slotApplyGeometriesBatch(PhosphorProtocol::WindowGeometryList, QString)));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
+                                        QStringLiteral("applyGeometriesBatch"), this,
+                                        SLOT(slotApplyGeometriesBatch(PhosphorProtocol::WindowGeometryList, QString)));
 
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowTracking,
-                                          QStringLiteral("raiseWindowsRequested"), this,
-                                          SLOT(slotRaiseWindowsRequested(QStringList)));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
+                                        QStringLiteral("raiseWindowsRequested"), this,
+                                        SLOT(slotRaiseWindowsRequested(QStringList)));
 
     // Snap-all: daemon triggers effect to collect candidates
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowTracking,
-                                          QStringLiteral("snapAllWindowsRequested"), m_snapHandler.get(),
-                                          SLOT(slotSnapAllWindowsRequested(QString)));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
+                                        QStringLiteral("snapAllWindowsRequested"), m_snapHandler.get(),
+                                        SLOT(slotSnapAllWindowsRequested(QString)));
 
     // Move specific window (Snap Assist selection)
-    QDBusConnection::sessionBus().connect(
-        PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
+    m_placementTransport->connectSignal(
         PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("moveSpecificWindowToZoneRequested"),
         m_snapHandler.get(), SLOT(slotMoveSpecificWindowToZoneRequested(QString, QString, int, int, int, int)));
 
     // Pending restores on daemon startup
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowTracking,
-                                          QStringLiteral("pendingRestoresAvailable"), m_snapHandler.get(),
-                                          SLOT(slotPendingRestoresAvailable()));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
+                                        QStringLiteral("pendingRestoresAvailable"), m_snapHandler.get(),
+                                        SLOT(slotPendingRestoresAvailable()));
 
     // Screen geometry reapply
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowTracking,
-                                          QStringLiteral("reapplyWindowGeometriesRequested"),
-                                          m_screenChangeHandler.get(), SLOT(slotReapplyWindowGeometriesRequested()));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
+                                        QStringLiteral("reapplyWindowGeometriesRequested"), m_screenChangeHandler.get(),
+                                        SLOT(slotReapplyWindowGeometriesRequested()));
 
     // A window's evacuee park dropped: its settle record goes with it
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowTracking,
-                                          QStringLiteral("parkDropped"), m_screenChangeHandler.get(),
-                                          SLOT(slotParkDropped(QString, QString)));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
+                                        QStringLiteral("parkDropped"), m_screenChangeHandler.get(),
+                                        SLOT(slotParkDropped(QString, QString)));
     // The daemon seated a window back into its park, just ahead of that park's drop (F1147)
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowTracking,
-                                          QStringLiteral("parkReseated"), m_screenChangeHandler.get(),
-                                          SLOT(slotParkReseated(QString, QString)));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
+                                        QStringLiteral("parkReseated"), m_screenChangeHandler.get(),
+                                        SLOT(slotParkReseated(QString, QString)));
 
     // The daemon's pending restores changed: the instant-restore cache refetches
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowTracking,
-                                          QStringLiteral("pendingRestoresChanged"), this, SLOT(refreshRestoreCache()));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
+                                        QStringLiteral("pendingRestoresChanged"), this, SLOT(refreshRestoreCache()));
 
     // Floating state sync
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowTracking,
-                                          QStringLiteral("windowFloatingChanged"), this,
-                                          SLOT(slotWindowFloatingChanged(QString, bool, QString)));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
+                                        QStringLiteral("windowFloatingChanged"), this,
+                                        SLOT(slotWindowFloatingChanged(QString, bool, QString)));
 
     // Snap-zone state sync — feeds the effect-side zone cache the IsSnapped /
     // Zone rule-match fields read. Carries the per-window WindowStateEntry
     // (zoneId / changeType) on every snap / unsnap / float / screen-change.
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowTracking,
-                                          QStringLiteral("windowStateChanged"), this,
-                                          SLOT(slotWindowStateChanged(QString, PhosphorProtocol::WindowStateEntry)));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
+                                        QStringLiteral("windowStateChanged"), this,
+                                        SLOT(slotWindowStateChanged(QString, PhosphorProtocol::WindowStateEntry)));
 
     // Settings: window picker for KCM exclusion list
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::Settings,
-                                          QStringLiteral("runningWindowsRequested"), this,
-                                          SLOT(slotRunningWindowsRequested()));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::Settings,
+                                        QStringLiteral("runningWindowsRequested"), this,
+                                        SLOT(slotRunningWindowsRequested()));
 
     // WindowDrag: during-drag size restore
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowDrag,
-                                          QStringLiteral("restoreSizeDuringDragChanged"), this,
-                                          SLOT(slotRestoreSizeDuringDrag(QString, int, int)));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowDrag,
+                                        QStringLiteral("restoreSizeDuringDragChanged"), this,
+                                        SLOT(slotRestoreSizeDuringDrag(QString, int, int)));
 
     // WindowDrag: cross-VS policy flip. Daemon detects the cursor crossing
     // a virtual-screen boundary that changes autotile↔snap routing and
     // emits this signal so the effect can apply the transition locally
     // (handleDragToFloat, onWindowClosed, overlay cancel, etc.).
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowDrag,
-                                          QStringLiteral("dragPolicyChanged"), this,
-                                          SLOT(slotDragPolicyChanged(QString, PhosphorProtocol::DragPolicy)));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowDrag,
+                                        QStringLiteral("dragPolicyChanged"), this,
+                                        SLOT(slotDragPolicyChanged(QString, PhosphorProtocol::DragPolicy)));
 
     // WindowDrag: snap assist (delivered asynchronously, separate from the
     // fast endDrag reply). The daemon schedules the empty-zone-list compute
     // after endDrag returns, so the compositor is unblocked first.
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::WindowDrag,
-                                          QStringLiteral("snapAssistReady"), m_snapHandler.get(),
-                                          SLOT(slotSnapAssistReady(QString, QString, PhosphorProtocol::EmptyZoneList)));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowDrag,
+                                        QStringLiteral("snapAssistReady"), m_snapHandler.get(),
+                                        SLOT(slotSnapAssistReady(QString, QString, PhosphorProtocol::EmptyZoneList)));
 
     // Overlay: the daemon's idle-grace trim just emptied its thumbnail
     // stores. The capture side's recently-posted dedup set must be dropped in
@@ -929,18 +907,17 @@ void PlasmaZonesEffect::connectNavigationSignals()
     // no longer holds and snap-assist strands on icons until a daemon restart
     // (the skip path re-promotes its handles, so the FIFO never rolls them
     // out on its own).
-    QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                          PhosphorProtocol::Service::Interface::Overlay,
-                                          QStringLiteral("snapAssistThumbnailCacheTrimmed"), m_snapAssistHandler.get(),
-                                          SLOT(slotSnapAssistThumbnailCacheTrimmed()));
+    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::Overlay,
+                                        QStringLiteral("snapAssistThumbnailCacheTrimmed"), m_snapAssistHandler.get(),
+                                        SLOT(slotSnapAssistThumbnailCacheTrimmed()));
 
     // Deliberately not asserting per-connect success: the only failure mode
-    // for these QDBusConnection::connect calls is an unregistered custom
+    // for these transport signal subscriptions is an unregistered custom
     // type, and PhosphorProtocol::registerWireTypes() runs at effect
     // construction, before this wiring (lifecycle.cpp) — so a false return
     // here would be a build-order bug, not a runtime condition. Worded as
     // "wired", not "connected", because the returns are not checked.
-    qCDebug(lcEffect) << "Navigation D-Bus signal subscriptions wired";
+    qCDebug(lcEffect) << "Navigation signal subscriptions wired";
 }
 
 void PlasmaZonesEffect::reportPerOutputDesktopsMode()

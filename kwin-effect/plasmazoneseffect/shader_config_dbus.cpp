@@ -7,6 +7,7 @@
 #include "window_query.h"
 
 #include "compositor/windowanimator.h"
+#include "compositor/iplacementtransport.h"
 #include "tilinghandler/tilinghandler.h"
 #include "compositor/effectlogging.h"
 
@@ -28,11 +29,6 @@
 #include <PhosphorEngineRules/Tags.h>
 
 #include <QCryptographicHash>
-#include <QDBusConnection>
-#include <QDBusMessage>
-#include <QDBusPendingCall>
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 
 #include <QByteArray>
 #include <QFileInfo>
@@ -236,10 +232,10 @@ QList<PhosphorRules::Rule> withoutNeverStampedRules(QList<PhosphorRules::Rule> r
 /// does with the parsed JSON, so every other piece (UTF-8 decode,
 /// document-shape check, malformed-payload warning text) collapses
 /// into a single helper call. `loadRuleAnimationsFromDbus` is the
-/// odd one out — it issues a raw `QDBusMessage::createMethodCall` to
-/// `getAllRules` and parses with `QJsonDocument::fromJson` directly,
-/// because it slices the parsed rules through
-/// `excludePlacementRulesFrom` / `excludeDecorationsRulesFrom` /
+/// odd one out: it calls `Rules.getAllRules` through
+/// `m_placementTransport->callAsync` and parses with
+/// `QJsonDocument::fromJson` directly, because it slices the parsed rules
+/// through `excludePlacementRulesFrom` / `excludeDecorationsRulesFrom` /
 /// `excludeAnimationsRulesFrom` before sinking.
 ///
 /// The `name` argument feeds the warning so the failure site is
@@ -825,6 +821,10 @@ void PlasmaZonesEffect::loadRuleAnimationsFromDbus()
 
 void PlasmaZonesEffect::fetchAllRulesOnce()
 {
+    if (!m_placementTransport) {
+        m_activeLayoutRulesWithheld = true;
+        return;
+    }
     // Fetch the unified Rule store via getAllRules (returns a JSON
     // string of a v4 RuleSet), deserialize, and split it into the two
     // effect-bound families: rules carrying an appearance/animation action
@@ -833,279 +833,278 @@ void PlasmaZonesEffect::fetchAllRulesOnce()
     // rule set, so the per-event slot lookup in shader_resolve.cpp resolves
     // the cascade against the unified rule store directly while the verdicts
     // resolve through an evaluator ExcludeAnimations cannot stop.
-    const QDBusMessage msg = QDBusMessage::createMethodCall(
-        QString(PhosphorProtocol::Service::Name), QString(PhosphorProtocol::Service::ObjectPath),
-        QString(PhosphorProtocol::Service::Interface::Rules), QStringLiteral("getAllRules"));
-    const QDBusPendingCall pending = QDBusConnection::sessionBus().asyncCall(msg, kRuleFetchTimeoutMs);
-    auto* watcher = new QDBusPendingCallWatcher(pending, this);
     // Per-dispatch guard (see m_ruleFetchQueryGeneration): the debounce, the
     // bring-up load and the seed-edge re-drive can each dispatch while another
     // round-trip is outstanding, and this reply must lose to any later one.
     const quint64 queryGeneration = ++m_ruleFetchQueryGeneration;
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, queryGeneration](QDBusPendingCallWatcher* w) {
-        w->deleteLater();
-        if (queryGeneration != m_ruleFetchQueryGeneration) {
-            return; // a newer fetch superseded this one
-        }
-        const QDBusPendingReply<QString> reply = *w;
-        if (reply.isError()) {
-            // Daemon may not be up yet at startup; the rulesChanged
-            // subscription below will deliver the next change. Log at debug
-            // so the noise stays out of normal-startup logs.
-            qCDebug(lcEffect) << "loadRuleAnimationsFromDbus: getAllRules failed:" << reply.error().message();
-            // Bounded retry. This is what recovers the seed-edge re-drive
-            // when its fetch fails: without it, rules sliced by the unseeded
-            // clear would stay withheld until the next rulesChanged or a
-            // daemon restart. The seed edge CONSUMES m_activeLayoutRulesWithheld
-            // before dispatching (see TilingHandler::setActiveLayouts), so mid
-            // chain the marker sits stale-FALSE; the exhaustion arm below
-            // re-arms it so the NEXT seeding edge re-drives instead of
-            // trusting a fetch that never landed.
-            //
-            // Deliberately an UNOWNED singleShot, so nothing can cancel it.
-            // Every cancel path skips the exhaustion arm below, which is the
-            // only thing that re-arms the marker: cancel-by-fresh-trigger heals
-            // itself (that fetch recomputes the marker wholesale), but cancel
-            // on DAEMON LOSS would leave it stale-FALSE with the withheld rules
-            // out of every evaluator. Anyone making this cancellable must set
-            // m_activeLayoutRulesWithheld on that edge, and rewrite the comment
-            // in lifecycle_wiring_daemon.cpp that says the retry is deliberately
-            // allowed to run against a not-yet-ready daemon at bring-up.
-            //
-            // The cost is one redundant getAllRules if a stale chain fires after
-            // a fresh trigger succeeded. That reply bumps the generation itself
-            // so it is processed in full, which is harmless: it is a wholesale
-            // refresh over the current store and applying it twice lands the
-            // same state.
-            if (m_ruleFetchRetriesLeft > 0) {
-                --m_ruleFetchRetriesLeft;
-                QTimer::singleShot(kRuleFetchRetryDelayMs, this, [this] {
-                    fetchAllRulesOnce();
-                });
-            } else {
-                qCWarning(lcEffect) << "loadRuleAnimationsFromDbus: retry budget exhausted;"
-                                    << "effect-bound rules refresh on the next rulesChanged or daemon restart";
-                // Re-arm the marker the seed edge consumed before dispatching:
-                // with the budget gone, the withheld rules are still out of
-                // the evaluator, and a stale-FALSE marker would disarm the
-                // NEXT seeding edge's re-drive too. TRUE is the safe polarity
-                // (a spare re-drive is one redundant fetch).
+    m_placementTransport->callAsync(
+        this, PhosphorProtocol::Service::Interface::Rules, QStringLiteral("getAllRules"), {},
+        [this, queryGeneration](const TransportReply& reply) {
+            if (queryGeneration != m_ruleFetchQueryGeneration) {
+                return; // a newer fetch superseded this one
+            }
+            if (!reply.ok) {
+                // Daemon may not be up yet at startup; the rulesChanged
+                // subscription below will deliver the next change. Log at debug
+                // so the noise stays out of normal-startup logs.
+                qCDebug(lcEffect) << "loadRuleAnimationsFromDbus: getAllRules failed:" << reply.errorMessage;
+                // Bounded retry. This is what recovers the seed-edge re-drive
+                // when its fetch fails: without it, rules sliced by the unseeded
+                // clear would stay withheld until the next rulesChanged or a
+                // daemon restart. The seed edge CONSUMES m_activeLayoutRulesWithheld
+                // before dispatching (see TilingHandler::setActiveLayouts), so mid
+                // chain the marker sits stale-FALSE; the exhaustion arm below
+                // re-arms it so the NEXT seeding edge re-drives instead of
+                // trusting a fetch that never landed.
+                //
+                // Deliberately an UNOWNED singleShot, so nothing can cancel it.
+                // Every cancel path skips the exhaustion arm below, which is the
+                // only thing that re-arms the marker: cancel-by-fresh-trigger heals
+                // itself (that fetch recomputes the marker wholesale), but cancel
+                // on DAEMON LOSS would leave it stale-FALSE with the withheld rules
+                // out of every evaluator. Anyone making this cancellable must set
+                // m_activeLayoutRulesWithheld on that edge, and rewrite the comment
+                // in lifecycle_wiring_daemon.cpp that says the retry is deliberately
+                // allowed to run against a not-yet-ready daemon at bring-up.
+                //
+                // The cost is one redundant getAllRules if a stale chain fires after
+                // a fresh trigger succeeded. That reply bumps the generation itself
+                // so it is processed in full, which is harmless: it is a wholesale
+                // refresh over the current store and applying it twice lands the
+                // same state.
+                if (m_ruleFetchRetriesLeft > 0) {
+                    --m_ruleFetchRetriesLeft;
+                    QTimer::singleShot(kRuleFetchRetryDelayMs, this, [this] {
+                        fetchAllRulesOnce();
+                    });
+                } else {
+                    qCWarning(lcEffect) << "loadRuleAnimationsFromDbus: retry budget exhausted;"
+                                        << "effect-bound rules refresh on the next rulesChanged or daemon restart";
+                    // Re-arm the marker the seed edge consumed before dispatching:
+                    // with the budget gone, the withheld rules are still out of
+                    // the evaluator, and a stale-FALSE marker would disarm the
+                    // NEXT seeding edge's re-drive too. TRUE is the safe polarity
+                    // (a spare re-drive is one redundant fetch).
+                    m_activeLayoutRulesWithheld = true;
+                }
+                return;
+            }
+            const QString rawJson = reply.argAt<QString>(0);
+            // Pre-check on the QString length before toUtf8() allocates a second
+            // full copy: UTF-8 output is never SHORTER than the UTF-16 unit
+            // count, so a unit count over the byte cap is already over. The
+            // byte-exact check below still runs (UTF-8 can inflate up to 3x).
+            // Same marker re-arm contract as every other early return here.
+            if (rawJson.size() > kRuleFetchMaxPayloadBytes) {
+                qCWarning(lcEffect) << "loadRuleAnimationsFromDbus: getAllRules payload of" << rawJson.size()
+                                    << "UTF-16 units exceeds the" << kRuleFetchMaxPayloadBytes
+                                    << "byte cap — refusing to convert";
                 m_activeLayoutRulesWithheld = true;
+                return;
             }
-            return;
-        }
-        // Pre-check on the QString length before toUtf8() allocates a second
-        // full copy: UTF-8 output is never SHORTER than the UTF-16 unit
-        // count, so a unit count over the byte cap is already over. The
-        // byte-exact check below still runs (UTF-8 can inflate up to 3x).
-        // Same marker re-arm contract as every other early return here.
-        if (reply.value().size() > kRuleFetchMaxPayloadBytes) {
-            qCWarning(lcEffect) << "loadRuleAnimationsFromDbus: getAllRules payload of" << reply.value().size()
-                                << "UTF-16 units exceeds the" << kRuleFetchMaxPayloadBytes
-                                << "byte cap — refusing to convert";
-            m_activeLayoutRulesWithheld = true;
-            return;
-        }
-        const QByteArray payload = reply.value().toUtf8();
-        // Every arm below that returns WITHOUT recomputing the withheld marker
-        // must re-arm it: the seeding edge CONSUMED the marker before
-        // dispatching this fetch (TilingHandler::setActiveLayouts), so leaving
-        // it stale-FALSE disarms the NEXT unseed→seed cycle's re-drive while
-        // the withheld rules are still out of every evaluator. TRUE is the safe
-        // polarity — a spare re-drive costs one redundant fetch. (These arms
-        // slice nothing, so the standing marker still matches the standing rule
-        // sets; it is the CONSUMPTION, not this pass, that made it wrong.)
-        if (payload.size() > kRuleFetchMaxPayloadBytes) {
-            qCWarning(lcEffect) << "loadRuleAnimationsFromDbus: getAllRules payload of" << payload.size()
-                                << "bytes exceeds the" << kRuleFetchMaxPayloadBytes << "byte cap — refusing to parse";
-            m_activeLayoutRulesWithheld = true;
-            return;
-        }
-        const QJsonDocument doc = QJsonDocument::fromJson(payload);
-        if (!doc.isObject()) {
-            qCWarning(lcEffect) << "loadRuleAnimationsFromDbus: getAllRules returned non-object JSON";
-            m_activeLayoutRulesWithheld = true;
-            return;
-        }
-        const auto setOpt = PhosphorRules::RuleSet::fromJson(doc.object());
-        if (!setOpt) {
-            qCWarning(lcEffect) << "loadRuleAnimationsFromDbus: RuleSet::fromJson refused payload";
-            m_activeLayoutRulesWithheld = true;
-            return;
-        }
-        // Sampled once for the whole admission pass so every slice below
-        // agrees on the same polarity story (see effectNeverStampedFields).
-        const bool layoutsSeeded = m_tilingHandler->activeLayoutsSeeded();
-        // ORed across every slice of this pass; consumed by the seeding edge
-        // (see withoutNeverStampedRules and m_activeLayoutRulesWithheld).
-        bool activeLayoutWithheld = false;
+            const QByteArray payload = rawJson.toUtf8();
+            // Every arm below that returns WITHOUT recomputing the withheld marker
+            // must re-arm it: the seeding edge CONSUMED the marker before
+            // dispatching this fetch (TilingHandler::setActiveLayouts), so leaving
+            // it stale-FALSE disarms the NEXT unseed→seed cycle's re-drive while
+            // the withheld rules are still out of every evaluator. TRUE is the safe
+            // polarity — a spare re-drive costs one redundant fetch. (These arms
+            // slice nothing, so the standing marker still matches the standing rule
+            // sets; it is the CONSUMPTION, not this pass, that made it wrong.)
+            if (payload.size() > kRuleFetchMaxPayloadBytes) {
+                qCWarning(lcEffect) << "loadRuleAnimationsFromDbus: getAllRules payload of" << payload.size()
+                                    << "bytes exceeds the" << kRuleFetchMaxPayloadBytes
+                                    << "byte cap — refusing to parse";
+                m_activeLayoutRulesWithheld = true;
+                return;
+            }
+            const QJsonDocument doc = QJsonDocument::fromJson(payload);
+            if (!doc.isObject()) {
+                qCWarning(lcEffect) << "loadRuleAnimationsFromDbus: getAllRules returned non-object JSON";
+                m_activeLayoutRulesWithheld = true;
+                return;
+            }
+            const auto setOpt = PhosphorRules::RuleSet::fromJson(doc.object());
+            if (!setOpt) {
+                qCWarning(lcEffect) << "loadRuleAnimationsFromDbus: RuleSet::fromJson refused payload";
+                m_activeLayoutRulesWithheld = true;
+                return;
+            }
+            // Sampled once for the whole admission pass so every slice below
+            // agrees on the same polarity story (see effectNeverStampedFields).
+            const bool layoutsSeeded = m_tilingHandler->activeLayoutsSeeded();
+            // ORed across every slice of this pass; consumed by the seeding edge
+            // (see withoutNeverStampedRules and m_activeLayoutRulesWithheld).
+            bool activeLayoutWithheld = false;
 
-        QList<PhosphorRules::Rule> animationRules;
-        QList<PhosphorRules::Rule> verdictRules;
-        for (const PhosphorRules::Rule& rule : setOpt->rules()) {
-            if (!rule.enabled) {
-                // Skip disabled rules — they exist in the store but must not
-                // contribute to the evaluator. (RuleEvaluator already gates
-                // on enabled for its own walks, but pruning here keeps the
-                // rule-set size minimal and the priority-order index smaller.)
-                continue;
-            }
-            // Two effect-bound families, admitted in one pass because they
-            // share the never-stamped filter and the withheld marker.
-            //
-            // Tag::Effect — the animation / APPEARANCE family, resolved
-            // through the evaluator whose terminal scope honors
-            // ExcludeAnimations: the three animation overrides, SetOpacity,
-            // the appearance family (SetBorder*, SetHideTitleBar,
-            // OverrideDecorationChain) and SetWindowLayer.
-            //
-            // Tag::EffectVerdict — the two per-window VERDICTS (OpenFullscreen,
-            // ScrollFactor), resolved through an evaluator scoped to the
-            // blanket Exclude alone. They were split out of Tag::Effect
-            // because neither is an animation and neither is an appearance
-            // change: riding the animation evaluator meant an
-            // "exclude this app from animations" rule canceled the app's
-            // scroll multiplier and its open-fullscreen decision, and a rule
-            // carrying only one of them force-animated its windows past the
-            // min-size and user-exclusion filters (window_filtering.cpp).
-            //
-            // The authoritative membership list for both tags is the
-            // descriptor tag assignments in ruleaction.cpp. A rule can carry
-            // both tags and is then admitted to both sets.
-            //
-            // Computed BEFORE the never-stamped drop so the withheld marker
-            // below can tell a rule the seeding edge would actually rescue
-            // from one this rule set never wanted.
-            bool admitted = false;
-            bool admittedVerdict = false;
-            for (const PhosphorRules::RuleAction& action : rule.actions) {
-                // Two independent tests, not an else-if chain: no descriptor
-                // carries both tags today (pinned in test_ruleaction), but an
-                // else-if would admit such an action to the appearance set
-                // ONLY, silently contradicting the both-sets rule stated above.
-                if (PhosphorRules::ActionRegistry::instance().hasTag(action.type, PhosphorEngineRules::Tag::Effect)) {
-                    admitted = true;
+            QList<PhosphorRules::Rule> animationRules;
+            QList<PhosphorRules::Rule> verdictRules;
+            for (const PhosphorRules::Rule& rule : setOpt->rules()) {
+                if (!rule.enabled) {
+                    // Skip disabled rules — they exist in the store but must not
+                    // contribute to the evaluator. (RuleEvaluator already gates
+                    // on enabled for its own walks, but pruning here keeps the
+                    // rule-set size minimal and the priority-order index smaller.)
+                    continue;
                 }
-                if (PhosphorRules::ActionRegistry::instance().hasTag(action.type,
-                                                                     PhosphorEngineRules::Tag::EffectVerdict)) {
-                    admittedVerdict = true;
+                // Two effect-bound families, admitted in one pass because they
+                // share the never-stamped filter and the withheld marker.
+                //
+                // Tag::Effect — the animation / APPEARANCE family, resolved
+                // through the evaluator whose terminal scope honors
+                // ExcludeAnimations: the three animation overrides, SetOpacity,
+                // the appearance family (SetBorder*, SetHideTitleBar,
+                // OverrideDecorationChain) and SetWindowLayer.
+                //
+                // Tag::EffectVerdict — the two per-window VERDICTS (OpenFullscreen,
+                // ScrollFactor), resolved through an evaluator scoped to the
+                // blanket Exclude alone. They were split out of Tag::Effect
+                // because neither is an animation and neither is an appearance
+                // change: riding the animation evaluator meant an
+                // "exclude this app from animations" rule canceled the app's
+                // scroll multiplier and its open-fullscreen decision, and a rule
+                // carrying only one of them force-animated its windows past the
+                // min-size and user-exclusion filters (window_filtering.cpp).
+                //
+                // The authoritative membership list for both tags is the
+                // descriptor tag assignments in ruleaction.cpp. A rule can carry
+                // both tags and is then admitted to both sets.
+                //
+                // Computed BEFORE the never-stamped drop so the withheld marker
+                // below can tell a rule the seeding edge would actually rescue
+                // from one this rule set never wanted.
+                bool admitted = false;
+                bool admittedVerdict = false;
+                for (const PhosphorRules::RuleAction& action : rule.actions) {
+                    // Two independent tests, not an else-if chain: no descriptor
+                    // carries both tags today (pinned in test_ruleaction), but an
+                    // else-if would admit such an action to the appearance set
+                    // ONLY, silently contradicting the both-sets rule stated above.
+                    if (PhosphorRules::ActionRegistry::instance().hasTag(action.type,
+                                                                         PhosphorEngineRules::Tag::Effect)) {
+                        admitted = true;
+                    }
+                    if (PhosphorRules::ActionRegistry::instance().hasTag(action.type,
+                                                                         PhosphorEngineRules::Tag::EffectVerdict)) {
+                        admittedVerdict = true;
+                    }
+                    if (admitted && admittedVerdict) {
+                        break;
+                    }
                 }
-                if (admitted && admittedVerdict) {
-                    break;
+                if (rule.match.referencesAnyField(effectNeverStampedFields(layoutsSeeded))) {
+                    // No effect resolver can stamp the referenced field — admit
+                    // neither polarity (see effectNeverStampedFields).
+                    if ((admitted || admittedVerdict) && !layoutsSeeded
+                        && rule.match.referencesAnyField(activeLayoutField())) {
+                        activeLayoutWithheld = true;
+                    }
+                    continue;
+                }
+                if (admitted) {
+                    animationRules.append(rule);
+                }
+                if (admittedVerdict) {
+                    verdictRules.append(rule);
                 }
             }
-            if (rule.match.referencesAnyField(effectNeverStampedFields(layoutsSeeded))) {
-                // No effect resolver can stamp the referenced field — admit
-                // neither polarity (see effectNeverStampedFields).
-                if ((admitted || admittedVerdict) && !layoutsSeeded
-                    && rule.match.referencesAnyField(activeLayoutField())) {
-                    activeLayoutWithheld = true;
-                }
-                continue;
+            // Sample the prior SetOpacity presence BEFORE setRuleAnimationRules
+            // overwrites the rule set, through the gate the manager already
+            // maintains (hasOpacityRules, recomputed in rebuildAnimationRuleSet)
+            // rather than a second hand-scan of the same list. Repaint is needed on
+            // BOTH bookends — rule appears (currently-natural-opacity windows need
+            // to apply it) AND rule disappears (currently-dimmed windows need to
+            // revert). The earlier single-bookend form left previously-dimmed
+            // windows stuck at their last-painted opacity when the user removed the
+            // last SetOpacity rule. Same read/overwrite ordering as the slice path
+            // in sliceActiveLayoutRulesForUnseededMap.
+            const bool hadSetOpacity = m_shaderManager.hasOpacityRules();
+            m_shaderManager.setRuleAnimationRules(std::move(animationRules));
+            // The verdict set rides the same reply — one rule-store sync point for
+            // the effect, so the two sets can never describe different revisions of
+            // the store. Its setter recomputes the OpenFullscreen / ScrollFactor
+            // presence gates.
+            m_shaderManager.setEffectVerdictRules(std::move(verdictRules));
+            // A rule edit can route transitions to (or away from) an audio-reactive
+            // animation pack via an EffectId payload — re-evaluate the cava run gate.
+            scheduleEffectAudioSync();
+            // The new-state SetOpacity predicate is computed by rebuildAnimationRuleSet
+            // (see ShaderTransitionManager::hasOpacityRules) — read it back rather than
+            // re-scanning the rule list a second time here.
+            const bool hasSetOpacity = m_shaderManager.hasOpacityRules();
+            qCDebug(lcEffect) << "loadRuleAnimationsFromDbus: forwarded" << m_shaderManager.animationRuleSet().count()
+                              << "total animation rules to the evaluator";
+
+            // Update the drag-gate exclusion rule set from the same unified
+            // payload — `loadRuleAnimationsFromDbus` is the effect's one
+            // and only rule-store sync point, so the snapping-exclusion gate
+            // refreshes here too rather than chasing a second D-Bus fetch.
+            // (The error-path returns ABOVE deliberately leave all three
+            // exclusion slices at their previous contents rather than blanking
+            // them — the same last-known-rules-stay-authoritative policy the
+            // daemon-loss handler documents.) The
+            // filter keeps only enabled rules with a terminal Exclude or
+            // ExcludePlacement action; setRules bumps the bound rule set's
+            // revision, which makes every stale entry in
+            // m_snappingExclusionEvaluator's PER-WINDOW MATCH CACHE
+            // (window_filtering.cpp resolves through resolveCached) read
+            // as a miss and rebuilds the per-revision sort index. Rule EDITS
+            // are therefore covered by the revision bump alone; PLACEMENT
+            // changes are not, which is why rule_invalidation.cpp clears that
+            // cache explicitly.
+            m_snappingExclusionRuleSet.setRules(withoutNeverStampedRules(
+                PhosphorEngineRules::ExclusionRules::excludePlacementRulesFrom(*setOpt).rules(), layoutsSeeded,
+                &activeLayoutWithheld));
+
+            // Same refresh for the decoration-exclusion rule set (Exclude ∪
+            // ExcludeDecorations), which shouldDecorateWindow gates on. Must land
+            // BEFORE the updateAllDecorations() sweep below so an added or
+            // removed exclusion applies to every window on this very edit, not on
+            // the next incidental sweep.
+            m_decorationExclusionRuleSet.setRules(withoutNeverStampedRules(
+                PhosphorEngineRules::ExclusionRules::excludeDecorationsRulesFrom(*setOpt).rules(), layoutsSeeded,
+                &activeLayoutWithheld));
+
+            // The geometry- and caption-scoped rule gates for the frame-geometry
+            // flush's per-window evictions (see the member doc).
+            recomputeLiveFieldRuleGates(*setOpt);
+
+            // Per-window border / title-bar rules ride the same animation rule set
+            // (Tag::Effect admits them). Refresh borders so an edited /
+            // added / removed SetBorder* / SetHideTitleBar rule applies immediately
+            // — updateAllDecorations re-merges every window and reconciles rule-hidden
+            // title bars against the fresh evaluator (and re-checks the freshly
+            // sliced decoration exclusions above).
+            updateAllDecorations();
+
+            // Same refresh for the animation-side exclusion rule set, sliced
+            // for `ExcludeAnimations`-action rules. The two slices stay
+            // independent so a user can have a window excluded from animations
+            // but NOT from snap (or vice versa).
+            m_animationExclusionRuleSet.setRules(withoutNeverStampedRules(
+                PhosphorEngineRules::ExclusionRules::excludeAnimationsRulesFrom(*setOpt).rules(), layoutsSeeded,
+                &activeLayoutWithheld));
+            // Publish the pass verdict for the seeding edge. Always assigned, not
+            // ORed into the member: this reply IS the current answer over the
+            // current rule store, and a seeded pass legitimately withholds nothing.
+            // Ordering against a concurrent seed is safe in both directions — a
+            // seed that lands BEFORE this reply makes layoutsSeeded above read
+            // true, so the pass admits ActiveLayout rules itself and correctly
+            // records nothing withheld; a seed that lands AFTER reads the marker
+            // this pass just wrote.
+            m_activeLayoutRulesWithheld = activeLayoutWithheld;
+            // Force a full repaint on EITHER bookend so a user-authored rule
+            // applies to static (un-damaged) windows immediately AND so a
+            // removed rule reverts previously-dimmed windows immediately, not
+            // on the next incidental damage event. OverrideAnimation* rules
+            // fire on lifecycle events so they don't need this kick;
+            // SetOpacity continuously alters paint output regardless of
+            // animation state and needs the kick on both transitions.
+            if ((hasSetOpacity || hadSetOpacity) && KWin::effects) {
+                KWin::effects->addRepaintFull();
             }
-            if (admitted) {
-                animationRules.append(rule);
-            }
-            if (admittedVerdict) {
-                verdictRules.append(rule);
-            }
-        }
-        // Sample the prior SetOpacity presence BEFORE setRuleAnimationRules
-        // overwrites the rule set, through the gate the manager already
-        // maintains (hasOpacityRules, recomputed in rebuildAnimationRuleSet)
-        // rather than a second hand-scan of the same list. Repaint is needed on
-        // BOTH bookends — rule appears (currently-natural-opacity windows need
-        // to apply it) AND rule disappears (currently-dimmed windows need to
-        // revert). The earlier single-bookend form left previously-dimmed
-        // windows stuck at their last-painted opacity when the user removed the
-        // last SetOpacity rule. Same read/overwrite ordering as the slice path
-        // in sliceActiveLayoutRulesForUnseededMap.
-        const bool hadSetOpacity = m_shaderManager.hasOpacityRules();
-        m_shaderManager.setRuleAnimationRules(std::move(animationRules));
-        // The verdict set rides the same reply — one rule-store sync point for
-        // the effect, so the two sets can never describe different revisions of
-        // the store. Its setter recomputes the OpenFullscreen / ScrollFactor
-        // presence gates.
-        m_shaderManager.setEffectVerdictRules(std::move(verdictRules));
-        // A rule edit can route transitions to (or away from) an audio-reactive
-        // animation pack via an EffectId payload — re-evaluate the cava run gate.
-        scheduleEffectAudioSync();
-        // The new-state SetOpacity predicate is computed by rebuildAnimationRuleSet
-        // (see ShaderTransitionManager::hasOpacityRules) — read it back rather than
-        // re-scanning the rule list a second time here.
-        const bool hasSetOpacity = m_shaderManager.hasOpacityRules();
-        qCDebug(lcEffect) << "loadRuleAnimationsFromDbus: forwarded" << m_shaderManager.animationRuleSet().count()
-                          << "total animation rules to the evaluator";
-
-        // Update the drag-gate exclusion rule set from the same unified
-        // payload — `loadRuleAnimationsFromDbus` is the effect's one
-        // and only rule-store sync point, so the snapping-exclusion gate
-        // refreshes here too rather than chasing a second D-Bus fetch.
-        // (The error-path returns ABOVE deliberately leave all three
-        // exclusion slices at their previous contents rather than blanking
-        // them — the same last-known-rules-stay-authoritative policy the
-        // daemon-loss handler documents.) The
-        // filter keeps only enabled rules with a terminal Exclude or
-        // ExcludePlacement action; setRules bumps the bound rule set's
-        // revision, which makes every stale entry in
-        // m_snappingExclusionEvaluator's PER-WINDOW MATCH CACHE
-        // (window_filtering.cpp resolves through resolveCached) read
-        // as a miss and rebuilds the per-revision sort index. Rule EDITS
-        // are therefore covered by the revision bump alone; PLACEMENT
-        // changes are not, which is why rule_invalidation.cpp clears that
-        // cache explicitly.
-        m_snappingExclusionRuleSet.setRules(
-            withoutNeverStampedRules(PhosphorEngineRules::ExclusionRules::excludePlacementRulesFrom(*setOpt).rules(),
-                                     layoutsSeeded, &activeLayoutWithheld));
-
-        // Same refresh for the decoration-exclusion rule set (Exclude ∪
-        // ExcludeDecorations), which shouldDecorateWindow gates on. Must land
-        // BEFORE the updateAllDecorations() sweep below so an added or
-        // removed exclusion applies to every window on this very edit, not on
-        // the next incidental sweep.
-        m_decorationExclusionRuleSet.setRules(
-            withoutNeverStampedRules(PhosphorEngineRules::ExclusionRules::excludeDecorationsRulesFrom(*setOpt).rules(),
-                                     layoutsSeeded, &activeLayoutWithheld));
-
-        // The geometry- and caption-scoped rule gates for the frame-geometry
-        // flush's per-window evictions (see the member doc).
-        recomputeLiveFieldRuleGates(*setOpt);
-
-        // Per-window border / title-bar rules ride the same animation rule set
-        // (Tag::Effect admits them). Refresh borders so an edited /
-        // added / removed SetBorder* / SetHideTitleBar rule applies immediately
-        // — updateAllDecorations re-merges every window and reconciles rule-hidden
-        // title bars against the fresh evaluator (and re-checks the freshly
-        // sliced decoration exclusions above).
-        updateAllDecorations();
-
-        // Same refresh for the animation-side exclusion rule set, sliced
-        // for `ExcludeAnimations`-action rules. The two slices stay
-        // independent so a user can have a window excluded from animations
-        // but NOT from snap (or vice versa).
-        m_animationExclusionRuleSet.setRules(
-            withoutNeverStampedRules(PhosphorEngineRules::ExclusionRules::excludeAnimationsRulesFrom(*setOpt).rules(),
-                                     layoutsSeeded, &activeLayoutWithheld));
-        // Publish the pass verdict for the seeding edge. Always assigned, not
-        // ORed into the member: this reply IS the current answer over the
-        // current rule store, and a seeded pass legitimately withholds nothing.
-        // Ordering against a concurrent seed is safe in both directions — a
-        // seed that lands BEFORE this reply makes layoutsSeeded above read
-        // true, so the pass admits ActiveLayout rules itself and correctly
-        // records nothing withheld; a seed that lands AFTER reads the marker
-        // this pass just wrote.
-        m_activeLayoutRulesWithheld = activeLayoutWithheld;
-        // Force a full repaint on EITHER bookend so a user-authored rule
-        // applies to static (un-damaged) windows immediately AND so a
-        // removed rule reverts previously-dimmed windows immediately, not
-        // on the next incidental damage event. OverrideAnimation* rules
-        // fire on lifecycle events so they don't need this kick;
-        // SetOpacity continuously alters paint output regardless of
-        // animation state and needs the kick on both transitions.
-        if ((hasSetOpacity || hadSetOpacity) && KWin::effects) {
-            KWin::effects->addRepaintFull();
-        }
-    });
+        },
+        kRuleFetchTimeoutMs);
 }
 
 void PlasmaZonesEffect::sliceActiveLayoutRulesForUnseededMap()

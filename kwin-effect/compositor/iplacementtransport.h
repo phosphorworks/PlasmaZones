@@ -31,26 +31,33 @@ struct TransportReply
         return static_cast<int>(values.size());
     }
 
+    [[nodiscard]] QVariant unwrappedAt(int index) const
+    {
+        if (index < 0 || index >= values.size()) {
+            return {};
+        }
+        const QVariant& raw = values.at(index);
+#ifdef QT_DBUS_LIB
+        if (raw.userType() == qMetaTypeId<QDBusVariant>()) {
+            return raw.value<QDBusVariant>().variant();
+        }
+#endif
+        return raw;
+    }
+
     template<typename T>
     T argAt(int index, T fallback = {}) const
     {
         if (index < 0 || index >= values.size()) {
             return fallback;
         }
-        const QVariant& raw = values.at(index);
+        const QVariant val = unwrappedAt(index);
 #ifdef QT_DBUS_LIB
-        if (raw.userType() == qMetaTypeId<QDBusVariant>()) {
-            const QVariant inner = raw.value<QDBusVariant>().variant();
-            if (inner.userType() == qMetaTypeId<QDBusArgument>()) {
-                return qdbus_cast<T>(inner);
-            }
-            return inner.value<T>();
-        }
-        if (raw.userType() == qMetaTypeId<QDBusArgument>()) {
-            return qdbus_cast<T>(raw);
+        if (val.userType() == qMetaTypeId<QDBusArgument>()) {
+            return qdbus_cast<T>(val);
         }
 #endif
-        return raw.value<T>();
+        return val.value<T>();
     }
 };
 
@@ -81,6 +88,30 @@ public:
     /// @p timeoutMs < 0 uses the transport's default timeout.
     virtual void callAsync(QObject* context, const QString& interface, const QString& method, const QVariantList& args,
                            ReplyCallback onReply, int timeoutMs = -1) = 0;
+
+    /// Read a property on @p interface asynchronously.
+    /// The default implementation forwards through org.freedesktop.DBus.Properties.Get
+    /// and marks an empty reply as failed so single-value callers can rely on reply.ok.
+    virtual void getPropertyAsync(QObject* context, const QString& interface, const QString& property,
+                                  ReplyCallback onReply, int timeoutMs = -1)
+    {
+        callAsync(
+            context, QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Get"), {interface, property},
+            [onReply = std::move(onReply)](const TransportReply& reply) {
+                if (!onReply) {
+                    return;
+                }
+                if (reply.ok && reply.count() < 1) {
+                    TransportReply emptyErr;
+                    emptyErr.ok = false;
+                    emptyErr.errorMessage = QStringLiteral("Empty property reply");
+                    onReply(emptyErr);
+                    return;
+                }
+                onReply(reply);
+            },
+            timeoutMs);
+    }
 
     /// Send an asynchronous call whose reply is discarded, logging any transport
     /// failure under @p logContext.

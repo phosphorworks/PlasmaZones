@@ -113,6 +113,9 @@ void SnapAssistHandler::asyncShow(const QString& excludeWindowId, const QString&
             // shows.
             if (!m_capture) {
                 m_capture = new SnapAssistThumbnailCapture(this);
+                if (m_effect) {
+                    m_capture->setPlacementTransport(m_effect->placementTransport());
+                }
                 // The capture draws outside any paint pass, so the decoration
                 // fold never runs for a candidate. See
                 // SnapAssistThumbnailCapture::setCaptureDrawGuard and

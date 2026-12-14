@@ -29,6 +29,7 @@
 #include "tilinghandler.h"
 
 #include "plasmazoneseffect/plasmazoneseffect.h"
+#include "compositor/iplacementtransport.h"
 #include "compositor/scrolltabindicatorpainter.h"
 #include "handlers/dragtracker.h"
 #include "compositor/stripviewanimator.h"
@@ -47,11 +48,6 @@
 #include <window.h>
 
 #include <QCoreApplication>
-#include <QDBusConnection>
-#include <QDBusMessage>
-#include <QDBusPendingCall>
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QEvent>
 #include <QFont>
 #include <QFontDatabase>
@@ -449,7 +445,11 @@ void TilingHandler::queryScrollTabColors(const QString& windowId)
     // Without a daemon the query cannot succeed; leave the window un-asked so
     // the next rebuild after the daemon returns retries, rather than burning
     // a round trip per rebuild into a dead service.
-    if (!m_effect->m_daemonGate.serviceRegistered) {
+    if (!m_effect || !m_effect->m_daemonGate.serviceRegistered) {
+        return;
+    }
+    IPlacementTransport* transport = m_effect->placementTransport();
+    if (!transport) {
         return;
     }
     // Per-DISPATCH token, not a per-window flag: an evict (untab, close)
@@ -459,58 +459,52 @@ void TilingHandler::queryScrollTabColors(const QString& windowId)
     const quint64 serial = ++m_scrollTabColorsSerial;
     m_scrollTabColorsInFlight.insert(windowId, serial);
     const quint64 generation = m_scrollTabColorGeneration;
-    QDBusMessage msg =
-        QDBusMessage::createMethodCall(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                       PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("scrollTabColors"));
-    msg << windowId;
-    QDBusPendingCall call = QDBusConnection::sessionBus().asyncCall(msg, PhosphorProtocol::Service::SyncCallTimeoutMs);
-    auto* watcher = new QDBusPendingCallWatcher(call, this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, windowId, generation, serial](QDBusPendingCallWatcher* w) {
-                w->deleteLater();
-                if (generation != m_scrollTabColorGeneration) {
-                    // A broadcast superseded this query and re-dispatched it;
-                    // the fresh reply is the one that may land.
-                    return;
-                }
-                // The in-flight token is the liveness test: it is dropped by
-                // the window's close or untab (dropScrollTabColorsForWindow)
-                // and by a fresher targeted verdict (the daemon's title
-                // re-drive), and replaced by a re-dispatch. A reply that
-                // finds it gone or newer must not resurrect a cache row for
-                // a dead window or overwrite the fresher answer.
-                const auto inFlight = m_scrollTabColorsInFlight.constFind(windowId);
-                if (inFlight == m_scrollTabColorsInFlight.constEnd() || *inFlight != serial) {
-                    return;
-                }
-                m_scrollTabColorsInFlight.erase(inFlight);
-                QDBusPendingReply<QVariantMap> reply = *w;
-                if (reply.isError()) {
-                    // Evict whatever is cached so the next rebuild re-asks:
-                    // on the broadcast path the OLD verdict is still cached
-                    // (re-queried in place, by design) and would otherwise be
-                    // held until the next broadcast. The painter's model is
-                    // deliberately NOT rebuilt here: the pushed colors stay
-                    // painted until the next rebuild re-asks, because a
-                    // rebuild from this arm would re-dispatch, error again
-                    // and loop. Bounded by the serviceRegistered gate above:
-                    // a dead daemon stops the dispatch, not the retry.
-                    m_scrollTabColorCache.remove(windowId);
-                    qCDebug(lcEffect) << "scrollTabColors failed for" << windowId << reply.error().message();
-                    return;
-                }
-                // An EMPTY reply is an answer ("no rule"), cached as such so
-                // the common no-rule window is one probe per rebuild rather
-                // than a round trip — and so a rule that was REMOVED stops
-                // painting: the previous verdict is overwritten, not kept.
-                const QVariantMap colors = reply.value();
-                const auto it = m_scrollTabColorCache.constFind(windowId);
-                const bool changed = it == m_scrollTabColorCache.constEnd() || *it != colors;
-                m_scrollTabColorCache.insert(windowId, colors);
-                if (changed) {
-                    noteScrollTabWindowChanged(windowId);
-                }
-            });
+    transport->callAsync(
+        this, PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("scrollTabColors"), {windowId},
+        [this, windowId, generation, serial](const TransportReply& reply) {
+            if (generation != m_scrollTabColorGeneration) {
+                // A broadcast superseded this query and re-dispatched it;
+                // the fresh reply is the one that may land.
+                return;
+            }
+            // The in-flight token is the liveness test: it is dropped by
+            // the window's close or untab (dropScrollTabColorsForWindow)
+            // and by a fresher targeted verdict (the daemon's title
+            // re-drive), and replaced by a re-dispatch. A reply that
+            // finds it gone or newer must not resurrect a cache row for
+            // a dead window or overwrite the fresher answer.
+            const auto inFlight = m_scrollTabColorsInFlight.constFind(windowId);
+            if (inFlight == m_scrollTabColorsInFlight.constEnd() || *inFlight != serial) {
+                return;
+            }
+            m_scrollTabColorsInFlight.erase(inFlight);
+            if (!reply.ok) {
+                // Evict whatever is cached so the next rebuild re-asks:
+                // on the broadcast path the OLD verdict is still cached
+                // (re-queried in place, by design) and would otherwise be
+                // held until the next broadcast. The painter's model is
+                // deliberately NOT rebuilt here: the pushed colors stay
+                // painted until the next rebuild re-asks, because a
+                // rebuild from this arm would re-dispatch, error again
+                // and loop. Bounded by the serviceRegistered gate above:
+                // a dead daemon stops the dispatch, not the retry.
+                m_scrollTabColorCache.remove(windowId);
+                qCDebug(lcEffect) << "scrollTabColors failed for" << windowId << reply.errorMessage;
+                return;
+            }
+            // An EMPTY reply is an answer ("no rule"), cached as such so
+            // the common no-rule window is one probe per rebuild rather
+            // than a round trip — and so a rule that was REMOVED stops
+            // painting: the previous verdict is overwritten, not kept.
+            const QVariantMap colors = reply.argAt<QVariantMap>(0);
+            const auto it = m_scrollTabColorCache.constFind(windowId);
+            const bool changed = it == m_scrollTabColorCache.constEnd() || *it != colors;
+            m_scrollTabColorCache.insert(windowId, colors);
+            if (changed) {
+                noteScrollTabWindowChanged(windowId);
+            }
+        },
+        PhosphorProtocol::Service::SyncCallTimeoutMs);
 }
 
 void TilingHandler::slotScrollTabPaintOverridesChanged(const QString& screenId, const QVariantMap& overrides)
