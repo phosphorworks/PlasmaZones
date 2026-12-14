@@ -10,6 +10,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **The other columns of the scrolling strip move while you resize a column**: when you resize a column of the scrolling strip, the columns beside it now move with its edges during the resize. They stay next to the window, with the gap between them. Thus the window no longer covers them when it grows, and leaves no space when it shrinks. When the resize ends, the columns move on from where they are to the places that the strip gives them. Escape moves them back. Windows stacked in the same column change their size when the resize ends.
+
 ### Changed
 
 - **Settings has a host tier**: the deep links, the single-instance claim and the loading of the translations of Settings now use only phosphor-libs and Qt. A build check stops the build when this part uses code of PlasmaZones.

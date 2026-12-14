@@ -542,6 +542,17 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                         e.isWindowedFullscreen, e.isMaximizedToEdges, e.stacking, e.scrollEdge, e.viewDelta,
                         e.viewImmediate, e.visualPos, e.hasVisualPos, e.tabFrom, entryStamp});
     }
+    // Before any view leg, park relocation or apply below moves a column:
+    // where each column that holds a resize-follow offset is painted now.
+    quint64 followSerial = 0;
+    {
+        QVector<KWin::EffectWindow*> carried;
+        carried.reserve(toApply.size());
+        for (const TileSnap& s : std::as_const(toApply)) {
+            carried.append(s.window.data());
+        }
+        followSerial = m_effect->noteResizeFollowBases(carried);
+    }
 
     // Start this batch's view legs, ONCE per output. The delta is a property
     // of the batch that every carried entry repeats, so folding it in per
@@ -686,6 +697,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
             }
         }
     }
+    m_effect->noteResizeFollowPrologue(followSerial);
     const bool startedViewLegs = !startedViewScreens.isEmpty();
     // A batch carrying a tab swap must apply in ONE pass. The default Cascade
     // stagger runs paint frames BETWEEN entries, and the swap's two entries
@@ -1202,7 +1214,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
     m_effect->applyStaggeredOrImmediate(
         toApply.size(),
         [this, toApply, gen, genByScreen, stripEpochByScreen, startedViewScreens, immediateViewScreens, wireToLive,
-         reemitAsked = std::make_shared<bool>(false)](int i) {
+         followSerial, reemitAsked = std::make_shared<bool>(false)](int i) {
             const TileSnap& snap = toApply[i];
             // Drop this apply if superseded by a desktop/screen switch (global
             // epoch), by a newer retile of THIS window's screen (per-screen),
@@ -1226,6 +1238,9 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                                   << m_stripEpochByScreen.value(snap.screenId) << "captured"
                                   << stripEpochByScreen.value(snap.screenId) << "| command stamp captured"
                                   << snap.commandStamp;
+                // This batch will not place the window, so its resize-follow
+                // offset does not wait for it.
+                m_effect->dropResizeFollowNote(snap.window.data(), followSerial);
                 // A switch announce with no switch seen voids every entry of
                 // this batch that has not run yet. The daemon's emit-on-change
                 // gate holds their rects as applied, so it sends none of them
@@ -1270,6 +1285,14 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                 qCInfo(lcEffect) << "Autotile apply: window closed before its apply, skipping" << snap.windowId;
                 return;
             }
+            // A column that followed a resize in the paint hands its offset to
+            // the leg this apply starts (resize_follow.cpp), so it moves on
+            // from where it was painted. The hand-over runs at every exit
+            // below, also when the apply commits nothing.
+            m_effect->noteResizeFollowPreApply(snap.window, followSerial);
+            const auto followHandOver = qScopeGuard([this, w = snap.window] {
+                m_effect->handOverResizeFollow(w.data());
+            });
             // No crossing detection during this apply: its moveResize emits frameGeometryChanged
             // synchronously, and after a VS swap/rotate the per-frame detector would read a false
             // crossing off stale m_virtualScreenDefs and hand the window to the neighbor's engine.

@@ -410,7 +410,7 @@ void ScrollTabIndicatorPainter::releaseGl()
 
 bool ScrollTabIndicatorPainter::paint(KWin::LogicalOutput* output, const KWin::RenderTarget& renderTarget,
                                       const KWin::RenderViewport& viewport, const KWin::Region& clipRegion,
-                                      const ViewOffsetFor& viewOffsetFor)
+                                      const ViewOffsetFor& viewOffsetFor, const IndicatorShiftFor& shiftFor)
 {
     // GL-current point: whatever a clear retired since the last paint is
     // deleted here, before this output's own work.
@@ -429,8 +429,8 @@ bool ScrollTabIndicatorPainter::paint(KWin::LogicalOutput* output, const KWin::R
         if (const QRect clip = m_stripClipFor ? m_stripClipFor(strip) : QRect(); clip.isValid()) {
             stripRegion &= viewport.mapToDeviceCoordinatesAligned(KWin::RectF(QRectF(clip)));
         }
-        const bool stands =
-            paintStrip(entry, renderTarget, viewport, stripRegion, viewOffsetFor ? viewOffsetFor(strip) : QPointF());
+        const bool stands = paintStrip(entry, renderTarget, viewport, stripRegion,
+                                       viewOffsetFor ? viewOffsetFor(strip) : QPointF(), shiftFor);
         if (hasBand) {
             anyBand = true;
             allStand = allStand && stands;
@@ -441,7 +441,7 @@ bool ScrollTabIndicatorPainter::paint(KWin::LogicalOutput* output, const KWin::R
 
 bool ScrollTabIndicatorPainter::paintStrip(PerStrip& stripEntry, const KWin::RenderTarget& renderTarget,
                                            const KWin::RenderViewport& viewport, const KWin::Region& clipRegion,
-                                           const QPointF& viewOffset)
+                                           const QPointF& viewOffset, const IndicatorShiftFor& shiftFor)
 {
     PerStrip* const entry = &stripEntry;
     if (entry->bounds.isEmpty()) {
@@ -654,7 +654,7 @@ bool ScrollTabIndicatorPainter::paintStrip(PerStrip& stripEntry, const KWin::Ren
         entry->hoverDirtyRects.clear();
         if (entry->dirty) {
             // Fractional-grid fallback: redo this frame as a full raster.
-            return paintStrip(stripEntry, renderTarget, viewport, clipRegion, viewOffset);
+            return paintStrip(stripEntry, renderTarget, viewport, clipRegion, viewOffset, shiftFor);
         }
     }
     if (!entry->texture) {
@@ -697,10 +697,7 @@ bool ScrollTabIndicatorPainter::paintStrip(PerStrip& stripEntry, const KWin::Ren
     // offsetFor() returns a default-constructed QPointF on every path that is
     // not animating, including an animation's last frame — so the strip ends
     // up aligned when it settles.
-    QPointF destDevice(viewport.scaledRenderRect().topLeft() + entry->textureDeviceOrigin);
-    if (!viewOffset.isNull()) {
-        destDevice += QPointF(viewOffset.x() * scale, viewOffset.y() * scale);
-    }
+    const QPointF restDevice(viewport.scaledRenderRect().topLeft() + entry->textureDeviceOrigin);
     // Draw the quad at the texture's own device size: it IS the aligned box's
     // size, and a quad any other size would resample the whole strip.
     const QSizeF quadSize(entry->texture->size());
@@ -720,9 +717,6 @@ bool ScrollTabIndicatorPainter::paintStrip(PerStrip& stripEntry, const KWin::Ren
     glEnable(GL_BLEND);
     glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 
-    QMatrix4x4 mvp = viewport.projectionMatrix();
-    mvp.translate(float(destDevice.x()), float(destDevice.y()));
-
     // MapTexture | TransformColorspace: the raster is sRGB (a QPainter image)
     // and the target may not be. KWin's own present path converts every
     // sRGB texture into the target's color description through this trait
@@ -736,7 +730,6 @@ bool ScrollTabIndicatorPainter::paintStrip(PerStrip& stripEntry, const KWin::Ren
     if (!shader) {
         return false; // no program bound: a quad drawn now would land nowhere sane
     }
-    shader->setUniform(KWin::GLShader::Mat4Uniform::ModelViewProjectionMatrix, mvp);
     shader->setColorspaceUniforms(KWin::ColorDescription::sRGB, renderTarget.colorDescription(),
                                   KWin::RenderingIntent::Perceptual);
     glActiveTexture(GL_TEXTURE0);
@@ -770,16 +763,55 @@ bool ScrollTabIndicatorPainter::paintStrip(PerStrip& stripEntry, const KWin::Ren
     // unbinds the texture itself.
     const QSize bufferOffset =
         renderTarget.transform().map(QSize(viewport.renderOffset().x(), viewport.renderOffset().y()));
-    KWin::Region scissor(
+    const KWin::Region targetRect(
         KWin::Rect(QPoint(bufferOffset.width(), bufferOffset.height()), renderTarget.size() - 2 * bufferOffset));
-    scissor &= viewport.transform().map(clipRegion & renderTarget.transformedRect(), renderTarget.transformedSize());
-    // An empty scissor means this pass's damage misses the band, not that
-    // the pills are off screen: they still stand from the last pass that
-    // painted them. Report the blit as issued (the input side gates on this)
-    // and just skip the draw, which is what a zero-rect region did anyway.
-    if (!scissor.isEmpty()) {
-        glEnable(GL_SCISSOR_TEST);
-        entry->texture->render(scissor, quadSize, /*hardwareClipping=*/true);
+    // One draw of the whole texture, moved by @p offset (logical) on top of
+    // the band's place and clipped to @p deviceClip.
+    const auto drawAt = [&](const QPointF& offset, const KWin::Region& deviceClip) {
+        QPointF destDevice = restDevice;
+        if (!offset.isNull()) {
+            destDevice += QPointF(offset.x() * scale, offset.y() * scale);
+        }
+        QMatrix4x4 mvp = viewport.projectionMatrix();
+        mvp.translate(float(destDevice.x()), float(destDevice.y()));
+        shader->setUniform(KWin::GLShader::Mat4Uniform::ModelViewProjectionMatrix, mvp);
+        const KWin::Region scissor = targetRect
+            & viewport.transform().map(deviceClip & renderTarget.transformedRect(), renderTarget.transformedSize());
+        // An empty scissor means this pass's damage misses the band, not that
+        // the pills are off screen: they still stand from the last pass that
+        // painted them. Report the blit as issued (the input side gates on
+        // this) and just skip the draw, which is what a zero-rect region did
+        // anyway.
+        if (!scissor.isEmpty()) {
+            glEnable(GL_SCISSOR_TEST);
+            entry->texture->render(scissor, quadSize, /*hardwareClipping=*/true);
+        }
+    };
+    // The indicators of columns that follow a resize move on their own. Each
+    // is drawn from its own pixels of the texture: the whole quad moved by
+    // its shift, clipped to the rect it moved to. The rest of the band is
+    // drawn once, without the rects that moved away.
+    QVector<std::pair<QRectF, QPointF>> shifted;
+    if (shiftFor) {
+        for (const ScrollTabIndicator& indicator : std::as_const(entry->indicators)) {
+            const QPointF shift = shiftFor(indicator);
+            if (!shift.isNull()) {
+                shifted.append({QRectF(indicator.rect).translated(viewOffset), shift});
+            }
+        }
+    }
+    if (shifted.isEmpty()) {
+        drawAt(viewOffset, clipRegion);
+        return true;
+    }
+    KWin::Region rest = clipRegion;
+    for (const auto& [rect, shift] : std::as_const(shifted)) {
+        rest = rest - viewport.mapToDeviceCoordinatesAligned(KWin::RectF(rect));
+    }
+    drawAt(viewOffset, rest);
+    for (const auto& [rect, shift] : std::as_const(shifted)) {
+        drawAt(viewOffset + shift,
+               clipRegion & viewport.mapToDeviceCoordinatesAligned(KWin::RectF(rect.translated(shift))));
     }
     return true;
 }

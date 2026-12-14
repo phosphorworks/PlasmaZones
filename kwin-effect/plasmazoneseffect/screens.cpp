@@ -33,6 +33,7 @@
 #include "tilinghandler/tilinghandler.h"
 #include "handlers/screenchangehandler.h"
 #include "compositor/compositorclock.h"
+#include "compositor/resizefollow.h"
 #include "compositor/stripviewanimator.h"
 #include "compositor/windowanimator.h"
 
@@ -1197,6 +1198,9 @@ void PlasmaZonesEffect::onScreenRemoved(KWin::LogicalOutput* output)
     // fires even for an output that never had an animation clock, same as the
     // two clears above.
     m_stripViewAnimator->forgetOutput(output);
+    // The resize follow's entries name the output too, for its clock and its
+    // repaint, and a resize on it can no longer be followed.
+    m_resizeFollow->forgetOutput(output);
     // A pill on the dying output may hold the hover and the override cursor;
     // the handler's clear releases both with the painter's state and drops
     // the screen's model and overrides (a re-plug is re-seeded by the
@@ -1292,6 +1296,7 @@ void PlasmaZonesEffect::onScreenRemoved(KWin::LogicalOutput* output)
     // clock — the reap is the belt to that braces, and it also covers a leg
     // started re-entrantly during the erase above.
     m_stripViewAnimator->reapAnimationsForClock(dyingClock.get());
+    m_resizeFollow->reapAnimationsForClock(dyingClock.get());
     // dyingClock destroyed at scope exit — at this point reap has
     // cleared every animation that captured the pointer, so the
     // destruction cannot strand a dangling MotionSpec::clock.

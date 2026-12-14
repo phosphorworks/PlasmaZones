@@ -39,6 +39,7 @@
 #include "handlers/screenchangehandler.h"
 #include "handlers/snapassisthandler.h"
 #include "handlers/snaphandler.h"
+#include "compositor/resizefollow.h"
 #include "compositor/stripviewanimator.h"
 #include "compositor/windowanimator.h"
 
@@ -137,6 +138,23 @@ void PlasmaZonesEffect::initRenderingAndRegistries()
         // strip is moving, so there is no smaller honest region. This is the
         // cost the plan accepted for rigid motion, and it is bounded by the
         // leg's duration.
+        KWin::effects->addRepaint(KWin::Region(output->geometry()));
+    });
+    // The resize follow uses the same clocks and repaints the same way. The
+    // columns on both sides of the resized one can move, so the repaint covers
+    // the whole output. Its offsets belong to an output, like the view's, so
+    // the resolver has no fallback either.
+    m_resizeFollow->setOutputClockResolver([this](KWin::LogicalOutput* output) -> PhosphorAnimation::IMotionClock* {
+        if (!output) {
+            return nullptr;
+        }
+        const auto it = m_motionClocksByOutput.find(output);
+        return it == m_motionClocksByOutput.end() ? nullptr : it->second.get();
+    });
+    m_resizeFollow->setRepaintRequest([](KWin::LogicalOutput* output) {
+        if (!output || !KWin::effects) {
+            return;
+        }
         KWin::effects->addRepaint(KWin::Region(output->geometry()));
     });
     m_windowAnimator->setOnAnimationCompleteCallback([this](KWin::EffectWindow* w) {
@@ -711,6 +729,7 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
                     }
                     m_stripTransition.outputRemoved(out);
                     m_stripViewAnimator->forgetOutput(out);
+                    m_resizeFollow->forgetOutput(out);
                     KWin::effects->addRepaint(out->geometry());
                 };
                 if (output) {
@@ -754,6 +773,7 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
                     }
                     m_stripTransition.outputRemoved(out);
                     m_stripViewAnimator->forgetOutput(out);
+                    m_resizeFollow->forgetOutput(out);
                     KWin::effects->addRepaint(out->geometry());
                 }
             });
@@ -920,6 +940,7 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
         }
         endShaderTransition(w);
         m_windowAnimator->removeAnimation(w);
+        m_resizeFollow->forget(w);
         if (m_idCaches.windowIdCache.contains(w)) {
             const QString cachedId = m_idCaches.windowIdCache.take(w);
             m_idCaches.windowIdReverse.remove(cachedId);
@@ -1014,6 +1035,13 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
         // opening could count as a raise.
         m_raiseTracker.forget(RaiseDecisions::keyOf(w));
         m_raiseRestored.remove(w);
+        // A resized window that dies takes the edges its strip followed: the
+        // columns go back at once, as on Escape. The hold drain that would
+        // end the follow never runs for it.
+        if (m_resizeFollowSubject == w) {
+            freezeResizeFollow(/*canceled=*/true);
+        }
+        m_resizeFollowNotes.remove(w);
         // A window that dies mid-resize has nothing left to settle.
         if (m_resizeHold.window == w) {
             disconnect(m_resizeHold.ackWatch);
