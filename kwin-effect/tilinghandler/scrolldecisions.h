@@ -361,6 +361,9 @@ struct HiddenLayoutEntryFacts
     bool userMoving = false; ///< the user moves or resizes the window
     bool fullscreenBails = false; ///< PlasmaZonesEffect::fullscreenBailsApply is true for the window
     bool rectAtPark = false; ///< the rect that the apply commits lies off every output
+    bool screenScrolls = true; ///< the entry's screen is a scrolling screen of the effect
+    bool onDesktopInView = false; ///< the window is on a desktop that its output shows now
+    bool maximizeHeld = false; ///< KWin still holds a maximize request for the window
 };
 
 /// The step for one entry of a hidden-context batch.
@@ -372,6 +375,12 @@ struct HiddenLayoutEntryFacts
 ///
 /// A floating entry, a missing window, a window that the user moves or resizes
 /// and a window that goes fullscreen are skipped, as the ordinary batch does.
+/// So is an entry for a screen that no longer scrolls. A window that is on a
+/// desktop in view is skipped: that is the window that returns from its own
+/// workspace, and a commit now would move it on the desktop the user still
+/// sees. The forced batch after the switch places it. A window that KWin still
+/// holds maximized is skipped too: KWin could lay its maximize over the column,
+/// and the forced batch releases the maximize with its column.
 ///
 /// The commanded rect (the input of the counter-assert and of the park hold,
 /// holdsHiddenPark) must agree with what this apply commits. The apply is a new
@@ -383,7 +392,8 @@ struct HiddenLayoutEntryFacts
 /// not armed. The forced batch arms it with the strip rect that it records.
 inline constexpr HiddenLayoutStep hiddenLayoutStep(const HiddenLayoutEntryFacts& facts)
 {
-    if (facts.floating || !facts.windowLive || facts.userMoving || facts.fullscreenBails) {
+    if (facts.floating || !facts.windowLive || facts.userMoving || facts.fullscreenBails || !facts.screenScrolls
+        || facts.onDesktopInView || facts.maximizeHeld) {
         return HiddenLayoutStep::Skip;
     }
     return facts.rectAtPark ? HiddenLayoutStep::CommitArmPark : HiddenLayoutStep::CommitDisarm;
