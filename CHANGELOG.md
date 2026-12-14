@@ -10,6 +10,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Dynamic workspaces keep the settings of each desktop**: with dynamic workspaces on, PlasmaZones removes an empty desktop that no screen shows. When that desktop was not the last one, the next desktop took its number. The placement mode, the layout and the disable switch of the removed desktop were then deleted. Now PlasmaZones keeps an empty desktop that has such a setting.
+
 ## [3.6.2] - 2026-12-13
 
 ### Added
