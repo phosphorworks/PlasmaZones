@@ -257,6 +257,65 @@ private Q_SLOTS:
         QVERIFY(!maximizedFlag(lastBatch(tiledSpy).value(QStringLiteral("b"))));
     }
 
+    // The return in the order the daemon makes it (PlasmaZones#1201): the
+    // controller marks the hold as returning, the compositor reports the
+    // window's new desktop (the release), and the screen switches to the
+    // origin. The switch puts the window back between the windows it was
+    // between, focused, before the origin is retiled. The compositor's later
+    // announce of the window there changes nothing.
+    void ownWorkspaceReturn_takesItsPlaceWithTheSwitch()
+    {
+        auto world = makeWorld(QStringLiteral("columns"), {});
+        AutotileEngine& engine = *world->engine;
+        engine.setCurrentDesktopForScreen(Screen, 1);
+        for (const QString& id : {QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")}) {
+            engine.windowOpened(id, Screen);
+        }
+        PhosphorTiles::TilingState* origin = engine.tilingStateForScreen(Screen);
+        QTRY_COMPARE(origin->calculatedZones().size(), 3);
+
+        QVERIFY(engine.toggleMaximizeToEdges(Screen, QStringLiteral("b")));
+        engine.holdForOwnWorkspace(QStringLiteral("b"));
+        engine.handoffRelease(QStringLiteral("b"));
+        engine.setCurrentDesktopForScreen(Screen, 2);
+        engine.windowOpened(QStringLiteral("b"), Screen);
+        QTRY_VERIFY(engine.tilingStateForScreen(Screen)->containsWindow(QStringLiteral("b")));
+
+        QVERIFY(engine.toggleMaximizeToEdges(Screen, QStringLiteral("b")));
+        engine.returnFromOwnWorkspace(QStringLiteral("b"));
+        engine.handoffRelease(QStringLiteral("b"));
+        engine.setCurrentDesktopForScreen(Screen, 1);
+        QCOMPARE(engine.tilingStateForScreen(Screen), origin);
+        QCOMPARE(origin->tiledWindows(), QStringList({QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")}));
+        QCOMPARE(origin->focusedWindow(), QStringLiteral("b"));
+        QVERIFY(!engine.isMaximizedToEdges(QStringLiteral("b")));
+
+        engine.windowOpened(QStringLiteral("b"), Screen);
+        QCOMPARE(origin->tiledWindows(), QStringList({QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")}));
+    }
+
+    // A switch to the origin without the return (the user goes there while
+    // the window is still away) leaves the window to its arrival.
+    void ownWorkspaceSwitch_withoutTheReturnPlacesNothing()
+    {
+        auto world = makeWorld(QStringLiteral("columns"), {});
+        AutotileEngine& engine = *world->engine;
+        engine.setCurrentDesktopForScreen(Screen, 1);
+        for (const QString& id : {QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")}) {
+            engine.windowOpened(id, Screen);
+        }
+        PhosphorTiles::TilingState* origin = engine.tilingStateForScreen(Screen);
+        QTRY_COMPARE(origin->calculatedZones().size(), 3);
+        engine.holdForOwnWorkspace(QStringLiteral("b"));
+        engine.handoffRelease(QStringLiteral("b"));
+        engine.setCurrentDesktopForScreen(Screen, 2);
+        engine.setCurrentDesktopForScreen(Screen, 1);
+        QCOMPARE(origin->tiledWindows(), QStringList({QStringLiteral("a"), QStringLiteral("c")}));
+        engine.windowOpened(QStringLiteral("b"), Screen);
+        QTRY_COMPARE(origin->tiledWindows(),
+                     QStringList({QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")}));
+    }
+
     // The window that a maximize was kept for went elsewhere. The drop
     // removes it, and leaves alone a window that this engine tracks and the
     // hold of a window away on its own workspace.

@@ -1605,6 +1605,26 @@ private Q_SLOTS:
         QCOMPARE(int(hiddenLayoutStep(facts)), expected);
     }
 
+    // An entry for a screen that no longer scrolls, the returning window that
+    // is still on the desktop in view, and a window that KWin still holds
+    // maximized are left to the forced batch after the switch.
+    void hiddenLayoutStep_leavesTheVisibleAndTheMaximizedToTheSwitch()
+    {
+        HiddenLayoutEntryFacts base;
+        base.windowLive = true;
+        QCOMPARE(hiddenLayoutStep(base), HiddenLayoutStep::CommitDisarm);
+        HiddenLayoutEntryFacts notScrolling = base;
+        notScrolling.screenScrolls = false;
+        QCOMPARE(hiddenLayoutStep(notScrolling), HiddenLayoutStep::Skip);
+        HiddenLayoutEntryFacts inView = base;
+        inView.onDesktopInView = true;
+        inView.rectAtPark = true;
+        QCOMPARE(hiddenLayoutStep(inView), HiddenLayoutStep::Skip);
+        HiddenLayoutEntryFacts maximized = base;
+        maximized.maximizeHeld = true;
+        QCOMPARE(hiddenLayoutStep(maximized), HiddenLayoutStep::Skip);
+    }
+
     // The rule above, played against the park hold. A window that an earlier
     // batch parked and that this batch places in view of its context is not
     // held at the old park, and a window that this batch parks is held there.
