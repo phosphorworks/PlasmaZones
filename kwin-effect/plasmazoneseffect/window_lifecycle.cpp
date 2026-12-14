@@ -29,6 +29,7 @@
 #include "handlers/dragtracker.h"
 #include "handlers/navigationhandler.h"
 #include "handlers/screenchangehandler.h"
+#include "compositor/resizefollow.h"
 #include "compositor/stripviewanimator.h"
 #include "compositor/windowanimator.h"
 
@@ -394,6 +395,14 @@ void PlasmaZonesEffect::slotWindowClosed(KWin::EffectWindow* w)
         return;
     }
 
+    // A resized window that closes during its resize takes the edges its
+    // strip followed: the columns go back at once, as on Escape. Here, not at
+    // windowDeleted, so that the close animation and the strip's relayout do
+    // not run under offsets that still track it.
+    if (m_resizeFollowSubject == w) {
+        freezeResizeFollow(/*canceled=*/true);
+    }
+
     // The close half of slotWindowAdded's grab on the daemon's overlay shell.
     // No refWindow: nothing here keeps the window painting after this slot.
     if (isOwnPassthroughOverlayClass(w->windowClass())) {
@@ -484,6 +493,8 @@ void PlasmaZonesEffect::slotWindowClosed(KWin::EffectWindow* w)
         const QString corpseScreen = m_tilingHandler->scrollTrackedScreenFor(closingWindowId);
         if (!corpseScreen.isEmpty()) {
             frozen += m_stripViewAnimator->offsetFor(m_tilingHandler->stripKeyFor(corpseScreen));
+            // A column that follows a resize freezes where it was drawn too.
+            frozen += m_resizeFollow->offsetFor(w);
             // A scroll-managed corpse renders ABOVE the strip for the whole
             // close leg (niri renders closing windows on top the same way).
             // The engine reflows the survivors immediately on a close, so the

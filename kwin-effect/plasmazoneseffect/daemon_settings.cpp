@@ -6,6 +6,7 @@
 #include "tilinghandler/tilinghandler.h"
 #include "handlers/snapassisthandler.h"
 #include "handlers/snaphandler.h"
+#include "compositor/resizefollow.h"
 #include "compositor/stripviewanimator.h"
 #include "compositor/windowanimator.h"
 #include "compositor/effectlogging.h"
@@ -573,6 +574,9 @@ void PlasmaZonesEffect::loadCachedSettings()
         // its own: with animations off, a scroll should place the strip
         // outright, which is exactly what a disabled view animator does.
         m_stripViewAnimator->setEnabled(v.toBool());
+        // So does the resize follow: with animations off, its offsets go at
+        // the hand-over, as the batch places the windows at once.
+        m_resizeFollow->setEnabled(v.toBool());
         if (!v.toBool()) {
             // Disarm the strip shader pass with the springs it decorates.
             // setEnabled(false) clears the animator's motions OUTSIDE the

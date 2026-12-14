@@ -13,6 +13,7 @@
 // explicitly rather than leaned on from a unity batch, same rule as the
 // windowanimator.h include below it.
 #include "compositor/effectlogging.h"
+#include "compositor/resizefollow.h"
 #include "compositor/stripviewanimator.h"
 // plasmazoneseffect.h only forward-declares WindowAnimator; currentValue() below
 // needs the complete type, and unity batching must not be what supplies it.
@@ -35,7 +36,10 @@ KWin::LogicalOutput* PlasmaZonesEffect::scrollManagedOutputFor(KWin::EffectWindo
 QPointF PlasmaZonesEffect::scrollViewOffsetFor(KWin::EffectWindow* w) const
 {
     const ScrollManagedAnswer managed = scrollManagedFor(w);
-    return managed.output ? m_stripViewAnimator->offsetFor(managed.strip) : QPointF();
+    // The view's offset, plus the window's own while it follows a resize of a
+    // column of its strip (ResizeFollow): both slide the drawing along the
+    // strip, and every consumer of this answer has to see where it is drawn.
+    return managed.output ? m_stripViewAnimator->offsetFor(managed.strip) + m_resizeFollow->offsetFor(w) : QPointF();
 }
 
 PlasmaZonesEffect::ScrollManagedAnswer PlasmaZonesEffect::scrollManagedFor(KWin::EffectWindow* w) const
@@ -303,7 +307,9 @@ bool PlasmaZonesEffect::scrollParkedOffscreen(KWin::EffectWindow* w, const QStri
     // it is actually drawn. This one gates the park reap, the setTransformed
     // flag and the strip-capture anchor election, so getting it wrong either
     // culls a visible column or keeps a parked one painting forever.
-    const QPointF viewOffset = m_stripViewAnimator->offsetFor(managed.strip);
+    // The resize follow's offset too: a parked column that a shrinking
+    // neighbor pulls into view has to be drawn there.
+    const QPointF viewOffset = m_stripViewAnimator->offsetFor(managed.strip) + m_resizeFollow->offsetFor(w);
     visual.translate(viewOffset);
     if (const auto decoIt = m_windowDecorations.constFind(windowId); decoIt != m_windowDecorations.constEnd()) {
         const qreal pad = decoIt->outerPadding;
