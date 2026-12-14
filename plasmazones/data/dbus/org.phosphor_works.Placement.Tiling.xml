@@ -230,6 +230,14 @@ SPDX-License-Identifier: GPL-3.0-or-later
             </arg>
         </signal>
 
+        <signal name="hiddenWindowsTileRequested">
+            <annotation name="org.gtk.GDBus.DocString" value="Emitted just before the daemon shows a context (a virtual desktop) that is not in view, with the layout of that context. The compositor then commits the frames before the desktop shows, so the desktop never shows a stale layout first. The entries are windows of the context that is about to be shown. One exception: a window that returns from a workspace of its own to its origin desktop is still on the desktop in view when this batch arrives. Its move to the origin desktop and the desktop switch follow on the same connection, right after this signal. The compositor commits each frame at once, with no animation, and changes no tracking state (tiled state, decorations, stacking). It skips a floating entry and a window that it cannot find by its exact instance id. It also skips a window that the user moves or resizes, and a window that goes fullscreen. After the switch, the daemon sends its forced batch on windowsTileRequested as usual, and that batch does the rest. A consumer that does not know this signal can ignore it: the forced batch still places every window."/>
+            <arg name="tileRequests" type="a(siiiissbbbbssiiibsb)">
+                <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="PhosphorProtocol::TileRequestList"/>
+                <annotation name="org.gtk.GDBus.DocString" value="The same wire type as windowsTileRequested. Each entry carries windowId, x, y, width, height and screenId. floating is false, and every other field has its default value. A rect can be a scrolling park (below the union of all outputs), as in an ordinary batch."/>
+            </arg>
+        </signal>
+
         <signal name="focusWindowRequested">
             <annotation name="org.gtk.GDBus.DocString" value="Emitted when a window should be focused by the KWin effect."/>
             <arg name="windowId" type="s">
