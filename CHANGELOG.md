@@ -22,6 +22,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Dynamic workspaces keep the settings of each desktop**: with dynamic workspaces on, PlasmaZones removes an empty desktop that no screen shows. When that desktop was not the last one, the next desktop took its number. The placement mode, the layout and the disable switch of the removed desktop were then deleted. Now PlasmaZones keeps an empty desktop that has such a setting.
 - **The shortcut overlay shows the saved shortcuts**: the overlay of Settings (`?`) lists the global shortcuts that are saved, which are the ones that work. Earlier, it showed a shortcut that you changed on a page and did not save yet. A shortcut that you cleared shows as "Unassigned", not as its default.
 
 ## [3.6.2] - 2026-12-13

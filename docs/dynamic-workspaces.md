@@ -14,7 +14,13 @@ which desktop. KWin decides which desktops exist.
 
 - When a window goes onto the last empty workspace of a monitor, the monitor gets a new workspace at the end.
 - When a workspace in the middle of the list becomes empty, the daemon removes it after the monitor leaves it. This
-  does not apply to a named workspace or to a workspace that waits for its monitor to come back.
+  does not apply to a named workspace or to a workspace that waits for its monitor to come back. It also does not
+  apply to a workspace that has a per-desktop setting: a placement mode, a layout or a disable switch.
+
+A per-desktop setting is keyed by the desktop number. When a desktop is removed, the next desktop takes its number,
+and the settings of the removed desktop are deleted. Thus the daemon keeps an empty desktop that has such a setting.
+The setting moves with its desktop when a desktop earlier in the list is removed. When you remove the setting, the
+daemon can remove the empty desktop again.
 
 Named workspaces (Settings → Workspaces → Named Workspaces) stay while they are empty, and you can pin each one to
 an output. Each named workspace has a persistent id. Thus a rename on that page or in KWin keeps the same desktop,
@@ -33,9 +39,9 @@ first goes into the list of the focused monitor. After KWin settles, these rules
 | --- | --- |
 | Exactly one other monitor shows it | It moves to the list of that monitor. |
 | A monitor shows it | It stays. |
-| It is empty and no monitor shows it | The daemon removes it again, the same as niri removes a stray empty workspace. |
+| It is empty and no monitor shows it | The daemon removes it again, the same as niri removes a stray empty workspace. A desktop that has a per-desktop setting stays. |
 
-Thus such a desktop stays only when a window is on it or a monitor shows it.
+Thus such a desktop stays only when a window is on it, a monitor shows it, or it has a per-desktop setting.
 
 The daemon keeps its runtime state in `~/.local/state/phosphor-works/plasmazones/`:
 
@@ -90,8 +96,8 @@ follows the desktop that each monitor shows.
 If you use them to switch to a workspace of another monitor, the owner-wins snap-back occurs. The monitor that
 switched goes back to one of its own workspaces and shows an OSD hint. You can turn off the hint in Settings →
 Workspaces → Behavior. Hide the Pager widget when you use dynamic workspaces. A desktop added from the Pager follows
-the rule for desktops created outside PlasmaZones (see "Model"). It stays only when a window is on it or a monitor
-shows it. The daemon removes an empty one that no monitor shows.
+the rule for desktops created outside PlasmaZones (see "Model"). It stays only when a window is on it, a monitor
+shows it, or it has a per-desktop setting. The daemon removes an empty one that no monitor shows.
 
 The stock desktop-step shortcuts of KWin also go through the global pool. These are the four "Switch One Desktop"
 actions (Up, Down, to the Left, to the Right) and the two "Walk Through Desktops" actions (forward and Reverse).
