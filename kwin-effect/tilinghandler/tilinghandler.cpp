@@ -3,6 +3,7 @@
 
 #include "tilinghandler.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 
 #include <PhosphorIdentity/VirtualScreenId.h>
 #include "plasmazoneseffect/plasmazoneseffect.h"
@@ -11,7 +12,6 @@
 #include "handlers/snaphandler.h"
 
 #include <PhosphorProtocol/ServiceConstants.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/AutotileMarshalling.h>
 #include <PhosphorProtocol/WindowMarshalling.h>
 
@@ -20,11 +20,6 @@
 #include <window.h>
 #include <workspace.h>
 
-#include <QDBusConnection>
-#include <QDBusMessage>
-#include <QDBusPendingCall>
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QGuiApplication>
 #include <QLoggingCategory>
 #include <QScopeGuard>
@@ -519,65 +514,61 @@ bool TilingHandler::notifyWindowAdded(KWin::EffectWindow* w, bool knownFreeFloat
         m_announceGen[windowId] = announceGen;
 
         // Only a genuine open may take focus; a re-placement uses the verb that never does.
-        auto* watcher = new QDBusPendingCallWatcher(
-            PhosphorProtocol::ClientHelpers::asyncCall(PhosphorProtocol::Service::Interface::Tiling,
-                                                       focusEligible ? QStringLiteral("windowOpened")
-                                                                     : QStringLiteral("windowReannounced"),
-                                                       {windowId, screenId, minSize.width(), minSize.height()}),
-            this);
-        connect(watcher, &QDBusPendingCallWatcher::finished, this,
-                [this, windowId, wasFresh, announceGen](QDBusPendingCallWatcher* pw) {
-                    pw->deleteLater();
-                    if (pw->isError()) {
-                        // Superseded, or the window is gone (the stamp died with
-                        // its tracking). Nothing here is ours to roll back —
-                        // including endRestoreSuppression below, which is correct
-                        // in both cases: a newer announce owns the suppression it
-                        // armed, and a corpse resolves to null anyway.
-                        if (m_announceGen.value(windowId) != announceGen) {
-                            return;
-                        }
-                        m_announceGen.remove(windowId);
-                        qCWarning(lcEffect)
-                            << "windowOpened D-Bus call failed for" << windowId << ":" << pw->error().message();
-                        m_notifiedWindows.remove(windowId);
-                        m_notifiedWindowScreens.remove(windowId);
-                        // Min-size seed rollback, mirroring the batch error
-                        // arm's rationale: on a failed announce the daemon
-                        // never heard the size, and the cache would
-                        // otherwise record it as sent. (Symmetry only — a
-                        // later re-announce re-seeds it either way.)
-                        m_effect->m_lastReportedMinSize.remove(windowId);
-                        // The spawn-provenance marker was consumed above on the
-                        // assumption the announce landed. Put it back, or the
-                        // re-announce passes knownFreeFloating=false and the floating
-                        // guard rejects the window's spawn geometry — the free-geometry
-                        // loss the marker exists to prevent.
-                        if (wasFresh) {
-                            m_pendingFreshWindows.insert(windowId);
-                        }
-                        // notifyWindowAdded() returned true on the synchronous
-                        // path, so the caller (PlasmaZonesEffect::slotWindowAdded)
-                        // left first-frame open suppression engaged expecting a
-                        // moveResize from the daemon's tile decision. The D-Bus
-                        // call failed — no moveResize is coming — so release
-                        // suppression here rather than letting the window sit
-                        // invisible until the 250 ms deadline. Exact-id re-check:
-                        // the fuzzy appId fallback could resolve a same-app sibling
-                        // for a just-closed window, ending the sibling's suppression
-                        // early.
-                        if (KWin::EffectWindow* effectWindow = m_effect->findWindowByIdExact(windowId)) {
-                            m_effect->endRestoreSuppression(effectWindow);
-                        }
+        m_effect->placementTransport()->callAsync(
+            this, PhosphorProtocol::Service::Interface::Tiling,
+            focusEligible ? QStringLiteral("windowOpened") : QStringLiteral("windowReannounced"),
+            {windowId, screenId, minSize.width(), minSize.height()},
+            [this, windowId, wasFresh, announceGen](const TransportReply& reply) {
+                if (!reply.ok) {
+                    // Superseded, or the window is gone (the stamp died with
+                    // its tracking). Nothing here is ours to roll back —
+                    // including endRestoreSuppression below, which is correct
+                    // in both cases: a newer announce owns the suppression it
+                    // armed, and a corpse resolves to null anyway.
+                    if (m_announceGen.value(windowId) != announceGen) {
                         return;
                     }
-                    // Landed: nothing left to roll back, so retire the stamp and
-                    // keep the map bounded. A still-in-flight older announce
-                    // reads back 0 afterwards and stays superseded.
-                    if (m_announceGen.value(windowId) == announceGen) {
-                        m_announceGen.remove(windowId);
+                    m_announceGen.remove(windowId);
+                    qCWarning(lcEffect) << "windowOpened D-Bus call failed for" << windowId << ":"
+                                        << reply.errorMessage;
+                    m_notifiedWindows.remove(windowId);
+                    m_notifiedWindowScreens.remove(windowId);
+                    // Min-size seed rollback, mirroring the batch error
+                    // arm's rationale: on a failed announce the daemon
+                    // never heard the size, and the cache would
+                    // otherwise record it as sent. (Symmetry only — a
+                    // later re-announce re-seeds it either way.)
+                    m_effect->m_lastReportedMinSize.remove(windowId);
+                    // The spawn-provenance marker was consumed above on the
+                    // assumption the announce landed. Put it back, or the
+                    // re-announce passes knownFreeFloating=false and the floating
+                    // guard rejects the window's spawn geometry — the free-geometry
+                    // loss the marker exists to prevent.
+                    if (wasFresh) {
+                        m_pendingFreshWindows.insert(windowId);
                     }
-                });
+                    // notifyWindowAdded() returned true on the synchronous
+                    // path, so the caller (PlasmaZonesEffect::slotWindowAdded)
+                    // left first-frame open suppression engaged expecting a
+                    // moveResize from the daemon's tile decision. The D-Bus
+                    // call failed — no moveResize is coming — so release
+                    // suppression here rather than letting the window sit
+                    // invisible until the 250 ms deadline. Exact-id re-check:
+                    // the fuzzy appId fallback could resolve a same-app sibling
+                    // for a just-closed window, ending the sibling's suppression
+                    // early.
+                    if (KWin::EffectWindow* effectWindow = m_effect->findWindowByIdExact(windowId)) {
+                        m_effect->endRestoreSuppression(effectWindow);
+                    }
+                    return;
+                }
+                // Landed: nothing left to roll back, so retire the stamp and
+                // keep the map bounded. A still-in-flight older announce
+                // reads back 0 afterwards and stays superseded.
+                if (m_announceGen.value(windowId) == announceGen) {
+                    m_announceGen.remove(windowId);
+                }
+            });
         qCDebug(lcEffect) << "Notified autotile:" << (focusEligible ? "windowOpened" : "windowReannounced") << windowId
                           << "on screen" << screenId << "minSize:" << minSize.width() << "x" << minSize.height();
         return true;
@@ -696,56 +687,52 @@ void TilingHandler::notifyWindowsAddedBatch(const QList<KWin::EffectWindow*>& wi
         return;
     }
 
-    auto* watcher =
-        new QDBusPendingCallWatcher(PhosphorProtocol::ClientHelpers::asyncCall(
-                                        PhosphorProtocol::Service::Interface::Tiling,
-                                        QStringLiteral("windowsOpenedBatch"), {QVariant::fromValue(batchEntries)}),
-                                    this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, batchWindowIds, batchFreshWindowIds, batchAnnounceGens](QDBusPendingCallWatcher* pw) {
-                pw->deleteLater();
-                if (pw->isError()) {
-                    qCWarning(lcEffect) << "windowsOpenedBatch D-Bus call failed:" << pw->error().message();
-                    // Tracking rollback only — deliberately NO endRestoreSuppression
-                    // here, unlike notifyWindowAdded's error handler: the batch paths
-                    // (daemon-restart re-announce, toggle-on) serve windows that are
-                    // still physically tiled and may be re-announced when the daemon
-                    // returns.
-                    //
-                    // Per-entry stamp check: only windows whose newest announce is
-                    // still THIS one are rolled back. A window re-announced on its
-                    // own since dispatch is owned by that announce, and a window
-                    // closed since then reads back 0 (cleanupAutotileTracking
-                    // erased the stamp) so its dead id is not re-armed as
-                    // spawn-provenance.
-                    for (const QString& wid : batchWindowIds) {
-                        if (m_announceGen.value(wid) != batchAnnounceGens.value(wid)) {
-                            continue;
-                        }
-                        m_announceGen.remove(wid);
-                        m_notifiedWindows.remove(wid);
-                        m_notifiedWindowScreens.remove(wid);
-                        // The min-size seed rolls back with the tracking: on
-                        // a failed batch the daemon never heard the size,
-                        // and the cache would otherwise record it as sent.
-                        m_effect->m_lastReportedMinSize.remove(wid);
-                        // The consumed spawn-provenance marker rolls back with the
-                        // tracking — see the single-window handler above. Done in
-                        // the same pass so it shares the stamp verdict.
-                        if (batchFreshWindowIds.contains(wid)) {
-                            m_pendingFreshWindows.insert(wid);
-                        }
-                    }
-                    return;
-                }
-                // Landed: nothing to roll back, so retire the stamps this batch
-                // still owns and keep the map bounded.
+    m_effect->placementTransport()->callAsync(
+        this, PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("windowsOpenedBatch"),
+        {QVariant::fromValue(batchEntries)},
+        [this, batchWindowIds, batchFreshWindowIds, batchAnnounceGens](const TransportReply& reply) {
+            if (!reply.ok) {
+                qCWarning(lcEffect) << "windowsOpenedBatch D-Bus call failed:" << reply.errorMessage;
+                // Tracking rollback only — deliberately NO endRestoreSuppression
+                // here, unlike notifyWindowAdded's error handler: the batch paths
+                // (daemon-restart re-announce, toggle-on) serve windows that are
+                // still physically tiled and may be re-announced when the daemon
+                // returns.
+                //
+                // Per-entry stamp check: only windows whose newest announce is
+                // still THIS one are rolled back. A window re-announced on its
+                // own since dispatch is owned by that announce, and a window
+                // closed since then reads back 0 (cleanupAutotileTracking
+                // erased the stamp) so its dead id is not re-armed as
+                // spawn-provenance.
                 for (const QString& wid : batchWindowIds) {
-                    if (m_announceGen.value(wid) == batchAnnounceGens.value(wid)) {
-                        m_announceGen.remove(wid);
+                    if (m_announceGen.value(wid) != batchAnnounceGens.value(wid)) {
+                        continue;
+                    }
+                    m_announceGen.remove(wid);
+                    m_notifiedWindows.remove(wid);
+                    m_notifiedWindowScreens.remove(wid);
+                    // The min-size seed rolls back with the tracking: on
+                    // a failed batch the daemon never heard the size,
+                    // and the cache would otherwise record it as sent.
+                    m_effect->m_lastReportedMinSize.remove(wid);
+                    // The consumed spawn-provenance marker rolls back with the
+                    // tracking — see the single-window handler above. Done in
+                    // the same pass so it shares the stamp verdict.
+                    if (batchFreshWindowIds.contains(wid)) {
+                        m_pendingFreshWindows.insert(wid);
                     }
                 }
-            });
+                return;
+            }
+            // Landed: nothing to roll back, so retire the stamps this batch
+            // still owns and keep the map bounded.
+            for (const QString& wid : batchWindowIds) {
+                if (m_announceGen.value(wid) == batchAnnounceGens.value(wid)) {
+                    m_announceGen.remove(wid);
+                }
+            }
+        });
     qCInfo(lcEffect) << "Notified autotile: windowsOpenedBatch with" << batchEntries.size() << "windows";
 }
 
@@ -905,9 +892,9 @@ void TilingHandler::onWindowClosed(const QString& windowId, const QString& scree
 
     // Notify autotile daemon
     if (m_managedScreens.contains(screenId)) {
-        PhosphorProtocol::ClientHelpers::fireAndForget(m_effect, PhosphorProtocol::Service::Interface::Tiling,
-                                                       QStringLiteral("windowClosed"), {windowId},
-                                                       QStringLiteral("windowClosed"));
+        m_effect->placementTransport()->callFireAndForget(m_effect, PhosphorProtocol::Service::Interface::Tiling,
+                                                          QStringLiteral("windowClosed"), {windowId},
+                                                          QStringLiteral("windowClosed"));
         qCDebug(lcEffect) << "Notified autotile: windowClosed" << windowId << "on screen" << screenId;
     }
 }
@@ -918,9 +905,9 @@ void TilingHandler::releaseWindowTracking(const QString& windowId, const QString
     cleanupAutotileTracking(windowId, scope);
 
     if (m_managedScreens.contains(screenId)) {
-        PhosphorProtocol::ClientHelpers::fireAndForget(m_effect, PhosphorProtocol::Service::Interface::Tiling,
-                                                       QStringLiteral("releaseWindowTracking"), {windowId},
-                                                       QStringLiteral("releaseWindowTracking"));
+        m_effect->placementTransport()->callFireAndForget(m_effect, PhosphorProtocol::Service::Interface::Tiling,
+                                                          QStringLiteral("releaseWindowTracking"), {windowId},
+                                                          QStringLiteral("releaseWindowTracking"));
         qCDebug(lcEffect) << "Notified tiling: releaseWindowTracking" << windowId << "on screen" << screenId;
     }
 }
@@ -1138,7 +1125,7 @@ void TilingHandler::onDaemonReady()
                 return;
             }
             // qRound, not truncation: fractional-scale residue (the toRect() capture convention).
-            PhosphorProtocol::ClientHelpers::fireAndForget(
+            m_effect->placementTransport()->callFireAndForget(
                 m_effect, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("storePreTileGeometry"),
                 {windowId, qRound(geo.x()), qRound(geo.y()), qRound(geo.width()), qRound(geo.height()), screenId,
                  false},

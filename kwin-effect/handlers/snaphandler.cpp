@@ -10,9 +10,9 @@
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "snapassisthandler.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 
 #include <PhosphorIdentity/WindowId.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/NavigationMarshalling.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorProtocol/WindowMarshalling.h>
@@ -22,9 +22,6 @@
 #include <effect/effectwindow.h>
 #include <window.h>
 
-#include <QDBusPendingCall>
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QLoggingCategory>
 #include <QPointer>
 #include <QSet>
@@ -250,7 +247,7 @@ void SnapHandler::callResolveWindowRestore(KWin::EffectWindow* window, std::func
     if (isOpenPath) {
         const QRect openGeo = m_effect->freeGeometryForCapture(window, window->frameGeometry()).toRect();
         if (openGeo.isValid()) {
-            PhosphorProtocol::ClientHelpers::fireAndForget(
+            m_effect->placementTransport()->callFireAndForget(
                 m_effect, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("setFrameGeometry"),
                 {windowId, openGeo.x(), openGeo.y(), openGeo.width(), openGeo.height()},
                 QStringLiteral("setFrameGeometry open-path seed"));
@@ -343,11 +340,11 @@ void SnapHandler::ensurePreSnapGeometryStored(KWin::EffectWindow* w, const QStri
     // fresh capture and froze float-restore at ancient coordinates.
     // qRound, not truncation: fractional-scale outputs leave sub-pixel residue
     // in frameGeometry() (the toRect() convention, see window_lifecycle.cpp).
-    PhosphorProtocol::ClientHelpers::fireAndForget(m_effect, PhosphorProtocol::Service::Interface::WindowTracking,
-                                                   QStringLiteral("storePreTileGeometry"),
-                                                   {windowId, qRound(geom.x()), qRound(geom.y()), qRound(geom.width()),
-                                                    qRound(geom.height()), screenId, overwrite},
-                                                   QStringLiteral("storePreTileGeometry"));
+    m_effect->placementTransport()->callFireAndForget(
+        m_effect, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("storePreTileGeometry"),
+        {windowId, qRound(geom.x()), qRound(geom.y()), qRound(geom.width()), qRound(geom.height()), screenId,
+         overwrite},
+        QStringLiteral("storePreTileGeometry"));
     qCInfo(lcEffect) << "Stored pre-tile geometry for window" << windowId << "geom=" << geom;
 }
 
@@ -432,8 +429,8 @@ void SnapHandler::handleCursorMoved(const QPointF& pos, const QString& screenId)
 void SnapHandler::callCancelSnap()
 {
     qCInfo(lcEffect) << "Calling cancelSnap (drag canceled by Escape or external event)";
-    PhosphorProtocol::ClientHelpers::sendOneWay(PhosphorProtocol::Service::Interface::WindowDrag,
-                                                QStringLiteral("cancelSnap"));
+    m_effect->placementTransport()->sendOneWay(PhosphorProtocol::Service::Interface::WindowDrag,
+                                               QStringLiteral("cancelSnap"));
 }
 
 bool SnapHandler::offerMinimizeEdge(KWin::EffectWindow* window, const QString& windowId, const QString& screenId)
@@ -466,7 +463,7 @@ void SnapHandler::handleMinimizeChanged(KWin::EffectWindow* window, const QStrin
         if (m_unfloatInFlight.remove(windowId)) {
             qCInfo(lcEffect) << "Snap: re-minimize countermanding in-flight unfloat:" << windowId;
             if (m_effect->isDaemonReady("snap re-minimize countermand")) {
-                PhosphorProtocol::ClientHelpers::fireAndForget(
+                m_effect->placementTransport()->callFireAndForget(
                     m_effect, PhosphorProtocol::Service::Interface::WindowTracking,
                     QStringLiteral("setWindowFloatingForScreen"), {windowId, screenId, true},
                     QStringLiteral("setWindowFloatingForScreen"));
@@ -551,7 +548,7 @@ void SnapHandler::handleMinimizeChanged(KWin::EffectWindow* window, const QStrin
             m_restartSnapCandidates.remove(windowId);
             qCInfo(lcEffect) << "Snap: window minimized (after debounce), floating:" << windowId << "on" << screenId;
             if (m_effect->isDaemonReady("snap minimize float")) {
-                PhosphorProtocol::ClientHelpers::fireAndForget(
+                m_effect->placementTransport()->callFireAndForget(
                     m_effect, PhosphorProtocol::Service::Interface::WindowTracking,
                     QStringLiteral("setWindowFloatingForScreen"), {windowId, screenId, true},
                     QStringLiteral("setWindowFloatingForScreen"));
@@ -693,8 +690,8 @@ void SnapHandler::commitUnminimizeUnfloat(KWin::EffectWindow* window, const QStr
     // cycle it is absent from getSnappedWindows too — but it IS in the
     // daemon's floating set, and the unfloat below re-snaps it. Only a
     // window in NEITHER set is orphaned. Both queries are dispatched HERE,
-    // before the unfloat call (asyncCall + watcher) below enters the same D-Bus send
-    // queue, so the daemon answers them against the pre-unfloat state.
+    // before the unfloat call (callAsync) below enters the same transport queue,
+    // so the daemon answers them against the pre-unfloat state.
     //
     // The restore-on-orphan is deliberately scoped to an owned or adopted
     // minimize transition: an
@@ -738,88 +735,67 @@ void SnapHandler::commitUnminimizeUnfloat(KWin::EffectWindow* window, const QStr
             callResolveWindowRestore(safeWindow.data(), nullptr, /*releaseSuppressionOnMiss=*/true,
                                      PhosphorEngine::RestoreReason::Unminimize);
         };
-        auto* snappedWatcher = new QDBusPendingCallWatcher(
-            PhosphorProtocol::ClientHelpers::asyncCall(PhosphorProtocol::Service::Interface::WindowTracking,
-                                                       QStringLiteral("getSnappedWindows")),
-            this);
-        connect(snappedWatcher, &QDBusPendingCallWatcher::finished, this,
-                [join, windowId, onReplyDone](QDBusPendingCallWatcher* w) {
-                    w->deleteLater();
-                    QDBusPendingReply<QStringList> reply = *w;
-                    if (!reply.isValid() || reply.value().contains(windowId)) {
-                        join->trackedOrFailed = true;
-                    }
-                    onReplyDone();
-                });
-        auto* floatingWatcher = new QDBusPendingCallWatcher(
-            PhosphorProtocol::ClientHelpers::asyncCall(PhosphorProtocol::Service::Interface::WindowTracking,
-                                                       QStringLiteral("queryWindowFloating"), {windowId}),
-            this);
-        connect(floatingWatcher, &QDBusPendingCallWatcher::finished, this,
-                [join, onReplyDone](QDBusPendingCallWatcher* w) {
-                    w->deleteLater();
-                    QDBusPendingReply<bool> reply = *w;
-                    if (!reply.isValid() || reply.value()) {
-                        join->trackedOrFailed = true;
-                    }
-                    onReplyDone();
-                });
+        m_effect->placementTransport()->callAsync(
+            this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getSnappedWindows"), {},
+            [join, windowId, onReplyDone](const TransportReply& reply) {
+                if (!reply.ok || reply.count() < 1 || reply.argAt<QStringList>(0).contains(windowId)) {
+                    join->trackedOrFailed = true;
+                }
+                onReplyDone();
+            });
+        m_effect->placementTransport()->callAsync(this, PhosphorProtocol::Service::Interface::WindowTracking,
+                                                  QStringLiteral("queryWindowFloating"), {windowId},
+                                                  [join, onReplyDone](const TransportReply& reply) {
+                                                      if (!reply.ok || reply.count() < 1 || reply.argAt<bool>(0)) {
+                                                          join->trackedOrFailed = true;
+                                                      }
+                                                      onReplyDone();
+                                                  });
     }
 
     qCInfo(lcEffect) << "Snap: window unminimized, unfloating:" << windowId << "on" << screenId;
 
-    auto* watcher =
-        new QDBusPendingCallWatcher(PhosphorProtocol::ClientHelpers::asyncCall(
-                                        PhosphorProtocol::Service::Interface::WindowTracking,
-                                        QStringLiteral("setWindowFloatingForScreen"), {windowId, screenId, false}),
-                                    this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, windowId, requestGeneration](QDBusPendingCallWatcher* w) {
-                w->deleteLater();
-                const auto inFlight = m_unfloatInFlight.constFind(windowId);
-                if (inFlight == m_unfloatInFlight.constEnd() || inFlight.value() != requestGeneration) {
-                    return;
-                }
-                if (w->isError()) {
-                    m_unfloatInFlight.remove(windowId);
-                    m_minimizeFloatedWindows.insert(windowId);
-                    qCWarning(lcEffect) << "Snap: unfloat request failed for" << windowId << ':'
-                                        << w->error().message();
-                    scheduleUnminimizeUnfloatRetry(windowId);
-                    return;
-                }
+    m_effect->placementTransport()->callAsync(
+        this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("setWindowFloatingForScreen"),
+        {windowId, screenId, false}, [this, windowId, requestGeneration](const TransportReply& reply) {
+            const auto inFlight = m_unfloatInFlight.constFind(windowId);
+            if (inFlight == m_unfloatInFlight.constEnd() || inFlight.value() != requestGeneration) {
+                return;
+            }
+            if (!reply.ok) {
+                m_unfloatInFlight.remove(windowId);
+                m_minimizeFloatedWindows.insert(windowId);
+                qCWarning(lcEffect) << "Snap: unfloat request failed for" << windowId << ':' << reply.errorMessage;
+                scheduleUnminimizeUnfloatRetry(windowId);
+                return;
+            }
 
-                auto* stateWatcher = new QDBusPendingCallWatcher(
-                    PhosphorProtocol::ClientHelpers::asyncCall(PhosphorProtocol::Service::Interface::WindowTracking,
-                                                               QStringLiteral("queryWindowFloating"), {windowId}),
-                    this);
-                connect(stateWatcher, &QDBusPendingCallWatcher::finished, this,
-                        [this, windowId, requestGeneration](QDBusPendingCallWatcher* stateCall) {
-                            stateCall->deleteLater();
-                            const auto current = m_unfloatInFlight.constFind(windowId);
-                            if (current == m_unfloatInFlight.constEnd() || current.value() != requestGeneration) {
-                                return;
-                            }
-                            QDBusPendingReply<bool> reply = *stateCall;
-                            if (!reply.isValid()) {
-                                m_unfloatInFlight.remove(windowId);
-                                m_minimizeFloatedWindows.insert(windowId);
-                                scheduleUnminimizeUnfloatRetry(windowId);
-                                return;
-                            }
-                            if (reply.value()) {
-                                m_unfloatInFlight.remove(windowId);
-                                m_minimizeFloatedWindows.insert(windowId);
-                                scheduleUnminimizeUnfloatRetry(windowId);
-                                return;
-                            }
-                            m_unfloatInFlight.remove(windowId);
-                            m_minimizeFloatedWindows.remove(windowId);
-                            m_unfloatRetryAttempts.remove(windowId);
-                            m_unfloatExhaustedScreens.remove(windowId);
-                            m_effect->slotWindowFloatingChanged(windowId, false, QString());
-                        });
-            });
+            m_effect->placementTransport()->callAsync(
+                this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("queryWindowFloating"),
+                {windowId}, [this, windowId, requestGeneration](const TransportReply& stateReply) {
+                    const auto current = m_unfloatInFlight.constFind(windowId);
+                    if (current == m_unfloatInFlight.constEnd() || current.value() != requestGeneration) {
+                        return;
+                    }
+                    if (!stateReply.ok || stateReply.count() < 1) {
+                        m_unfloatInFlight.remove(windowId);
+                        m_minimizeFloatedWindows.insert(windowId);
+                        scheduleUnminimizeUnfloatRetry(windowId);
+                        return;
+                    }
+                    if (stateReply.argAt<bool>(0)) {
+                        m_unfloatInFlight.remove(windowId);
+                        m_minimizeFloatedWindows.insert(windowId);
+                        scheduleUnminimizeUnfloatRetry(windowId);
+                        return;
+                    }
+                    m_unfloatInFlight.remove(windowId);
+                    m_minimizeFloatedWindows.remove(windowId);
+                    m_unfloatRetryAttempts.remove(windowId);
+                    m_unfloatExhaustedScreens.remove(windowId);
+                    m_effect->slotWindowFloatingChanged(windowId, false, QString());
+                });
+        });
 }
 
 void SnapHandler::scheduleUnminimizeUnfloatRetry(const QString& windowId)
@@ -1045,12 +1021,12 @@ void SnapHandler::slotMoveSpecificWindowToZoneRequested(const QString& windowId,
     }
 
     if (m_effect->isDaemonReady("snap assist windowSnapped")) {
-        PhosphorProtocol::ClientHelpers::fireAndForget(m_effect, PhosphorProtocol::Service::Interface::Snap,
-                                                       QStringLiteral("windowSnapped"),
-                                                       {m_effect->getWindowId(targetWindow), zoneId, screenId});
-        PhosphorProtocol::ClientHelpers::fireAndForget(m_effect, PhosphorProtocol::Service::Interface::Snap,
-                                                       QStringLiteral("recordSnapIntent"),
-                                                       {m_effect->getWindowId(targetWindow), true});
+        m_effect->placementTransport()->callFireAndForget(m_effect, PhosphorProtocol::Service::Interface::Snap,
+                                                          QStringLiteral("windowSnapped"),
+                                                          {m_effect->getWindowId(targetWindow), zoneId, screenId});
+        m_effect->placementTransport()->callFireAndForget(m_effect, PhosphorProtocol::Service::Interface::Snap,
+                                                          QStringLiteral("recordSnapIntent"),
+                                                          {m_effect->getWindowId(targetWindow), true});
 
         const bool isAutotile = m_effect->tilingHandler()->isManagedScreen(screenId);
 
@@ -1086,134 +1062,127 @@ void SnapHandler::slotSnapAllWindowsRequested(const QString& screenId)
     }
 
     // Async fetch all snapped windows to filter already-snapped ones locally
-    QDBusPendingCall snapCall = PhosphorProtocol::ClientHelpers::asyncCall(
-        PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getSnappedWindows"));
-    auto* snapWatcher = new QDBusPendingCallWatcher(snapCall, this);
-
-    connect(snapWatcher, &QDBusPendingCallWatcher::finished, this, [this, screenId](QDBusPendingCallWatcher* sw) {
-        sw->deleteLater();
-
-        QDBusPendingReply<QStringList> snapReply = *sw;
-        QSet<QString> snappedFullIds;
-        if (snapReply.isValid()) {
-            for (const QString& id : snapReply.value()) {
-                snappedFullIds.insert(id);
-            }
-        }
-
-        // Collect unsnapped, non-floating windows on this screen in stacking order
-        // (bottom-to-top) so lower windows get lower-numbered zones deterministically
-        QStringList unsnappedWindowIds;
-        const auto windows = KWin::effects->stackingOrder();
-        for (KWin::EffectWindow* w : windows) {
-            // !isDeleted: a close-grabbed dying window would get a zone
-            // assigned under a dead id (slotWindowClosed already ran, so
-            // nothing ever cleans the resulting snap record).
-            if (!w || w->isDeleted() || !m_effect->shouldHandleWindow(w)) {
-                continue;
+    m_effect->placementTransport()->callAsync(
+        this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getSnappedWindows"), {},
+        [this, screenId](const TransportReply& snapReply) {
+            QSet<QString> snappedFullIds;
+            if (snapReply.ok && snapReply.count() >= 1) {
+                for (const QString& id : snapReply.argAt<QStringList>(0)) {
+                    snappedFullIds.insert(id);
+                }
             }
 
-            QString windowId = m_effect->getWindowId(w);
-            QString appId = ::PhosphorIdentity::WindowId::extractAppId(windowId);
+            // Collect unsnapped, non-floating windows on this screen in stacking order
+            // (bottom-to-top) so lower windows get lower-numbered zones deterministically
+            QStringList unsnappedWindowIds;
+            const auto windows = KWin::effects->stackingOrder();
+            for (KWin::EffectWindow* w : windows) {
+                // !isDeleted: a close-grabbed dying window would get a zone
+                // assigned under a dead id (slotWindowClosed already ran, so
+                // nothing ever cleans the resulting snap record).
+                if (!w || w->isDeleted() || !m_effect->shouldHandleWindow(w)) {
+                    continue;
+                }
 
-            // User-initiated snap commands override floating state.
-            // windowSnapped() on the daemon clears floating inside SnapEngine::commitSnap (clearFloatingForSnap).
+                QString windowId = m_effect->getWindowId(w);
+                QString appId = ::PhosphorIdentity::WindowId::extractAppId(windowId);
 
-            // Always use EDID-based screen ID for comparison
-            QString winScreen = m_effect->getWindowScreenId(w);
-            if (winScreen != screenId) {
-                qCDebug(lcEffect) << "snap-all: skipping window on different screen" << appId;
-                continue;
+                // User-initiated snap commands override floating state.
+                // windowSnapped() on the daemon clears floating inside SnapEngine::commitSnap (clearFloatingForSnap).
+
+                // Always use EDID-based screen ID for comparison
+                QString winScreen = m_effect->getWindowScreenId(w);
+                if (winScreen != screenId) {
+                    qCDebug(lcEffect) << "snap-all: skipping window on different screen" << appId;
+                    continue;
+                }
+
+                if (w->isMinimized() || !isOnOwnOutputCurrentDesktop(w) || !w->isOnCurrentActivity()) {
+                    qCDebug(lcEffect) << "snap-all: skipping minimized/other-desktop window" << appId;
+                    continue;
+                }
+
+                // Full id match only. The daemon tracks a live window by the id
+                // the effect announced it with, so a snapped window's id is
+                // always in the set; an app-id match would only ever name a
+                // DIFFERENT window (a same-app sibling, or a stale persisted
+                // assignment), and skipping this one for that left the second
+                // window of a snapped app out of every snap-all.
+                if (snappedFullIds.contains(windowId)) {
+                    qCDebug(lcEffect) << "snap-all: skipping already-snapped window" << appId;
+                    continue;
+                }
+
+                unsnappedWindowIds.append(windowId);
             }
 
-            if (w->isMinimized() || !isOnOwnOutputCurrentDesktop(w) || !w->isOnCurrentActivity()) {
-                qCDebug(lcEffect) << "snap-all: skipping minimized/other-desktop window" << appId;
-                continue;
-            }
+            qCDebug(lcEffect) << "snap-all: found" << unsnappedWindowIds.size() << "unsnapped windows to snap";
 
-            // Full id match only. The daemon tracks a live window by the id
-            // the effect announced it with, so a snapped window's id is
-            // always in the set; an app-id match would only ever name a
-            // DIFFERENT window (a same-app sibling, or a stale persisted
-            // assignment), and skipping this one for that left the second
-            // window of a snapped app out of every snap-all.
-            if (snappedFullIds.contains(windowId)) {
-                qCDebug(lcEffect) << "snap-all: skipping already-snapped window" << appId;
-                continue;
-            }
-
-            unsnappedWindowIds.append(windowId);
-        }
-
-        qCDebug(lcEffect) << "snap-all: found" << unsnappedWindowIds.size() << "unsnapped windows to snap";
-
-        if (unsnappedWindowIds.isEmpty()) {
-            qCDebug(lcEffect) << "No unsnapped windows to snap on screen" << screenId;
-            m_effect->emitNavigationFeedback(false, QStringLiteral("snap_all"), QStringLiteral("no_unsnapped_windows"),
-                                             QString(), QString(), screenId);
-            return;
-        }
-
-        if (!m_effect->isDaemonReady("snap all windows calculation")) {
-            return;
-        }
-
-        // Ask daemon to calculate zone assignments
-        QDBusPendingCall calcCall = PhosphorProtocol::ClientHelpers::asyncCall(
-            PhosphorProtocol::Service::Interface::Snap, QStringLiteral("calculateSnapAllWindows"),
-            {QVariant::fromValue(unsnappedWindowIds), screenId});
-        auto* calcWatcher = new QDBusPendingCallWatcher(calcCall, this);
-
-        connect(calcWatcher, &QDBusPendingCallWatcher::finished, this, [this, screenId](QDBusPendingCallWatcher* cw) {
-            cw->deleteLater();
-
-            QDBusPendingReply<PhosphorProtocol::SnapAllResultList> calcReply = *cw;
-            if (calcReply.isError()) {
-                qCWarning(lcEffect) << "calculateSnapAllWindows failed:" << calcReply.error().message();
-                m_effect->emitNavigationFeedback(false, QStringLiteral("snap_all"), QStringLiteral("calculation_error"),
-                                                 QString(), QString(), screenId);
+            if (unsnappedWindowIds.isEmpty()) {
+                qCDebug(lcEffect) << "No unsnapped windows to snap on screen" << screenId;
+                m_effect->emitNavigationFeedback(false, QStringLiteral("snap_all"),
+                                                 QStringLiteral("no_unsnapped_windows"), QString(), QString(),
+                                                 screenId);
                 return;
             }
 
-            PhosphorProtocol::SnapAllResultList snapResults = calcReply.value();
-
-            // Build WindowGeometryList for the batch geometry path. Stamp the
-            // screen the batch was computed for onto every entry:
-            // toGeometryEntry() has no screen to give (SnapAllResultEntry
-            // carries none), and an EMPTY screenId makes the batch consumer's
-            // discriminator take the float/restore arm — clearWindowSnapped
-            // instead of markWindowSnapped — so no snap-all window would ever
-            // enter the border set. The collection loop above already skipped
-            // any window whose screen differs, so this id IS each window's
-            // real screen.
-            PhosphorProtocol::WindowGeometryList snapGeometries;
-            snapGeometries.reserve(snapResults.size());
-            for (const auto& r : snapResults) {
-                PhosphorProtocol::WindowGeometryEntry entry = r.toGeometryEntry();
-                entry.screenId = screenId;
-                snapGeometries.append(entry);
+            if (!m_effect->isDaemonReady("snap all windows calculation")) {
+                return;
             }
-            m_effect->slotApplyGeometriesBatch(snapGeometries, QStringLiteral("snap_all"));
 
-            // Confirm snap assignments with daemon
-            if (m_effect->isDaemonReady("snap-all confirmation")) {
-                PhosphorProtocol::SnapConfirmationList confirmEntries;
-                for (const auto& r : snapResults) {
-                    PhosphorProtocol::SnapConfirmationEntry entry;
-                    entry.windowId = r.windowId;
-                    entry.zoneId = r.targetZoneId;
-                    entry.screenId = screenId;
-                    entry.isRestore = false;
-                    confirmEntries.append(entry);
-                }
-                if (!confirmEntries.isEmpty()) {
-                    PhosphorProtocol::ClientHelpers::fireAndForget(
-                        m_effect, PhosphorProtocol::Service::Interface::Snap, QStringLiteral("windowsSnappedBatch"),
-                        {QVariant::fromValue(confirmEntries)}, QStringLiteral("windowsSnappedBatch"));
-                }
-            }
+            // Ask daemon to calculate zone assignments
+            m_effect->placementTransport()->callAsync(
+                this, PhosphorProtocol::Service::Interface::Snap, QStringLiteral("calculateSnapAllWindows"),
+                {QVariant::fromValue(unsnappedWindowIds), screenId}, [this, screenId](const TransportReply& calcReply) {
+                    if (!calcReply.ok || calcReply.count() < 1) {
+                        qCWarning(lcEffect) << "calculateSnapAllWindows failed:" << calcReply.errorMessage;
+                        m_effect->emitNavigationFeedback(false, QStringLiteral("snap_all"),
+                                                         QStringLiteral("calculation_error"), QString(), QString(),
+                                                         screenId);
+                        return;
+                    }
+
+                    PhosphorProtocol::SnapAllResultList snapResults =
+                        calcReply.argAt<PhosphorProtocol::SnapAllResultList>(0);
+
+                    // Build WindowGeometryList for the batch geometry path. Stamp the
+                    // screen the batch was computed for onto every entry:
+                    // toGeometryEntry() has no screen to give (SnapAllResultEntry
+                    // carries none), and an EMPTY screenId makes the batch consumer's
+                    // discriminator take the float/restore arm — clearWindowSnapped
+                    // instead of markWindowSnapped — so no snap-all window would ever
+                    // enter the border set. The collection loop above already skipped
+                    // any window whose screen differs, so this id IS each window's
+                    // real screen.
+                    PhosphorProtocol::WindowGeometryList snapGeometries;
+                    snapGeometries.reserve(snapResults.size());
+                    for (const auto& r : snapResults) {
+                        PhosphorProtocol::WindowGeometryEntry entry = r.toGeometryEntry();
+                        entry.screenId = screenId;
+                        snapGeometries.append(entry);
+                    }
+                    m_effect->slotApplyGeometriesBatch(snapGeometries, QStringLiteral("snap_all"));
+
+                    // Confirm snap assignments with daemon
+                    if (m_effect->isDaemonReady("snap-all confirmation")) {
+                        PhosphorProtocol::SnapConfirmationList confirmEntries;
+                        for (const auto& r : snapResults) {
+                            PhosphorProtocol::SnapConfirmationEntry entry;
+                            entry.windowId = r.windowId;
+                            entry.zoneId = r.targetZoneId;
+                            entry.screenId = screenId;
+                            entry.isRestore = false;
+                            confirmEntries.append(entry);
+                        }
+                        if (!confirmEntries.isEmpty()) {
+                            m_effect->placementTransport()->callFireAndForget(
+                                m_effect, PhosphorProtocol::Service::Interface::Snap,
+                                QStringLiteral("windowsSnappedBatch"), {QVariant::fromValue(confirmEntries)},
+                                QStringLiteral("windowsSnappedBatch"));
+                        }
+                    }
+                });
         });
-    });
 }
 
 void SnapHandler::slotPendingRestoresAvailable()
@@ -1234,68 +1203,63 @@ void SnapHandler::slotPendingRestoresAvailable()
     }
 
     // Use ASYNC batch call to get all tracked windows at once
-    QDBusPendingCall pendingCall = PhosphorProtocol::ClientHelpers::asyncCall(
-        PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getSnappedWindows"));
-    auto* watcher = new QDBusPendingCallWatcher(pendingCall, this);
+    m_effect->placementTransport()->callAsync(
+        this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getSnappedWindows"), {},
+        [this](const TransportReply& reply) {
+            QSet<QString> trackedWindowIds;
 
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher* w) {
-        w->deleteLater();
-
-        QDBusPendingReply<QStringList> reply = *w;
-        QSet<QString> trackedWindowIds;
-
-        if (reply.isValid()) {
-            // Track by FULL windowId (appId|uuid), NOT appId. A multi-window app
-            // (e.g. several ghostty terminals, each snapped to its own zone) has one
-            // tracked entry PER window; deduping by appId would treat the whole app
-            // as "handled" the moment ONE of its windows restored, and skip every
-            // sibling below — including a window that individually failed its early
-            // restore (it raced startup and got a not-ready no-snap) and is the exact
-            // window this retry net exists to recover. The daemon tracks restored
-            // windows by their live id, which matches getWindowId() here.
-            const QStringList trackedWindows = reply.value();
-            for (const QString& windowId : trackedWindows) {
-                if (!windowId.isEmpty()) {
-                    trackedWindowIds.insert(windowId);
+            if (reply.ok && reply.count() >= 1) {
+                // Track by FULL windowId (appId|uuid), NOT appId. A multi-window app
+                // (e.g. several ghostty terminals, each snapped to its own zone) has one
+                // tracked entry PER window; deduping by appId would treat the whole app
+                // as "handled" the moment ONE of its windows restored, and skip every
+                // sibling below — including a window that individually failed its early
+                // restore (it raced startup and got a not-ready no-snap) and is the exact
+                // window this retry net exists to recover. The daemon tracks restored
+                // windows by their live id, which matches getWindowId() here.
+                const QStringList trackedWindows = reply.argAt<QStringList>(0);
+                for (const QString& windowId : trackedWindows) {
+                    if (!windowId.isEmpty()) {
+                        trackedWindowIds.insert(windowId);
+                    }
                 }
-            }
-            qCDebug(lcEffect) << "Got" << trackedWindowIds.size() << "tracked windows from daemon";
-        } else {
-            qCWarning(lcEffect) << "Failed to get tracked windows:" << reply.error().message();
-            // Continue anyway - will try to restore all windows (daemon will handle duplicates)
-        }
-
-        // Now iterate through all visible windows and restore untracked ones
-        const auto windows = KWin::effects->stackingOrder();
-        for (KWin::EffectWindow* window : windows) {
-            // !isDeleted: a close-grabbed dying window would claim a
-            // placement record for its appId, robbing the app's next REAL
-            // window of its restore.
-            if (!window || window->isDeleted() || !m_effect->shouldHandleWindow(window)) {
-                continue;
+                qCDebug(lcEffect) << "Got" << trackedWindowIds.size() << "tracked windows from daemon";
+            } else {
+                qCWarning(lcEffect) << "Failed to get tracked windows:" << reply.errorMessage;
+                // Continue anyway - will try to restore all windows (daemon will handle duplicates)
             }
 
-            // Skip minimized or invisible windows
-            if (window->isMinimized() || !isOnOwnOutputCurrentDesktop(window) || !window->isOnCurrentActivity()) {
-                continue;
-            }
+            // Now iterate through all visible windows and restore untracked ones
+            const auto windows = KWin::effects->stackingOrder();
+            for (KWin::EffectWindow* window : windows) {
+                // !isDeleted: a close-grabbed dying window would claim a
+                // placement record for its appId, robbing the app's next REAL
+                // window of its restore.
+                if (!window || window->isDeleted() || !m_effect->shouldHandleWindow(window)) {
+                    continue;
+                }
 
-            // Check if THIS window is already tracked (exact id, O(1)). A snapped
-            // sibling of the same app no longer masks an untracked window here.
-            QString windowId = m_effect->getWindowId(window);
-            if (trackedWindowIds.contains(windowId)) {
-                continue; // Already tracked
-            }
+                // Skip minimized or invisible windows
+                if (window->isMinimized() || !isOnOwnOutputCurrentDesktop(window) || !window->isOnCurrentActivity()) {
+                    continue;
+                }
 
-            // Window is not tracked - try to restore it.
-            // PendingSweep: the pending-restores sweep re-resolves
-            // already-open windows, so a window that left its recorded
-            // screen stays where the user put it and fires no placement rule.
-            qCDebug(lcEffect) << "Retrying restoration for untracked window:" << windowId;
-            callResolveWindowRestore(window, nullptr, /*releaseSuppressionOnMiss=*/true,
-                                     PhosphorEngine::RestoreReason::PendingSweep);
-        }
-    });
+                // Check if THIS window is already tracked (exact id, O(1)). A snapped
+                // sibling of the same app no longer masks an untracked window here.
+                QString windowId = m_effect->getWindowId(window);
+                if (trackedWindowIds.contains(windowId)) {
+                    continue; // Already tracked
+                }
+
+                // Window is not tracked - try to restore it.
+                // PendingSweep: the pending-restores sweep re-resolves
+                // already-open windows, so a window that left its recorded
+                // screen stays where the user put it and fires no placement rule.
+                qCDebug(lcEffect) << "Retrying restoration for untracked window:" << windowId;
+                callResolveWindowRestore(window, nullptr, /*releaseSuppressionOnMiss=*/true,
+                                         PhosphorEngine::RestoreReason::PendingSweep);
+            }
+        });
 }
 
 void SnapHandler::armDesktopArrivalRestore(const QString& windowId, DesktopArrivalParks::Cause cause)

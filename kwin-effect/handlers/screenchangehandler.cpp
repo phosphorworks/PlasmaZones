@@ -9,16 +9,11 @@
 #include "compositor/iplacementtransport.h"
 
 #include <PhosphorProtocol/ServiceConstants.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/WindowMarshalling.h>
 
 #include <effect/effecthandler.h>
 #include <effect/effectwindow.h>
 
-#include <QDBusArgument>
-#include <QDBusPendingCall>
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QPointer>
 #include <QScopeGuard>
 

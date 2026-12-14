@@ -12,19 +12,17 @@
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "handlers/navigationhandler.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 #include "handlers/screenchangehandler.h" // heldDragStartScreen
 #include "handlers/snaphandler.h" // retry-budget hand-off on disable
 #include <PhosphorIdentity/VirtualScreenId.h>
 #include <PhosphorProtocol/ServiceConstants.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 
 #include <effect/effecthandler.h>
 #include <effect/effectwindow.h>
 #include <window.h>
 #include <workspace.h>
 
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QLoggingCategory>
 #include <QPointer>
 #include <QScopeGuard>
@@ -298,7 +296,7 @@ void TilingHandler::slotWindowMaximizedStateChanged(KWin::EffectWindow* w, bool 
     // the gate so the no-daemon path does not pay for it.
     const QString screenId = m_effect->getWindowScreenId(w);
     qCInfo(lcEffect) << "Monocle window manually unmaximized:" << windowId << "- floating";
-    PhosphorProtocol::ClientHelpers::fireAndForget(
+    m_effect->placementTransport()->callFireAndForget(
         m_effect, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("setWindowFloatingForScreen"),
         {windowId, screenId, true}, QStringLiteral("setWindowFloatingForScreen"));
 }
@@ -707,9 +705,9 @@ void TilingHandler::slotWindowFullScreenChanged(KWin::EffectWindow* w)
         // nothing for a scrolling screen, which is why the ghostty
         // toggle-off strand survived it.)
         if (isScrollingScreen(screenId) && m_effect->m_daemonGate.serviceRegistered) {
-            PhosphorProtocol::ClientHelpers::fireAndForget(m_effect, PhosphorProtocol::Service::Interface::Scrolling,
-                                                           QStringLiteral("reapplyWindowGeometry"), {windowId},
-                                                           QStringLiteral("reapplyWindowGeometry"));
+            m_effect->placementTransport()->callFireAndForget(m_effect, PhosphorProtocol::Service::Interface::Scrolling,
+                                                              QStringLiteral("reapplyWindowGeometry"), {windowId},
+                                                              QStringLiteral("reapplyWindowGeometry"));
         }
         // Title-bar (borderless) state is driven by rules.
         m_effect->updateAllDecorations();
@@ -840,25 +838,20 @@ void TilingHandler::slotWindowFullScreenChanged(KWin::EffectWindow* w)
         m_fullscreenHoldGeneration[windowId] = generation;
         qCInfo(lcEffect) << "Strip tile entered its own fullscreen, holding it in its column:" << windowId << "on"
                          << notifiedScreen;
-        auto* watcher = new QDBusPendingCallWatcher(
-            PhosphorProtocol::ClientHelpers::asyncCall(PhosphorProtocol::Service::Interface::Scrolling,
-                                                       QStringLiteral("setWindowFullscreenFloat"),
-                                                       {windowId, notifiedScreen, true}),
-            this);
-        connect(watcher, &QDBusPendingCallWatcher::finished, this,
-                [this, windowId, generation](QDBusPendingCallWatcher* call) {
-                    call->deleteLater();
-                    if (m_fullscreenHoldGeneration.value(windowId) != generation) {
-                        return; // a newer hold or return owns the record
+        m_effect->placementTransport()->callAsync(
+            this, PhosphorProtocol::Service::Interface::Scrolling, QStringLiteral("setWindowFullscreenFloat"),
+            {windowId, notifiedScreen, true}, [this, windowId, generation](const TransportReply& reply) {
+                if (m_fullscreenHoldGeneration.value(windowId) != generation) {
+                    return; // a newer hold or return owns the record
+                }
+                const bool valid = reply.ok && reply.count() >= 1;
+                if (!valid || !reply.argAt<bool>(0)) {
+                    if (m_fullscreenFloatedWindows.remove(windowId)) {
+                        qCInfo(lcEffect) << "Fullscreen hold not taken by the engine for" << windowId
+                                         << (!valid ? reply.errorMessage : QStringLiteral("refused"));
                     }
-                    const QDBusPendingReply<bool> reply = *call;
-                    if (reply.isError() || !reply.value()) {
-                        if (m_fullscreenFloatedWindows.remove(windowId)) {
-                            qCInfo(lcEffect) << "Fullscreen hold not taken by the engine for" << windowId
-                                             << (reply.isError() ? reply.error().message() : QStringLiteral("refused"));
-                        }
-                    }
-                });
+                }
+            });
     }
     m_effect->removeWindowDecoration(windowId);
     // Drain a keep-floating-above grant on this edge: keepFloatingAboveDefault

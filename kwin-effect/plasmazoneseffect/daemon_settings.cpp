@@ -13,7 +13,6 @@
 #include <PhosphorAnimation/AnimationLimits.h>
 #include <PhosphorAnimation/CurveRegistry.h>
 #include <PhosphorCompositor/DecorationDefaults.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 
 #include <effect/effecthandler.h>
@@ -52,14 +51,14 @@ void PlasmaZonesEffect::slotSettingsChanged()
 
 void PlasmaZonesEffect::loadCachedSettings()
 {
-    // Uses raw QDBusMessage (not QDBusInterface) to avoid synchronous introspection
-    // that would block the compositor during login (see discussion #158).
+    // Routes every setting read asynchronously through m_placementTransport /
+    // loadSettingAsync() so the compositor never blocks during login (#158).
     //
     // Transient exclusion and min-size are handled by the daemon. Exclusion lists are
     // cached here for drag-operation gating (shouldHandleWindow).
     // Permissive until new triggers arrive (#175). Fail-open by design: if
     // the dragActivationTriggers reply never lands (transport error — the
-    // ClientHelpers layer logs a warning), the flag stays false until the
+    // transport logs a warning), the flag stays false until the
     // NEXT settingsChanged broadcast re-runs this load. The cost of that
     // window is unconditional per-tick forwarding, never a dead drag.
     m_triggersLoaded = false;
@@ -728,7 +727,7 @@ void PlasmaZonesEffect::loadCachedSettings()
         m_animationExcludeTransientWindows = v.toBool();
     });
     // Default true (exclude). Type-guard, not isValid(): an error reply never
-    // reaches this callback at all (ClientHelpers gates on reply.isValid() and
+    // reaches this callback at all (loadSettingAsync gates on a valid reply and
     // leaves our default in place), so what has to be defended against is a
     // reply that ARRIVES and is not a bool — an older daemon's valid
     // empty-string answer for an unknown key. That passes isValid() and
@@ -1099,21 +1098,20 @@ void PlasmaZonesEffect::loadCachedSettings()
 
     // dragActivationTriggers — uses shared TriggerParser for QDBusArgument deserialization
     {
-        PhosphorProtocol::ClientHelpers::loadSettingAsync(
-            this, QStringLiteral("dragActivationTriggers"), [this](const QVariant& v) {
-                m_parsedTriggers = TriggerParser::parseTriggers(v, TriggerModifierField, TriggerMouseButtonField);
+        loadSettingAsync(QStringLiteral("dragActivationTriggers"), [this](const QVariant& v) {
+            m_parsedTriggers = TriggerParser::parseTriggers(v, TriggerModifierField, TriggerMouseButtonField);
 
-                qCDebug(lcEffect) << "Loaded dragActivationTriggers:" << m_parsedTriggers.size() << "triggers";
-                bool anyValid =
-                    std::any_of(m_parsedTriggers.cbegin(), m_parsedTriggers.cend(), [](const ParsedTrigger& pt) {
-                        return pt.modifier != 0 || pt.mouseButton != 0;
-                    });
-                if (!m_parsedTriggers.isEmpty() && !anyValid) {
-                    qCWarning(lcEffect) << "All triggers have modifier=0 mouseButton=0"
-                                        << "- possible deserialization issue";
-                }
-                m_triggersLoaded = true;
-            });
+            qCDebug(lcEffect) << "Loaded dragActivationTriggers:" << m_parsedTriggers.size() << "triggers";
+            bool anyValid =
+                std::any_of(m_parsedTriggers.cbegin(), m_parsedTriggers.cend(), [](const ParsedTrigger& pt) {
+                    return pt.modifier != 0 || pt.mouseButton != 0;
+                });
+            if (!m_parsedTriggers.isEmpty() && !anyValid) {
+                qCWarning(lcEffect) << "All triggers have modifier=0 mouseButton=0"
+                                    << "- possible deserialization issue";
+            }
+            m_triggersLoaded = true;
+        });
     }
 
     qCDebug(lcEffect) << "Loading cached settings asynchronously, using defaults until loaded";

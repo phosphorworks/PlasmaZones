@@ -24,7 +24,13 @@ struct TransportReply
 {
     bool ok = false;
     QVariantList values;
+    QString errorName;
     QString errorMessage;
+
+    [[nodiscard]] bool isUnknownMethod() const noexcept
+    {
+        return !ok && errorName == QLatin1String("org.freedesktop.DBus.Error.UnknownMethod");
+    }
 
     int count() const noexcept
     {

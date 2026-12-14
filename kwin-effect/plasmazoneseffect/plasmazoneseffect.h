@@ -6,7 +6,6 @@
 #include <PhosphorCompositor/DecorationDefaults.h>
 #include <PhosphorCompositor/DecorationManager.h>
 #include <PhosphorCompositor/ICompositorBridge.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/DragMarshalling.h>
 #include <PhosphorProtocol/WindowMarshalling.h>
 #include <PhosphorCompositor/TriggerParser.h>
@@ -42,6 +41,7 @@
 #include "types.h"
 #include "windowcontextedge.h"
 
+#include "compositor/iplacementtransport.h"
 #include "pointer/pointerdecorationpass.h"
 #include "transitions/desktoptransitionmanager.h"
 #include "transitions/shadertransitionmanager.h"
@@ -133,7 +133,6 @@ inline constexpr int kSpuriousMinimizePairMs = 75;
 
 // Forward declarations for helper classes
 class TilingHandler;
-class IPlacementTransport;
 class SnapHandler;
 class ScrollOverhangInputFilter;
 class KWinCompositorBridge;
@@ -1313,8 +1312,8 @@ private:
     QRect constrainTileGeometry(KWin::EffectWindow* window, const QRect& geometry) const;
     void repaintSnapRegions(KWin::EffectWindow* window, const QRectF& oldFrame, const QRect& newGeo);
 
-    // Async D-Bus helper for 5-arg snap replies (x, y, w, h, shouldSnap).
-    // Uses QDBusMessage::createMethodCall (no QDBusInterface) to avoid synchronous introspection.
+    // Async placement helper for 5-arg snap replies (x, y, w, h, shouldSnap).
+    // Routes through m_placementTransport->callAsync() so the compositor never blocks.
     // onSnapSuccess: optional callback when snap is applied, receives (windowId, screenId)
     // onError: optional transport-error callback; valid no-snap replies still use fallback.
     void tryAsyncSnapCall(const QString& interface, const QString& method, const QList<QVariant>& args,
@@ -3502,9 +3501,9 @@ private:
     /// rather than consumed. The effect sees only the resolved boolean.
     bool m_sessionIdle = false;
 
-    // D-Bus communication uses QDBusMessage::createMethodCall exclusively
-    // (no QDBusInterface) to avoid synchronous D-Bus introspection that blocks
-    // the compositor thread. See ClientHelpers::asyncCall() and ClientHelpers::fireAndForget().
+    // Placement runtime communication goes through m_placementTransport.
+    // Under KWin, DBusPlacementTransport uses QDBusMessage::createMethodCall
+    // so the compositor thread never blocks on introspection.
 
     // Screen change debouncing and reapply handled by ScreenChangeHandler
 
@@ -3526,16 +3525,18 @@ private:
     /**
      * @brief Async helper for loading a single daemon setting.
      *
-     * Sends getSetting(name) via raw QDBusMessage (no QDBusInterface), unwraps
-     * the QDBusVariant, and calls onValue with the extracted QVariant.
-     * Used by loadCachedSettings() to eliminate per-setting watcher boilerplate.
+     * Forwards getSetting(name) through m_placementTransport, unwraps any
+     * QDBusVariant, and calls onValue with the extracted QVariant.
+     * Used by loadCachedSettings() to eliminate per-setting async reply boilerplate.
      */
     template<typename Fn>
     void loadSettingAsync(const QString& name, Fn&& onValue)
     {
         // Defined inline so every settings TU (daemon_settings.cpp and
         // daemon_settings_scrolltabs.cpp) instantiates the same delegate.
-        PhosphorProtocol::ClientHelpers::loadSettingAsync(this, name, std::forward<Fn>(onValue));
+        if (m_placementTransport) {
+            m_placementTransport->loadSettingAsync(this, name, std::forward<Fn>(onValue));
+        }
     }
     /// The compositor-drawn tab indicators' paint settings and the label
     /// font keys they read; called from loadCachedSettings, defined in

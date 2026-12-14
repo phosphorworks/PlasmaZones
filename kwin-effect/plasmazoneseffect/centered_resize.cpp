@@ -28,17 +28,15 @@
 // and the relayout moves it by that much at the release.
 
 #include "plasmazoneseffect.h"
+#include "compositor/iplacementtransport.h"
 #include "tilinghandler/tilinghandler.h"
 
 #include <PhosphorEngine/CenteredResize.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 
 #include <effect/effecthandler.h>
 #include <window.h>
 
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QPointer>
 
 #include <cmath>
@@ -71,33 +69,28 @@ void PlasmaZonesEffect::requestCenteredResizeSpan(KWin::EffectWindow* w)
     }
     m_resizeHold.centeredStart = QRectF(kw->moveResizeGeometry());
     const quint64 generation = m_resizeHold.generation;
-    auto* watcher = new QDBusPendingCallWatcher(
-        PhosphorProtocol::ClientHelpers::asyncCall(PhosphorProtocol::Service::Interface::Scrolling,
-                                                   QStringLiteral("centeredResizeSpan"), {windowId}),
-        this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, safeW = QPointer<KWin::EffectWindow>(w), generation](QDBusPendingCallWatcher* pw) {
-                pw->deleteLater();
-                const QDBusPendingReply<QVariantMap> reply = *pw;
-                // The answer is for this resize only: a newer resize, or the
-                // end of this one, makes it stale.
-                if (!safeW || m_resizeHold.window != safeW || m_resizeHold.generation != generation
-                    || m_resizeHold.finished || !reply.isValid()) {
-                    return;
-                }
-                m_resizeHold.centeredSpan = PhosphorEngine::CenteredResize::fromVariantMap(reply.value());
-                if (!m_resizeHold.centeredSpan.isValid()) {
-                    return;
-                }
-                qCDebug(lcEffect) << "Centered resize of" << getWindowId(safeW) << "in span"
-                                  << m_resizeHold.centeredSpan.low << m_resizeHold.centeredSpan.extent
-                                  << (m_resizeHold.centeredSpan.vertical ? "vertical" : "horizontal");
-                // The steps before the answer were one-sided: KWin's request
-                // still is the last of them, so it is mirrored now.
-                if (KWin::Window* const kw = safeW->window(); kw && kw->isInteractiveResize()) {
-                    applyCenteredResizeStep(safeW, QRectF(kw->moveResizeGeometry()));
-                }
-            });
+    m_placementTransport->callAsync(
+        this, PhosphorProtocol::Service::Interface::Scrolling, QStringLiteral("centeredResizeSpan"), {windowId},
+        [this, safeW = QPointer<KWin::EffectWindow>(w), generation](const TransportReply& reply) {
+            // The answer is for this resize only: a newer resize, or the
+            // end of this one, makes it stale.
+            if (!safeW || m_resizeHold.window != safeW || m_resizeHold.generation != generation || m_resizeHold.finished
+                || !reply.ok || reply.count() < 1) {
+                return;
+            }
+            m_resizeHold.centeredSpan = PhosphorEngine::CenteredResize::fromVariantMap(reply.argAt<QVariantMap>(0));
+            if (!m_resizeHold.centeredSpan.isValid()) {
+                return;
+            }
+            qCDebug(lcEffect) << "Centered resize of" << getWindowId(safeW) << "in span"
+                              << m_resizeHold.centeredSpan.low << m_resizeHold.centeredSpan.extent
+                              << (m_resizeHold.centeredSpan.vertical ? "vertical" : "horizontal");
+            // The steps before the answer were one-sided: KWin's request
+            // still is the last of them, so it is mirrored now.
+            if (KWin::Window* const kw = safeW->window(); kw && kw->isInteractiveResize()) {
+                applyCenteredResizeStep(safeW, QRectF(kw->moveResizeGeometry()));
+            }
+        });
 }
 
 void PlasmaZonesEffect::applyCenteredResizeStep(KWin::EffectWindow* w, const QRectF& stepped)

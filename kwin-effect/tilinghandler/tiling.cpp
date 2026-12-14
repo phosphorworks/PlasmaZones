@@ -15,10 +15,10 @@
 #include "compositor/windowanimator.h"
 #include "transitions/striptransitionmanager.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 
 #include <PhosphorAnimation/ShaderProfileTree.h>
 #include <PhosphorProtocol/AutotileMarshalling.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorIdentity/VirtualScreenId.h>
 #include <PhosphorIdentity/WindowId.h>
@@ -1256,7 +1256,7 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                     }
                     qCInfo(lcEffect) << "Strip apply voided by a switch announce with no switch seen, asking again for"
                                      << entry.windowId;
-                    PhosphorProtocol::ClientHelpers::fireAndForget(
+                    m_effect->placementTransport()->callFireAndForget(
                         m_effect, PhosphorProtocol::Service::Interface::Scrolling,
                         QStringLiteral("reapplyWindowGeometry"), {entry.windowId},
                         QStringLiteral("reapplyWindowGeometry - voided strip apply"));

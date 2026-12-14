@@ -18,10 +18,10 @@
 #include "handlers/dragtracker.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 // The tab wheel below walks the indicator model to find the neighboring tab.
 #include "compositor/scrolltabindicatorpainter.h"
 
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 
 #include <effect/effectwindow.h>
@@ -239,8 +239,8 @@ bool TilingHandler::handleWheelChord(qreal delta, qint32 deltaV120, Qt::Orientat
     // kMaxWheelStepsPerEvent, all of them naming the same verb.
     const QString verbName(verb);
     for (int i = 0; i < steps; ++i) {
-        PhosphorProtocol::ClientHelpers::fireAndForget(this, PhosphorProtocol::Service::Interface::Scrolling, verbName,
-                                                       {screenId, step}, verbName);
+        m_effect->placementTransport()->callFireAndForget(this, PhosphorProtocol::Service::Interface::Scrolling,
+                                                          verbName, {screenId, step}, verbName);
     }
     return true;
 }

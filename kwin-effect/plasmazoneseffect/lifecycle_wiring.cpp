@@ -3,6 +3,7 @@
 
 #include "plasmazoneseffect.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 
 #include <PhosphorAnimation/ProfilePaths.h>
 #include <PhosphorAnimation/ShaderProfileTree.h>
@@ -11,7 +12,6 @@
 // of transitive reach that breaks the moment a header sheds an include — and these
 // two free functions moved once already.
 #include <PhosphorShaders/ShaderPresetStore.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorProtocol/DragMarshalling.h>
 #include <PhosphorProtocol/Registration.h>
@@ -1112,7 +1112,7 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
             if (workspace && m_daemonGate.serviceRegistered) {
                 const auto outputs = workspace->outputOrder();
                 if (!outputs.isEmpty()) {
-                    PhosphorProtocol::ClientHelpers::fireAndForget(
+                    m_placementTransport->callFireAndForget(
                         this, PhosphorProtocol::Service::Interface::Screen, QStringLiteral("setPrimaryScreenFromKWin"),
                         {outputs.first()->name()}, QStringLiteral("setPrimaryScreenFromKWin"));
                 }

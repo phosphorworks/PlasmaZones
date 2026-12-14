@@ -13,20 +13,18 @@
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "plasmazoneseffect/desktopvisibility.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 #include "handlers/snaphandler.h" // cross-mode minimize-float adoption
 
 #include <PhosphorIdentity/VirtualScreenId.h>
 #include <PhosphorIdentity/WindowId.h>
 #include <PhosphorProtocol/ServiceConstants.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 
 #include <core/output.h>
 #include <effect/effecthandler.h>
 #include <effect/effectwindow.h>
 #include <window.h>
 
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QDBusVariant>
 #include <QLoggingCategory>
 #include <QTimer>
@@ -572,10 +570,6 @@ void TilingHandler::fetchDaemonPreTileGeometries(const QSet<QString>& added, con
     // re-dispatch itself. It is a one-shot per genuine autotile toggle, so a
     // superseded reply that simply returned would lose the daemon's true
     // pre-tile geometries for the rest of the session.
-    auto* watcher = new QDBusPendingCallWatcher(
-        PhosphorProtocol::ClientHelpers::asyncCall(PhosphorProtocol::Service::Interface::WindowTracking,
-                                                   QStringLiteral("getPreTileGeometries")),
-        this);
     // The GENERATION at dispatch, alongside the expected screen set.
     // slotScreensChanged bumps it for exactly this purpose, and set-equality
     // alone does not answer the question: a toggle off and back, or a later
@@ -585,138 +579,136 @@ void TilingHandler::fetchDaemonPreTileGeometries(const QSet<QString>& added, con
     // desktop-switch path later applies verbatim, so a stale apply teleports a
     // window.
     const quint64 generationAtDispatch = m_screensSignalGeneration;
-    connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, added, expectedScreens, generationAtDispatch](QDBusPendingCallWatcher* w) {
-                w->deleteLater();
-                QDBusPendingReply<PhosphorProtocol::PreTileGeometryList> reply = *w;
-                if (!reply.isValid()) {
-                    return;
+    m_effect->placementTransport()->callAsync(
+        this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getPreTileGeometries"), {},
+        [this, added, expectedScreens, generationAtDispatch](const TransportReply& reply) {
+            if (!reply.ok || reply.count() < 1) {
+                return;
+            }
+            // A newer signal superseded this dispatch: the managed set
+            // moved while we were waiting, or a re-emit bumped the
+            // generation. RE-DISPATCH rather than simply returning, for the
+            // screens of this toggle the managed set still holds: the
+            // fetch is a one-shot per genuine autotile toggle, so a silent
+            // drop loses the daemon's true pre-tile geometries for the
+            // session and leaves float-back on the current-frame captures.
+            // A second toggle landing before this reply lost the first
+            // screen's rects that way (F333). Returning here would trade a
+            // rare teleport for a more frequent silent loss. A screen that
+            // has left the set since is dropped: its rects would be written
+            // for windows no engine tiles there now.
+            if (m_managedScreens != expectedScreens || m_screensSignalGeneration != generationAtDispatch) {
+                const QSet<QString> stillManaged = added & m_managedScreens;
+                qCDebug(lcEffect) << "Superseded async pre-autotile geometry reply, re-requesting for" << stillManaged;
+                if (!stillManaged.isEmpty()) {
+                    fetchDaemonPreTileGeometries(stillManaged, m_managedScreens);
                 }
-                // A newer signal superseded this dispatch: the managed set
-                // moved while we were waiting, or a re-emit bumped the
-                // generation. RE-DISPATCH rather than simply returning, for the
-                // screens of this toggle the managed set still holds: the
-                // fetch is a one-shot per genuine autotile toggle, so a silent
-                // drop loses the daemon's true pre-tile geometries for the
-                // session and leaves float-back on the current-frame captures.
-                // A second toggle landing before this reply lost the first
-                // screen's rects that way (F333). Returning here would trade a
-                // rare teleport for a more frequent silent loss. A screen that
-                // has left the set since is dropped: its rects would be written
-                // for windows no engine tiles there now.
-                if (m_managedScreens != expectedScreens || m_screensSignalGeneration != generationAtDispatch) {
-                    const QSet<QString> stillManaged = added & m_managedScreens;
-                    qCDebug(lcEffect) << "Superseded async pre-autotile geometry reply, re-requesting for"
-                                      << stillManaged;
-                    if (!stillManaged.isEmpty()) {
-                        fetchDaemonPreTileGeometries(stillManaged, m_managedScreens);
-                    }
-                    return;
+                return;
+            }
+            const PhosphorProtocol::PreTileGeometryList entries = reply.argAt<PhosphorProtocol::PreTileGeometryList>(0);
+            const auto allWindows = KWin::effects->stackingOrder();
+            const auto outputs = KWin::effects->screens();
+            for (const auto& entry : entries) {
+                const QString stableId = entry.appId;
+                QRectF geom = QRectF(entry.toRect());
+                if (entry.windowId.isEmpty() || geom.width() <= 0 || geom.height() <= 0
+                    || !added.contains(entry.screenId)) {
+                    continue;
                 }
-                const PhosphorProtocol::PreTileGeometryList entries = reply.value();
-                const auto allWindows = KWin::effects->stackingOrder();
-                const auto outputs = KWin::effects->screens();
-                for (const auto& entry : entries) {
-                    const QString stableId = entry.appId;
-                    QRectF geom = QRectF(entry.toRect());
-                    if (entry.windowId.isEmpty() || geom.width() <= 0 || geom.height() <= 0
-                        || !added.contains(entry.screenId)) {
+                // Origin validation, not just extents. These rects
+                // are applied verbatim by the desktop-switch
+                // restore path, so a daemon-supplied origin on no
+                // connected output parks the window where nothing
+                // can show it. The capture side has a chokepoint
+                // for this; the ingest side did not. Tested against
+                // the outputs themselves: screenAt() answers the
+                // NEAREST output for any point, so it never refused
+                // one (F358).
+                const QPoint centre = geom.center().toPoint();
+                const bool onAnOutput =
+                    std::any_of(outputs.cbegin(), outputs.cend(), [&centre](const KWin::LogicalOutput* output) {
+                        return QRect(output->geometry()).contains(centre);
+                    });
+                if (!onAnOutput) {
+                    qCDebug(lcEffect) << "Ignoring daemon pre-tile geometry off every output for" << stableId << ":"
+                                      << geom;
+                    continue;
+                }
+                // The entry names its window (F627): apply it to that live
+                // window only, on the screen the record names. Instance
+                // ids, since a class rename changes the appId half.
+                const QString entryInstance = ::PhosphorIdentity::WindowId::extractInstanceId(entry.windowId);
+                KWin::EffectWindow* matchedWindow = nullptr;
+                for (KWin::EffectWindow* ew : allWindows) {
+                    // isDeleted: a dying window must not consume the
+                    // geometry override.
+                    if (!ew || ew->isDeleted() || !m_effect->shouldHandleWindow(ew))
                         continue;
-                    }
-                    // Origin validation, not just extents. These rects
-                    // are applied verbatim by the desktop-switch
-                    // restore path, so a daemon-supplied origin on no
-                    // connected output parks the window where nothing
-                    // can show it. The capture side has a chokepoint
-                    // for this; the ingest side did not. Tested against
-                    // the outputs themselves: screenAt() answers the
-                    // NEAREST output for any point, so it never refused
-                    // one (F358).
-                    const QPoint centre = geom.center().toPoint();
-                    const bool onAnOutput =
-                        std::any_of(outputs.cbegin(), outputs.cend(), [&centre](const KWin::LogicalOutput* output) {
-                            return QRect(output->geometry()).contains(centre);
-                        });
-                    if (!onAnOutput) {
+                    if (::PhosphorIdentity::WindowId::extractInstanceId(m_effect->getWindowId(ew)) != entryInstance)
+                        continue;
+                    if (m_effect->getWindowScreenId(ew) != entry.screenId)
+                        continue;
+                    matchedWindow = ew;
+                    break;
+                }
+                if (!matchedWindow) {
+                    continue;
+                }
+                {
+                    const QString wId = m_effect->getWindowId(matchedWindow);
+                    // ALL-bucket lookup, matching the rule
+                    // saveAndRecordPreTileGeometry documents: a
+                    // per-screen check here let a transferred
+                    // window (the cross-output path re-files its
+                    // rect under the CAPTURE screen's bucket)
+                    // gain a SECOND entry under its current
+                    // screen, and findPreTileGeometry then
+                    // returned whichever bucket hash order
+                    // reached first — possibly a rect measured
+                    // in the other monitor's coordinate space.
+                    // Update the existing entry in place under
+                    // its own bucket when that bucket is on the
+                    // record's physical output; insert under the
+                    // record's screen on a genuine all-bucket miss.
+                    //
+                    // The daemon's rect is filed under the record's own
+                    // screen, which the match above holds the window to.
+                    // An existing entry under a bucket on another physical
+                    // output (a transferred window's capture-screen
+                    // bucket) is re-homed rather than overwritten in
+                    // place: the bucket key names the rect's coordinate
+                    // space, and a daemon rect filed under another
+                    // output's key was later degraded to its size alone
+                    // (F555). Still one entry per window.
+                    QString bucketScreenId;
+                    const QRectF existing = findPreTileGeometry(wId, &bucketScreenId);
+                    if (!existing.isValid()) {
+                        m_preTileGeometries[entry.screenId][wId] = geom;
+                        qCDebug(lcEffect) << "Pre-populated pre-autotile geometry from daemon for" << stableId << "on"
+                                          << entry.screenId << ":" << geom;
+                    } else if (!PhosphorIdentity::VirtualScreenId::samePhysical(bucketScreenId, entry.screenId)) {
                         qCDebug(lcEffect)
-                            << "Ignoring daemon pre-tile geometry off every output for" << stableId << ":" << geom;
-                        continue;
-                    }
-                    // The entry names its window (F627): apply it to that live
-                    // window only, on the screen the record names. Instance
-                    // ids, since a class rename changes the appId half.
-                    const QString entryInstance = ::PhosphorIdentity::WindowId::extractInstanceId(entry.windowId);
-                    KWin::EffectWindow* matchedWindow = nullptr;
-                    for (KWin::EffectWindow* ew : allWindows) {
-                        // isDeleted: a dying window must not consume the
-                        // geometry override.
-                        if (!ew || ew->isDeleted() || !m_effect->shouldHandleWindow(ew))
-                            continue;
-                        if (::PhosphorIdentity::WindowId::extractInstanceId(m_effect->getWindowId(ew)) != entryInstance)
-                            continue;
-                        if (m_effect->getWindowScreenId(ew) != entry.screenId)
-                            continue;
-                        matchedWindow = ew;
-                        break;
-                    }
-                    if (!matchedWindow) {
-                        continue;
-                    }
-                    {
-                        const QString wId = m_effect->getWindowId(matchedWindow);
-                        // ALL-bucket lookup, matching the rule
-                        // saveAndRecordPreTileGeometry documents: a
-                        // per-screen check here let a transferred
-                        // window (the cross-output path re-files its
-                        // rect under the CAPTURE screen's bucket)
-                        // gain a SECOND entry under its current
-                        // screen, and findPreTileGeometry then
-                        // returned whichever bucket hash order
-                        // reached first — possibly a rect measured
-                        // in the other monitor's coordinate space.
-                        // Update the existing entry in place under
-                        // its own bucket when that bucket is on the
-                        // record's physical output; insert under the
-                        // record's screen on a genuine all-bucket miss.
-                        //
-                        // The daemon's rect is filed under the record's own
-                        // screen, which the match above holds the window to.
-                        // An existing entry under a bucket on another physical
-                        // output (a transferred window's capture-screen
-                        // bucket) is re-homed rather than overwritten in
-                        // place: the bucket key names the rect's coordinate
-                        // space, and a daemon rect filed under another
-                        // output's key was later degraded to its size alone
-                        // (F555). Still one entry per window.
-                        QString bucketScreenId;
-                        const QRectF existing = findPreTileGeometry(wId, &bucketScreenId);
-                        if (!existing.isValid()) {
-                            m_preTileGeometries[entry.screenId][wId] = geom;
-                            qCDebug(lcEffect) << "Pre-populated pre-autotile geometry from daemon for" << stableId
-                                              << "on" << entry.screenId << ":" << geom;
-                        } else if (!PhosphorIdentity::VirtualScreenId::samePhysical(bucketScreenId, entry.screenId)) {
-                            qCDebug(lcEffect)
-                                << "Re-homed pre-autotile geometry from daemon for" << stableId << "from bucket"
-                                << bucketScreenId << "to" << entry.screenId << ":" << existing << "->" << geom;
-                            if (auto oldBucket = m_preTileGeometries.find(bucketScreenId);
-                                oldBucket != m_preTileGeometries.end()) {
-                                oldBucket->remove(wId);
-                                if (oldBucket->isEmpty()) {
-                                    m_preTileGeometries.erase(oldBucket);
-                                }
+                            << "Re-homed pre-autotile geometry from daemon for" << stableId << "from bucket"
+                            << bucketScreenId << "to" << entry.screenId << ":" << existing << "->" << geom;
+                        if (auto oldBucket = m_preTileGeometries.find(bucketScreenId);
+                            oldBucket != m_preTileGeometries.end()) {
+                            oldBucket->remove(wId);
+                            if (oldBucket->isEmpty()) {
+                                m_preTileGeometries.erase(oldBucket);
                             }
-                            m_preTileGeometries[entry.screenId][wId] = geom;
-                        } else if (existing.toRect() != geom.toRect()) {
-                            // Daemon stored a different geometry (likely from before the window
-                            // was resnapped to a zone). Prefer the daemon's version as it's the
-                            // true pre-autotile position.
-                            qCDebug(lcEffect) << "Updated pre-autotile geometry from daemon for" << stableId
-                                              << "in bucket" << bucketScreenId << ":" << existing << "->" << geom;
-                            m_preTileGeometries[bucketScreenId][wId] = geom;
                         }
+                        m_preTileGeometries[entry.screenId][wId] = geom;
+                    } else if (existing.toRect() != geom.toRect()) {
+                        // Daemon stored a different geometry (likely from before the window
+                        // was resnapped to a zone). Prefer the daemon's version as it's the
+                        // true pre-autotile position.
+                        qCDebug(lcEffect) << "Updated pre-autotile geometry from daemon for" << stableId << "in bucket"
+                                          << bucketScreenId << ":" << existing << "->" << geom;
+                        m_preTileGeometries[bucketScreenId][wId] = geom;
                     }
                 }
-            });
+            }
+        });
 }
 
 void TilingHandler::noteContextSwitched(const QString& physicalScreenId)
@@ -1148,7 +1140,7 @@ void TilingHandler::slotScreensChanged(const QStringList& screenIds, bool isDesk
                     // current geometry is the best available fallback.
                     // qRound, not truncation: fractional-scale sub-pixel
                     // residue (matches the toRect() geometry-capture convention).
-                    PhosphorProtocol::ClientHelpers::fireAndForget(
+                    m_effect->placementTransport()->callFireAndForget(
                         m_effect, PhosphorProtocol::Service::Interface::WindowTracking,
                         QStringLiteral("storePreTileGeometry"),
                         {windowId, qRound(frame.x()), qRound(frame.y()), qRound(frame.width()), qRound(frame.height()),

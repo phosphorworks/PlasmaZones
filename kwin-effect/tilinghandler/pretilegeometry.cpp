@@ -18,9 +18,9 @@
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "plasmazoneseffect/desktopvisibility.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 
 #include <PhosphorIdentity/VirtualScreenId.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 
 #include <core/output.h>
@@ -28,8 +28,6 @@
 #include <effect/effectwindow.h>
 #include <window.h>
 
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QLoggingCategory>
 #include <QPointer>
 #include <QScopeGuard>
@@ -195,7 +193,7 @@ void TilingHandler::saveAndRecordPreTileGeometry(const QString& windowId, const 
         // back-fill exists to preserve.
         // qRound, not truncation: fractional-scale sub-pixel residue (see the
         // toRect() geometry-capture convention in window_lifecycle.cpp).
-        PhosphorProtocol::ClientHelpers::fireAndForget(
+        m_effect->placementTransport()->callFireAndForget(
             m_effect, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("storePreTileGeometry"),
             {windowId, qRound(frame.x()), qRound(frame.y()), qRound(frame.width()), qRound(frame.height()), screenId,
              knownFreeFloating},
@@ -207,143 +205,133 @@ void TilingHandler::requestDaemonPreTileRestore(KWin::EffectWindow* w, const QSt
                                                 const QString& capturedScreenId)
 {
     QPointer<KWin::EffectWindow> safeW = w;
-    auto* watcher = new QDBusPendingCallWatcher(
-        PhosphorProtocol::ClientHelpers::asyncCall(PhosphorProtocol::Service::Interface::WindowTracking,
-                                                   QStringLiteral("getValidatedPreTileGeometry"), {windowId}),
-        this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, safeW, windowId, capturedScreenId](QDBusPendingCallWatcher* pw) {
-                pw->deleteLater();
-                QDBusPendingReply<bool, int, int, int, int> reply = *pw;
-                // No arity term: QDBusPendingReply<...>::count() is the compile-time
-                // sizeof...(Types), so a "count() < 5" test can never fire. isValid
-                // plus the success flag plus the positive-extent check below cover
-                // the short/mis-typed-reply failure modes (a signature mismatch
-                // default-constructs argumentAt<0>() to false).
-                if (!reply.isValid() || !reply.argumentAt<0>()) {
-                    return;
-                }
-                const int rw = reply.argumentAt<3>();
-                const int rh = reply.argumentAt<4>();
-                if (rw <= 0 || rh <= 0 || !safeW || safeW->isDeleted()) {
-                    return;
-                }
-                // Anything that took (back) ownership of the window during the
-                // round-trip supersedes this orphan restore: another desktop
-                // switch, a re-tile (re-notified), the screen re-entering
-                // autotile, a snap commit, a float toggle, or the user actively
-                // moving/resizing it.
-                // capturedScreenId, not a fresh getWindowScreenId(): the caller
-                // resolved the screen while the engine-authoritative override was
-                // still live, and by now the same loop iteration has demoted the
-                // window's tracking, so a re-resolve of a parked (off-canvas) frame
-                // can positionally land on a neighboring output — skipping the
-                // restore and stranding the window at its parked rect.
-                if (!isOnOwnOutputCurrentDesktop(safeW.data()) || !safeW->isOnCurrentActivity()
-                    || m_notifiedWindows.contains(windowId) || m_managedScreens.contains(capturedScreenId)
-                    || m_effect->isWindowMarkedSnapped(windowId) || m_effect->isWindowFloating(windowId)
-                    || safeW->isUserMove() || safeW->isUserResize()) {
-                    return;
-                }
-                // The rect is ABSOLUTE compositor coordinates, and the daemon
-                // resolved it against its OWN screenForWindow() rather than the
-                // window's live monitor. A stale tracked screen therefore answers
-                // a rect that lands on a different output, and applying it does
-                // not restore a size — it MOVES the window to that output, which
-                // is what a desktop switch looked like to the reporter of
-                // discussion #1028. Refuse it, matching the local-bucket arm's
-                // cross-screen decline in slotScreensChanged: capturedScreenId is
-                // the screen the caller resolved while the window was still on it,
-                // and it is already this lambda's authority for the managed-set
-                // guard above.
-                const QRect restoreRect(reply.argumentAt<1>(), reply.argumentAt<2>(), rw, rh);
-                if (const KWin::LogicalOutput* out = m_effect->outputForScreenId(capturedScreenId)) {
-                    if (const QRect g = out->geometry(); g.isValid() && !g.contains(restoreRect.center())) {
-                        qCDebug(lcEffect) << "Desktop switch: declining daemon pre-tile rect for" << windowId
-                                          << "— rect" << restoreRect << "is not on" << capturedScreenId << g;
-                        return;
-                    }
-                } else if (KWin::effects && !KWin::effects->screenAt(restoreRect.center())) {
-                    // outputForScreenId answers null when the captured screen
-                    // was unplugged during this D-Bus round trip — which is
-                    // exactly when a stale absolute rect is most likely, and the
-                    // guard above then does not run at all. Fall back to the
-                    // origin validation the INGEST side of this same data
-                    // already performs: a rect whose center is on no connected
-                    // output would park the window where nothing can show it.
+    m_effect->placementTransport()->callAsync(
+        this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getValidatedPreTileGeometry"),
+        {windowId}, [this, safeW, windowId, capturedScreenId](const TransportReply& reply) {
+            if (!reply.ok || reply.count() < 5 || !reply.argAt<bool>(0)) {
+                return;
+            }
+            const int rw = reply.argAt<int>(3);
+            const int rh = reply.argAt<int>(4);
+            if (rw <= 0 || rh <= 0 || !safeW || safeW->isDeleted()) {
+                return;
+            }
+            // Anything that took (back) ownership of the window during the
+            // round-trip supersedes this orphan restore: another desktop
+            // switch, a re-tile (re-notified), the screen re-entering
+            // autotile, a snap commit, a float toggle, or the user actively
+            // moving/resizing it.
+            // capturedScreenId, not a fresh getWindowScreenId(): the caller
+            // resolved the screen while the engine-authoritative override was
+            // still live, and by now the same loop iteration has demoted the
+            // window's tracking, so a re-resolve of a parked (off-canvas) frame
+            // can positionally land on a neighboring output — skipping the
+            // restore and stranding the window at its parked rect.
+            if (!isOnOwnOutputCurrentDesktop(safeW.data()) || !safeW->isOnCurrentActivity()
+                || m_notifiedWindows.contains(windowId) || m_managedScreens.contains(capturedScreenId)
+                || m_effect->isWindowMarkedSnapped(windowId) || m_effect->isWindowFloating(windowId)
+                || safeW->isUserMove() || safeW->isUserResize()) {
+                return;
+            }
+            // The rect is ABSOLUTE compositor coordinates, and the daemon
+            // resolved it against its OWN screenForWindow() rather than the
+            // window's live monitor. A stale tracked screen therefore answers
+            // a rect that lands on a different output, and applying it does
+            // not restore a size — it MOVES the window to that output, which
+            // is what a desktop switch looked like to the reporter of
+            // discussion #1028. Refuse it, matching the local-bucket arm's
+            // cross-screen decline in slotScreensChanged: capturedScreenId is
+            // the screen the caller resolved while the window was still on it,
+            // and it is already this lambda's authority for the managed-set
+            // guard above.
+            const QRect restoreRect(reply.argAt<int>(1), reply.argAt<int>(2), rw, rh);
+            if (const KWin::LogicalOutput* out = m_effect->outputForScreenId(capturedScreenId)) {
+                if (const QRect g = out->geometry(); g.isValid() && !g.contains(restoreRect.center())) {
                     qCDebug(lcEffect) << "Desktop switch: declining daemon pre-tile rect for" << windowId << "— rect"
-                                      << restoreRect << "is on no connected output (captured screen" << capturedScreenId
-                                      << "is gone)";
+                                      << restoreRect << "is not on" << capturedScreenId << g;
                     return;
                 }
+            } else if (KWin::effects && !KWin::effects->screenAt(restoreRect.center())) {
+                // outputForScreenId answers null when the captured screen
+                // was unplugged during this D-Bus round trip — which is
+                // exactly when a stale absolute rect is most likely, and the
+                // guard above then does not run at all. Fall back to the
+                // origin validation the INGEST side of this same data
+                // already performs: a rect whose center is on no connected
+                // output would park the window where nothing can show it.
+                qCDebug(lcEffect) << "Desktop switch: declining daemon pre-tile rect for" << windowId << "— rect"
+                                  << restoreRect << "is on no connected output (captured screen" << capturedScreenId
+                                  << "is gone)";
+                return;
+            }
 
-                // Suppress the VS-crossing detectors across the synchronous
-                // frameGeometryChanged this apply emits, for the reason given
-                // in applyFreeGeometryRestore.
-                // Save/restore, not set/clear: a clearing guard nested inside an outer
-                // apply would hand the outer scope back an un-flagged window.
-                const auto geomGuard = m_effect->geometryApplyScope();
-                // Clear any lingering KWin maximize flag first or KWin re-asserts
-                // the maximize-area rect and defeats the restore (discussion #461).
+            // Suppress the VS-crossing detectors across the synchronous
+            // frameGeometryChanged this apply emits, for the reason given
+            // in applyFreeGeometryRestore.
+            // Save/restore, not set/clear: a clearing guard nested inside an outer
+            // apply would hand the outer scope back an un-flagged window.
+            const auto geomGuard = m_effect->geometryApplyScope();
+            // Clear any lingering KWin maximize flag first or KWin re-asserts
+            // the maximize-area rect and defeats the restore (discussion #461).
+            //
+            // Through the ledger when the ledger owns the bit, so membership
+            // and the bit move TOGETHER, the same shape applyFreeGeometryRestore
+            // uses and for the reason stated there: a bare clear strips a column-maximize member's bit
+            // while leaving the effect recorded as still holding it, which is
+            // the exact split m_maximizedToEdgesWindows' contract forbids.
+            if (m_maximizedToEdgesWindows.contains(windowId)) {
+                releaseMaximizedToEdges(windowId, safeW);
+                // REQUESTED maximize, matching releaseMaximizedToEdges and
+                // applyFreeGeometryRestore. The committed bit lags a
+                // client round-trip on Wayland in both directions, so a
+                // maximize requested but not yet committed would read as
+                // "not maximized" and skip the clear, letting KWin
+                // re-assert the maximize-area rect over the restore below.
+                // The fullscreen union is correct HERE (no setFullScreen
+                // precedes this arm) and is deliberately kept.
+            } else if (KWin::Window* kw = safeW->window(); kw && kw->requestedMaximizeMode() != KWin::MaximizeRestore
+                       && !kw->isRequestedFullScreen() && !kw->isFullScreen() && !safeW->isUserMove()
+                       && !safeW->isUserResize()) {
+                // The fullscreen and gesture pair every sibling maximize
+                // write in this tree carries: on X11 a MaximizeRestore on a
+                // fullscreen window still moveResizes it to its restore
+                // rect (Wayland ignores maximize() while fullscreen is
+                // requested), and mid-gesture it snaps the window under the
+                // user's pointer.
                 //
-                // Through the ledger when the ledger owns the bit, so membership
-                // and the bit move TOGETHER, the same shape applyFreeGeometryRestore
-                // uses and for the reason stated there: a bare clear strips a column-maximize member's bit
-                // while leaving the effect recorded as still holding it, which is
-                // the exact split m_maximizedToEdgesWindows' contract forbids.
-                if (m_maximizedToEdgesWindows.contains(windowId)) {
-                    releaseMaximizedToEdges(windowId, safeW);
-                    // REQUESTED maximize, matching releaseMaximizedToEdges and
-                    // applyFreeGeometryRestore. The committed bit lags a
-                    // client round-trip on Wayland in both directions, so a
-                    // maximize requested but not yet committed would read as
-                    // "not maximized" and skip the clear, letting KWin
-                    // re-assert the maximize-area rect over the restore below.
-                    // The fullscreen union is correct HERE (no setFullScreen
-                    // precedes this arm) and is deliberately kept.
-                } else if (KWin::Window* kw = safeW->window(); kw
-                           && kw->requestedMaximizeMode() != KWin::MaximizeRestore && !kw->isRequestedFullScreen()
-                           && !kw->isFullScreen() && !safeW->isUserMove() && !safeW->isUserResize()) {
-                    // The fullscreen and gesture pair every sibling maximize
-                    // write in this tree carries: on X11 a MaximizeRestore on a
-                    // fullscreen window still moveResizes it to its restore
-                    // rect (Wayland ignores maximize() while fullscreen is
-                    // requested), and mid-gesture it snaps the window under the
-                    // user's pointer.
-                    //
-                    // Unlike releaseMaximizedToEdges, which skips on the same
-                    // conditions and RETAINS membership so a later arm pays
-                    // the bit, this is the non-member arm and holds no ledger,
-                    // so a skip here is permanent rather than deferred. That
-                    // is the accepted trade against shrinking a presenting
-                    // surface.
-                    //
-                    // The gesture terms are REDUNDANT in this file: the
-                    // enclosing lambda already returns early on the same pair
-                    // above. They are kept so this arm reads identically to
-                    // applyFreeGeometryRestore, where they are live.
-                    // Do not treat this as the place that guard lives.
-                    applyMaximizeSuppressed(kw, KWin::MaximizeRestore);
-                }
-                // Snap-out: leaving zone-managed sizing.
-                m_effect->applyWindowGeometry(safeW, restoreRect, /*allowDuringDrag=*/false, /*skipAnimation=*/false,
-                                              PhosphorAnimation::ProfilePaths::WindowPlaceOut);
-                // Re-seed the tracked screen from the applied position: the gate
-                // above suppressed the VS-crossing detectors whose early return sits
-                // before their tracker write, and applyWindowGeometry does not
-                // self-seed (the daemon-apply and engine-flip callers re-seed
-                // themselves; this restore must too). Re-check the QPointer: this
-                // lambda runs after an ASYNC D-Bus round-trip, and the window can be
-                // closed at any point around it — a nullptr key would have no
-                // destroyed-cleanup to remove it. (The synchronous monocle re-seeds
-                // above need no such guard: their pointer comes from a resolve
-                // moments earlier and maximize() cannot delete an EffectWindow.)
-                if (safeW) {
-                    m_effect->m_trackedScreenPerWindow[safeW.data()] = m_effect->getWindowScreenId(safeW.data());
-                }
-                qCInfo(lcEffect) << "Desktop switch: restored pre-snap geometry from daemon for orphaned window"
-                                 << windowId;
-            });
+                // Unlike releaseMaximizedToEdges, which skips on the same
+                // conditions and RETAINS membership so a later arm pays
+                // the bit, this is the non-member arm and holds no ledger,
+                // so a skip here is permanent rather than deferred. That
+                // is the accepted trade against shrinking a presenting
+                // surface.
+                //
+                // The gesture terms are REDUNDANT in this file: the
+                // enclosing lambda already returns early on the same pair
+                // above. They are kept so this arm reads identically to
+                // applyFreeGeometryRestore, where they are live.
+                // Do not treat this as the place that guard lives.
+                applyMaximizeSuppressed(kw, KWin::MaximizeRestore);
+            }
+            // Snap-out: leaving zone-managed sizing.
+            m_effect->applyWindowGeometry(safeW, restoreRect, /*allowDuringDrag=*/false, /*skipAnimation=*/false,
+                                          PhosphorAnimation::ProfilePaths::WindowPlaceOut);
+            // Re-seed the tracked screen from the applied position: the gate
+            // above suppressed the VS-crossing detectors whose early return sits
+            // before their tracker write, and applyWindowGeometry does not
+            // self-seed (the daemon-apply and engine-flip callers re-seed
+            // themselves; this restore must too). Re-check the QPointer: this
+            // lambda runs after an ASYNC D-Bus round-trip, and the window can be
+            // closed at any point around it — a nullptr key would have no
+            // destroyed-cleanup to remove it. (The synchronous monocle re-seeds
+            // above need no such guard: their pointer comes from a resolve
+            // moments earlier and maximize() cannot delete an EffectWindow.)
+            if (safeW) {
+                m_effect->m_trackedScreenPerWindow[safeW.data()] = m_effect->getWindowScreenId(safeW.data());
+            }
+            qCInfo(lcEffect) << "Desktop switch: restored pre-snap geometry from daemon for orphaned window"
+                             << windowId;
+        });
 }
 
 void TilingHandler::applyFreeGeometryRestore(KWin::EffectWindow* w, const QString& windowId, const QRectF& rect)

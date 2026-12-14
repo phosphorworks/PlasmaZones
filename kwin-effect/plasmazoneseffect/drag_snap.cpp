@@ -13,15 +13,10 @@
 #include "compositor/iplacementtransport.h"
 
 #include <PhosphorAnimation/ProfilePaths.h>
-#include <PhosphorProtocol/ClientHelpers.h>
-#include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorProtocol/DragMarshalling.h>
 
 #include <effect/effecthandler.h>
 
-#include <QDBusPendingCall>
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QLoggingCategory>
 #include <QPointer>
 
@@ -30,7 +25,7 @@ namespace PlasmaZones {
 // The kwin-effect no longer calls the legacy dragStarted D-Bus method;
 // beginDrag sets up snap-path state internally on the daemon side, so
 // there's only one code path into the drag state machine. The dragMoved
-// lambda sends updateDragCursor directly via ClientHelpers::fireAndForget.
+// lambda sends updateDragCursor directly via m_placementTransport->callFireAndForget.
 // callEndDrag (the drag-end outcome dispatch) lives in drag_end.cpp.
 
 void PlasmaZonesEffect::tryAsyncSnapCall(const QString& interface, const QString& method, const QList<QVariant>& args,

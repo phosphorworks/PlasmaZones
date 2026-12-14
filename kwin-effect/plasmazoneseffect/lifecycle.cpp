@@ -14,7 +14,6 @@
 #include <PhosphorIdentity/VirtualScreenId.h>
 #include <PhosphorEngineRules/MatchFields.h>
 #include <PhosphorEngineRules/Registration.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorProtocol/DragMarshalling.h>
 #include <PhosphorProtocol/Registration.h>
@@ -28,11 +27,6 @@
 #include <PhosphorPaths/SuiteDirectories.h>
 
 #include <QCoreApplication>
-#include <QDBusConnection>
-#include <QDBusMessage>
-#include <QDBusPendingCall>
-#include <QDBusPendingCallWatcher>
-#include <QDBusServiceWatcher>
 #include <QEvent>
 #include <QLocale>
 #include <QLoggingCategory>
@@ -224,10 +218,11 @@ void PlasmaZonesEffect::clearDaemonCompositorState()
     ensureGlContextCurrent();
     m_scrollTabPainter->releaseGl();
 
-    PhosphorProtocol::ClientHelpers::sendOneWay(PhosphorProtocol::Service::Interface::WindowDrag,
-                                                QStringLiteral("clearForCompositorReconnect"));
-    PhosphorProtocol::ClientHelpers::sendOneWay(PhosphorProtocol::Service::Interface::Overlay,
-                                                QStringLiteral("hideOverlay"));
+    if (m_placementTransport) {
+        m_placementTransport->sendOneWay(PhosphorProtocol::Service::Interface::WindowDrag,
+                                         QStringLiteral("clearForCompositorReconnect"));
+        m_placementTransport->sendOneWay(PhosphorProtocol::Service::Interface::Overlay, QStringLiteral("hideOverlay"));
+    }
 }
 
 void PlasmaZonesEffect::syncStockEffectSuppression()

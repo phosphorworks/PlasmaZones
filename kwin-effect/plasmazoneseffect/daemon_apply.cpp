@@ -9,10 +9,10 @@
 
 #include "shader_internal.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 
 #include <PhosphorAnimation/ProfilePaths.h>
 #include <PhosphorIdentity/WindowId.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorProtocol/WindowMarshalling.h>
 #include <PhosphorProtocol/WindowTypes.h>
@@ -65,9 +65,9 @@ void PlasmaZonesEffect::emitNavigationFeedback(bool success, const QString& acti
     if (!isDaemonReady("report navigation feedback")) {
         return;
     }
-    PhosphorProtocol::ClientHelpers::fireAndForget(this, PhosphorProtocol::Service::Interface::WindowTracking,
-                                                   QStringLiteral("reportNavigationFeedback"),
-                                                   {success, action, reason, sourceZoneId, targetZoneId, screenId});
+    m_placementTransport->callFireAndForget(this, PhosphorProtocol::Service::Interface::WindowTracking,
+                                            QStringLiteral("reportNavigationFeedback"),
+                                            {success, action, reason, sourceZoneId, targetZoneId, screenId});
 }
 
 void PlasmaZonesEffect::slotFullscreenHandBackRequested(const QString& windowId)
@@ -1505,9 +1505,9 @@ void PlasmaZonesEffect::slotRunningWindowsRequested()
 
     // Send result back to daemon via D-Bus
     if (m_daemonGate.serviceRegistered) {
-        PhosphorProtocol::ClientHelpers::fireAndForget(this, PhosphorProtocol::Service::Interface::Settings,
-                                                       QStringLiteral("provideRunningWindows"), {jsonString},
-                                                       QStringLiteral("provideRunningWindows"));
+        m_placementTransport->callFireAndForget(this, PhosphorProtocol::Service::Interface::Settings,
+                                                QStringLiteral("provideRunningWindows"), {jsonString},
+                                                QStringLiteral("provideRunningWindows"));
     } else {
         qCWarning(lcEffect) << "provideRunningWindows: daemon not ready";
     }

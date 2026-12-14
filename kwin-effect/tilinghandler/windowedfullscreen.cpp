@@ -18,15 +18,13 @@
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "plasmazoneseffect/shader_internal.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 
 #include <effect/effectwindow.h>
 #include <window.h>
 
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QList>
 #include <QLoggingCategory>
 #include <QScopeGuard>
@@ -578,145 +576,142 @@ void TilingHandler::dispatchMaximizeToEdgesToggle(const QString& screenId, const
     // the same answer from either.
     const QLatin1String verbInterface = isScrollingScreen(screenId) ? PhosphorProtocol::Service::Interface::Scrolling
                                                                     : PhosphorProtocol::Service::Interface::Autotile;
-    auto* watcher =
-        new QDBusPendingCallWatcher(PhosphorProtocol::ClientHelpers::asyncCall(
-                                        verbInterface, QStringLiteral("toggleMaximizeToEdges"), {screenId, windowId}),
-                                    this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, windowId](QDBusPendingCallWatcher* pw) {
-        pw->deleteLater();
-        const QDBusPendingReply<bool> reply = *pw;
-        // DISARM FIRST, before any write below and on every exit, so the entry cannot outlive the round trip it
-        // describes. That is the whole reason; it is NOT what keeps the refusal write-back from looping, since the
-        // pending-press guard below re-arms a fresh entry at scope exit, before that write's echo can land. The echo
-        // debt carried on the entry is what closes the loop — see writeBackEchoesPending.
-        const MaximizeToggleFlight flight = m_maximizeToggleInFlight.take(windowId);
-        // Echoes the entry we just took still owed, carried forward to the one the guard may re-arm. A reply can beat
-        // its own write-back's echo (a daemon round trip against a client one), in which case the debt would otherwise
-        // be lost with the taken entry and the echo would land on the re-armed one as a phantom press. Incremented
-        // below if this reply issues a write-back of its own; read by reference in the guard, which runs after that
-        // write.
-        int writeBackEchoesPending = flight.writeBackEchoesPending;
-        // A press that arrived mid-flight is honored once the first answer has settled, so a fast double-click toggles
-        // twice instead of once.
-        //
-        // Re-dispatching cannot loop, and the reason is the echo debt, not the order of operations. This guard runs at
-        // scope EXIT, after the refusal's write-back below, so the entry it arms is live when that write-back's own
-        // Wayland echo arrives — and that echo reaches the already-agrees arm looking exactly like a press, because the
-        // write-back just made KWin's bit equal membership. Recorded as a press, it re-dispatched on the next refusal,
-        // and a strip that kept refusing kept the cycle running. The entry re-armed here carries the count of such
-        // echoes still in flight, and the arm consumes them instead of recording them.
-        //
-        // RE-RESOLVES the screen rather than reusing the one captured at dispatch, and re-runs both gates. This is the
-        // only thing in the lambda that sends a new verb, so it needs the round-trip re-checks at least as much as the
-        // write below does: a window that changed output mid-flight would otherwise have a toggle addressed to the
-        // strip it left.
-        const auto honourPendingPress = qScopeGuard([this, windowId, flight, &writeBackEchoesPending] {
-            if (!flight.pendingPress) {
+    m_effect->placementTransport()->callAsync(
+        this, verbInterface, QStringLiteral("toggleMaximizeToEdges"), {screenId, windowId},
+        [this, windowId](const TransportReply& reply) {
+            // DISARM FIRST, before any write below and on every exit, so the entry cannot outlive the round trip it
+            // describes. That is the whole reason; it is NOT what keeps the refusal write-back from looping, since the
+            // pending-press guard below re-arms a fresh entry at scope exit, before that write's echo can land. The
+            // echo debt carried on the entry is what closes the loop — see writeBackEchoesPending.
+            const MaximizeToggleFlight flight = m_maximizeToggleInFlight.take(windowId);
+            // Echoes the entry we just took still owed, carried forward to the one the guard may re-arm. A reply can
+            // beat its own write-back's echo (a daemon round trip against a client one), in which case the debt would
+            // otherwise be lost with the taken entry and the echo would land on the re-armed one as a phantom press.
+            // Incremented below if this reply issues a write-back of its own; read by reference in the guard, which
+            // runs after that write.
+            int writeBackEchoesPending = flight.writeBackEchoesPending;
+            // A press that arrived mid-flight is honored once the first answer has settled, so a fast double-click
+            // toggles twice instead of once.
+            //
+            // Re-dispatching cannot loop, and the reason is the echo debt, not the order of operations. This guard runs
+            // at scope EXIT, after the refusal's write-back below, so the entry it arms is live when that write-back's
+            // own Wayland echo arrives — and that echo reaches the already-agrees arm looking exactly like a press,
+            // because the write-back just made KWin's bit equal membership. Recorded as a press, it re-dispatched on
+            // the next refusal, and a strip that kept refusing kept the cycle running. The entry re-armed here carries
+            // the count of such echoes still in flight, and the arm consumes them instead of recording them.
+            //
+            // RE-RESOLVES the screen rather than reusing the one captured at dispatch, and re-runs both gates. This is
+            // the only thing in the lambda that sends a new verb, so it needs the round-trip re-checks at least as much
+            // as the write below does: a window that changed output mid-flight would otherwise have a toggle addressed
+            // to the strip it left.
+            const auto honourPendingPress = qScopeGuard([this, windowId, flight, &writeBackEchoesPending] {
+                if (!flight.pendingPress) {
+                    return;
+                }
+                // Both re-check arms LOG before dropping. This is the user's
+                // second click, and a drop here is indistinguishable at the screen
+                // from a double-click that simply did not register — every sibling
+                // refusal in this family (the interception's two declines, the two
+                // refusal arms above) records itself, and this one used to be the
+                // only place a press could vanish silently.
+                KWin::EffectWindow* pw2 = m_effect->findWindowByIdExact(windowId);
+                if (!pw2 || pw2->isDeleted() || !isTiledWindow(windowId)) {
+                    qCDebug(lcEffect) << "Maximize toggle: dropping coalesced press for" << windowId
+                                      << "— window is gone or no longer tiled";
+                    return;
+                }
+                QString pendingScreenId = m_notifiedWindowScreens.value(windowId);
+                if (pendingScreenId.isEmpty()) {
+                    pendingScreenId = m_effect->getWindowScreenId(pw2);
+                }
+                if (!isMaximizeArmScreen(pendingScreenId)) {
+                    qCDebug(lcEffect) << "Maximize toggle: dropping coalesced press for" << windowId << "— screen"
+                                      << pendingScreenId << "no longer runs an engine with a maximize arm";
+                    return;
+                }
+                dispatchMaximizeToEdgesToggle(pendingScreenId, windowId, writeBackEchoesPending);
+            });
+            const bool valid = reply.ok && reply.count() >= 1;
+            if (valid && reply.argAt<bool>(0)) {
                 return;
             }
-            // Both re-check arms LOG before dropping. This is the user's
-            // second click, and a drop here is indistinguishable at the screen
-            // from a double-click that simply did not register — every sibling
-            // refusal in this family (the interception's two declines, the two
-            // refusal arms above) records itself, and this one used to be the
-            // only place a press could vanish silently.
-            KWin::EffectWindow* pw2 = m_effect->findWindowByIdExact(windowId);
-            if (!pw2 || pw2->isDeleted() || !isTiledWindow(windowId)) {
-                qCDebug(lcEffect) << "Maximize toggle: dropping coalesced press for" << windowId
-                                  << "— window is gone or no longer tiled";
+            m_claimedMaximizePresses.remove(windowId); // no answer is coming
+            // The one outcome that leaves the user's click visibly unhonored, and until now the only record of it was
+            // the window snapping back.
+            if (!valid) {
+                qCWarning(lcEffect) << "Maximize toggle refused for" << windowId
+                                    << "— D-Bus error:" << reply.errorMessage
+                                    << "; restoring KWin's bit to the engine's state";
+            } else {
+                qCWarning(lcEffect) << "Maximize toggle refused for" << windowId
+                                    << "— strip reported no change; restoring KWin's bit to the engine's state";
+            }
+            // Refused, so put the bit back where the ENGINE has it — membership,
+            // never the pre-click value and never the user's request. This is the
+            // cancel the interception used to do unconditionally, now paid only on
+            // the path that actually needs it.
+            //
+            // Writing the ENGINE's state is what makes the echo land on the
+            // already-agrees arm by construction — the bit was just set to exactly
+            // what membership says. (The old replay wrote the USER's request
+            // instead, which by definition disagrees with membership, so it fell
+            // through and dispatched again once per round trip forever.) On X11 the
+            // write is suppressed and its synchronous emission never reaches the
+            // interception at all; on Wayland the committed echo arrives with the
+            // counter back at 0 and DOES reach that arm, on whatever entry the
+            // pending-press guard has re-armed by then. That is the echo the debt
+            // below accounts for.
+            KWin::EffectWindow* w = m_effect->findWindowByIdExact(windowId);
+            KWin::Window* kw = w ? w->window() : nullptr;
+            if (!w || w->isDeleted() || !kw) {
                 return;
             }
-            QString pendingScreenId = m_notifiedWindowScreens.value(windowId);
-            if (pendingScreenId.isEmpty()) {
-                pendingScreenId = m_effect->getWindowScreenId(pw2);
-            }
-            if (!isMaximizeArmScreen(pendingScreenId)) {
-                qCDebug(lcEffect) << "Maximize toggle: dropping coalesced press for" << windowId << "— screen"
-                                  << pendingScreenId << "no longer runs an engine with a maximize arm";
+            // RE-RUN the interception's gate before writing. A full round trip
+            // separates them, and the window can have floated out of the strip,
+            // been untracked, or moved to a screen with no maximize arm in between.
+            // Without it the bit gets written from column membership for a window
+            // that is no longer a column member, so a user who floats a window and
+            // maximizes it mid-flight has it silently un-maximized.
+            if (!isMaximizeArmWindow(windowId, w)) {
                 return;
             }
-            dispatchMaximizeToEdgesToggle(pendingScreenId, windowId, writeBackEchoesPending);
+            const KWin::MaximizeMode engineState =
+                m_maximizedToEdgesWindows.contains(windowId) ? KWin::MaximizeFull : KWin::MaximizeRestore;
+            if (kw->maximizeMode() == engineState) {
+                return;
+            }
+            // Fullscreen and gesture guards, the pair every sibling maximize write
+            // in this file carries: the restore direction would moveResize an X11
+            // fullscreen window to its restore rect, and mid-gesture either
+            // direction snaps the window under the user's pointer.
+            if (kw->isRequestedFullScreen() || w->isUserMove() || w->isUserResize()) {
+                return;
+            }
+            // maximize() emits windowFrameGeometryChanged synchronously on X11 and
+            // moveResizes to the restore rect, which can sit in a different
+            // virtual-screen region — the same edge unmaximizeMonocleWindow guards.
+            // Save/restore so the guard nests inside an already-guarded caller.
+            const auto geomGuard = m_effect->geometryApplyScope();
+            // Whether THIS call writes: applyMaximizeSuppressed early-returns when
+            // the requested mode already matches, and an echo it did not author
+            // must not be counted as a debt (on Wayland requested can already
+            // equal engineState while the committed mode lags an earlier write).
+            const bool writesBack = kw->requestedMaximizeMode() != engineState;
+            applyMaximizeSuppressed(kw, engineState);
+            // One more echo owed if this call wrote and the write has not
+            // committed yet. On Wayland it has not — the client round trip is
+            // still ahead, and its landing is the echo the already-agrees arm must
+            // consume rather than record. On X11 maximize() committed
+            // synchronously inside the call, under the suppression counter, so no
+            // echo will reach the arm and none is counted. The committed mode is
+            // the exact discriminator for both.
+            if (writesBack && kw->maximizeMode() != engineState) {
+                ++writeBackEchoesPending;
+            }
+            // Tracker re-seed, pairing with the suppressed VS-crossing detectors
+            // exactly as unmaximizeMonocleWindow does.
+            m_effect->m_trackedScreenPerWindow[w] = m_effect->getWindowScreenId(w);
         });
-        if (!reply.isError() && reply.value()) {
-            return;
-        }
-        m_claimedMaximizePresses.remove(windowId); // no answer is coming
-        // The one outcome that leaves the user's click visibly unhonored, and until now the only record of it was
-        // the window snapping back.
-        if (reply.isError()) {
-            qCWarning(lcEffect) << "Maximize toggle refused for" << windowId
-                                << "— D-Bus error:" << reply.error().message()
-                                << "; restoring KWin's bit to the engine's state";
-        } else {
-            qCWarning(lcEffect) << "Maximize toggle refused for" << windowId
-                                << "— strip reported no change; restoring KWin's bit to the engine's state";
-        }
-        // Refused, so put the bit back where the ENGINE has it — membership,
-        // never the pre-click value and never the user's request. This is the
-        // cancel the interception used to do unconditionally, now paid only on
-        // the path that actually needs it.
-        //
-        // Writing the ENGINE's state is what makes the echo land on the
-        // already-agrees arm by construction — the bit was just set to exactly
-        // what membership says. (The old replay wrote the USER's request
-        // instead, which by definition disagrees with membership, so it fell
-        // through and dispatched again once per round trip forever.) On X11 the
-        // write is suppressed and its synchronous emission never reaches the
-        // interception at all; on Wayland the committed echo arrives with the
-        // counter back at 0 and DOES reach that arm, on whatever entry the
-        // pending-press guard has re-armed by then. That is the echo the debt
-        // below accounts for.
-        KWin::EffectWindow* w = m_effect->findWindowByIdExact(windowId);
-        KWin::Window* kw = w ? w->window() : nullptr;
-        if (!w || w->isDeleted() || !kw) {
-            return;
-        }
-        // RE-RUN the interception's gate before writing. A full round trip
-        // separates them, and the window can have floated out of the strip,
-        // been untracked, or moved to a screen with no maximize arm in between.
-        // Without it the bit gets written from column membership for a window
-        // that is no longer a column member, so a user who floats a window and
-        // maximizes it mid-flight has it silently un-maximized.
-        if (!isMaximizeArmWindow(windowId, w)) {
-            return;
-        }
-        const KWin::MaximizeMode engineState =
-            m_maximizedToEdgesWindows.contains(windowId) ? KWin::MaximizeFull : KWin::MaximizeRestore;
-        if (kw->maximizeMode() == engineState) {
-            return;
-        }
-        // Fullscreen and gesture guards, the pair every sibling maximize write
-        // in this file carries: the restore direction would moveResize an X11
-        // fullscreen window to its restore rect, and mid-gesture either
-        // direction snaps the window under the user's pointer.
-        if (kw->isRequestedFullScreen() || w->isUserMove() || w->isUserResize()) {
-            return;
-        }
-        // maximize() emits windowFrameGeometryChanged synchronously on X11 and
-        // moveResizes to the restore rect, which can sit in a different
-        // virtual-screen region — the same edge unmaximizeMonocleWindow guards.
-        // Save/restore so the guard nests inside an already-guarded caller.
-        const auto geomGuard = m_effect->geometryApplyScope();
-        // Whether THIS call writes: applyMaximizeSuppressed early-returns when
-        // the requested mode already matches, and an echo it did not author
-        // must not be counted as a debt (on Wayland requested can already
-        // equal engineState while the committed mode lags an earlier write).
-        const bool writesBack = kw->requestedMaximizeMode() != engineState;
-        applyMaximizeSuppressed(kw, engineState);
-        // One more echo owed if this call wrote and the write has not
-        // committed yet. On Wayland it has not — the client round trip is
-        // still ahead, and its landing is the echo the already-agrees arm must
-        // consume rather than record. On X11 maximize() committed
-        // synchronously inside the call, under the suppression counter, so no
-        // echo will reach the arm and none is counted. The committed mode is
-        // the exact discriminator for both.
-        if (writesBack && kw->maximizeMode() != engineState) {
-            ++writeBackEchoesPending;
-        }
-        // Tracker re-seed, pairing with the suppressed VS-crossing detectors
-        // exactly as unmaximizeMonocleWindow does.
-        m_effect->m_trackedScreenPerWindow[w] = m_effect->getWindowScreenId(w);
-    });
 }
 
 bool TilingHandler::releaseMaximizedToEdges(const QString& windowId, KWin::EffectWindow* w)
@@ -996,18 +991,16 @@ void TilingHandler::dispatchWindowedFullscreenClear(const QString& windowId)
     // refusal on it (the daemon's flag surviving an error is exactly the
     // state re-adoption reconciles).
     m_windowedFsClearInFlight.insert(windowId);
-    QDBusPendingCall call = PhosphorProtocol::ClientHelpers::asyncCall(
-        PhosphorProtocol::Service::Interface::Scrolling, QStringLiteral("clearWindowedFullscreen"), {windowId});
-    auto* watcher = new QDBusPendingCallWatcher(call, this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, windowId](QDBusPendingCallWatcher* w) {
-        w->deleteLater();
-        const QDBusPendingReply<> reply = *w;
-        if (reply.isError()) {
-            qCWarning(lcEffect) << "clearWindowedFullscreen failed for" << windowId
-                                << "- dropping in-flight marker:" << reply.error().message();
-            m_windowedFsClearInFlight.remove(windowId);
-        }
-    });
+    m_effect->placementTransport()->callAsync(this, PhosphorProtocol::Service::Interface::Scrolling,
+                                              QStringLiteral("clearWindowedFullscreen"), {windowId},
+                                              [this, windowId](const TransportReply& reply) {
+                                                  if (!reply.ok) {
+                                                      qCWarning(lcEffect)
+                                                          << "clearWindowedFullscreen failed for" << windowId
+                                                          << "- dropping in-flight marker:" << reply.errorMessage;
+                                                      m_windowedFsClearInFlight.remove(windowId);
+                                                  }
+                                              });
 }
 
 void TilingHandler::restoreAllWindowedFullscreen()

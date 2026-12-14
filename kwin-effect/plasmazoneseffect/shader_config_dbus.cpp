@@ -19,7 +19,6 @@
 #include <PhosphorAnimation/ProfileTree.h>
 #include <PhosphorAnimation/ShaderProfile.h>
 #include <PhosphorAnimation/ShaderProfileTree.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorEngineRules/ExclusionRules.h>
 #include <PhosphorRules/RuleAction.h>
@@ -770,33 +769,32 @@ void PlasmaZonesEffect::loadShaderProfileFromDbus()
     // it to resolve an identifier back to a constant — which it has now got wrong three
     // separate times, each time silently checking the wrong key while its own self-check
     // balanced. Name the constant where it is used and there is nothing to resolve.
-    PhosphorProtocol::ClientHelpers::loadSettingAsync(
-        this, PhosphorProtocol::Service::SettingProperty::ShaderProfileTree, [this](const QVariant& v) {
-            dispatchJsonSetting(PhosphorProtocol::Service::SettingProperty::ShaderProfileTree, v,
-                                [this](const QJsonObject& obj) {
-                                    auto& tree = m_shaderManager.profileTree();
-                                    // Assigned unconditionally: fromJson is TOTAL, so it
-                                    // cannot report a bad payload the way RuleSet::fromJson
-                                    // can, and an object with no `overrides` array yields
-                                    // the empty tree — the right outcome for a user who
-                                    // cleared every override. No other shape reaches here:
-                                    // dispatchJsonSetting rejects a non-object first.
-                                    tree = PhosphorAnimationShaders::ShaderProfileTree::fromJson(obj);
-                                    qCDebug(lcEffect) << "loadShaderProfileFromDbus: tree loaded with"
-                                                      << tree.overriddenPaths().size()
-                                                      << "overrides — paths=" << tree.overriddenPaths();
-                                    // A tree edit can assign or unassign an audio-reactive
-                                    // animation pack; re-evaluate the cava run gate so the
-                                    // provider is warm before the first transition needs it.
-                                    scheduleEffectAudioSync();
-                                    // It can also assign or clear any suppression-owning pack
-                                    // (`desktop.peek`, `window.minimize`, placeIn / placeOut for maximize);
-                                    // keep KWin's own stock effects unloaded exactly while
-                                    // ours owns the event.
-                                    syncStockEffectSuppression();
-                                },
-                                /*arraySink=*/{});
-        });
+    loadSettingAsync(PhosphorProtocol::Service::SettingProperty::ShaderProfileTree, [this](const QVariant& v) {
+        dispatchJsonSetting(PhosphorProtocol::Service::SettingProperty::ShaderProfileTree, v,
+                            [this](const QJsonObject& obj) {
+                                auto& tree = m_shaderManager.profileTree();
+                                // Assigned unconditionally: fromJson is TOTAL, so it
+                                // cannot report a bad payload the way RuleSet::fromJson
+                                // can, and an object with no `overrides` array yields
+                                // the empty tree — the right outcome for a user who
+                                // cleared every override. No other shape reaches here:
+                                // dispatchJsonSetting rejects a non-object first.
+                                tree = PhosphorAnimationShaders::ShaderProfileTree::fromJson(obj);
+                                qCDebug(lcEffect)
+                                    << "loadShaderProfileFromDbus: tree loaded with" << tree.overriddenPaths().size()
+                                    << "overrides — paths=" << tree.overriddenPaths();
+                                // A tree edit can assign or unassign an audio-reactive
+                                // animation pack; re-evaluate the cava run gate so the
+                                // provider is warm before the first transition needs it.
+                                scheduleEffectAudioSync();
+                                // It can also assign or clear any suppression-owning pack
+                                // (`desktop.peek`, `window.minimize`, placeIn / placeOut for maximize);
+                                // keep KWin's own stock effects unloaded exactly while
+                                // ours owns the event.
+                                syncStockEffectSuppression();
+                            },
+                            /*arraySink=*/{});
+    });
 }
 
 void PlasmaZonesEffect::slotRulesChanged()
@@ -1204,47 +1202,46 @@ void PlasmaZonesEffect::loadMotionProfileTreeFromDbus()
     // it to resolve an identifier back to a constant — which it has now got wrong three
     // separate times, each time silently checking the wrong key while its own self-check
     // balanced. Name the constant where it is used and there is nothing to resolve.
-    PhosphorProtocol::ClientHelpers::loadSettingAsync(
-        this, PhosphorProtocol::Service::SettingProperty::MotionProfileTree, [this](const QVariant& v) {
-            // Skip the parse when the bytes have not moved. Both the generic
-            // settingsChanged refresh and this key's own signal land here on
-            // every Save, and rebuilding the tree resolves a curve per node on
-            // the compositor thread.
-            const QByteArray digest = QCryptographicHash::hash(v.toString().toUtf8(), QCryptographicHash::Sha256);
-            if (digest == m_motionProfileTreeDigest) {
-                return;
-            }
-            m_motionProfileTreeDigest = digest;
-            dispatchJsonSetting(PhosphorProtocol::Service::SettingProperty::MotionProfileTree, v,
-                                [this](const QJsonObject& obj) {
-                                    // ProfileTree::fromJson resolves each node's optional
-                                    // `curve` field through a CurveRegistry. The effect now
-                                    // resolves per-event curve AND duration from this tree
-                                    // (resolveEventMotionProfile reads `.curve` to shape the
-                                    // time-driven iTime), so parse with the effect's own
-                                    // `m_curveRegistry` — the SAME registry the Rule path
-                                    // resolves against (shader_resolve.cpp) — rather than a
-                                    // throwaway.
-                                    //
-                                    // Builtins are sufficient here and no CurveLoader is
-                                    // needed in the compositor: a Profile persists its curve
-                                    // BY SPEC, not by registry key (Profile::toJson writes
-                                    // `curve->toString()`, e.g. "0.34,1.20,0.64,1.00" or
-                                    // "spring:<omega>,<zeta>"; the friendly name rides in the
-                                    // separate `presetName` field). A user curve pack
-                                    // (phosphor-shader-packs' curves/*.json) is a named preset over a BUILTIN
-                                    // typeId, so it round-trips through its spec and the
-                                    // ctor-registered builtin factories resolve it. Sharing
-                                    // one registry keeps both curve paths on identical
-                                    // resolution rules rather than two that can drift.
-                                    auto& tree = m_shaderManager.motionProfileTree();
-                                    tree = PhosphorAnimation::ProfileTree::fromJson(obj, m_curveRegistry);
-                                    qCDebug(lcEffect) << "loadMotionProfileTreeFromDbus: tree loaded with"
-                                                      << tree.overriddenPaths().size()
-                                                      << "per-event overrides — paths=" << tree.overriddenPaths();
-                                },
-                                /*arraySink=*/{});
-        });
+    loadSettingAsync(PhosphorProtocol::Service::SettingProperty::MotionProfileTree, [this](const QVariant& v) {
+        // Skip the parse when the bytes have not moved. Both the generic
+        // settingsChanged refresh and this key's own signal land here on
+        // every Save, and rebuilding the tree resolves a curve per node on
+        // the compositor thread.
+        const QByteArray digest = QCryptographicHash::hash(v.toString().toUtf8(), QCryptographicHash::Sha256);
+        if (digest == m_motionProfileTreeDigest) {
+            return;
+        }
+        m_motionProfileTreeDigest = digest;
+        dispatchJsonSetting(PhosphorProtocol::Service::SettingProperty::MotionProfileTree, v,
+                            [this](const QJsonObject& obj) {
+                                // ProfileTree::fromJson resolves each node's optional
+                                // `curve` field through a CurveRegistry. The effect now
+                                // resolves per-event curve AND duration from this tree
+                                // (resolveEventMotionProfile reads `.curve` to shape the
+                                // time-driven iTime), so parse with the effect's own
+                                // `m_curveRegistry` — the SAME registry the Rule path
+                                // resolves against (shader_resolve.cpp) — rather than a
+                                // throwaway.
+                                //
+                                // Builtins are sufficient here and no CurveLoader is
+                                // needed in the compositor: a Profile persists its curve
+                                // BY SPEC, not by registry key (Profile::toJson writes
+                                // `curve->toString()`, e.g. "0.34,1.20,0.64,1.00" or
+                                // "spring:<omega>,<zeta>"; the friendly name rides in the
+                                // separate `presetName` field). A user curve pack
+                                // (phosphor-shader-packs' curves/*.json) is a named preset over a BUILTIN
+                                // typeId, so it round-trips through its spec and the
+                                // ctor-registered builtin factories resolve it. Sharing
+                                // one registry keeps both curve paths on identical
+                                // resolution rules rather than two that can drift.
+                                auto& tree = m_shaderManager.motionProfileTree();
+                                tree = PhosphorAnimation::ProfileTree::fromJson(obj, m_curveRegistry);
+                                qCDebug(lcEffect) << "loadMotionProfileTreeFromDbus: tree loaded with"
+                                                  << tree.overriddenPaths().size()
+                                                  << "per-event overrides — paths=" << tree.overriddenPaths();
+                            },
+                            /*arraySink=*/{});
+    });
 }
 
 PhosphorAnimation::Profile PlasmaZonesEffect::resolveEventMotionProfile(const QString& profilePath,
@@ -1350,38 +1347,37 @@ void PlasmaZonesEffect::loadShaderRegistryFromDbus()
     // it to resolve an identifier back to a constant — which it has now got wrong three
     // separate times, each time silently checking the wrong key while its own self-check
     // balanced. Name the constant where it is used and there is nothing to resolve.
-    PhosphorProtocol::ClientHelpers::loadSettingAsync(
-        this, PhosphorProtocol::Service::SettingProperty::AnimationShaderSearchPaths, [this](const QVariant& v) {
-            dispatchJsonSetting(PhosphorProtocol::Service::SettingProperty::AnimationShaderSearchPaths, v,
-                                /*objectSink=*/{}, [this](const QJsonArray& arr) {
-                                    const QStringList paths = validatedShaderSearchPaths(arr);
-                                    if (!paths.isEmpty()) {
-                                        // ADD-only: the registry has no verb that
-                                        // unregisters a root, so one the daemon stops
-                                        // publishing stays registered with its watcher for
-                                        // the session. Retracting would need a "replace the
-                                        // published set" arm on the loader, and the daemon
-                                        // does not retract one today.
-                                        //
-                                        // It also scans SYNCHRONOUSLY on the compositor
-                                        // thread and the effectsChanged handler then ends
-                                        // every live transition inline. A no-op on any
-                                        // republish of an unchanged list (the loader skips
-                                        // the scan when every path is known), so only a
-                                        // mid-session NEW root pays for it.
-                                        m_shaderManager.m_animationShaderRegistry.addSearchPaths(paths);
-                                        // paths.size() is the REQUESTED count, pre-dedupe:
-                                        // addSearchPaths silently drops already-registered
-                                        // paths, so the number actually registered may be
-                                        // lower. Logged inside the guard so an empty reply
-                                        // doesn't print a misleading "requested 0".
-                                        qCDebug(lcEffect)
-                                            << "loadShaderRegistryFromDbus: requested" << paths.size()
-                                            << "search paths (pre-dedupe) — registry effect count="
-                                            << m_shaderManager.m_animationShaderRegistry.availableEffects().size();
-                                    }
-                                });
-        });
+    loadSettingAsync(PhosphorProtocol::Service::SettingProperty::AnimationShaderSearchPaths, [this](const QVariant& v) {
+        dispatchJsonSetting(PhosphorProtocol::Service::SettingProperty::AnimationShaderSearchPaths, v,
+                            /*objectSink=*/{}, [this](const QJsonArray& arr) {
+                                const QStringList paths = validatedShaderSearchPaths(arr);
+                                if (!paths.isEmpty()) {
+                                    // ADD-only: the registry has no verb that
+                                    // unregisters a root, so one the daemon stops
+                                    // publishing stays registered with its watcher for
+                                    // the session. Retracting would need a "replace the
+                                    // published set" arm on the loader, and the daemon
+                                    // does not retract one today.
+                                    //
+                                    // It also scans SYNCHRONOUSLY on the compositor
+                                    // thread and the effectsChanged handler then ends
+                                    // every live transition inline. A no-op on any
+                                    // republish of an unchanged list (the loader skips
+                                    // the scan when every path is known), so only a
+                                    // mid-session NEW root pays for it.
+                                    m_shaderManager.m_animationShaderRegistry.addSearchPaths(paths);
+                                    // paths.size() is the REQUESTED count, pre-dedupe:
+                                    // addSearchPaths silently drops already-registered
+                                    // paths, so the number actually registered may be
+                                    // lower. Logged inside the guard so an empty reply
+                                    // doesn't print a misleading "requested 0".
+                                    qCDebug(lcEffect)
+                                        << "loadShaderRegistryFromDbus: requested" << paths.size()
+                                        << "search paths (pre-dedupe) — registry effect count="
+                                        << m_shaderManager.m_animationShaderRegistry.availableEffects().size();
+                                }
+                            });
+    });
 }
 
 } // namespace PlasmaZones

@@ -52,6 +52,7 @@ void DBusPlacementTransport::callAsync(QObject* context, const QString& interfac
                 tr.values = replyMsg.arguments();
             } else {
                 tr.ok = false;
+                tr.errorName = replyMsg.errorName();
                 tr.errorMessage = replyMsg.errorMessage();
             }
             onReply(tr);
