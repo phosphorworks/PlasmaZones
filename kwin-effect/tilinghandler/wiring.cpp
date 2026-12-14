@@ -48,6 +48,9 @@ void TilingHandler::connectSignals()
                    PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("windowsTileRequested"), this,
                    SLOT(slotWindowsTileRequested(PhosphorProtocol::TileRequestList)));
     bus.disconnect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
+                   PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("hiddenWindowsTileRequested"), this,
+                   SLOT(slotHiddenWindowsTileRequested(PhosphorProtocol::TileRequestList)));
+    bus.disconnect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
                    PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("focusWindowRequested"), this,
                    SLOT(slotFocusWindowRequested(QString)));
     bus.disconnect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
@@ -88,6 +91,10 @@ void TilingHandler::connectSignals()
     bus.connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
                 PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("windowsTileRequested"), this,
                 SLOT(slotWindowsTileRequested(PhosphorProtocol::TileRequestList)));
+
+    bus.connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
+                PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("hiddenWindowsTileRequested"), this,
+                SLOT(slotHiddenWindowsTileRequested(PhosphorProtocol::TileRequestList)));
 
     bus.connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
                 PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("focusWindowRequested"), this,
