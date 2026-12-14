@@ -1565,6 +1565,62 @@ private Q_SLOTS:
         QCOMPARE(holdsHiddenPark(armedPark, current, parkOff, stripInView, atPark, userMoving), expected);
     }
 
+    // An entry of a hidden-context batch commits only for a live window that
+    // nobody else places now. It drops the commanded rect of an earlier batch,
+    // so that the park hold cannot pull the window back there, and it arms its
+    // own rect only when that rect is a park.
+    void hiddenLayoutStep_table_data()
+    {
+        QTest::addColumn<bool>("floating");
+        QTest::addColumn<bool>("windowLive");
+        QTest::addColumn<bool>("userMoving");
+        QTest::addColumn<bool>("fullscreenBails");
+        QTest::addColumn<bool>("rectAtPark");
+        QTest::addColumn<int>("expected");
+        const int skip = int(HiddenLayoutStep::Skip);
+        const int disarm = int(HiddenLayoutStep::CommitDisarm);
+        const int armPark = int(HiddenLayoutStep::CommitArmPark);
+        QTest::newRow("column in view of its context") << false << true << false << false << false << disarm;
+        QTest::newRow("parked column") << false << true << false << false << true << armPark;
+        QTest::newRow("floating entry") << true << true << false << false << false << skip;
+        QTest::newRow("floating entry at a park") << true << true << false << false << true << skip;
+        QTest::newRow("no live window") << false << false << false << false << true << skip;
+        QTest::newRow("user moves it") << false << true << true << false << true << skip;
+        QTest::newRow("fullscreen bails") << false << true << false << true << false << skip;
+    }
+    void hiddenLayoutStep_table()
+    {
+        QFETCH(bool, floating);
+        QFETCH(bool, windowLive);
+        QFETCH(bool, userMoving);
+        QFETCH(bool, fullscreenBails);
+        QFETCH(bool, rectAtPark);
+        QFETCH(int, expected);
+        HiddenLayoutEntryFacts facts;
+        facts.floating = floating;
+        facts.windowLive = windowLive;
+        facts.userMoving = userMoving;
+        facts.fullscreenBails = fullscreenBails;
+        facts.rectAtPark = rectAtPark;
+        QCOMPARE(int(hiddenLayoutStep(facts)), expected);
+    }
+
+    // The rule above, played against the park hold. A window that an earlier
+    // batch parked and that this batch places in view of its context is not
+    // held at the old park, and a window that this batch parks is held there.
+    void hiddenLayoutStep_againstParkHold()
+    {
+        HiddenLayoutEntryFacts placedInView;
+        placedInView.windowLive = true;
+        const bool oldParkStaysArmed = hiddenLayoutStep(placedInView) == HiddenLayoutStep::CommitArmPark;
+        QVERIFY(!holdsHiddenPark(oldParkStaysArmed, true, true, false, false, false));
+
+        HiddenLayoutEntryFacts parked = placedInView;
+        parked.rectAtPark = true;
+        const bool newParkArmed = hiddenLayoutStep(parked) == HiddenLayoutStep::CommitArmPark;
+        QVERIFY(holdsHiddenPark(newParkArmed, true, true, false, false, false));
+    }
+
     // A strip entry voided by a switch announce with no switch seen asks for
     // its rect again. One voided by any newer command, or captured after that
     // announce, or with the daemon gone or the screen no longer scrolling,

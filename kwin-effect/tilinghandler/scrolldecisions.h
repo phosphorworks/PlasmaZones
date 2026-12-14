@@ -345,6 +345,50 @@ inline constexpr bool holdsHiddenPark(bool armedParkEntry, bool commandCurrent, 
     return armedParkEntry && commandCurrent && parkStillOff && !stripInView && !frameAtPark && !userMoving;
 }
 
+/// What the effect does with one entry of a hidden-context batch
+/// (TilingHandler::slotHiddenWindowsTileRequested).
+enum class HiddenLayoutStep : quint8 {
+    Skip, ///< commit nothing, and leave the records of the window as they are
+    CommitDisarm, ///< commit the rect, and drop the commanded rect of the window
+    CommitArmPark, ///< commit the rect, and record it as a commanded park
+};
+
+/// The facts about one entry of a hidden-context batch.
+struct HiddenLayoutEntryFacts
+{
+    bool floating = false; ///< the entry is a floating entry
+    bool windowLive = false; ///< the exact instance resolves to a window that is not deleted
+    bool userMoving = false; ///< the user moves or resizes the window
+    bool fullscreenBails = false; ///< PlasmaZonesEffect::fullscreenBailsApply is true for the window
+    bool rectAtPark = false; ///< the rect that the apply commits lies off every output
+};
+
+/// The step for one entry of a hidden-context batch.
+///
+/// The daemon sends this batch just before it shows a context that is not in
+/// view. The effect commits each rect at once, so the desktop shows its
+/// current layout in its first frame. The forced batch that the daemon sends
+/// after the switch does the rest of the bookkeeping as usual.
+///
+/// A floating entry, a missing window, a window that the user moves or resizes
+/// and a window that goes fullscreen are skipped, as the ordinary batch does.
+///
+/// The commanded rect (the input of the counter-assert and of the park hold,
+/// holdsHiddenPark) must agree with what this apply commits. The apply is a new
+/// command, so the earlier command no longer holds the window. But the parked
+/// and outOfView flags of the old entry are read without that test, so the old
+/// entry is always dropped. A rect that this apply parks is armed like an
+/// ordinary park: while the context is still hidden, the park hold puts the
+/// column back when KWin's keep-visible clamp pulls it up. Any other rect is
+/// not armed. The forced batch arms it with the strip rect that it records.
+inline constexpr HiddenLayoutStep hiddenLayoutStep(const HiddenLayoutEntryFacts& facts)
+{
+    if (facts.floating || !facts.windowLive || facts.userMoving || facts.fullscreenBails) {
+        return HiddenLayoutStep::Skip;
+    }
+    return facts.rectAtPark ? HiddenLayoutStep::CommitArmPark : HiddenLayoutStep::CommitDisarm;
+}
+
 /// Whether an entry of a staggered strip batch, voided before its apply, asks
 /// the daemon to emit its rect again (reapplyWindowGeometry).
 ///
