@@ -1,6 +1,16 @@
 {
     "releases": [
         {
+            "version": "3.6.3",
+            "date": "2026-12-14",
+            "highlights": [
+                "New: The other columns of the scrolling strip move while you resize a column",
+                "Fixed: A window dropped on a full scrolling column stays on the screen",
+                "Fixed: A window that you restore from its own workspace is back in its place at once",
+                "Fixed: Dynamic workspaces keep the settings of each desktop"
+            ]
+        },
+        {
             "version": "3.6.2",
             "date": "2026-12-13",
             "highlights": [

@@ -10,10 +10,6 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Added
-
-- **The other columns of the scrolling strip move while you resize a column**: when you resize a column of the scrolling strip, the columns beside it now move with its edges during the resize. They stay next to the window, with the gap between them. Thus the window no longer covers them when it grows, and leaves no space when it shrinks. When the resize ends, the columns move on from where they are to the places that the strip gives them. Escape moves them back. Windows stacked in the same column change their size when the resize ends.
-
 ### Changed
 
 - **Settings has a host tier**: the deep links, the single-instance claim and the loading of the translations of Settings now use only phosphor-libs and Qt. A build check stops the build when this part uses code of PlasmaZones.
@@ -26,10 +22,19 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The shortcut overlay shows the saved shortcuts**: the overlay of Settings (`?`) lists the global shortcuts that are saved, which are the ones that work. Earlier, it showed a shortcut that you changed on a page and did not save yet. A shortcut that you cleared shows as "Unassigned", not as its default.
+
+## [3.6.3] - 2026-12-14
+
+### Added
+
+- **The other columns of the scrolling strip move while you resize a column**: when you resize a column of the scrolling strip, the columns beside it now move with its edges during the resize. They stay next to the window, with the gap between them. Thus the window no longer covers them when it grows, and leaves no space when it shrinks. When the resize ends, the columns move on from where they are to the places that the strip gives them. Escape moves them back. Windows stacked in the same column change their size when the resize ends.
+
+### Fixed
+
 - **A window dropped on a scrolling column stays on the screen**: before, a window dropped on the middle of a column joined it as a stack. The minimum heights of the windows and the inner gap could be more than the column height. The second window then went below the screen. Now such a drop opens a new column for the window, and so does a new window that opens into the focused column. Consume and consume or expel refuse the join, and the OSD says that the column has no room. Leaving tabbed display and a rotate also refuse a stack that does not fit.
 - **A window that you restore from its own workspace is back in its place at once**: in scrolling and in autotiling, a window that you un-maximize or take out of fullscreen goes back to its desktop. Its column or tile is now there with the focus when the desktop shows, and the desktop shows already laid out. Earlier, the window took its place only after the desktop showed, and the view scrolled from a neighbor to the window for about a second.
 - **Dynamic workspaces keep the settings of each desktop**: with dynamic workspaces on, PlasmaZones removes an empty desktop that no screen shows. When that desktop was not the last one, the next desktop took its number. The placement mode, the layout and the disable switch of the removed desktop were then deleted. Now PlasmaZones keeps an empty desktop that has such a setting.
-- **The shortcut overlay shows the saved shortcuts**: the overlay of Settings (`?`) lists the global shortcuts that are saved, which are the ones that work. Earlier, it showed a shortcut that you changed on a page and did not save yet. A shortcut that you cleared shows as "Unassigned", not as its default.
 
 ## [3.6.2] - 2026-12-13
 
@@ -2920,7 +2925,8 @@ Initial packaged release. Wayland-only (X11 support removed). Requires KDE Plasm
 - Session restoration and rotation after login ([#66])
 - Window tracking: snap/restore behavior, zone clearing, startup timing, rotation zone ID matching, floating window exclusion
 
-[Unreleased]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.2...HEAD
+[Unreleased]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.3...HEAD
+[3.6.3]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.2...v3.6.3
 [3.6.2]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.1...v3.6.2
 [3.6.1]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.0...v3.6.1
 [3.6.0]: https://github.com/phosphorworks/PlasmaZones/compare/v3.5.5...v3.6.0
