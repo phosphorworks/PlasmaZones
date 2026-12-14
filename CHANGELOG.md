@@ -12,6 +12,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A window dropped on a scrolling column stays on the screen**: before, a window dropped on the middle of a column joined it as a stack. The minimum heights of the windows and the inner gap could be more than the column height. The second window then went below the screen. Now such a drop opens a new column for the window, and so does a new window that opens into the focused column. Consume and consume or expel refuse the join, and the OSD says that the column has no room. Leaving tabbed display and a rotate also refuse a stack that does not fit.
 - **Dynamic workspaces keep the settings of each desktop**: with dynamic workspaces on, PlasmaZones removes an empty desktop that no screen shows. When that desktop was not the last one, the next desktop took its number. The placement mode, the layout and the disable switch of the removed desktop were then deleted. Now PlasmaZones keeps an empty desktop that has such a setting.
 
 ## [3.6.2] - 2026-12-13
