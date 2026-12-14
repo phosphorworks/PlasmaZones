@@ -4,6 +4,7 @@
 #include "plasmazoneseffect.h"
 #include "compositor/effectlogging.h"
 #include "compositor/iplacementtransport.h"
+#include "compositor/kwinhost.h"
 #include "virtualscreengeometry.h"
 #include "window_query.h"
 
@@ -1072,6 +1073,9 @@ void PlasmaZonesEffect::onScreenRemoved(KWin::LogicalOutput* output)
 {
     if (!output) {
         return;
+    }
+    if (m_host) {
+        m_host->forgetOutput(output);
     }
     // READ the id this output was published under, rather than resolving one. A resolve is only
     // reproducible while the peer set is intact, and on a MULTI-output removal of identical

@@ -25,9 +25,13 @@ class GLTexture;
 class RectF;
 }
 
+namespace PhosphorCompositor {
+class IPlacementTransport;
+}
+
 namespace PlasmaZones {
 
-class IPlacementTransport;
+using PhosphorCompositor::IPlacementTransport;
 
 /**
  * @brief Captures snap-assist window thumbnails inside the KWin process.

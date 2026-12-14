@@ -144,6 +144,7 @@ class WindowAnimator;
 class StripViewAnimator;
 class ScrollTabIndicatorPainter;
 class DragTracker;
+class KWinHost;
 
 /**
  * @brief KWin C++ Effect for PlasmaZones
@@ -1403,6 +1404,7 @@ private:
     friend class SnapAssistHandler;
     friend class WindowAnimator;
     friend class DragTracker;
+    friend class KWinHost;
     friend class KWinCompositorBridge;
     friend class ShaderTransitionManager;
     friend class DesktopTransitionManager;
@@ -3390,6 +3392,7 @@ private:
     /// inserted is precisely the one the sweep would take.
     void evictLruTextureIfOverBound(const ShaderTransition* pending);
 
+    std::unique_ptr<KWinHost> m_host;
     std::unique_ptr<DragTracker> m_dragTracker;
     std::unique_ptr<ICompositorBridge> m_compositorBridge;
     /// Owns title-bar hide/restore state. Effect handlers and rules use this

@@ -3,6 +3,7 @@
 
 #include "plasmazoneseffect.h"
 #include "compositor/effectlogging.h"
+#include "compositor/kwinhost.h"
 #include "compositor/iplacementtransport.h"
 
 #include <PhosphorAnimation/ProfilePaths.h>
@@ -913,6 +914,10 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
     // Also clean up caches that slotWindowClosed may have already cleared —
     // QHash::take/remove on missing keys is a no-op, so this is safe.
     connect(KWin::effects, &KWin::EffectsHandler::windowDeleted, this, [this](KWin::EffectWindow* w) {
+        m_dragTracker->handleWindowClosed(w);
+        if (m_host) {
+            m_host->forgetWindow(w);
+        }
         endShaderTransition(w);
         m_windowAnimator->removeAnimation(w);
         if (m_idCaches.windowIdCache.contains(w)) {
