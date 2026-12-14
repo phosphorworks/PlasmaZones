@@ -27,6 +27,7 @@
 #include "tilinghandler/tilinghandler.h"
 #include "handlers/snaphandler.h"
 #include "handlers/dragtracker.h"
+#include "compositor/kwinhost.h"
 #include "handlers/navigationhandler.h"
 #include "handlers/screenchangehandler.h"
 #include "compositor/stripviewanimator.h"
@@ -401,13 +402,16 @@ void PlasmaZonesEffect::slotWindowClosed(KWin::EffectWindow* w)
     }
 
     // Release keyboard grab if the dragged window was closed
-    if (m_keyboardGrabbed && m_dragTracker->draggedWindow() == w) {
+    if (m_keyboardGrabbed && m_dragTracker->isDraggingWindow(w)) {
         KWin::effects->ungrabKeyboard();
         m_keyboardGrabbed = false;
     }
 
     // Delegate to helpers
     m_dragTracker->handleWindowClosed(w);
+    if (m_host) {
+        m_host->forgetWindow(w);
+    }
 
     // Clear floating and snap-zone state — both are runtime-only and reset on
     // window close. The daemon clears its side in windowClosed(). Done here while

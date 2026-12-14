@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "compositor/dbusplacementtransport.h"
+#include <PhosphorCompositor/DBusPlacementTransport.h>
 #include "compositor/iplacementtransport.h"
 
 #include <PhosphorProtocol/ServiceConstants.h>
@@ -17,6 +17,7 @@
 #include <QTest>
 
 using namespace PlasmaZones;
+using PhosphorCompositor::DBusPlacementTransport;
 
 namespace TestPlacementTransportSupport {
 
