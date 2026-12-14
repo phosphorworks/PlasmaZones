@@ -55,7 +55,7 @@ name. Code shared across programs lives in `libs/`.
 
 | Folder | Program or library | Contents |
 | --- | --- | --- |
-| `plasmazones/` | `plasmazonesd` | `src/` (`dbus/` hand-written adaptors in `plasmazones_dbus`), `data/` (systemd unit, D-Bus activation and XML, desktop entries, `translations/`, What's New list), `tests/` |
+| `plasmazones/` | `plasmazonesd` | `src/` (hosts `PhosphorPlacementDBus::PlacementDBusHost` from `phosphor-engine-libs`), `data/` (systemd unit, D-Bus activation and XML, desktop entries, `translations/`, What's New list), `tests/` |
 | `editor/` | `plasmazones-editor` | `src/`, `qml/`, `data/` (desktop entry and AppStream), `tests/` |
 | `settings/` | `plasmazones-settings` | `host/` (the host tier behind its firewall), `src/` (the window shell), `qml/`, `modules/plasmazones/` (the `plasmazones` control module), `placementhost/` (what PlasmaZones gives the `placement` module), `data/`, `tests/` (self-contained for Facet) |
 | `kwin-effect/` | `kwin_effect_plasmazones` | KWin effect: overlays, decorations, tab indicators and transitions |

@@ -36,9 +36,9 @@
 #include <QDBusVariant>
 #include <QStringList>
 
-#include "dbus/settingsadaptor.h"
+#include <PhosphorPlacementDBus/SettingsAdaptor.h>
 #include <PhosphorEngineRuntime/SettingsService.h>
-#include "dbus/layoutadaptor.h"
+#include <PhosphorPlacementDBus/LayoutAdaptor.h>
 #include <PhosphorEngineRuntime/LayoutService.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorZones/Layout.h>
@@ -52,6 +52,7 @@
 namespace GapKey = PhosphorProtocol::Service::SettingProperty;
 
 using namespace PlasmaZones;
+using namespace PhosphorPlacementDBus;
 using PlasmaZones::TestHelpers::IsolatedConfigGuard;
 
 class BenchDBusAdaptors : public QObject

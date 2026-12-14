@@ -39,7 +39,7 @@
 #include <PhosphorZones/LayoutRegistry.h>
 
 #include <PhosphorEngineRuntime/WindowTracker.h>
-#include "dbus/windowtrackingadaptor.h"
+#include <PhosphorPlacementDBus/WindowTrackingAdaptor.h>
 
 #include "helpers/IsolatedConfigGuard.h"
 #include "helpers/LayoutRegistryTestHelpers.h"
@@ -48,6 +48,7 @@
 #include "helpers/StubZoneDetector.h"
 
 using namespace PlasmaZones;
+using namespace PhosphorPlacementDBus;
 using PlasmaZones::TestHelpers::IsolatedConfigGuard;
 namespace Key = PhosphorProtocol::Service::WindowMetadataKey;
 

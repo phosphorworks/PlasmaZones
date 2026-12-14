@@ -35,13 +35,14 @@
 #include <PhosphorAnimation/ProfilePaths.h>
 #include <PhosphorAnimation/ProfileTree.h>
 
-#include "dbus/settingsadaptor.h"
+#include <PhosphorPlacementDBus/SettingsAdaptor.h>
 #include <PhosphorEngineRuntime/SettingsService.h>
 #include "helpers/BusPeer.h"
 #include "helpers/StubSettings.h"
 #include "helpers/IsolatedConfigGuard.h"
 
 using namespace PlasmaZones;
+using namespace PhosphorPlacementDBus;
 using PlasmaZones::TestHelpers::BusHost;
 using PlasmaZones::TestHelpers::BusPeer;
 using PlasmaZones::TestHelpers::isBusError;

@@ -47,8 +47,8 @@
 #include <PhosphorProtocol/Registration.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 
-#include "dbus/compositorbridgeadaptor.h"
-#include "dbus/dbushelpers.h"
+#include <PhosphorPlacementDBus/CompositorBridgeAdaptor.h>
+#include <PhosphorPlacementDBus/DBusHelpers.h>
 
 #include "helpers/BusPeer.h"
 
@@ -56,6 +56,7 @@
 #include <optional>
 
 using namespace PlasmaZones;
+using namespace PhosphorPlacementDBus;
 using PlasmaZones::TestHelpers::BusHost;
 using PlasmaZones::TestHelpers::BusPeer;
 using PlasmaZones::TestHelpers::isBusError;
@@ -389,12 +390,16 @@ private Q_SLOTS:
     {
         const QString appRoot = QDir::cleanPath(QStringLiteral(PLASMAZONES_APP_SOURCE_DIR));
         const QString xmlDirectory = appRoot + QStringLiteral("/data/dbus");
-        const QString adaptorSources = appRoot + QStringLiteral("/src/dbus");
+        const QString placementDbusRoot = QStringLiteral(PHOSPHOR_PLACEMENT_DBUS_SOURCE_DIR);
+        const QString adaptorHeaders = placementDbusRoot + QStringLiteral("/include/PhosphorPlacementDBus");
+        const QString adaptorSources = placementDbusRoot + QStringLiteral("/src");
         // phosphor-screens is in the phosphor-libs tree this build adds, which
         // CPM unpacks outside this checkout.
         const QString screenAdaptor = QStringLiteral(PHOSPHOR_SCREENS_SOURCE_DIR);
         QVERIFY2(QFileInfo::exists(xmlDirectory + QStringLiteral("/org.phosphor_works.Placement.Snap.xml")),
                  qPrintable(QStringLiteral("no interface XML under %1").arg(xmlDirectory)));
+        QVERIFY2(QFileInfo::exists(adaptorSources + QStringLiteral("/snapadaptor.cpp")),
+                 qPrintable(QStringLiteral("no placement D-Bus adaptors under %1").arg(adaptorSources)));
         QVERIFY2(QFileInfo::exists(screenAdaptor + QStringLiteral("/src/dbusscreenadaptor.cpp")),
                  qPrintable(QStringLiteral("no screen adaptor under %1").arg(screenAdaptor)));
 
@@ -403,7 +408,7 @@ private Q_SLOTS:
         const QRegularExpression classInfo(
             QStringLiteral("class\\s+(?:\\w+_EXPORT\\s+)?(\\w+)\\s*:\\s*public\\s+QDBusAbstractAdaptor[\\s\\S]*?"
                            "Q_CLASSINFO\\(\"D-Bus Interface\",\\s*\"([^\"]+)\"\\)"));
-        QStringList headers = filesUnder(adaptorSources, {QStringLiteral("*.h")});
+        QStringList headers = filesUnder(adaptorHeaders, {QStringLiteral("*.h")});
         headers.append(screenAdaptor + QStringLiteral("/include/PhosphorScreens/DBusScreenAdaptor.h"));
         for (const QString& header : std::as_const(headers)) {
             const QString text = readText(header);
@@ -434,7 +439,7 @@ private Q_SLOTS:
         // or through the screen adaptor's injected one), or the thumbnail
         // entries' compositor-process check.
         const QRegularExpression anyGate(
-            QStringLiteral("admitCompositorReport\\(|m_compositorReportGate\\(|authenticateKwinSender\\(\\)"));
+            QStringLiteral("admitCompositorReport\\(|m_compositorReportGate\\(|authenticateKwinSender\\("));
         const QRegularExpression reportGate(QStringLiteral("admitCompositorReport\\(this|m_compositorReportGate\\("));
         const auto gated = [&bodies](const QString& className, const QString& method, const QRegularExpression& gate) {
             const QStringList found = bodies.value({className, method});

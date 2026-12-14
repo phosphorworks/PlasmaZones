@@ -26,12 +26,13 @@
 #include <QSignalSpy>
 #include <QTest>
 
-#include "dbus/controladaptor.h"
+#include <PhosphorPlacementDBus/ControlAdaptor.h>
 #include <PhosphorEngineRuntime/ControlService.h>
 
 #include <PhosphorProtocol/ServiceConstants.h>
 
 using namespace PlasmaZones;
+using namespace PhosphorPlacementDBus;
 
 class TestControlShortcuts : public QObject
 {
@@ -120,7 +121,7 @@ private Q_SLOTS:
         QVERIFY(bus.isConnected());
         QObject host;
         auto* service = new ControlService(nullptr, nullptr, nullptr, nullptr, &host);
-        auto* control = new ControlAdaptor(service, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, &host);
+        auto* control = new ControlAdaptor(service, &host);
         control->detach();
         const QString path = QStringLiteral("/TestControlReport");
         QVERIFY(bus.registerObject(path, &host));

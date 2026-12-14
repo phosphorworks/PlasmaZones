@@ -45,8 +45,8 @@
 #include <PhosphorZones/LayoutRegistry.h>
 
 #include <PhosphorEngineRuntime/DmabufThumbnail.h>
-#include "dbus/dbushelpers.h"
-#include "dbus/overlayadaptor.h"
+#include <PhosphorPlacementDBus/DBusHelpers.h>
+#include <PhosphorPlacementDBus/OverlayAdaptor.h>
 #include <PhosphorEngineRuntime/OverlayControlService.h>
 
 #include "helpers/BusPeer.h"
@@ -57,6 +57,7 @@
 #include "helpers/StubZoneDetector.h"
 
 using namespace PlasmaZones;
+using namespace PhosphorPlacementDBus;
 using PlasmaZones::TestHelpers::BusHost;
 using PlasmaZones::TestHelpers::BusPeer;
 using PlasmaZones::TestHelpers::isBusError;

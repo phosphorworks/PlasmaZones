@@ -49,7 +49,7 @@
 #include <PhosphorEngineRuntime/Enums.h>
 #include <PhosphorEngineRuntime/DropProxy.h>
 #include <PhosphorEngineRuntime/DragResolver.h>
-#include "dbus/windowdragadaptor.h"
+#include <PhosphorPlacementDBus/WindowDragAdaptor.h>
 #include <PhosphorEngineRuntime/WindowTracker.h>
 
 #include "helpers/BusPeer.h"
@@ -60,6 +60,7 @@
 #include "helpers/StubZoneDetector.h"
 
 using namespace PlasmaZones;
+using namespace PhosphorPlacementDBus;
 using PlasmaZones::TestHelpers::BusHost;
 using PlasmaZones::TestHelpers::BusPeer;
 using PlasmaZones::TestHelpers::IsolatedConfigGuard;

@@ -10,8 +10,7 @@ include(${PLASMAZONES_TEST_SUPPORT_DIR}/cmake/PlasmaZonesTestSupport.cmake)
 plasmazones_test_directory()
 
 # Include paths: this directory, for the helpers/ that only these tests use,
-# the daemon's plasmazones/src (source and build tree, for
-# plasmazones_dbus_export.h), and the sources of the settings app (with its
+# the daemon's plasmazones/src, and the sources of the settings app (with its
 # host tier and its build tree) and of the editor, which some contract tests
 # compile or read. Their relative paths do not collide. A target names only
 # the extra roots that it needs (the effect tree, a library's tests
@@ -19,7 +18,6 @@ plasmazones_test_directory()
 include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${PROJECT_SOURCE_DIR}/plasmazones/src
-    ${PROJECT_BINARY_DIR}/plasmazones/src
     ${PROJECT_SOURCE_DIR}/settings/src
     ${PROJECT_SOURCE_DIR}/settings/host/src
     ${PROJECT_BINARY_DIR}/settings
@@ -1849,21 +1847,21 @@ target_link_libraries(test_wta_convenience PRIVATE Qt6::Test Qt6::Core Qt6::DBus
 add_test(NAME test_wta_convenience COMMAND test_wta_convenience)
 
 add_executable(test_scrolling_adaptor dbus/test_scrolling_adaptor.cpp dbus/scrollingadaptortestfixture.h)
-target_link_libraries(test_scrolling_adaptor PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus
+target_link_libraries(test_scrolling_adaptor PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
                                                      PhosphorScrollEngine::PhosphorScrollEngine)
 add_test(NAME test_scrolling_adaptor COMMAND test_scrolling_adaptor)
 # The wire verbs (wheel pair, absolute setters), split out of the suite
 # above once it passed the size ceiling; same fixture header.
 add_executable(test_scrolling_adaptor_verbs dbus/test_scrolling_adaptor_verbs.cpp
                                             dbus/scrollingadaptortestfixture.h)
-target_link_libraries(test_scrolling_adaptor_verbs PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus
+target_link_libraries(test_scrolling_adaptor_verbs PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
                                                            PhosphorScrollEngine::PhosphorScrollEngine)
 add_test(NAME test_scrolling_adaptor_verbs COMMAND test_scrolling_adaptor_verbs)
 # The placement-map surfaces (stripModelJson, focusColumnAt, scrollViewByPx)
 # the Phosphor shell's strip map rides on; same fixture header.
 add_executable(test_scrolling_adaptor_map dbus/test_scrolling_adaptor_map.cpp
                                           dbus/scrollingadaptortestfixture.h)
-target_link_libraries(test_scrolling_adaptor_map PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus
+target_link_libraries(test_scrolling_adaptor_map PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
                                                          PhosphorScrollEngine::PhosphorScrollEngine)
 add_test(NAME test_scrolling_adaptor_map COMMAND test_scrolling_adaptor_map)
 
@@ -1953,7 +1951,7 @@ add_test(NAME test_wta_capture_guards COMMAND test_wta_capture_guards)
 # link as the capture guards.
 add_executable(test_wta_float_back_model dbus/test_wta_float_back_model.cpp)
 target_link_libraries(test_wta_float_back_model PRIVATE pz_test_fake_screens)
-target_link_libraries(test_wta_float_back_model PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus
+target_link_libraries(test_wta_float_back_model PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
                                                         PhosphorWorkspaces::PhosphorWorkspaces)
 add_test(NAME test_wta_float_back_model COMMAND test_wta_float_back_model)
 
@@ -2006,7 +2004,7 @@ add_test(NAME test_wta_bus_boundary COMMAND test_wta_bus_boundary)
 # the BusHost metaobject a stranger peer's batch is called through.
 add_executable(test_snap_adaptor_gates dbus/test_snap_adaptor_gates.cpp ${PLASMAZONES_TEST_SUPPORT_DIR}/helpers/BusPeer.h)
 target_link_libraries(test_snap_adaptor_gates PRIVATE pz_test_fake_screens)
-target_link_libraries(test_snap_adaptor_gates PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus
+target_link_libraries(test_snap_adaptor_gates PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
                                                       PhosphorWorkspaces::PhosphorWorkspaces)
 add_test(NAME test_snap_adaptor_gates COMMAND test_snap_adaptor_gates)
 
@@ -2108,7 +2106,7 @@ add_test(NAME test_wta_shell_surface COMMAND test_wta_shell_surface)
 # getWindowStatesForDesktop's desktop / sticky / screen filter and
 # findWindowByPid's most-recent-push tie-break.
 add_executable(test_wta_shell_desktop dbus/test_wta_shell_desktop.cpp)
-target_link_libraries(test_wta_shell_desktop PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus
+target_link_libraries(test_wta_shell_desktop PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
                       PhosphorSnapEngine::PhosphorSnapEngine)
 add_test(NAME test_wta_shell_desktop COMMAND test_wta_shell_desktop)
 
@@ -2116,7 +2114,7 @@ add_test(NAME test_wta_shell_desktop COMMAND test_wta_shell_desktop)
 # getShortcutsJson serializes the injected provider's rows and answers []
 # without one; shortcutsChanged relays notifyShortcutsChanged.
 add_executable(test_control_shortcuts dbus/test_control_shortcuts.cpp)
-target_link_libraries(test_control_shortcuts PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus)
+target_link_libraries(test_control_shortcuts PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus)
 add_test(NAME test_control_shortcuts COMMAND test_control_shortcuts)
 
 add_executable(test_settings_schema dbus/test_settings_schema.cpp)
@@ -2131,29 +2129,30 @@ add_test(NAME test_settings_schema COMMAND test_settings_schema)
 # what makes AUTOMOC generate its metaobject, and Qt finds the call context
 # through that metaobject's qt_metacast.
 add_executable(test_settings_adaptor_batch dbus/test_settings_adaptor_batch.cpp ${PLASMAZONES_TEST_SUPPORT_DIR}/helpers/BusPeer.h)
-target_link_libraries(test_settings_adaptor_batch PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus)
+target_link_libraries(test_settings_adaptor_batch PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus)
 add_test(NAME test_settings_adaptor_batch COMMAND test_settings_adaptor_batch)
 
 add_executable(test_adaptor_bus_context dbus/test_adaptor_bus_context.cpp ${PLASMAZONES_TEST_SUPPORT_DIR}/helpers/BusPeer.h)
-target_link_libraries(test_adaptor_bus_context PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus)
+target_link_libraries(test_adaptor_bus_context PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus)
 add_test(NAME test_adaptor_bus_context COMMAND test_adaptor_bus_context)
 
 # DbusHelpers::admitCompositorReport and CompositorBridgeAdaptor registration
 # over a private bus (#1155), plus a source tripwire tying every XML method
-# documented compositor-only to a gated slot. Links plasmazones_core only;
-# PhosphorProtocol arrives through it.
+# documented compositor-only to a gated slot. Links plasmazones_core and
+# PhosphorPlacementDBus, and PhosphorProtocol arrives through both.
 add_executable(test_compositor_only_gate dbus/test_compositor_only_gate.cpp ${PLASMAZONES_TEST_SUPPORT_DIR}/helpers/BusPeer.h)
-target_link_libraries(test_compositor_only_gate PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus)
+target_link_libraries(test_compositor_only_gate PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus)
 # PLASMAZONES_APP_SOURCE_DIR, not a path from __FILE__: without a unity build
 # __FILE__ is relative to the build directory, so it names nothing from the
 # test's working directory.
 target_compile_definitions(test_compositor_only_gate PRIVATE
     "PLASMAZONES_APP_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/..\""
-    "PHOSPHOR_SCREENS_SOURCE_DIR=\"${phosphor-libs_SOURCE_DIR}/libs/phosphor-screens\"")
+    "PHOSPHOR_SCREENS_SOURCE_DIR=\"${phosphor-libs_SOURCE_DIR}/libs/phosphor-screens\""
+    "PHOSPHOR_PLACEMENT_DBUS_SOURCE_DIR=\"${phosphor-engine-libs_SOURCE_DIR}/libs/phosphor-placement-dbus\"")
 add_test(NAME test_compositor_only_gate COMMAND test_compositor_only_gate)
 
 add_executable(test_compositor_bridge dbus/test_compositor_bridge.cpp)
-target_link_libraries(test_compositor_bridge PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus)
+target_link_libraries(test_compositor_bridge PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus)
 add_test(NAME test_compositor_bridge COMMAND test_compositor_bridge)
 
 # A blanket disconnect(sender, &Signal, this, nullptr) removes EVERY connection
@@ -2200,7 +2199,7 @@ add_test(NAME test_preset_registry_wiring COMMAND test_preset_registry_wiring)
 add_executable(test_dbus_contract_sync dbus/test_dbus_contract_sync.cpp)
 target_compile_definitions(test_dbus_contract_sync
                            PRIVATE PLASMAZONES_DBUS_XML_DIR="${PROJECT_SOURCE_DIR}/plasmazones/data/dbus")
-target_link_libraries(test_dbus_contract_sync PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus
+target_link_libraries(test_dbus_contract_sync PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
     plasmazones_settings_host)
 add_test(NAME test_dbus_contract_sync COMMAND test_dbus_contract_sync)
 
@@ -2224,7 +2223,7 @@ target_compile_definitions(test_settings_registry_contract
 # it stops the test depending on that staying true, per the note at the top of
 # this file.
 target_link_libraries(test_settings_registry_contract
-                      PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Gui plasmazones_core plasmazones_dbus
+                      PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Gui plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
                               PhosphorAnimation::PhosphorAnimation)
 add_test(NAME test_settings_registry_contract COMMAND test_settings_registry_contract)
 
@@ -2338,7 +2337,7 @@ add_test(NAME test_windowdrag_cross_screen COMMAND test_windowdrag_cross_screen)
 # registered over the bus retiring with its owner (${PLASMAZONES_TEST_SUPPORT_DIR}/helpers/BusPeer.h, listed
 # so AUTOMOC generates its BusHost metaobject).
 add_executable(test_windowdrag_drop_proxy dbus/test_windowdrag_drop_proxy.cpp ${PLASMAZONES_TEST_SUPPORT_DIR}/helpers/BusPeer.h)
-target_link_libraries(test_windowdrag_drop_proxy PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus
+target_link_libraries(test_windowdrag_drop_proxy PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
                                                          PhosphorSnapEngine::PhosphorSnapEngine)
 add_test(NAME test_windowdrag_drop_proxy COMMAND test_windowdrag_drop_proxy)
 
@@ -2365,7 +2364,7 @@ add_executable(test_layout_adaptor_signals dbus/test_layout_adaptor_signals.cpp)
 # PhosphorLayoutApi for LayoutId::makeAutotileId — both constructed directly
 # here, so name them rather than relying on the transitive pull through
 # plasmazones_core.
-target_link_libraries(test_layout_adaptor_signals PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus
+target_link_libraries(test_layout_adaptor_signals PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
                       PhosphorTiles::PhosphorTiles PhosphorZones::PhosphorZones
                       PhosphorLayoutApi::PhosphorLayoutApi PhosphorScreens::Runtime)
 add_test(NAME test_layout_adaptor_signals COMMAND test_layout_adaptor_signals)
@@ -2387,7 +2386,7 @@ add_test(NAME test_layout_adaptor_scrolling_template COMMAND test_layout_adaptor
 # benchmark output); use `ctest -LE bench` to exclude it — the LABELS
 # property below exists exactly for that.
 add_executable(bench_dbus_adaptors dbus/bench_dbus_adaptors.cpp)
-target_link_libraries(bench_dbus_adaptors PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus)
+target_link_libraries(bench_dbus_adaptors PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus)
 add_test(NAME bench_dbus_adaptors COMMAND bench_dbus_adaptors)
 # LABELS=bench so `ctest -L bench` can select it for a perf-regression run.
 # Note that nothing currently passes `-LE bench`: CI and a plain

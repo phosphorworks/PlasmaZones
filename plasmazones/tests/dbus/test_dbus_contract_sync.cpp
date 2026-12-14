@@ -11,8 +11,9 @@
  * PR-608 audit caught exactly the drift class that invites: a capability
  * documented against a deleted method, internal helpers exposed as bus slots,
  * and renamed args. This test pins, for every linkable handwritten
- * (XML, adaptor) pair — the daemon's fourteen plasmazones/src/dbus interfaces plus
- * phosphor-screens' org.phosphor_works.Placement.Screen (fifteen in total):
+ * (XML, adaptor) pair, the fourteen PhosphorPlacementDBus interfaces in
+ * phosphor-engine-libs plus phosphor-screens' org.phosphor_works.Placement.Screen
+ * (fifteen in total):
  *
  *  1. Every XML method exists as a bus-exposed metaobject method with
  *     matching in/out argument types, names, and return mapping.
@@ -56,29 +57,29 @@
 #include <QTest>
 #include <QXmlStreamReader>
 
-#include "dbus/autotileadaptor.h"
+#include <PhosphorPlacementDBus/AutotileAdaptor.h>
 #include "hostappadaptor.h"
 #include "hostidentity.h"
-#include "dbus/tilingadaptor.h"
-#include "dbus/scrollingadaptor.h"
-#include "dbus/compositorbridgeadaptor.h"
-#include "dbus/controladaptor.h"
-#include "dbus/layoutadaptor.h"
-#include "dbus/overlayadaptor.h"
-#include "dbus/settingsadaptor.h"
-#include "dbus/shaderadaptor.h"
-#include "dbus/snapadaptor.h"
-#include "dbus/windowdragadaptor.h"
-#include "dbus/ruleadaptor.h"
-#include "dbus/windowtrackingadaptor.h"
-#include "dbus/zonedetectionadaptor.h"
+#include <PhosphorPlacementDBus/TilingAdaptor.h>
+#include <PhosphorPlacementDBus/ScrollingAdaptor.h>
+#include <PhosphorPlacementDBus/CompositorBridgeAdaptor.h>
+#include <PhosphorPlacementDBus/ControlAdaptor.h>
+#include <PhosphorPlacementDBus/LayoutAdaptor.h>
+#include <PhosphorPlacementDBus/OverlayAdaptor.h>
+#include <PhosphorPlacementDBus/SettingsAdaptor.h>
+#include <PhosphorPlacementDBus/ShaderAdaptor.h>
+#include <PhosphorPlacementDBus/SnapAdaptor.h>
+#include <PhosphorPlacementDBus/WindowDragAdaptor.h>
+#include <PhosphorPlacementDBus/RuleAdaptor.h>
+#include <PhosphorPlacementDBus/WindowTrackingAdaptor.h>
+#include <PhosphorPlacementDBus/ZoneDetectionAdaptor.h>
 
 // The expected interface name comes from the constants clients call through, so
 // a typo or rename in a constant alone fails here instead of at runtime with
 // UnknownInterface.
 namespace Iface = PhosphorProtocol::Service::Interface;
 
-using namespace PlasmaZones;
+using namespace PhosphorPlacementDBus;
 
 namespace {
 
