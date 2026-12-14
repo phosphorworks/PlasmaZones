@@ -10,6 +10,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.6.3] - 2026-12-14
+
 ### Added
 
 - **The other columns of the scrolling strip move while you resize a column**: when you resize a column of the scrolling strip, the columns beside it now move with its edges during the resize. They stay next to the window, with the gap between them. Thus the window no longer covers them when it grows, and leaves no space when it shrinks. When the resize ends, the columns move on from where they are to the places that the strip gives them. Escape moves them back. Windows stacked in the same column change their size when the resize ends.
@@ -2909,7 +2911,8 @@ Initial packaged release. Wayland-only (X11 support removed). Requires KDE Plasm
 - Session restoration and rotation after login ([#66])
 - Window tracking: snap/restore behavior, zone clearing, startup timing, rotation zone ID matching, floating window exclusion
 
-[Unreleased]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.2...HEAD
+[Unreleased]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.3...HEAD
+[3.6.3]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.2...v3.6.3
 [3.6.2]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.1...v3.6.2
 [3.6.1]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.0...v3.6.1
 [3.6.0]: https://github.com/phosphorworks/PlasmaZones/compare/v3.5.5...v3.6.0
