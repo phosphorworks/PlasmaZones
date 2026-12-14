@@ -47,6 +47,7 @@
 #include "handlers/screenchangehandler.h"
 #include "handlers/snapassisthandler.h"
 #include "handlers/snaphandler.h"
+#include "compositor/resizefollow.h"
 #include "compositor/stripviewanimator.h"
 #include "compositor/scrolltabindicatorpainter.h"
 #include "compositor/windowanimator.h"
@@ -77,6 +78,7 @@ PlasmaZonesEffect::PlasmaZonesEffect()
     , m_motionClockFallback(std::make_unique<CompositorClock>(nullptr))
     , m_windowAnimator(std::make_unique<WindowAnimator>())
     , m_stripViewAnimator(std::make_unique<StripViewAnimator>())
+    , m_resizeFollow(std::make_unique<ResizeFollow>())
     , m_scrollTabPainter(std::make_unique<ScrollTabIndicatorPainter>())
     , m_shaderManager(this)
     , m_desktopTransition(this)

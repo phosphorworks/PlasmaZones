@@ -241,6 +241,10 @@ public:
     /// The strip view offset the paint and hit-test apply to one strip's band,
     /// by strip key.
     using ViewOffsetFor = std::function<QPointF(const QString& strip)>;
+    /// A paint shift of one indicator on top of its strip's view offset: the
+    /// offset of the column it labels while that column follows a resize of
+    /// another column (ResizeFollow). Null for an indicator that does not move.
+    using IndicatorShiftFor = std::function<QPointF(const ScrollTabIndicator& indicator)>;
     /// The absolute logical rect a strip's band is confined to, by strip key:
     /// a virtual screen's own rect, or a null rect for a strip the output's
     /// edge already bounds.
@@ -391,9 +395,14 @@ public:
     /// pixels the last pass painted are untouched by this one.
     /// With two bands on one output, true only when every band with
     /// indicators stands on screen.
+    /// @p shiftFor moves single indicators further. An indicator with a shift
+    /// is drawn from the same texture, scissored to its own rect, because the
+    /// texture holds every indicator of the band at its place in the model.
+    /// Hit-testing ignores the shift: it lasts only while the pointer drives a
+    /// resize, and for the hand-over after it.
     bool paint(KWin::LogicalOutput* output, const KWin::RenderTarget& renderTarget,
-               const KWin::RenderViewport& viewport, const KWin::Region& clipRegion,
-               const ViewOffsetFor& viewOffsetFor);
+               const KWin::RenderViewport& viewport, const KWin::Region& clipRegion, const ViewOffsetFor& viewOffsetFor,
+               const IndicatorShiftFor& shiftFor = {});
 
 private:
     /// Everything the painter keeps for one strip's band. The model half is
@@ -463,7 +472,7 @@ private:
     static QString pillIn(const PerStrip& entry, const QPointF& local);
     /// One band's draw (the body of paint()).
     bool paintStrip(PerStrip& entry, const KWin::RenderTarget& renderTarget, const KWin::RenderViewport& viewport,
-                    const KWin::Region& clipRegion, const QPointF& viewOffset);
+                    const KWin::Region& clipRegion, const QPointF& viewOffset, const IndicatorShiftFor& shiftFor);
     /// Retire @p entry's texture to the graveyard (no GL call).
     void retireTexture(PerStrip& entry);
     /// Delete retired textures; requires a current context.

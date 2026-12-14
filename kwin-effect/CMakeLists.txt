@@ -146,6 +146,7 @@ set(plasmazones_effect_SRCS
     plasmazoneseffect/window_metadata_connections.cpp
     plasmazoneseffect/window_moveresize_connections.cpp
     plasmazoneseffect/centered_resize.cpp
+    plasmazoneseffect/resize_follow.cpp
     plasmazoneseffect/window_desktop_connections.cpp
     plasmazoneseffect/window_context_hold.cpp
     plasmazoneseffect/daemon_bringup.cpp
@@ -237,6 +238,9 @@ set(plasmazones_effect_SRCS
     compositor/windowanimator.h
     compositor/stripviewanimator.cpp
     compositor/stripviewanimator.h
+    compositor/resizefollow.cpp
+    compositor/resizefollow.h
+    compositor/resizefollowdecisions.h
     compositor/scrolltabindicatorpainter.cpp
     compositor/scrolltabindicatorpainter_raster.cpp
     compositor/scrolltabindicatorpainter.h

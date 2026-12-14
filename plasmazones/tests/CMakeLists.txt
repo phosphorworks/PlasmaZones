@@ -2409,6 +2409,7 @@ set_tests_properties(bench_dbus_adaptors PROPERTIES LABELS "bench" TIMEOUT 900)
 #   test_tiling_state: TilingStateHelpers + WindowId tests
 #   test_decoration_manager: DecorationManager ownership/veto behavioral spec
 #   test_strip_view_animator: StripViewAnimator per-output view-spring behavior
+#   test_resize_follow: ResizeFollow paint offsets of a strip resize and their hand-over
 #   test_strip_motion_sampler: StripMotionSampler distance/speed sampling
 #   test_desktop_arrival_parks: the desktop-arrival park's cause bookkeeping
 #   test_window_context_edge: the desktop handler's edit classification
@@ -2451,6 +2452,16 @@ target_include_directories(test_strip_view_animator PRIVATE ${PROJECT_SOURCE_DIR
 target_link_libraries(test_strip_view_animator PRIVATE Qt6::Test PhosphorAnimation::PhosphorAnimation
                                                        PhosphorProtocol::Types)
 add_test(NAME test_strip_view_animator COMMAND test_strip_view_animator)
+
+# ResizeFollow and its rules (compositor/resizefollowdecisions.h): the paint
+# offsets that move the other columns of a strip with an interactive resize,
+# and their hand-over to the batch's legs. The same fake handles and
+# hand-driven clock as test_strip_view_animator above.
+add_executable(test_resize_follow compositor-common/test_resize_follow.cpp
+               ${PROJECT_SOURCE_DIR}/kwin-effect/compositor/resizefollow.cpp)
+target_include_directories(test_resize_follow PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
+target_link_libraries(test_resize_follow PRIVATE Qt6::Test PhosphorAnimation::PhosphorAnimation)
+add_test(NAME test_resize_follow COMMAND test_resize_follow)
 
 # The scrollEffectBehaviour value parser is header-only plain Qt (no KWin),
 # extracted from TilingHandler exactly so this suite exists — its three-way

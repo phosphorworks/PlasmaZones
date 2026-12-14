@@ -39,6 +39,8 @@
 
 #include <type_traits>
 
+#include "compositor/resizefollow.h"
+#include "compositor/scrolltabindicatorpainter.h"
 #include "compositor/stripviewanimator.h"
 #include "compositor/windowanimator.h"
 #include "paint_internal.h"
@@ -129,7 +131,9 @@ bool PlasmaZonesEffect::blocksDirectScanout() const
     // Adding a clause keyed on the map would instead block scanout for as
     // long as any column stays parked, which is the steady state of every
     // overflowing strip.
-    return m_stripViewAnimator->hasActiveAnimations() || m_stripTransition.isRunning();
+    // The resize follow translates columns in the composite path the same
+    // way, bounded by the resize and its hand-over.
+    return m_stripViewAnimator->hasActiveAnimations() || m_stripTransition.isRunning() || m_resizeFollow->isActive();
 }
 
 KWin::RenderDevice* PlasmaZonesEffect::currentPassRenderDevice() const
@@ -289,6 +293,8 @@ void PlasmaZonesEffect::prePaintScreen(KWin::ScreenPrePaintData& data)
     // Same tick, same clocks. One spring per scrolling output rather than one
     // per window, so the cost here is bounded by the monitor count.
     m_stripViewAnimator->advanceAnimations();
+    // The resize follow's decays, on the same clocks.
+    m_resizeFollow->advanceAnimations();
 
     // Vertex snapping tracks the animation state (see the initRenderingAndRegistries
     // note): None while a REDIRECTED window animates so its smooth translates keep
@@ -324,7 +330,7 @@ void PlasmaZonesEffect::prePaintScreen(KWin::ScreenPrePaintData& data)
     // also fixing this half would silently stop relaxing snapping for
     // transition-owned windows.
     const bool animationsInFlight = m_windowAnimator->hasActiveAnimations() || !m_shaderManager.empty()
-        || m_stripViewAnimator->hasActiveAnimations();
+        || m_stripViewAnimator->hasActiveAnimations() || m_resizeFollow->isActive();
     // The decoration probe can only return true when decorations exist — skip
     // the per-animation id derivation entirely on an undecorated desktop.
     //
@@ -338,6 +344,7 @@ void PlasmaZonesEffect::prePaintScreen(KWin::ScreenPrePaintData& data)
     // no redirected quad to protect.
     const bool redirectedAnimating = !m_shaderManager.empty()
         || (!m_windowDecorations.isEmpty() && m_stripViewAnimator->hasActiveAnimations())
+        || (!m_windowDecorations.isEmpty() && m_resizeFollow->isActive())
         || (!m_windowDecorations.isEmpty() && m_windowAnimator->hasAnimationMatching([this](KWin::EffectWindow* aw) {
                if (!aw || aw->isDeleted()) {
                    return false;
@@ -394,6 +401,11 @@ void PlasmaZonesEffect::prePaintScreen(KWin::ScreenPrePaintData& data)
             // and identity answers what an intersection would have to
             // approximate.
             if (!touchesThisOutput && m_stripViewAnimator->isAnimatingOnOutput(data.screen)) {
+                touchesThisOutput = true;
+            }
+            // The resize follow moves columns on its strip's output, and has
+            // no per-window bounds to sweep either.
+            if (!touchesThisOutput && m_resizeFollow->isActiveOnOutput(data.screen)) {
                 touchesThisOutput = true;
             }
             if (!touchesThisOutput) {
@@ -1476,6 +1488,14 @@ void PlasmaZonesEffect::prePaintWindow(KWin::RenderView* view, KWin::EffectWindo
         data.setTransformed();
     }
 
+    // A column that follows a resize (m_resizeFollow) is drawn away from its
+    // frame by the offset paintWindow adds to the view offset, so it needs the
+    // same TRANSFORMED treatment, under the same parked gate.
+    if (w && m_resizeFollow->isActive() && !parkedOffscreen && !m_resizeFollow->offsetFor(w).isNull()
+        && scrollManagedOutputFor(w)) {
+        data.setTransformed();
+    }
+
     OffscreenEffect::prePaintWindow(view, w, data);
 }
 
@@ -2121,8 +2141,22 @@ void PlasmaZonesEffect::paintScrollTabIndicators(const KWin::RenderTarget& rende
     // because the painter can refuse (a latched raster failure) and the pass
     // outcome must then say "nothing on screen" or pill input would answer
     // for invisible pills.
+    // A tabbed column that follows a resize (m_resizeFollow) takes its pills
+    // along. The active tab is the one painted, and the one that follows, so
+    // it answers for the column.
+    ScrollTabIndicatorPainter::IndicatorShiftFor shiftFor;
+    if (m_resizeFollow->isActive()) {
+        shiftFor = [follow = m_resizeFollow.get()](const ScrollTabIndicator& indicator) {
+            for (const ScrollTabPill& pill : indicator.tabs) {
+                if (pill.active) {
+                    return follow->offsetForWindowId(pill.windowId);
+                }
+            }
+            return QPointF();
+        };
+    }
     m_scrollTabBlitIssued =
-        m_scrollTabPainter->paint(out, renderTarget, viewport, clip, m_tilingHandler->scrollTabViewOffsets());
+        m_scrollTabPainter->paint(out, renderTarget, viewport, clip, m_tilingHandler->scrollTabViewOffsets(), shiftFor);
 }
 
 } // namespace PlasmaZones

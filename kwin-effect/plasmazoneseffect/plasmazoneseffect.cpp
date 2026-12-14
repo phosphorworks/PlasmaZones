@@ -8,6 +8,7 @@
 #include "handlers/dragtracker.h"
 #include "handlers/snaphandler.h"
 #include "compositor/scrolltabindicatorpainter.h"
+#include "compositor/resizefollow.h"
 #include "compositor/stripviewanimator.h"
 #include "compositor/windowanimator.h"
 #include "tilinghandler/tilinghandler.h"
@@ -209,7 +210,7 @@ bool PlasmaZonesEffect::isActive() const
     // lifetime (sole erase at windowDeleted).
     return m_dragTracker->isDragging() || m_windowAnimator->hasActiveAnimations() || !m_shaderManager.empty()
         || !m_windowDecorations.isEmpty() || m_desktopTransition.isRunning()
-        || m_stripViewAnimator->hasActiveAnimations() || m_stripTransition.isRunning()
+        || m_stripViewAnimator->hasActiveAnimations() || m_stripTransition.isRunning() || m_resizeFollow->isActive()
         || m_stripTransition.holdsCursorHide() || m_scrollTabPainter->hasAnyIndicators()
         || !m_scrollCorpseFreeze.isEmpty()
         // The POINTER pass, same two clauses and the same reasoning as the

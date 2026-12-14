@@ -142,6 +142,7 @@ class SnapAssistHandler;
 class CompositorClock;
 class WindowAnimator;
 class StripViewAnimator;
+class ResizeFollow;
 class ScrollTabIndicatorPainter;
 class DragTracker;
 class KWinHost;
@@ -1669,6 +1670,34 @@ private:
     /// On each step of that resize, move the other edge of a one-edge drag by the same distance, so the
     /// window is centered in the span during the drag at the size the client is sent.
     void applyCenteredResizeStep(KWin::EffectWindow* w, const QRectF& stepped);
+    /// The resize follow (resize_follow.cpp, ResizeFollow): the other columns of the strip of a resized column
+    /// move with it in the paint. Begin at the start of an interactive resize of @p w.
+    void beginResizeFollow(KWin::EffectWindow* w);
+    /// The resize is over (the hold drains, or Escape restored the start frame): stop following the frame. The
+    /// offsets hold for the strip's batch, until the hand-over deadline. With @p canceled they decay at once.
+    void freezeResizeFollow(bool canceled);
+    /// A strip batch carries @p carried and has started nothing yet: note where each of them that holds an offset
+    /// is painted. The hand-over deadline then waits for the batch to place them. Returns the batch's serial,
+    /// which the calls below take.
+    quint64 noteResizeFollowBases(const QVector<KWin::EffectWindow*>& carried);
+    /// The batch @p serial started its view legs: note how far they moved the paint of each window it noted.
+    void noteResizeFollowPrologue(quint64 serial);
+    /// The batch @p serial is about to apply @p w, maybe some stagger intervals after the prologue: note where it is
+    /// painted now. A window that holds an offset and has no note (it held none when the batch began) gets one.
+    void noteResizeFollowPreApply(KWin::EffectWindow* w, quint64 serial);
+    /// A newer command superseded the entry of @p w in the batch @p serial: drop the note that batch wrote, so
+    /// the deadline does not wait for an apply that never comes.
+    void dropResizeFollowNote(KWin::EffectWindow* w, quint64 serial);
+    /// The strip's batch placed @p w. Its held offset decays on the profile of the leg that the batch started,
+    /// from where the window was painted before the batch (the notes above). A window that the batch parked off
+    /// every output drops the offset.
+    void handOverResizeFollow(KWin::EffectWindow* w);
+    /// Release the held offsets that no batch carries, after kHandOverDeadlineMs. A carried one waits for its
+    /// apply, up to a cap of rounds (@p round counts them).
+    void armResizeFollowDeadline(int round);
+    /// Where @p w is painted now without its follow offset: the animator's rect, the park relocation and the
+    /// view offset, as the paint adds them.
+    QPointF resizeFollowBaseFor(KWin::EffectWindow* w) const;
 
     // The client's answer to its strip column (window_connections.cpp). The strip batch records each column it
     // delivers through recordStripOffer; readColumnAnswer reads the answer (the report to the engine, then the
@@ -2878,6 +2907,30 @@ private:
     /// profile of its own — the caller resolves the scrolling.view motion node
     /// per batch and hands it in.
     std::unique_ptr<StripViewAnimator> m_stripViewAnimator;
+    /// The paint offsets of the columns that follow an interactive resize of a strip column (resize_follow.cpp).
+    /// They add to the view offset, so every consumer of scrollViewOffsetFor sees them. They ride the same
+    /// per-output clocks as the view, with no fallback.
+    std::unique_ptr<ResizeFollow> m_resizeFollow;
+    /// The resized window's frame changes, while the follow tracks them.
+    QMetaObject::Connection m_resizeFollowWatch;
+    /// Bumped per follow, read by the hand-over deadline.
+    quint64 m_resizeFollowGeneration = 0;
+    /// The window whose resize the follow tracks, while it tracks. Compared only, never dereferenced: its
+    /// deletion ends the follow.
+    KWin::EffectWindow* m_resizeFollowSubject = nullptr;
+    /// What a strip batch noted of each window that holds an offset and that it carries: where it was painted
+    /// when the batch began, how far the batch's view legs moved that paint, and where it was painted just before
+    /// its own apply. The hand-over of the window takes its entry.
+    struct ResizeFollowNote
+    {
+        quint64 serial = 0;
+        QPointF base;
+        QPointF prologueShift;
+        std::optional<QPointF> preApply;
+    };
+    QHash<KWin::EffectWindow*, ResizeFollowNote> m_resizeFollowNotes;
+    /// The serial of the last strip batch that noted (noteResizeFollowBases).
+    quint64 m_resizeFollowBatchSerial = 0;
     /// Compositor-drawn scrolling tab indicators, one texture per output.
     /// The pills are WINDOW state (which tabs a column holds, which is
     /// shown), so they are painted here beside the windows they label, in

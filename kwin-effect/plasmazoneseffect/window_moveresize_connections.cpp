@@ -10,6 +10,8 @@
 #include "gestureenddecisions.h"
 #include "shader_internal.h"
 #include "compositor/iplacementtransport.h"
+#include "compositor/resizefollow.h"
+#include "compositor/resizefollowdecisions.h"
 #include "handlers/dragtracker.h"
 #include "handlers/screenchangehandler.h"
 #include "tilinghandler/tilinghandler.h"
@@ -63,6 +65,13 @@ void PlasmaZonesEffect::wireUserMoveResizeHandlers(KWin::EffectWindow* w)
         // (GitHub #652), and the context is what every metadata push reports
         // while an edit waits for the resize to end: the held stamp's when a
         // context hold already holds an edit, which its release hands over.
+        // A grabbed window is not painted with a follow offset while KWin
+        // moves or resizes it (scrollManagedFor). Drop what it still has from
+        // an earlier resize, so that the offset does not come back on top of
+        // where the grab leaves it.
+        if (window) {
+            m_resizeFollow->forget(window);
+        }
         if (window && window->isUserResize()) {
             if (m_resizeHold.window) {
                 // A new gesture settles the one before it.
@@ -76,6 +85,9 @@ void PlasmaZonesEffect::wireUserMoveResizeHandlers(KWin::EffectWindow* w)
             m_resizeHold.context = m_contextHold.holds.value(window).heldAxes != 0 ? stampContextFields(window)
                                                                                    : liveContextFields(window);
             requestCenteredResizeSpan(window);
+            // The other columns of a strip move with the resize in the paint
+            // (resize_follow.cpp).
+            beginResizeFollow(window);
         }
         // window.movement.move shader transition: KWin's interactive move is
         // its own animation system (Window::moveResize via pointer drag), but
@@ -311,6 +323,12 @@ void PlasmaZonesEffect::wireUserMoveResizeHandlers(KWin::EffectWindow* w)
             m_resizeHold.finished = true;
             m_resizeHold.requested = requested;
             m_resizeHold.commandStampAtFinish = m_daemonGate.commandStamps.current(window);
+            // Escape restores the start frame at once, and the columns that
+            // followed the resize go back with it. Any other end keeps
+            // following the frame until the client answers it (the drain).
+            if (ResizeFollowDecisions::endsWhereItBegan(requested, QRectF(m_resizeHold.startGeometry))) {
+                freezeResizeFollow(/*canceled=*/true);
+            }
             if (!requested.isValid()
                 || GestureEndDecisions::frameAnswersRequest(window->frameGeometry().size(), requested.size())) {
                 drainResizeHold(window->frameGeometry().toRect());
@@ -441,6 +459,9 @@ void PlasmaZonesEffect::drainResizeHold(const QRect& frame)
     KWin::EffectWindow* const w = m_resizeHold.window.data();
     const QRect start = m_resizeHold.startGeometry;
     const quint8 heldAxes = m_resizeHold.heldAxes;
+    // The frame the client answered is the last one the follow tracks. Its
+    // offsets now wait for the batch that this drain's report starts.
+    freezeResizeFollow(/*canceled=*/false);
     disconnect(m_resizeHold.ackWatch);
     disconnect(m_resizeHold.commitWatch);
     // Released FIRST: the bodies below must not see a hold.
