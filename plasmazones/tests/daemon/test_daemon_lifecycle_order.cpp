@@ -197,19 +197,20 @@ private Q_SLOTS:
 
         const QString withdraw = functionBody(source, QStringLiteral("void Daemon::withdrawFromBus()"));
         QVERIFY2(!withdraw.isEmpty(), "Daemon::withdrawFromBus() not found in daemon.cpp");
-        QVERIFY2(withdraw.contains(QStringLiteral("unregisterService(")),
-                 "Daemon::withdrawFromBus() no longer releases the bus name");
+        QVERIFY2(withdraw.contains(QStringLiteral("unregisterFromBus(")),
+                 "Daemon::withdrawFromBus() no longer releases the bus name through PlacementDBusHost");
 
         // Released anywhere else, the name could go before the runtime's
-        // shortcut release. Only withdrawFromBus and registerDBusService's own
-        // failure path may name it.
+        // shortcut release. Only withdrawFromBus may release it (and
+        // PlacementDBusHost::registerOnBus cleans up its own failure path).
         const QString stop = functionBody(source, QStringLiteral("void Daemon::stop()"));
         QVERIFY2(!stop.isEmpty(), "Daemon::stop() not found in daemon.cpp");
-        QVERIFY2(!stop.contains(QStringLiteral("unregisterService(")),
+        QVERIFY2(!stop.contains(QStringLiteral("unregisterFromBus("))
+                     && !stop.contains(QStringLiteral("unregisterService(")),
                  "Daemon::stop() must leave the bus name to withdrawFromBus, which runs after the shortcut release");
-        QVERIFY2(source.count(QStringLiteral("unregisterService(")) == 2,
-                 "daemon.cpp releases the bus name somewhere other than withdrawFromBus and the failed "
-                 "registration");
+        QVERIFY2(source.count(QStringLiteral("unregisterFromBus(")) == 1
+                     && !source.contains(QStringLiteral("unregisterService(")),
+                 "daemon.cpp releases the bus name somewhere other than withdrawFromBus");
 
         // Queued, the handler would run after stop() returned, and the name
         // would outlive the teardown it is supposed to precede.

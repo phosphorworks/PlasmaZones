@@ -59,12 +59,13 @@
 #include <PhosphorEngineRuntime/Settings.h>
 #include <PhosphorEngineRuntime/ShaderRegistry.h>
 #include "common/hostsettings.h"
-#include "dbus/settingsadaptor.h"
+#include <PhosphorPlacementDBus/SettingsAdaptor.h>
 #include <PhosphorEngineRuntime/SettingsService.h>
 
 #include <PhosphorAnimation/PhosphorProfileRegistry.h>
 
 using namespace PlasmaZones;
+using namespace PhosphorPlacementDBus;
 using PlasmaZones::TestHelpers::IsolatedConfigGuard;
 using PlasmaZones::TestHelpers::keysFetchedByEditor;
 using PlasmaZones::TestHelpers::keysFetchedByEffect;

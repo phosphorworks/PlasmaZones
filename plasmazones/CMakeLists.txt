@@ -1,9 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# plasmazonesd, the PlasmaZones daemon: its sources in src/ (with the D-Bus
-# adaptors of plasmazones_dbus), the data that it installs in data/, and the
-# test suite in tests/, which the root CMakeLists.txt adds after every program.
+# plasmazonesd, the PlasmaZones daemon: its sources in src/ link
+# PhosphorPlacementDBus from phosphor-engine-libs. This directory also holds
+# the installed data in data/ and the test suite in tests/, which the root
+# CMakeLists.txt adds after every program.
 # The data here also holds what the whole app shares: the translation catalogs,
 # the What's New list and the placement host descriptor.
 

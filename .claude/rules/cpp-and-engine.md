@@ -40,16 +40,16 @@ paths:
 - Include headers relative to each program's `src/` root (`"app/x.h"` in settings, `"host/x.h"` in daemon) and
   `"core/..."`, `"common/..."`, `"config/..."` for `plasmazones_core`.
 - Forward-declare in headers. Order includes: own header, project, KDE, Qt.
-- Put `PLASMAZONES_EXPORT` on public classes in `libs/plasmazones-core`. `plasmazones_dbus` defines its own
-  export macro. Libraries use `PHOSPHOR<LIB>_EXPORT`. `PLASMAZONES_EXPORT` is
-  undefined in library headers.
+- Put `PLASMAZONES_EXPORT` on public classes in `libs/plasmazones-core`. Libraries use `PHOSPHOR<LIB>_EXPORT`.
+  `PLASMAZONES_EXPORT` is undefined in library headers.
 - `QUuid::toString()` keeps braces everywhere except filesystem paths, which use `WithoutBraces`.
 - C++ uses `PhosphorI18n::tr()`. Never use `KLocalizedString`, `i18n()` or `i18nc()` in C++.
 
 ## D-Bus and tests
 
-- Daemon adaptors in `plasmazones/src/dbus` are hand-written `QDBusAbstractAdaptor` subclasses. Keep them synchronized
-  with `plasmazones/data/dbus/*.xml`. Only shell service libraries generate adaptors with `qt6_add_dbus_adaptor()`.
+- Placement D-Bus adaptors live in `PhosphorPlacementDBus` in `phosphor-engine-libs` as hand-written
+  `QDBusAbstractAdaptor` subclasses. Keep them synchronized with `plasmazones/data/dbus/*.xml`. Only shell service
+  libraries generate adaptors with `qt6_add_dbus_adaptor()`.
 - Use `QDBusConnection::sessionBus()` and `QVariantMap` for complex payloads.
 - Write Qt Test cases (`QTEST_MAIN`, `QCOMPARE`, `QVERIFY`) testing behavior over implementation. Mock D-Bus in daemon
   tests and cover edge cases (empty zones, overlapping zones, invalid coordinates).

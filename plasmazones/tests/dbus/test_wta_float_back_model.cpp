@@ -19,7 +19,7 @@
 #include "common/engineruntimenamespace.h"
 
 #include <PhosphorEngineRuntime/WindowTrackerInternal.h>
-#include "dbus/windowtrackingadaptor.h"
+#include <PhosphorPlacementDBus/WindowTrackingAdaptor.h>
 #include "helpers/ScreenDisablingResolver.h"
 #include "helpers/VirtualScreenTestHelpers.h"
 #include "helpers/WindowPlacementBuilders.h"
@@ -32,6 +32,8 @@
 #include <QSignalSpy>
 
 #include <optional>
+
+using PhosphorPlacementDBus::WindowTrackingAdaptor;
 
 /// The object an adaptor is exported through, as Daemon is: Qt sets a bus
 /// call's QDBusContext on it, not on the adaptor (DbusHelpers::busCaller).

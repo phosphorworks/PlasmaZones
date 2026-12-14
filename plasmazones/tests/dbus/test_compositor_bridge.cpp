@@ -20,7 +20,7 @@
 #include <QRectF>
 #include <memory>
 
-#include "dbus/compositorbridgeadaptor.h"
+#include <PhosphorPlacementDBus/CompositorBridgeAdaptor.h>
 
 #include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorEngineRuntime/ControlService.h>
@@ -36,6 +36,7 @@
 #include "helpers/LayoutRegistryTestHelpers.h"
 
 using namespace PlasmaZones;
+using namespace PhosphorPlacementDBus;
 using namespace PhosphorSnapEngine;
 using PlasmaZones::TestHelpers::IsolatedConfigGuard;
 

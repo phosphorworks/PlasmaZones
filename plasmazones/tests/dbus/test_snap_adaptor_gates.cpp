@@ -19,7 +19,7 @@
 #include "helpers/VirtualScreenTestHelpers.h"
 #include <PhosphorEngineRuntime/ControlService.h>
 #include <PhosphorEngineRuntime/SnapService.h>
-#include "dbus/snapadaptor.h"
+#include <PhosphorPlacementDBus/SnapAdaptor.h>
 #include "helpers/BusPeer.h"
 #include "helpers/ScreenDisablingResolver.h"
 
@@ -35,6 +35,7 @@
 
 namespace {
 
+using PhosphorPlacementDBus::SnapAdaptor;
 using PlasmaZones::TestHelpers::ScreenDisablingResolver;
 
 struct GateFixture : FloatBackFixture

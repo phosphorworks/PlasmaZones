@@ -12,45 +12,30 @@
 #include "common/hostsettings.h"
 #include <PhosphorEngineRuntime/Settings.h>
 #include <PhosphorEngineRuntime/EngineRuntime.h>
+#include "core/platform/supportreport.h"
 #include "host/kwinsurfacepresentation.h"
 #include "host/kwinworkspacehost.h"
 #include "host/plasmasystemosd.h"
 #include "host/plasmazonesapps.h"
 #include "host/shellcheatsheetbridge.h"
 #include "host/waylandidlesource.h"
-#include <PhosphorEngineRuntime/OverlayService.h>
 
-#include "dbus/autotileadaptor.h"
-#include "dbus/compositorbridgeadaptor.h"
-#include "dbus/controladaptor.h"
-#include "dbus/dbushelpers.h"
-#include "dbus/layoutadaptor.h"
-#include "dbus/overlayadaptor.h"
-#include "dbus/ruleadaptor.h"
-#include "dbus/scrollingadaptor.h"
-#include "dbus/settingsadaptor.h"
-#include "dbus/shaderadaptor.h"
-#include "dbus/snapadaptor.h"
-#include "dbus/tilingadaptor.h"
-#include "dbus/windowdragadaptor.h"
-#include "dbus/windowtrackingadaptor.h"
-#include "dbus/zonedetectionadaptor.h"
+#include <PhosphorPlacementDBus/CompositorBridgeAdaptor.h>
+#include <PhosphorPlacementDBus/PlacementDBusHost.h>
 
-#include <PhosphorEngineRuntime/SettingsConfigStore.h>
 #include <PhosphorEngineRuntime/Logging.h>
 
 #include <PhosphorAnimation/PhosphorCurve.h>
 #include <PhosphorLayer/defaults/PhosphorWaylandTransport.h>
 #include <PhosphorProtocol/ServiceConstants.h>
-#include <PhosphorScreens/DBusScreenAdaptor.h>
 #include <PhosphorScreens/PlasmaPanelSource.h>
 #include <PhosphorShortcuts/Factory.h>
 #include <PhosphorShortcuts/IBackend.h>
 #include <PhosphorWorkspaces/Plasma/Backends.h>
 
 #include <QDBusConnection>
-#include <QDBusError>
 #include <QGuiApplication>
+#include <QtConcurrent>
 
 namespace PlasmaZones {
 
@@ -134,9 +119,8 @@ Daemon::~Daemon()
         m_prepareForSleepConnected = false;
     }
     stop();
-    // The bindings are Qt children, which ~QObject destroys only after every
-    // member, the runtime included, is gone. Delete them while what they
-    // borrow is still alive.
+    // Reset m_dbusHost explicitly before releasing the runtime's host borrows
+    // and tearing down the runtime services it forwards to.
     deleteBindings();
     // The runtime stops in its own destructor too; release its borrows of the
     // hosts first, which are destroyed before it.
@@ -179,7 +163,7 @@ void Daemon::start()
     // Arm the compositor-bridge registration watchdog. See
     // BridgeWatchdogTimeoutMs for the grace-period rationale. Skip if the
     // effect already registered during init().
-    if (m_compositorBridge && !m_compositorBridge->isBridgeRegistered()) {
+    if (m_dbusHost && m_dbusHost->compositorBridge() && !m_dbusHost->compositorBridge()->isBridgeRegistered()) {
         m_bridgeWatchdogTimer.start(BridgeWatchdogTimeoutMs);
     }
 }
@@ -210,126 +194,52 @@ void Daemon::withdrawFromBus()
     // --replace or bus-activated successor sends once it owns the name (see
     // EngineRuntime::stop()). And no late call may land in the teardown the
     // runtime runs after this.
-    QDBusConnection bus = QDBusConnection::sessionBus();
-    bus.unregisterObject(QString(PhosphorProtocol::Service::ObjectPath));
-    bus.unregisterService(QString(PhosphorProtocol::Service::Name));
-
-    // The support report's sources are the runtime's engines and managers,
-    // which its stop() resets next.
-    if (m_controlAdaptor) {
-        m_controlAdaptor->detach();
-    }
-    // A `this`-capturing hook into a binding the runtime outlives.
-    if (m_windowTrackingAdaptor) {
-        m_windowTrackingAdaptor->setBridgeCallerCheck({});
+    if (m_dbusHost) {
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        m_dbusHost->unregisterFromBus(bus, /*unregisterServiceName=*/true);
     }
 }
 
 void Daemon::deleteBindings()
 {
-    // Not deleteLater(): init() runs before exec(), so no queued D-Bus
-    // dispatch can land mid-delete, and a deleteLater() would not be processed
-    // before the new set registers over the same interfaces on the same
-    // object, which Qt refuses for a second adaptor of one interface.
-    // Borrowers before borrowed: the control binding borrows the bridge.
-    delete m_controlAdaptor;
-    m_controlAdaptor = nullptr;
-    delete m_scrollingAdaptor;
-    m_scrollingAdaptor = nullptr;
-    delete m_autotileAdaptor;
-    m_autotileAdaptor = nullptr;
-    delete m_tilingAdaptor;
-    m_tilingAdaptor = nullptr;
-    delete m_snapAdaptor;
-    m_snapAdaptor = nullptr;
-    delete m_windowDragAdaptor;
-    m_windowDragAdaptor = nullptr;
-    delete m_screenAdaptor;
-    m_screenAdaptor = nullptr;
-    delete m_windowTrackingAdaptor;
-    m_windowTrackingAdaptor = nullptr;
-    delete m_zoneDetectionAdaptor;
-    m_zoneDetectionAdaptor = nullptr;
-    delete m_overlayAdaptor;
-    m_overlayAdaptor = nullptr;
-    delete m_compositorBridge;
-    m_compositorBridge = nullptr;
-    delete m_ruleAdaptor;
-    m_ruleAdaptor = nullptr;
-    delete m_shaderAdaptor;
-    m_shaderAdaptor = nullptr;
-    delete m_settingsAdaptor;
-    m_settingsAdaptor = nullptr;
-    delete m_layoutAdaptor;
-    m_layoutAdaptor = nullptr;
+    m_dbusHost.reset();
 }
 
 void Daemon::createBindings()
 {
     EngineRuntime* const rt = m_runtime.get();
-
-    m_layoutAdaptor = new LayoutAdaptor(rt->layoutService(), this);
-    m_settingsAdaptor = new SettingsAdaptor(rt->settingsService(), this);
     m_hostSettings->registerWith(rt->settingsService());
-    m_shaderAdaptor = new ShaderAdaptor(rt->shaderService(), this);
-    m_ruleAdaptor = new RuleAdaptor(rt->ruleService(), this);
 
-    // Compositor bridge: the compositor-agnostic window control protocol.
-    // Held as a member so the support report and the registration watchdog
-    // can query its state.
-    m_compositorBridge = new CompositorBridgeAdaptor(this);
-    connect(m_compositorBridge, &CompositorBridgeAdaptor::bridgeRegistered, this,
-            [this](const QString& compositorName, const QString&, const QStringList&) {
+    PhosphorPlacementDBus::HostOptions options;
+    options.mode = PhosphorPlacementDBus::HostMode::ExternalBridge;
+    options.supportReportProvider = [this](int sinceMinutes) -> QFuture<QString> {
+        EngineRuntime* const runtime = m_runtime.get();
+        if (!runtime || !runtime->screenManager() || !runtime->layoutManager() || !runtime->autotileEngine()) {
+            return {};
+        }
+        auto snapshot = SupportReport::collectSnapshot(runtime->screenManager(), runtime->layoutManager(),
+                                                       runtime->autotileEngine(), runtime->scrollEngine(),
+                                                       runtime->screenModeRouter());
+        if (m_dbusHost && m_dbusHost->compositorBridge()) {
+            const auto* bridge = m_dbusHost->compositorBridge();
+            snapshot.hasBridgeInfo = true;
+            snapshot.bridgeRegistered = bridge->isBridgeRegistered();
+            snapshot.bridgeName = bridge->bridgeName();
+            snapshot.bridgeVersion = bridge->bridgeVersion();
+            snapshot.bridgeCapabilities = bridge->bridgeCapabilities();
+        }
+        return QtConcurrent::run([snapshot = std::move(snapshot), sinceMinutes]() {
+            return SupportReport::generateFromSnapshot(snapshot, sinceMinutes);
+        });
+    };
+
+    m_dbusHost = std::make_unique<PhosphorPlacementDBus::PlacementDBusHost>(rt, std::move(options));
+    // PlacementDBusHost already notifies EngineRuntime::compositorConnected()
+    // before emitting externalBridgeRegistered. Only stop the watchdog here.
+    connect(m_dbusHost.get(), &PhosphorPlacementDBus::PlacementDBusHost::externalBridgeRegistered, this,
+            [this](const QString&, const QString&, const QStringList&) {
                 m_bridgeWatchdogTimer.stop();
-                m_runtime->compositorConnected(compositorName);
             });
-
-    // Also carries the KWin effect's thumbnail ingest.
-    //
-    // overlayVisibilityChanged is OUTBOUND ONLY: the binding relays
-    // OverlayService::visibilityChanged onto the bus for clients. Nothing here
-    // subscribes to it. Something once did, routing the signal straight back
-    // into showOverlay/hideOverlay, so every internal show or hide re-entered
-    // the service that had just emitted it: an unguarded feedback cycle.
-    // Inbound overlay control comes from the binding's own D-Bus methods.
-    m_overlayAdaptor = new OverlayAdaptor(rt->overlayControlService(), rt->overlayService(), this);
-    // A bridge registers only from the compositor's own process, the one the
-    // thumbnail entries are held to, so no other peer can take the
-    // registration first and keep KWin out (#1155). Both are children of
-    // this daemon and go together.
-    m_compositorBridge->setCompositorIdentityCheck([overlay = m_overlayAdaptor](const QString& busName) {
-        return overlay->isCompositorPeer(busName);
-    });
-
-    m_zoneDetectionAdaptor = new ZoneDetectionAdaptor(rt->zoneQueryService(), this);
-
-    m_windowTrackingAdaptor = new WindowTrackingAdaptor(rt->windowTracker(), this);
-    // The compositor bridge's screen-form floats act on the window where it
-    // is; any other bus caller's are gated as the screenless verb is (F1108).
-    m_windowTrackingAdaptor->setBridgeCallerCheck([adaptor = m_windowTrackingAdaptor](const QString& busName) {
-        return DbusHelpers::isBridgeCaller(adaptor, busName);
-    });
-
-    // DBusScreenAdaptor::setVirtualScreenConfig writes to Settings (the source
-    // of truth) through the runtime's single SettingsConfigStore, shared with
-    // its screen manager and virtual-screen swapper. One store per process,
-    // one change-signal channel, no parallel Settings observer.
-    m_screenAdaptor = new PhosphorScreens::DBusScreenAdaptor(rt->screenManager(), rt->virtualScreenStore(), this);
-    // Its compositor reports answer to the registered bridge through the same
-    // gate as the daemon's own compositor-only slots (#1155).
-    m_screenAdaptor->setCompositorReportGate([adaptor = m_screenAdaptor](QLatin1StringView member) {
-        return DbusHelpers::admitCompositorReport(adaptor, member);
-    });
-
-    m_windowDragAdaptor = new WindowDragAdaptor(rt->dragResolver(), this);
-    m_snapAdaptor = new SnapAdaptor(rt->snapService(), this);
-    m_tilingAdaptor = new TilingAdaptor(rt->tilingService(), this);
-    m_autotileAdaptor = new AutotileAdaptor(rt->autotileService(), this);
-    m_scrollingAdaptor = new ScrollingAdaptor(rt->scrollingService(), this);
-
-    m_controlAdaptor =
-        new ControlAdaptor(rt->controlService(), rt->layoutManager(), rt->autotileEngine(), rt->screenManager(),
-                           m_compositorBridge, rt->scrollEngine(), rt->screenModeRouter(), this);
 }
 
 bool Daemon::registerDBusService()
@@ -340,42 +250,7 @@ bool Daemon::registerDBusService()
         return false;
     }
 
-    // Claim the well-known name. In this process the claim has ALREADY been made:
-    // main() registers the name as its single-instance gate, before constructing
-    // the Daemon, because that is the only place a duplicate start can exit 0
-    // cheaply (exiting non-zero there would put systemd's Restart=on-failure into
-    // a loop on every duplicate autostart). registerService on a name the same
-    // connection already owns returns true, so this call is the confirmation step,
-    // not a second claim.
-    //
-    // It is kept rather than assumed because init() must not register its object
-    // against a name this process does not hold, and because withdrawFromBus()
-    // releases the name, so any future re-init needs the claim to happen here.
-    //
-    // There is deliberately no retry loop. An earlier version backed off over
-    // 300 ms and classified ServiceUnknown/NoReply as transient, but none of that
-    // is reachable: main() has already completed a successful round trip to the
-    // bus, so by the time init() runs the bus is up and the name is ours. A false
-    // here means the ordering above changed, which is a programming error and
-    // wants a clear message, not a sleep.
-    if (!bus.registerService(QString(PhosphorProtocol::Service::Name))) {
-        const QDBusError error = bus.lastError();
-        if (error.type() == QDBusError::NoError) {
-            qCCritical(lcDaemon) << "Failed to register D-Bus service=" << PhosphorProtocol::Service::Name
-                                 << "— the name is owned by another connection. main() claims it before"
-                                 << "constructing the Daemon, so reaching this means that gate was bypassed.";
-        } else {
-            qCCritical(lcDaemon) << "Failed to register D-Bus service=" << PhosphorProtocol::Service::Name
-                                 << "error=" << error.message() << "type=" << error.type();
-        }
-        return false;
-    }
-
-    if (!bus.registerObject(QString(PhosphorProtocol::Service::ObjectPath), this)) {
-        const QDBusError error = bus.lastError();
-        qCCritical(lcDaemon) << "Failed to register D-Bus object=" << PhosphorProtocol::Service::ObjectPath
-                             << "error=" << error.message();
-        bus.unregisterService(QString(PhosphorProtocol::Service::Name));
+    if (!m_dbusHost || !m_dbusHost->registerOnBus(bus, /*registerServiceName=*/true)) {
         return false;
     }
 

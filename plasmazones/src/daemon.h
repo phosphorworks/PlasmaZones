@@ -15,20 +15,19 @@
 
 #include <PhosphorAnimation/QtQuickClockManager.h>
 
-#include <QDBusContext>
 #include <QObject>
 #include <QString>
 #include <QTimer>
 
 #include <memory>
 
-namespace PhosphorScreens {
-class DBusScreenAdaptor;
-}
-
 namespace PhosphorEngineRuntime {
 class EngineRuntime;
 } // namespace PhosphorEngineRuntime
+
+namespace PhosphorPlacementDBus {
+class PlacementDBusHost;
+} // namespace PhosphorPlacementDBus
 
 namespace PlasmaZones {
 
@@ -37,29 +36,11 @@ class KWinWorkspaceHost;
 class PlasmaSystemOsd;
 class PlasmaZonesApps;
 class ShellCheatsheetBridge;
-class AutotileAdaptor;
-class CompositorBridgeAdaptor;
-class ControlAdaptor;
-class LayoutAdaptor;
-class OverlayAdaptor;
-class RuleAdaptor;
-class ScrollingAdaptor;
-class SettingsAdaptor;
-class ShaderAdaptor;
-class SnapAdaptor;
-class TilingAdaptor;
-class WindowDragAdaptor;
-class WindowTrackingAdaptor;
-class ZoneDetectionAdaptor;
 
 /**
  * @brief plasmazonesd: an EngineRuntime bound to the session bus beside KWin.
- *
- * A QDBusContext because Qt sets a bus call's context on the exported object,
- * not on the adaptor it reaches (DbusHelpers::busCaller), and every binding
- * below is a child of this object for that reason.
  */
-class Daemon : public QObject, public QDBusContext
+class Daemon : public QObject
 {
     Q_OBJECT
 
@@ -146,31 +127,10 @@ private:
     // The Phosphor shell's cheatsheet, over its local socket.
     std::unique_ptr<ShellCheatsheetBridge> m_shellCheatsheet;
 
-    // The bus bindings of the runtime's services. QDBusAbstractAdaptor children
-    // of this object (raw pointers). Each forwards to a service the runtime
-    // owns, through a QPointer, and is deleted before the next init() rebuilds
-    // those services.
-    LayoutAdaptor* m_layoutAdaptor = nullptr;
-    SettingsAdaptor* m_settingsAdaptor = nullptr;
-    ShaderAdaptor* m_shaderAdaptor = nullptr;
-    RuleAdaptor* m_ruleAdaptor = nullptr;
-    OverlayAdaptor* m_overlayAdaptor = nullptr;
-    ZoneDetectionAdaptor* m_zoneDetectionAdaptor = nullptr;
-    WindowTrackingAdaptor* m_windowTrackingAdaptor = nullptr;
-    WindowDragAdaptor* m_windowDragAdaptor = nullptr;
-    SnapAdaptor* m_snapAdaptor = nullptr;
-    TilingAdaptor* m_tilingAdaptor = nullptr;
-    AutotileAdaptor* m_autotileAdaptor = nullptr;
-    ScrollingAdaptor* m_scrollingAdaptor = nullptr;
-    // Also carries the support report and quit; stop() detaches its borrows of
-    // the runtime's engines before the runtime resets them.
-    ControlAdaptor* m_controlAdaptor = nullptr;
-
-    // The KWin plugin's protocol endpoints. The compositor bridge holds only
-    // plain state; the screen adaptor writes the virtual-screen configuration
-    // through the runtime's store.
-    CompositorBridgeAdaptor* m_compositorBridge = nullptr;
-    PhosphorScreens::DBusScreenAdaptor* m_screenAdaptor = nullptr;
+    // Shared org.phosphor_works.Placement D-Bus host and its 15 adaptors.
+    // Destroyed before the runtime and before every re-init(), while the
+    // services the adaptors forward to are still alive.
+    std::unique_ptr<PhosphorPlacementDBus::PlacementDBusHost> m_dbusHost;
 
     QTimer m_bridgeWatchdogTimer;
     // Grace period (ms) for the KWin effect to register as a compositor bridge

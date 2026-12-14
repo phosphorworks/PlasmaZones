@@ -37,7 +37,7 @@
 
 #include <limits>
 
-#include "dbus/layoutadaptor.h"
+#include <PhosphorPlacementDBus/LayoutAdaptor.h>
 #include <PhosphorEngineRuntime/LayoutService.h>
 #include <PhosphorScreens/ScreenIdentity.h>
 #include <PhosphorZones/AssignmentEntry.h>
@@ -63,6 +63,7 @@
 #include <memory>
 
 using namespace PlasmaZones;
+using namespace PhosphorPlacementDBus;
 using PlasmaZones::TestHelpers::IsolatedConfigGuard;
 
 namespace {

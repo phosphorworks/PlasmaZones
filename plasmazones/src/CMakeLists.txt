@@ -1,93 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# plasmazonesd, the PlasmaZones daemon, and plasmazones_dbus, the D-Bus adaptors
-# that only the daemon (and the tests) link.
-
-include(GenerateExportHeader)
-
-include(GenerateExportHeader)
+# plasmazonesd, the PlasmaZones daemon. Its org.phosphor_works.Placement D-Bus
+# surface comes from PhosphorPlacementDBus in phosphor-engine-libs.
 
 # QTP0004: All QML files are explicitly listed in qt_add_qml_module.
 qt_policy(SET QTP0004 NEW)
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# D-Bus adaptors (plasmazonesd's bus surface over the runtime's services)
-# ═══════════════════════════════════════════════════════════════════════════════
-# The QDBusAbstractAdaptor bindings in dbus/, apart from plasmazones_core so
-# that the core holds no bus surface of its own. They bind phosphor-libs'
-# engine runtime to the session bus, which knows nothing of them. Only the
-# daemon links this, and the unit tests that drive an adaptor.
-set(plasmazones_dbus_SRCS
-    dbus/dbushelpers.cpp
-    dbus/layoutadaptor.cpp
-    dbus/layoutadaptor.h
-    dbus/settingsadaptor.cpp
-    dbus/settingsadaptor.h
-    dbus/shaderadaptor.cpp
-    dbus/shaderadaptor.h
-    dbus/compositorbridgeadaptor.cpp
-    dbus/compositorbridgeadaptor.h
-    dbus/controladaptor.cpp
-    dbus/controladaptor.h
-    dbus/overlayadaptor.cpp
-    dbus/overlayadaptor.h
-    dbus/zonedetectionadaptor.cpp
-    dbus/zonedetectionadaptor.h
-    dbus/ruleadaptor.cpp
-    dbus/ruleadaptor.h
-    dbus/windowtrackingadaptor.cpp
-    dbus/windowtrackingadaptor.h
-    dbus/windowdragadaptor.cpp
-    dbus/windowdragadaptor.h
-    dbus/scrollingadaptor.cpp
-    dbus/scrollingadaptor.h
-    dbus/autotileadaptor.cpp
-    dbus/autotileadaptor.h
-    dbus/tilingadaptor.cpp
-    dbus/tilingadaptor.h
-    dbus/snapadaptor.cpp
-    dbus/snapadaptor.h
-    dbus/dbushelpers.h
-)
-
-add_library(plasmazones_dbus SHARED ${plasmazones_dbus_SRCS})
-
-generate_export_header(plasmazones_dbus
-    EXPORT_FILE_NAME plasmazones_dbus_export.h
-    EXPORT_MACRO_NAME PLASMAZONES_DBUS_EXPORT
-)
-
-target_link_libraries(plasmazones_dbus
-    PUBLIC
-        plasmazones_core
-        Qt6::DBus
-        PhosphorProtocol::PhosphorProtocol
-    PRIVATE
-        # ControlAdaptor::generateSupportReport builds its report off the GUI thread.
-        Qt6::Concurrent
-        # OverlayAdaptor::compositor reads the Wayland connection's fd to name
-        # the compositor process (wl_display_get_fd).
-        Wayland::Client
-)
-
-target_include_directories(plasmazones_dbus
-    PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
-        $<INSTALL_INTERFACE:include/plasmazones>
-)
-
-# Versioned SONAME, as plasmazones_core.
-set_target_properties(plasmazones_dbus PROPERTIES
-    VERSION ${PROJECT_VERSION}
-    SOVERSION 1
-)
-
-# Beside the embedded Phosphor libraries it links, which it finds in its own
-# directory.
-set_target_properties(plasmazones_dbus PROPERTIES INSTALL_RPATH "$ORIGIN")
-install(TARGETS plasmazones_dbus LIBRARY DESTINATION ${PLASMAZONES_PRIVATE_LIBDIR} NAMELINK_SKIP)
 
 # Daemon executable
 set(plasmazones_daemon_SRCS
@@ -127,7 +45,7 @@ add_executable(plasmazonesd ${plasmazones_daemon_SRCS})
 target_link_libraries(plasmazonesd
     PRIVATE
         plasmazones_core
-        plasmazones_dbus  # the bus surface: every adaptor the daemon registers
+        PhosphorPlacementDBus::PhosphorPlacementDBus  # shared org.phosphor_works.Placement D-Bus host and adaptors
         PhosphorZoneRendering::PhosphorZoneRendering
         # org.phosphor.zonerendering: ZoneShaderItem and ZoneShaderRenderer,
         # which the zone overlay draws with.
