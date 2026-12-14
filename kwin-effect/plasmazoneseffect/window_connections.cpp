@@ -5,6 +5,7 @@
 #include "shader_internal.h"
 #include "paint_internal.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 #include "compositor/windowanimator.h"
 #include "handlers/dragtracker.h"
 #include "handlers/instantrestoredecisions.h"
@@ -13,6 +14,7 @@
 
 #include <PhosphorAnimation/ProfilePaths.h>
 #include <PhosphorAnimation/RetargetPolicy.h>
+#include <PhosphorProtocol/ServiceConstants.h>
 
 #include <effect/effecthandler.h>
 #include <wayland/surface.h>
@@ -90,7 +92,7 @@ void PlasmaZonesEffect::setupWindowConnections(KWin::EffectWindow* w)
             || !m_daemonGate.serviceRegistered) {
             return;
         }
-        PhosphorProtocol::ClientHelpers::fireAndForget(
+        m_placementTransport->callFireAndForget(
             this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("storePreTileGeometry"),
             {windowId, geom.x(), geom.y(), geom.width(), geom.height(), getWindowScreenId(window),
              /*overwrite=*/true},

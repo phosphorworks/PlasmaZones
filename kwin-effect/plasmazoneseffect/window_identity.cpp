@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "plasmazoneseffect.h"
+#include "compositor/iplacementtransport.h"
 
 #include "window_query.h"
 
 #include <PhosphorAnimation/ProfilePaths.h>
 #include <PhosphorIdentity/WindowId.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 
 #include <virtualdesktops.h>
@@ -317,11 +317,11 @@ void PlasmaZonesEffect::pushWindowMetadata(KWin::EffectWindow* w, bool includeEx
     }
 
     // Fire-and-forget — the daemon side is idempotent.
-    PhosphorProtocol::ClientHelpers::fireAndForget(this, PhosphorProtocol::Service::Interface::WindowTracking,
-                                                   QStringLiteral("setWindowMetadata"),
-                                                   {instanceId, appId, desktopFile, title, windowRole, pid,
-                                                    context.virtualDesktop, context.activity, windowType, extended},
-                                                   QStringLiteral("setWindowMetadata"));
+    m_placementTransport->callFireAndForget(this, PhosphorProtocol::Service::Interface::WindowTracking,
+                                            QStringLiteral("setWindowMetadata"),
+                                            {instanceId, appId, desktopFile, title, windowRole, pid,
+                                             context.virtualDesktop, context.activity, windowType, extended},
+                                            QStringLiteral("setWindowMetadata"));
     // Every caption the daemon is sent, by either push, so pushCaptionOnly's
     // de-dupe compares against what the daemon holds (F170, F345).
     m_lastPushedCaption.insert(w, title);
@@ -381,7 +381,7 @@ void PlasmaZonesEffect::flushPendingFrameGeometry()
             continue;
         }
         const QRect& geo = it.value().geometry;
-        PhosphorProtocol::ClientHelpers::fireAndForget(
+        m_placementTransport->callFireAndForget(
             this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("setFrameGeometry"),
             {it.key(), geo.x(), geo.y(), geo.width(), geo.height()}, QStringLiteral("setFrameGeometry"));
     }

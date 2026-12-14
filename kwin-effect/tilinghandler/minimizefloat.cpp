@@ -16,16 +16,14 @@
 #include "tilinghandler.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 #include "handlers/snaphandler.h" // cross-mode minimize-float adoption
 #include <PhosphorProtocol/ServiceConstants.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 
 #include <effect/effect.h> // Effect::animationTime, the deferred-unfloat grace
 #include <effect/effecthandler.h>
 #include <effect/effectwindow.h>
 
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QLoggingCategory>
 #include <QPointer>
 #include <QTimer>
@@ -146,58 +144,47 @@ bool TilingHandler::dispatchUnminimizeUnfloat(const QString& windowId, const QSt
         return false;
     }
     const quint64 requestGeneration = m_unfloatInFlight.value(windowId);
-    auto* watcher =
-        new QDBusPendingCallWatcher(PhosphorProtocol::ClientHelpers::asyncCall(
-                                        PhosphorProtocol::Service::Interface::WindowTracking,
-                                        QStringLiteral("setWindowFloatingForScreen"), {windowId, screenId, false}),
-                                    this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, windowId, requestGeneration](QDBusPendingCallWatcher* w) {
-                w->deleteLater();
-                const auto inFlight = m_unfloatInFlight.constFind(windowId);
-                if (inFlight == m_unfloatInFlight.constEnd() || inFlight.value() != requestGeneration) {
-                    return;
-                }
-                if (w->isError()) {
-                    m_unfloatInFlight.remove(windowId);
-                    m_minimizeFloatedWindows.insert(windowId);
-                    qCWarning(lcEffect) << "Autotile: unfloat request failed for" << windowId << ':'
-                                        << w->error().message();
-                    scheduleUnminimizeUnfloatRetry(windowId);
-                    return;
-                }
+    m_effect->placementTransport()->callAsync(
+        this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("setWindowFloatingForScreen"),
+        {windowId, screenId, false}, [this, windowId, requestGeneration](const TransportReply& reply) {
+            const auto inFlight = m_unfloatInFlight.constFind(windowId);
+            if (inFlight == m_unfloatInFlight.constEnd() || inFlight.value() != requestGeneration) {
+                return;
+            }
+            if (!reply.ok) {
+                m_unfloatInFlight.remove(windowId);
+                m_minimizeFloatedWindows.insert(windowId);
+                qCWarning(lcEffect) << "Autotile: unfloat request failed for" << windowId << ':' << reply.errorMessage;
+                scheduleUnminimizeUnfloatRetry(windowId);
+                return;
+            }
 
-                auto* stateWatcher = new QDBusPendingCallWatcher(
-                    PhosphorProtocol::ClientHelpers::asyncCall(PhosphorProtocol::Service::Interface::WindowTracking,
-                                                               QStringLiteral("queryWindowFloating"), {windowId}),
-                    this);
-                connect(stateWatcher, &QDBusPendingCallWatcher::finished, this,
-                        [this, windowId, requestGeneration](QDBusPendingCallWatcher* stateCall) {
-                            stateCall->deleteLater();
-                            const auto current = m_unfloatInFlight.constFind(windowId);
-                            if (current == m_unfloatInFlight.constEnd() || current.value() != requestGeneration) {
-                                return;
-                            }
-                            QDBusPendingReply<bool> reply = *stateCall;
-                            if (!reply.isValid()) {
-                                m_unfloatInFlight.remove(windowId);
-                                m_minimizeFloatedWindows.insert(windowId);
-                                scheduleUnminimizeUnfloatRetry(windowId);
-                                return;
-                            }
-                            if (reply.value()) {
-                                m_unfloatInFlight.remove(windowId);
-                                m_minimizeFloatedWindows.insert(windowId);
-                                scheduleUnminimizeUnfloatRetry(windowId);
-                                return;
-                            }
-                            m_unfloatInFlight.remove(windowId);
-                            m_minimizeFloatedWindows.remove(windowId);
-                            m_minimizeFloatMarks.remove(windowId);
-                            m_unfloatRetryAttempts.remove(windowId);
-                            m_effect->slotWindowFloatingChanged(windowId, false, QString());
-                        });
-            });
+            m_effect->placementTransport()->callAsync(
+                this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("queryWindowFloating"),
+                {windowId}, [this, windowId, requestGeneration](const TransportReply& stateReply) {
+                    const auto current = m_unfloatInFlight.constFind(windowId);
+                    if (current == m_unfloatInFlight.constEnd() || current.value() != requestGeneration) {
+                        return;
+                    }
+                    if (!stateReply.ok || stateReply.count() < 1) {
+                        m_unfloatInFlight.remove(windowId);
+                        m_minimizeFloatedWindows.insert(windowId);
+                        scheduleUnminimizeUnfloatRetry(windowId);
+                        return;
+                    }
+                    if (stateReply.argAt<bool>(0)) {
+                        m_unfloatInFlight.remove(windowId);
+                        m_minimizeFloatedWindows.insert(windowId);
+                        scheduleUnminimizeUnfloatRetry(windowId);
+                        return;
+                    }
+                    m_unfloatInFlight.remove(windowId);
+                    m_minimizeFloatedWindows.remove(windowId);
+                    m_minimizeFloatMarks.remove(windowId);
+                    m_unfloatRetryAttempts.remove(windowId);
+                    m_effect->slotWindowFloatingChanged(windowId, false, QString());
+                });
+        });
     return true;
 }
 
@@ -287,7 +274,7 @@ void TilingHandler::claimAlreadyMinimizedAsFloated(KWin::EffectWindow* w, const 
         // load-bearing: isMinimizeFloated also covers m_unfloatInFlight, and
         // a float=true re-assert racing a live unfloat would countermand it.
         if (m_effect->m_daemonGate.serviceRegistered && !m_unfloatInFlight.contains(windowId)) {
-            PhosphorProtocol::ClientHelpers::fireAndForget(
+            m_effect->placementTransport()->callFireAndForget(
                 m_effect, PhosphorProtocol::Service::Interface::WindowTracking,
                 QStringLiteral("setWindowFloatingForScreen"), {windowId, screenId, true},
                 QStringLiteral("setWindowFloatingForScreen"));
@@ -313,7 +300,7 @@ void TilingHandler::claimAlreadyMinimizedAsFloated(KWin::EffectWindow* w, const 
             m_minimizeFloatMarks.markUntiled(windowId);
             applyFloatCleanup(windowId);
             if (m_effect->m_daemonGate.serviceRegistered) {
-                PhosphorProtocol::ClientHelpers::fireAndForget(
+                m_effect->placementTransport()->callFireAndForget(
                     m_effect, PhosphorProtocol::Service::Interface::WindowTracking,
                     QStringLiteral("setWindowFloatingForScreen"), {windowId, screenId, true},
                     QStringLiteral("setWindowFloatingForScreen"));
@@ -342,10 +329,10 @@ void TilingHandler::claimAlreadyMinimizedAsFloated(KWin::EffectWindow* w, const 
     // into an old zone rect.
     applyFloatCleanup(windowId);
     if (m_effect->m_daemonGate.serviceRegistered) {
-        PhosphorProtocol::ClientHelpers::fireAndForget(m_effect, PhosphorProtocol::Service::Interface::WindowTracking,
-                                                       QStringLiteral("setWindowFloatingForScreen"),
-                                                       {windowId, screenId, true},
-                                                       QStringLiteral("setWindowFloatingForScreen"));
+        m_effect->placementTransport()->callFireAndForget(
+            m_effect, PhosphorProtocol::Service::Interface::WindowTracking,
+            QStringLiteral("setWindowFloatingForScreen"), {windowId, screenId, true},
+            QStringLiteral("setWindowFloatingForScreen"));
     }
 }
 
@@ -389,7 +376,7 @@ void TilingHandler::slotWindowMinimizedChanged(KWin::EffectWindow* w)
             m_minimizeFloatedWindows.insert(windowId);
             qCInfo(lcEffect) << "Autotile: re-minimize countermanding in-flight unfloat:" << windowId;
             if (m_effect->m_daemonGate.serviceRegistered) {
-                PhosphorProtocol::ClientHelpers::fireAndForget(
+                m_effect->placementTransport()->callFireAndForget(
                     m_effect, PhosphorProtocol::Service::Interface::WindowTracking,
                     QStringLiteral("setWindowFloatingForScreen"), {windowId, screenId, true},
                     QStringLiteral("setWindowFloatingForScreen"));
@@ -452,7 +439,7 @@ void TilingHandler::slotWindowMinimizedChanged(KWin::EffectWindow* w)
                              << screenId;
 
             if (m_effect->m_daemonGate.serviceRegistered) {
-                PhosphorProtocol::ClientHelpers::fireAndForget(
+                m_effect->placementTransport()->callFireAndForget(
                     m_effect, PhosphorProtocol::Service::Interface::WindowTracking,
                     QStringLiteral("setWindowFloatingForScreen"), {windowId, screenId, true},
                     QStringLiteral("setWindowFloatingForScreen"));

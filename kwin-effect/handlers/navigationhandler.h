@@ -12,8 +12,6 @@
 #include <QString>
 #include <QStringList>
 
-class QDBusPendingCallWatcher;
-
 namespace PlasmaZones {
 
 // Targeted using-declaration, not a namespace-wide directive: headers must

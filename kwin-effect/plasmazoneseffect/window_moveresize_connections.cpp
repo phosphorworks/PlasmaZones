@@ -9,12 +9,12 @@
 #include "plasmazoneseffect.h"
 #include "gestureenddecisions.h"
 #include "shader_internal.h"
+#include "compositor/iplacementtransport.h"
 #include "handlers/dragtracker.h"
 #include "handlers/screenchangehandler.h"
 #include "tilinghandler/tilinghandler.h"
 
 #include <PhosphorAnimation/ProfilePaths.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 
 #include <effect/effecthandler.h>
@@ -509,7 +509,7 @@ void PlasmaZonesEffect::drainResizeHold(const QRect& frame)
         // full-monitor rect (this store uses overwrite=true).
         const QRect geom = freeGeometryForCapture(w, QRectF(frame)).toRect();
         if (geom.width() > 0 && geom.height() > 0) {
-            PhosphorProtocol::ClientHelpers::fireAndForget(
+            m_placementTransport->callFireAndForget(
                 this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("storePreTileGeometry"),
                 {windowId, geom.x(), geom.y(), geom.width(), geom.height(), getWindowScreenId(w),
                  /*overwrite=*/true},

@@ -12,10 +12,10 @@
 #include "handlers/screenchangehandler.h"
 #include "handlers/snaphandler.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 
 #include <PhosphorIdentity/VirtualScreenId.h>
 #include <PhosphorProtocol/ServiceConstants.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 
 #include <core/output.h>
 #include <effect/effecthandler.h>
@@ -23,8 +23,6 @@
 #include <window.h>
 #include <workspace.h>
 
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QLoggingCategory>
 #include <QPointer>
 #include <QScopeGuard>
@@ -723,142 +721,132 @@ bool TilingHandler::handleWindowOutputChanged(KWin::EffectWindow* w, ReAdd readd
         const quint64 restoreGen = ++m_crossScreenRestoreSeq;
         m_crossScreenRestoreGen[windowId] = restoreGen;
 
-        auto* watcher = new QDBusPendingCallWatcher(
-            PhosphorProtocol::ClientHelpers::asyncCall(PhosphorProtocol::Service::Interface::WindowTracking,
-                                                       QStringLiteral("getValidatedPreTileGeometry"), {windowId}),
-            m_effect);
         // Context is `this` (the handler), not m_effect: the lambda captures and
         // dereferences TilingHandler members (m_managedScreens,
         // m_pendingCrossScreenRestore), and the handler is a unique_ptr member of
-        // the effect destroyed before its sibling watcher. A `this` context auto-
-        // disconnects the callback when the handler dies, matching the sibling
-        // watchers above.
-        connect(watcher, &QDBusPendingCallWatcher::finished, this,
-                [this, safeW, wid, fallbackW, fallbackH, restoreGen](QDBusPendingCallWatcher* pw) {
-                    pw->deleteLater();
+        // the effect destroyed before m_effect finishes teardown. A `this`
+        // context drops the in-flight reply callback when the handler dies.
+        m_effect->placementTransport()->callAsync(
+            this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getValidatedPreTileGeometry"),
+            {windowId}, [this, safeW, wid, fallbackW, fallbackH, restoreGen](const TransportReply& reply) {
+                // Superseded by a later hop while this call was in flight.
+                if (m_crossScreenRestoreGen.value(wid) != restoreGen) {
+                    return;
+                }
 
-                    // Superseded by a later hop while this call was in flight.
-                    if (m_crossScreenRestoreGen.value(wid) != restoreGen) {
-                        return;
+                int restoreW = fallbackW;
+                int restoreH = fallbackH;
+                if (reply.ok && reply.count() >= 5 && reply.argAt<bool>(0)) {
+                    int dw = reply.argAt<int>(3);
+                    int dh = reply.argAt<int>(4);
+                    if (dw > 0 && dh > 0) {
+                        restoreW = dw;
+                        restoreH = dh;
                     }
+                }
 
-                    int restoreW = fallbackW;
-                    int restoreH = fallbackH;
-                    QDBusPendingReply<bool, int, int, int, int> reply = *pw;
-                    // No arity term: count() is compile-time constant 5 (see
-                    // requestDaemonPreTileRestore) — isValid + the success
-                    // flag + the positive-extent checks below are the guard.
-                    if (reply.isValid() && reply.argumentAt<0>()) {
-                        int dw = reply.argumentAt<3>();
-                        int dh = reply.argumentAt<4>();
-                        if (dw > 0 && dh > 0) {
-                            restoreW = dw;
-                            restoreH = dh;
-                        }
+                if (restoreW <= 0 || restoreH <= 0 || !safeW || safeW->isDeleted()) {
+                    return;
+                }
+
+                // If the window bounced back to an autotile screen during the
+                // D-Bus round-trip, skip the restore — it's being tiled again.
+                const QString currentScreen = m_effect->getWindowScreenId(safeW);
+                if (m_managedScreens.contains(currentScreen)) {
+                    return;
+                }
+
+                // If the drag already ended, apply immediately — unless the
+                // window was snapped to a zone by dragStopped during this D-Bus
+                // round-trip. In that case, zone geometry is already correct.
+                if (!safeW->isUserMove() && !safeW->isUserResize()) {
+                    if (!m_effect->isWindowFloating(wid)) {
+                        return; // Snapped to zone — don't clobber zone geometry
                     }
+                    const QRectF frame = safeW->frameGeometry();
+                    const QRect geo(qRound(frame.x()), qRound(frame.y()), restoreW, restoreH);
+                    // Snap-out: the window is leaving tile-managed sizing.
+                    //
+                    // The COMMIT is wanted for a minimized window — that is
+                    // the whole point of this arm, so the window comes back at
+                    // its pre-tile size rather than stuck at the tile rect.
+                    // The ANIMATION is not. This arm is drag-shaped (it exists
+                    // to restore size "after the drag ends", branches on
+                    // isUserMove, and defers to windowFinishUserMovedResized),
+                    // and a minimized window can never be in a user move, so it
+                    // always lands here and was being animated while invisible.
+                    //
+                    // That is not merely wasted work. An animation left running
+                    // makes hasAnimation() true, and applyWindowGeometry's
+                    // already-at-target no-op skip requires it false, so the
+                    // next apply for this window pays a redundant moveResize
+                    // and retarget. Worse, a WindowPlaceOut transition installing
+                    // makes m_shaderManager non-empty, which flips vertex
+                    // snapping to None DESKTOP-WIDE for its duration — a global
+                    // rendering side effect sourced from a window nobody can
+                    // see.
+                    m_effect->applyWindowGeometry(safeW, geo, /*allowDuringDrag=*/false,
+                                                  /*skipAnimation=*/safeW->isMinimized(),
+                                                  PhosphorAnimation::ProfilePaths::WindowPlaceOut);
+                    return;
+                }
 
-                    if (restoreW <= 0 || restoreH <= 0 || !safeW || safeW->isDeleted()) {
-                        return;
-                    }
-
-                    // If the window bounced back to an autotile screen during the
-                    // D-Bus round-trip, skip the restore — it's being tiled again.
-                    const QString currentScreen = m_effect->getWindowScreenId(safeW);
-                    if (m_managedScreens.contains(currentScreen)) {
-                        return;
-                    }
-
-                    // If the drag already ended, apply immediately — unless the
-                    // window was snapped to a zone by dragStopped during this D-Bus
-                    // round-trip. In that case, zone geometry is already correct.
-                    if (!safeW->isUserMove() && !safeW->isUserResize()) {
-                        if (!m_effect->isWindowFloating(wid)) {
-                            return; // Snapped to zone — don't clobber zone geometry
-                        }
-                        const QRectF frame = safeW->frameGeometry();
-                        const QRect geo(qRound(frame.x()), qRound(frame.y()), restoreW, restoreH);
-                        // Snap-out: the window is leaving tile-managed sizing.
-                        //
-                        // The COMMIT is wanted for a minimized window — that is
-                        // the whole point of this arm, so the window comes back at
-                        // its pre-tile size rather than stuck at the tile rect.
-                        // The ANIMATION is not. This arm is drag-shaped (it exists
-                        // to restore size "after the drag ends", branches on
-                        // isUserMove, and defers to windowFinishUserMovedResized),
-                        // and a minimized window can never be in a user move, so it
-                        // always lands here and was being animated while invisible.
-                        //
-                        // That is not merely wasted work. An animation left running
-                        // makes hasAnimation() true, and applyWindowGeometry's
-                        // already-at-target no-op skip requires it false, so the
-                        // next apply for this window pays a redundant moveResize
-                        // and retarget. Worse, a WindowPlaceOut transition installing
-                        // makes m_shaderManager non-empty, which flips vertex
-                        // snapping to None DESKTOP-WIDE for its duration — a global
-                        // rendering side effect sourced from a window nobody can
-                        // see.
-                        m_effect->applyWindowGeometry(safeW, geo, /*allowDuringDrag=*/false,
-                                                      /*skipAnimation=*/safeW->isMinimized(),
-                                                      PhosphorAnimation::ProfilePaths::WindowPlaceOut);
-                        return;
-                    }
-
-                    // Still dragging — wait for drop, then restore size once.
-                    // Use a shared connection so the lambda can disconnect itself
-                    // after firing once — preventing subsequent user resizes from
-                    // snapping the window back to the pre-autotile size.
-                    auto sharedConn = std::make_shared<QMetaObject::Connection>();
-                    // Context is `this` (the handler), not m_effect: the lambda
-                    // mutates m_pendingCrossScreenRestore, so the connection must
-                    // die with the handler.
-                    *sharedConn =
-                        connect(safeW.data(), &KWin::EffectWindow::windowFinishUserMovedResized, this,
-                                [this, safeW, wid, restoreW, restoreH, sharedConn, restoreGen](KWin::EffectWindow*) {
-                                    // Disconnect immediately so this only fires once (the drop),
-                                    // not on every subsequent user resize.
-                                    QObject::disconnect(*sharedConn);
-                                    // Only consume the map entry if it is still
-                                    // OURS: a superseding hop overwrote it, and
-                                    // removing it here would leave that newer
-                                    // connection unreachable by every cancel site.
-                                    if (m_crossScreenRestoreGen.value(wid) != restoreGen) {
-                                        // Returning here leaves THIS connection's
-                                        // (already disconnected, hence invalid)
-                                        // handle sitting in m_pendingCrossScreenRestore
-                                        // until the superseding store overwrites it.
-                                        // Traced and recorded rather than tidied:
-                                        // disconnect on an invalid QMetaObject::Connection
-                                        // is a documented no-op, so a cancel site that
-                                        // reaches the stale handle does nothing and the
-                                        // newer connection is the one that matters. Do
-                                        // not "fix" this by removing the entry — that is
-                                        // exactly what the generation check exists to
-                                        // prevent, because the entry belongs to the newer
-                                        // hop.
-                                        return;
-                                    }
-                                    m_pendingCrossScreenRestore.remove(wid);
-                                    if (!safeW || safeW->isDeleted()) {
-                                        return;
-                                    }
-                                    // Guard: window may have bounced back to autotile during drag.
-                                    const QString dropScreen = m_effect->getWindowScreenId(safeW);
-                                    if (m_managedScreens.contains(dropScreen)) {
-                                        return;
-                                    }
-                                    // Guard: window may have been snapped to a zone by dragStopped.
-                                    if (!m_effect->isWindowFloating(wid)) {
-                                        return;
-                                    }
-                                    const QRectF frame = safeW->frameGeometry();
-                                    const QRect geo(qRound(frame.x()), qRound(frame.y()), restoreW, restoreH);
-                                    // Snap-out: leaving tile-managed sizing.
-                                    m_effect->applyWindowGeometry(safeW, geo, /*allowDuringDrag=*/false,
-                                                                  /*skipAnimation=*/false,
-                                                                  PhosphorAnimation::ProfilePaths::WindowPlaceOut);
-                                });
-                    m_pendingCrossScreenRestore[wid] = *sharedConn;
-                });
+                // Still dragging — wait for drop, then restore size once.
+                // Use a shared connection so the lambda can disconnect itself
+                // after firing once — preventing subsequent user resizes from
+                // snapping the window back to the pre-autotile size.
+                auto sharedConn = std::make_shared<QMetaObject::Connection>();
+                // Context is `this` (the handler), not m_effect: the lambda
+                // mutates m_pendingCrossScreenRestore, so the connection must
+                // die with the handler.
+                *sharedConn =
+                    connect(safeW.data(), &KWin::EffectWindow::windowFinishUserMovedResized, this,
+                            [this, safeW, wid, restoreW, restoreH, sharedConn, restoreGen](KWin::EffectWindow*) {
+                                // Disconnect immediately so this only fires once (the drop),
+                                // not on every subsequent user resize.
+                                QObject::disconnect(*sharedConn);
+                                // Only consume the map entry if it is still
+                                // OURS: a superseding hop overwrote it, and
+                                // removing it here would leave that newer
+                                // connection unreachable by every cancel site.
+                                if (m_crossScreenRestoreGen.value(wid) != restoreGen) {
+                                    // Returning here leaves THIS connection's
+                                    // (already disconnected, hence invalid)
+                                    // handle sitting in m_pendingCrossScreenRestore
+                                    // until the superseding store overwrites it.
+                                    // Traced and recorded rather than tidied:
+                                    // disconnect on an invalid QMetaObject::Connection
+                                    // is a documented no-op, so a cancel site that
+                                    // reaches the stale handle does nothing and the
+                                    // newer connection is the one that matters. Do
+                                    // not "fix" this by removing the entry — that is
+                                    // exactly what the generation check exists to
+                                    // prevent, because the entry belongs to the newer
+                                    // hop.
+                                    return;
+                                }
+                                m_pendingCrossScreenRestore.remove(wid);
+                                if (!safeW || safeW->isDeleted()) {
+                                    return;
+                                }
+                                // Guard: window may have bounced back to autotile during drag.
+                                const QString dropScreen = m_effect->getWindowScreenId(safeW);
+                                if (m_managedScreens.contains(dropScreen)) {
+                                    return;
+                                }
+                                // Guard: window may have been snapped to a zone by dragStopped.
+                                if (!m_effect->isWindowFloating(wid)) {
+                                    return;
+                                }
+                                const QRectF frame = safeW->frameGeometry();
+                                const QRect geo(qRound(frame.x()), qRound(frame.y()), restoreW, restoreH);
+                                // Snap-out: leaving tile-managed sizing.
+                                m_effect->applyWindowGeometry(safeW, geo, /*allowDuringDrag=*/false,
+                                                              /*skipAnimation=*/false,
+                                                              PhosphorAnimation::ProfilePaths::WindowPlaceOut);
+                            });
+                m_pendingCrossScreenRestore[wid] = *sharedConn;
+            });
 
         // NOTE: Do NOT call windowUnsnapped here. The drag-drop handler
         // (DragResolver::dragStopped) manages the zone assignment transition.

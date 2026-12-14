@@ -5,8 +5,6 @@
 
 #include "tilinghandler/tilinghandler.h"
 
-#include <PhosphorProtocol/ClientHelpers.h>
-
 #include <QColor>
 #include <QFont>
 #include <QFontDatabase>

@@ -9,17 +9,14 @@
 
 #include "plasmazoneseffect.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorProtocol/DragMarshalling.h>
 
 #include <effect/effecthandler.h>
 #include <workspace.h>
 
-#include <QDBusConnection>
-#include <QDBusPendingCall>
-#include <QDBusPendingCallWatcher>
 #include <QLoggingCategory>
 #include <QPointer>
 
@@ -97,63 +94,58 @@ void PlasmaZonesEffect::connectDragTracker()
                 const bool daemonUp = m_daemonGate.serviceRegistered;
                 const QRect frame = geometry.toRect();
                 if (daemonUp) {
-                    auto* beginWatcher = new QDBusPendingCallWatcher(
-                        PhosphorProtocol::ClientHelpers::asyncCall(
-                            PhosphorProtocol::Service::Interface::WindowDrag, QStringLiteral("beginDrag"),
-                            {windowId, frame.x(), frame.y(), frame.width(), frame.height(), startScreenId,
-                             static_cast<int>(m_currentMouseButtons)}),
-                        this);
                     QPointer<KWin::EffectWindow> safeW = w;
                     const QString capturedWindowId = windowId;
-                    connect(beginWatcher, &QDBusPendingCallWatcher::finished, this,
-                            [this, safeW, capturedWindowId, capturedDragGeneration](QDBusPendingCallWatcher* bw) {
-                                bw->deleteLater();
-                                QDBusPendingReply<PhosphorProtocol::DragPolicy> reply = *bw;
-                                if (!reply.isValid()) {
-                                    qCWarning(lcEffect) << "beginDrag reply invalid:" << reply.error().message();
-                                    // An unanswered drag releases the optimistic grab: no
-                                    // policy will ever confirm it. Only that one, taken on the
-                                    // engine fast path: the snap path's grab is its own, for
-                                    // Escape to dismiss the overlay, and drag end releases it.
-                                    if (m_dragActivation.generation == capturedDragGeneration && m_keyboardGrabbed
-                                        && m_dragBypassedForEngine && KWin::effects) {
-                                        KWin::effects->ungrabKeyboard();
-                                        m_keyboardGrabbed = false;
-                                    }
-                                    return;
+                    m_placementTransport->callAsync(
+                        this, PhosphorProtocol::Service::Interface::WindowDrag, QStringLiteral("beginDrag"),
+                        {windowId, frame.x(), frame.y(), frame.width(), frame.height(), startScreenId,
+                         static_cast<int>(m_currentMouseButtons)},
+                        [this, safeW, capturedWindowId, capturedDragGeneration](const TransportReply& reply) {
+                            if (!reply.ok || reply.count() < 1) {
+                                qCWarning(lcEffect) << "beginDrag reply invalid:" << reply.errorMessage;
+                                // An unanswered drag releases the optimistic grab: no
+                                // policy will ever confirm it. Only that one, taken on the
+                                // engine fast path: the snap path's grab is its own, for
+                                // Escape to dismiss the overlay, and drag end releases it.
+                                if (m_dragActivation.generation == capturedDragGeneration && m_keyboardGrabbed
+                                    && m_dragBypassedForEngine && KWin::effects) {
+                                    KWin::effects->ungrabKeyboard();
+                                    m_keyboardGrabbed = false;
                                 }
-                                const PhosphorProtocol::DragPolicy policy = reply.value();
-                                if (const QString err = policy.validationError(); !err.isEmpty()) {
-                                    qCWarning(lcEffect)
-                                        << "beginDrag reply rejected:" << err
-                                        << "— keeping conservative snap-path policy for" << capturedWindowId;
-                                    return;
-                                }
-                                // Discard stale replies: the drag this call dispatched
-                                // for has already ended (or a new drag started in the
-                                // interim) — writing the captured policy now would
-                                // bleed it into the active drag's state.
-                                if (m_dragActivation.generation != capturedDragGeneration) {
-                                    qCInfo(lcEffect)
-                                        << "beginDrag reply discarded: drag generation" << capturedDragGeneration
-                                        << "is stale (current=" << m_dragActivation.generation << ") for"
-                                        << capturedWindowId;
-                                    return;
-                                }
-                                const PhosphorProtocol::DragBypassReason oldReason = m_currentDragPolicy.bypassReason;
-                                m_currentDragPolicy = policy;
-                                qCInfo(lcEffect) << "beginDrag reply:" << capturedWindowId
-                                                 << "bypass=" << m_currentDragPolicy.bypassReason
-                                                 << "stream=" << m_currentDragPolicy.streamDragMoved
-                                                 << "immediateFloat=" << m_currentDragPolicy.immediateFloatOnStart
-                                                 << "grab=" << m_currentDragPolicy.grabKeyboard;
-                                // The correction layer for the fast path below, both ways:
-                                // a start it missed enters the bypass (and floats a tile the
-                                // policy floats on drag), one it latched from a stale cache
-                                // leaves it, and the keyboard grab follows the answer.
-                                applyDragPolicyTransition(safeW, capturedWindowId, oldReason,
-                                                          DragPolicyTransition::Source::BeginDragReply);
-                            });
+                                return;
+                            }
+                            const PhosphorProtocol::DragPolicy policy = reply.argAt<PhosphorProtocol::DragPolicy>(0);
+                            if (const QString err = policy.validationError(); !err.isEmpty()) {
+                                qCWarning(lcEffect)
+                                    << "beginDrag reply rejected:" << err
+                                    << "— keeping conservative snap-path policy for" << capturedWindowId;
+                                return;
+                            }
+                            // Discard stale replies: the drag this call dispatched
+                            // for has already ended (or a new drag started in the
+                            // interim) — writing the captured policy now would
+                            // bleed it into the active drag's state.
+                            if (m_dragActivation.generation != capturedDragGeneration) {
+                                qCInfo(lcEffect)
+                                    << "beginDrag reply discarded: drag generation" << capturedDragGeneration
+                                    << "is stale (current=" << m_dragActivation.generation << ") for"
+                                    << capturedWindowId;
+                                return;
+                            }
+                            const PhosphorProtocol::DragBypassReason oldReason = m_currentDragPolicy.bypassReason;
+                            m_currentDragPolicy = policy;
+                            qCInfo(lcEffect) << "beginDrag reply:" << capturedWindowId
+                                             << "bypass=" << m_currentDragPolicy.bypassReason
+                                             << "stream=" << m_currentDragPolicy.streamDragMoved
+                                             << "immediateFloat=" << m_currentDragPolicy.immediateFloatOnStart
+                                             << "grab=" << m_currentDragPolicy.grabKeyboard;
+                            // The correction layer for the fast path below, both ways:
+                            // a start it missed enters the bypass (and floats a tile the
+                            // policy floats on drag), one it latched from a stale cache
+                            // leaves it, and the keyboard grab follows the answer.
+                            applyDragPolicyTransition(safeW, capturedWindowId, oldReason,
+                                                      DragPolicyTransition::Source::BeginDragReply);
+                        });
                 }
 
                 // Symmetric with the dragStopped re-drive: the pill hover guard
@@ -297,7 +289,7 @@ void PlasmaZonesEffect::connectDragTracker()
                 // drives overlay/zone detection. For bypass drags, the
                 // daemon watches the cursor for a cross-VS flip and emits
                 // dragPolicyChanged when the policy changes.
-                PhosphorProtocol::ClientHelpers::fireAndForget(
+                m_placementTransport->callFireAndForget(
                     this, PhosphorProtocol::Service::Interface::WindowDrag, QStringLiteral("updateDragCursor"),
                     {windowId, qRound(cursorPos.x()), qRound(cursorPos.y()), static_cast<int>(m_currentModifiers),
                      static_cast<int>(m_currentMouseButtons)},

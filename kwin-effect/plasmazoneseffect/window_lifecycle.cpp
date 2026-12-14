@@ -5,10 +5,10 @@
 #include "raisedecisions.h"
 #include "shader_internal.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 
 #include <PhosphorAnimation/ProfilePaths.h>
 #include <PhosphorIdentity/WindowId.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 
 #include <effect/effecthandler.h>
@@ -925,8 +925,8 @@ void PlasmaZonesEffect::notifyWindowClosed(KWin::EffectWindow* w, const QString&
     // the stale source screen and it reopens on the wrong monitor.
     const QString closeScreenId = preTeardownScreenId.isEmpty() ? getWindowScreenId(w) : preTeardownScreenId;
     qCInfo(lcEffect) << "Notifying daemon: windowClosed" << windowId << "screen=" << closeScreenId;
-    PhosphorProtocol::ClientHelpers::fireAndForget(this, PhosphorProtocol::Service::Interface::WindowTracking,
-                                                   QStringLiteral("windowClosed"), {windowId, closeScreenId});
+    m_placementTransport->callFireAndForget(this, PhosphorProtocol::Service::Interface::WindowTracking,
+                                            QStringLiteral("windowClosed"), {windowId, closeScreenId});
 }
 
 void PlasmaZonesEffect::notifyWindowResized(KWin::EffectWindow* w, const QRect& oldGeometry, const QRect& newGeometry)
@@ -952,7 +952,7 @@ void PlasmaZonesEffect::notifyWindowResized(KWin::EffectWindow* w, const QRect& 
     }
 
     qCInfo(lcEffect) << "Notifying daemon: windowResized" << windowId << oldGeometry << "->" << newGeometry;
-    PhosphorProtocol::ClientHelpers::fireAndForget(
+    m_placementTransport->callFireAndForget(
         this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("notifyWindowResized"),
         {windowId, oldGeometry.x(), oldGeometry.y(), oldGeometry.width(), oldGeometry.height(), newGeometry.x(),
          newGeometry.y(), newGeometry.width(), newGeometry.height()});
@@ -1139,8 +1139,8 @@ bool PlasmaZonesEffect::notifyWindowActivated(KWin::EffectWindow* w)
     }
 
     qCDebug(lcEffect) << "Notifying daemon: windowActivated" << windowId << "on screen" << screenId;
-    PhosphorProtocol::ClientHelpers::fireAndForget(this, PhosphorProtocol::Service::Interface::WindowTracking,
-                                                   QStringLiteral("windowActivated"), {windowId, screenId});
+    m_placementTransport->callFireAndForget(this, PhosphorProtocol::Service::Interface::WindowTracking,
+                                            QStringLiteral("windowActivated"), {windowId, screenId});
     m_lastReportedActiveWindow = w;
 
     // Notify the placement engines of the focus change so m_windowToScreen is
@@ -1156,9 +1156,9 @@ bool PlasmaZonesEffect::notifyWindowActivated(KWin::EffectWindow* w)
     // falls back for exactly this desktop-switch window, and every engine's
     // windowFocused self-guards on window tracking, so an activation on a
     // genuinely unmanaged screen is a routed no-op rather than a lost report.
-    PhosphorProtocol::ClientHelpers::fireAndForget(this, PhosphorProtocol::Service::Interface::Tiling,
-                                                   QStringLiteral("notifyWindowFocused"), {windowId, screenId},
-                                                   QStringLiteral("notifyWindowFocused"));
+    m_placementTransport->callFireAndForget(this, PhosphorProtocol::Service::Interface::Tiling,
+                                            QStringLiteral("notifyWindowFocused"), {windowId, screenId},
+                                            QStringLiteral("notifyWindowFocused"));
     return true;
 }
 
@@ -1184,9 +1184,9 @@ void PlasmaZonesEffect::reportActiveWindowScreen(KWin::EffectWindow* w, const QS
     if (screen.isEmpty()) {
         return;
     }
-    PhosphorProtocol::ClientHelpers::fireAndForget(
-        this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("activeWindowScreenChanged"),
-        {getWindowId(w), screen}, QStringLiteral("activeWindowScreenChanged"));
+    m_placementTransport->callFireAndForget(this, PhosphorProtocol::Service::Interface::WindowTracking,
+                                            QStringLiteral("activeWindowScreenChanged"), {getWindowId(w), screen},
+                                            QStringLiteral("activeWindowScreenChanged"));
 }
 
 KWin::EffectWindow* PlasmaZonesEffect::findWindowByIdExact(const QString& windowId) const

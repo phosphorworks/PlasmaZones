@@ -20,7 +20,6 @@
 #include "plasmazoneseffect/windowcontexthold.h"
 
 #include <PhosphorIdentity/VirtualScreenId.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 
 #include <core/output.h>
@@ -28,8 +27,6 @@
 #include <effect/effectwindow.h>
 #include <window.h>
 
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QLoggingCategory>
 #include <QScopeGuard>
 

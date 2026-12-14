@@ -2466,9 +2466,12 @@ target_include_directories(test_desktop_arrival_parks PRIVATE ${PROJECT_SOURCE_D
 target_link_libraries(test_desktop_arrival_parks PRIVATE Qt6::Test)
 add_test(NAME test_desktop_arrival_parks COMMAND test_desktop_arrival_parks)
 
-add_executable(test_placement_transport compositor-common/test_placement_transport.cpp)
+add_executable(test_placement_transport
+    compositor-common/test_placement_transport.cpp
+    ${PROJECT_SOURCE_DIR}/kwin-effect/compositor/dbusplacementtransport.cpp
+)
 target_include_directories(test_placement_transport PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-target_link_libraries(test_placement_transport PRIVATE Qt6::Test)
+target_link_libraries(test_placement_transport PRIVATE Qt6::Test Qt6::DBus PhosphorProtocol::PhosphorProtocol)
 add_test(NAME test_placement_transport COMMAND test_placement_transport)
 
 # StripMotionSampler is header-only plain numbers (no KWin types at all), so

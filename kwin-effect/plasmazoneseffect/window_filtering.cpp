@@ -3,11 +3,11 @@
 
 #include "plasmazoneseffect.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 #include "desktopvisibility.h"
 
 #include <PhosphorEngineRules/MatchFields.h>
 #include <PhosphorIdentity/WindowId.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorRules/MatchTypes.h>
 #include <PhosphorRules/RuleEvaluator.h>
@@ -1137,9 +1137,9 @@ void PlasmaZonesEffect::updateWindowStickyState(KWin::EffectWindow* w)
     // window during login; QDBusInterface creation blocks the compositor thread
     // for ~25s if the daemon hasn't entered app.exec() yet (daemonReady is
     // emitted before the event loop starts).
-    PhosphorProtocol::ClientHelpers::fireAndForget(this, PhosphorProtocol::Service::Interface::WindowTracking,
-                                                   QStringLiteral("setWindowSticky"), {windowId, sticky},
-                                                   QStringLiteral("setWindowSticky"));
+    m_placementTransport->callFireAndForget(this, PhosphorProtocol::Service::Interface::WindowTracking,
+                                            QStringLiteral("setWindowSticky"), {windowId, sticky},
+                                            QStringLiteral("setWindowSticky"));
 }
 
 } // namespace PlasmaZones

@@ -3,12 +3,12 @@
 
 #include "plasmazoneseffect.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 #include "virtualscreengeometry.h"
 #include "window_query.h"
 
 #include <PhosphorIdentity/ScreenId.h>
 #include <PhosphorIdentity/VirtualScreenId.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 
 #include <core/output.h>
@@ -16,11 +16,6 @@
 #include <virtualdesktops.h>
 #include <window.h>
 
-#include <QDBusConnection>
-#include <QDBusMessage>
-#include <QDBusPendingCall>
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -212,8 +207,8 @@ void PlasmaZonesEffect::reportScreenDesktop(const QString& screenId, int desktop
         // activation-time report ahead of a switch all land here, and marking
         // them left an output owed an announce that no switch would bring. The
         // per-output desktopChanged handler marks each switch KWin made.
-        PhosphorProtocol::ClientHelpers::fireAndForget(this, PhosphorProtocol::Service::Interface::WindowTracking,
-                                                       QStringLiteral("screenDesktopChanged"), {screenId, desktop});
+        m_placementTransport->callFireAndForget(this, PhosphorProtocol::Service::Interface::WindowTracking,
+                                                QStringLiteral("screenDesktopChanged"), {screenId, desktop});
     }
 }
 
@@ -506,270 +501,263 @@ void PlasmaZonesEffect::fetchVirtualScreenConfig(const QString& physicalScreenId
         ++m_daemonGate.pendingLiveVsConfigReplies;
     }
 
-    auto* watcher = new QDBusPendingCallWatcher(
-        PhosphorProtocol::ClientHelpers::asyncCall(PhosphorProtocol::Service::Interface::Screen,
-                                                   QStringLiteral("getVirtualScreenConfig"), {physicalScreenId}),
-        this);
     QPointer<PlasmaZonesEffect> self(this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [self, physicalScreenId, generation, seq](QDBusPendingCallWatcher* w) {
-                w->deleteLater();
-                if (!self)
+    m_placementTransport->callAsync(
+        this, PhosphorProtocol::Service::Interface::Screen, QStringLiteral("getVirtualScreenConfig"),
+        {physicalScreenId}, [self, physicalScreenId, generation, seq](const TransportReply& reply) {
+            if (!self)
+                return;
+            // Helper lambda: decrement pending counter and fire deferred processing when all done.
+            // Only participates in the startup gate if generation != 0 (issued by fetchAllVirtualScreenConfigs)
+            // and the generation matches the current one (not stale from a prior fetch cycle).
+            // Captures self by value (QPointer copy) to avoid dangling reference.
+            auto countdownVsGate = [self, generation]() {
+                if (generation == 0 || !self || self->m_daemonGate.vsConfigGeneration != generation) {
                     return;
-                // Helper lambda: decrement pending counter and fire deferred processing when all done.
-                // Only participates in the startup gate if generation != 0 (issued by fetchAllVirtualScreenConfigs)
-                // and the generation matches the current one (not stale from a prior fetch cycle).
-                // Captures self by value (QPointer copy) to avoid dangling reference.
-                auto countdownVsGate = [self, generation]() {
-                    if (generation == 0 || !self || self->m_daemonGate.vsConfigGeneration != generation) {
-                        return;
-                    }
-                    if (self->m_daemonGate.pendingVsConfigReplies > 0
-                        && --self->m_daemonGate.pendingVsConfigReplies == 0) {
-                        // The gate opens only when NO vs-config work is outstanding, and a live
-                        // fetch is work too. Kept as its own test rather than folded into the
-                        // condition above, because the batch's keyspace reconcile below belongs to
-                        // the batch finishing and must run whether or not a live fetch is still in
-                        // flight — coupling them would have made a concurrent live reconfigure
-                        // silently skip it.
-                        if (self->m_daemonGate.pendingLiveVsConfigReplies == 0) {
-                            self->m_daemonGate.virtualScreensReady = true;
-                        }
-                        // The screen-id keyspace just changed shape. Until these
-                        // definitions landed, resolveEffectiveScreenId returned the
-                        // PHYSICAL id for a subdivided monitor, while the daemon keys
-                        // its published active layouts by EFFECTIVE (virtual) id — so
-                        // any verdict resolved in that window matched a screen id that
-                        // no longer describes the window, and cached it. Drop those
-                        // verdicts and re-fold the decorations they baked into. Both
-                        // are coalesced, so the multi-screen batch pays for one.
-                        self->invalidateAllRuleCaches();
-                        self->scheduleBorderSweep();
-                        if (self->m_daemonGate.serviceRegistered) {
-                            self->processDaemonReadyWindowState();
-                        }
-                    }
-                };
-
-                QDBusPendingReply<QString> reply = *w;
-
-                // A newer fetch for this physId issued after this one makes
-                // this reply stale: its payload describes a superseded
-                // config. Drop it without touching m_virtualScreenDefs or
-                // m_daemonGate.virtualScreensReady — the latest fetch's reply owns those
-                // — but still run countdownVsGate so a startup batch's reply
-                // tally isn't left hanging on the superseded call.
-                const bool isLatest = self->m_daemonGate.vsFetchSeqPerPhysId.value(physicalScreenId) == seq;
-
-                // Live VS-config changes (generation == 0) flip
-                // m_daemonGate.virtualScreensReady = false in onVirtualScreensChanged so
-                // window-screen-crossing detection pauses until the reply
-                // lands. EVERY early-return below must restore the flag for
-                // generation == 0 — otherwise an errored / stale / malformed
-                // reply leaves the gate closed forever and VS crossings
-                // silently stop being detected for that physical screen.
-                // @p defsMutated says whether this path actually changed
-                // m_virtualScreenDefs. The flag restore is unconditional (see the
-                // contract above), but the invalidate+sweep is not: a superseded
-                // reply leaves the keyspace exactly as it found it, so sweeping for
-                // it would re-fold every decoration for nothing.
-                // A live reply arriving while a startup batch is still outstanding
-                // must NOT open the gate: the batch owns it and countdownVsGate is
-                // the only thing entitled to flip it once the last reply lands.
-                // Opening it here would let crossing detection run against a
-                // half-populated m_virtualScreenDefs.
-                const auto restoreReadyIfLive = [self, generation](bool defsMutated) {
-                    if (generation != 0) {
-                        return;
-                    }
-                    // DISCHARGE THIS REPLY FIRST, whatever it went on to decide. The decrement
-                    // lives here rather than at each of the five return paths precisely because
-                    // the contract above already obliges every one of them to reach this lambda,
-                    // exactly once — so this is the one place that cannot be forgotten by a new
-                    // early return, and cannot be run twice by an existing one.
-                    if (self->m_daemonGate.pendingLiveVsConfigReplies > 0) {
-                        --self->m_daemonGate.pendingLiveVsConfigReplies;
-                    }
-                    // BOTH counters, because the gate is one flag over two kinds of outstanding
-                    // work. Testing only the batch's counter meant that with several monitors
-                    // reconfigured at once — one per-screen signal each, one closed flag between
-                    // them — the first reply to land reopened the gate for all the others, and a
-                    // superseded reply for a single screen did the same. The crossing detector
-                    // then read half-updated definitions, which is the phantom crossing this gate
-                    // was added to stop.
-                    if (self->m_daemonGate.pendingVsConfigReplies == 0
-                        && self->m_daemonGate.pendingLiveVsConfigReplies == 0) {
+                }
+                if (self->m_daemonGate.pendingVsConfigReplies > 0 && --self->m_daemonGate.pendingVsConfigReplies == 0) {
+                    // The gate opens only when NO vs-config work is outstanding, and a live
+                    // fetch is work too. Kept as its own test rather than folded into the
+                    // condition above, because the batch's keyspace reconcile below belongs to
+                    // the batch finishing and must run whether or not a live fetch is still in
+                    // flight — coupling them would have made a concurrent live reconfigure
+                    // silently skip it.
+                    if (self->m_daemonGate.pendingLiveVsConfigReplies == 0) {
                         self->m_daemonGate.virtualScreensReady = true;
                     }
-                    if (!defsMutated) {
-                        return;
-                    }
-                    // A LIVE reconfigure reaches here and never reaches
-                    // countdownVsGate, which returns immediately for
-                    // generation 0 — so the invalidate+sweep that batch path
-                    // performs would otherwise not happen for the case it was
-                    // written for. The screen-id keyspace has just changed
-                    // shape, so cached ScreenId / screen-shape / ActiveLayout
-                    // verdicts resolved against the old keyspace are stale (a
-                    // virtual screen's shape is its region's share of the
-                    // output). Note only scheduleBorderSweep coalesces (via
-                    // m_borderSweepPending); invalidateAllRuleCaches runs its
-                    // layer reconcile per call, so a reconfigure touching N
-                    // physical screens pays that N times. Wasteful, not wrong,
-                    // and it early-returns entirely for a session with no
-                    // animation, layer or exclusion rules.
+                    // The screen-id keyspace just changed shape. Until these
+                    // definitions landed, resolveEffectiveScreenId returned the
+                    // PHYSICAL id for a subdivided monitor, while the daemon keys
+                    // its published active layouts by EFFECTIVE (virtual) id — so
+                    // any verdict resolved in that window matched a screen id that
+                    // no longer describes the window, and cached it. Drop those
+                    // verdicts and re-fold the decorations they baked into. Both
+                    // are coalesced, so the multi-screen batch pays for one.
                     self->invalidateAllRuleCaches();
                     self->scheduleBorderSweep();
-                };
-
-                if (reply.isError()) {
-                    qCDebug(lcEffect) << "fetchVirtualScreenConfig: no virtual screens for" << physicalScreenId
-                                      << reply.error().message();
-                    const bool removed = isLatest && self->m_virtualScreenDefs.remove(physicalScreenId) > 0;
-                    if (removed) {
-                        // The monitor's children just stopped existing, so every
-                        // window tracked against one of them holds an id that no
-                        // longer resolves — same re-resolve the success path runs.
-                        self->reresolveTrackedScreens();
-                    }
-                    countdownVsGate();
-                    restoreReadyIfLive(removed);
-                    return;
-                }
-
-                if (!isLatest) {
-                    countdownVsGate();
-                    restoreReadyIfLive(false);
-                    return;
-                }
-
-                // A reply the effect cannot use drops the monitor's definitions, so its
-                // windows resolve to the physical screen rather than to subdivisions
-                // the daemon does not hold.
-                const auto dropDefs = [&]() {
-                    const bool removed = self->m_virtualScreenDefs.remove(physicalScreenId) > 0;
-                    if (removed) {
-                        self->reresolveTrackedScreens();
-                    }
-                    countdownVsGate();
-                    restoreReadyIfLive(removed);
-                };
-
-                const QString json = reply.value();
-                QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8());
-                if (!doc.isObject()) {
-                    dropDefs();
-                    return;
-                }
-
-                const QJsonArray screens = doc.object().value(QLatin1String("screens")).toArray();
-                QList<VirtualScreenReply> replies;
-                replies.reserve(screens.size());
-                for (const QJsonValue& val : screens) {
-                    const QJsonObject obj = val.toObject();
-                    const QJsonObject region = obj.value(QLatin1String("region")).toObject();
-                    replies.append(VirtualScreenReply{
-                        obj.value(QLatin1String("id")).toString(), obj.value(QLatin1String("index")).toInt(-1),
-                        QRectF(region.value(QLatin1String("x")).toDouble(), region.value(QLatin1String("y")).toDouble(),
-                               region.value(QLatin1String("width")).toDouble(),
-                               region.value(QLatin1String("height")).toDouble())});
-                }
-
-                // Admitted whole or not at all, on the daemon's own terms
-                // (VirtualScreenConfig::isValid). Keeping the screens that pass and
-                // dropping one that fails would leave the output part covered, and
-                // the rect cannot decide a screen either, since
-                // absoluteVirtualScreenRect floors every side at one pixel and would
-                // admit a zero-width region as a 1x1 screen.
-                if (!virtualScreenConfigIsAdmitted(physicalScreenId, replies)) {
-                    qCWarning(lcEffect) << "fetchVirtualScreenConfig: refusing the virtual screens for"
-                                        << physicalScreenId << "as a config the daemon would not hold";
-                    dropDefs();
-                    return;
-                }
-
-                // Look up the physical output geometry ONCE rather than per VS definition (O(N) vs O(N*M))
-                //
-                // KWin::effects tested only as belt-and-braces: it CANNOT be null while this
-                // effect object lives — see the invariant at windowOutput above, which is the
-                // one place in the tree that states it. The earlier version of this comment
-                // argued the opposite, that `self` being QPointer-alive says nothing about the
-                // global, and that argument is what three review passes cited to report the
-                // unguarded siblings as bugs. A null global would skip the loop
-                // entirely, leaving physGeom default-constructed, and the arm below returns.
-                QRect physGeom;
-                if (KWin::effects) {
-                    for (const auto* out : KWin::effects->screens()) {
-                        if (self->outputScreenId(out) == physicalScreenId) {
-                            physGeom = out->geometry();
-                            break;
-                        }
+                    if (self->m_daemonGate.serviceRegistered) {
+                        self->processDaemonReadyWindowState();
                     }
                 }
+            };
 
-                // RETURN, which is what the warning has always claimed. Falling through
-                // left every def.geometry default-constructed, so none was admitted below,
-                // `defs` came out empty, and the empty-defs arm REMOVED this monitor's
-                // virtual-screen definitions — a wipe, reported as a skip, followed by a
-                // re-resolve and a full rule-cache invalidate. Nothing re-fetched on
-                // reconnect either, because the stored defs the reconnect would compare
-                // against were gone. The genuine hot-unplug case has its own pruner in
-                // fetchAllVirtualScreenConfigs, which erases defs for physical ids no
-                // longer in screens(), so dropping them here was a second and silent one.
-                //
-                // Shaped like the !isLatest arm above: both side-effect obligations are
-                // discharged, since the gate countdown has to happen on every reply and the
-                // generation-0 ready restore is unconditional.
-                if (!physGeom.isValid()) {
-                    qCWarning(lcEffect) << "Physical output" << physicalScreenId
-                                        << "not found (hot-unplug?) — skipping VS config update;"
-                                        << "will re-fetch on reconnect";
-                    countdownVsGate();
-                    restoreReadyIfLive(false);
+            // A newer fetch for this physId issued after this one makes
+            // this reply stale: its payload describes a superseded
+            // config. Drop it without touching m_virtualScreenDefs or
+            // m_daemonGate.virtualScreensReady — the latest fetch's reply owns those
+            // — but still run countdownVsGate so a startup batch's reply
+            // tally isn't left hanging on the superseded call.
+            const bool isLatest = self->m_daemonGate.vsFetchSeqPerPhysId.value(physicalScreenId) == seq;
+
+            // Live VS-config changes (generation == 0) flip
+            // m_daemonGate.virtualScreensReady = false in onVirtualScreensChanged so
+            // window-screen-crossing detection pauses until the reply
+            // lands. EVERY early-return below must restore the flag for
+            // generation == 0 — otherwise an errored / stale / malformed
+            // reply leaves the gate closed forever and VS crossings
+            // silently stop being detected for that physical screen.
+            // @p defsMutated says whether this path actually changed
+            // m_virtualScreenDefs. The flag restore is unconditional (see the
+            // contract above), but the invalidate+sweep is not: a superseded
+            // reply leaves the keyspace exactly as it found it, so sweeping for
+            // it would re-fold every decoration for nothing.
+            // A live reply arriving while a startup batch is still outstanding
+            // must NOT open the gate: the batch owns it and countdownVsGate is
+            // the only thing entitled to flip it once the last reply lands.
+            // Opening it here would let crossing detection run against a
+            // half-populated m_virtualScreenDefs.
+            const auto restoreReadyIfLive = [self, generation](bool defsMutated) {
+                if (generation != 0) {
                     return;
                 }
-
-                QVector<EffectVirtualScreenDef> defs;
-                defs.reserve(replies.size());
-                for (const VirtualScreenReply& screen : std::as_const(replies)) {
-                    EffectVirtualScreenDef def;
-                    def.id = screen.id;
-                    // The absolute geometry is cut from the fractional region within the
-                    // physical screen. No physGeom.isValid() test: the arm above returns
-                    // on an invalid physGeom now, so a guard here would be dead and would
-                    // re-imply that an invalid one reaches this loop. The region is kept
-                    // so an output that moves re-derives the rect (onScreenAdded).
-                    def.region = screen.region;
-                    def.geometry = absoluteVirtualScreenRect(def.region, physGeom);
-                    defs.append(def);
+                // DISCHARGE THIS REPLY FIRST, whatever it went on to decide. The decrement
+                // lives here rather than at each of the five return paths precisely because
+                // the contract above already obliges every one of them to reach this lambda,
+                // exactly once — so this is the one place that cannot be forgotten by a new
+                // early return, and cannot be run twice by an existing one.
+                if (self->m_daemonGate.pendingLiveVsConfigReplies > 0) {
+                    --self->m_daemonGate.pendingLiveVsConfigReplies;
                 }
-
-                bool defsMutated = true;
-                if (defs.isEmpty()) {
-                    defsMutated = self->m_virtualScreenDefs.remove(physicalScreenId) > 0;
-                } else {
-                    qCInfo(lcEffect) << "Loaded" << defs.size() << "virtual screens for" << physicalScreenId;
-                    // Compare before storing. A re-fetch that reports the same
-                    // subdivisions (a screen-change burst re-triggering the fetch, a
-                    // reconfigure that only touched another monitor) leaves the
-                    // screen-id keyspace exactly as it was, so no cached ScreenId /
-                    // screen-shape / ActiveLayout verdict can resolve differently
-                    // and the invalidate + full decoration re-fold
-                    // restoreReadyIfLive would run is pure waste. The comparison
-                    // covers the regions the virtual shapes derive from; the
-                    // rect it also compares is rewritten in place on an output
-                    // move, so a move alone never reads as a change here, and a
-                    // pixel-size change is flushOutputPixelSizes' to drop.
-                    const auto existing = self->m_virtualScreenDefs.constFind(physicalScreenId);
-                    defsMutated = existing == self->m_virtualScreenDefs.constEnd() || existing.value() != defs;
-                    self->m_virtualScreenDefs.insert(physicalScreenId, defs);
+                // BOTH counters, because the gate is one flag over two kinds of outstanding
+                // work. Testing only the batch's counter meant that with several monitors
+                // reconfigured at once — one per-screen signal each, one closed flag between
+                // them — the first reply to land reopened the gate for all the others, and a
+                // superseded reply for a single screen did the same. The crossing detector
+                // then read half-updated definitions, which is the phantom crossing this gate
+                // was added to stop.
+                if (self->m_daemonGate.pendingVsConfigReplies == 0
+                    && self->m_daemonGate.pendingLiveVsConfigReplies == 0) {
+                    self->m_daemonGate.virtualScreensReady = true;
                 }
+                if (!defsMutated) {
+                    return;
+                }
+                // A LIVE reconfigure reaches here and never reaches
+                // countdownVsGate, which returns immediately for
+                // generation 0 — so the invalidate+sweep that batch path
+                // performs would otherwise not happen for the case it was
+                // written for. The screen-id keyspace has just changed
+                // shape, so cached ScreenId / screen-shape / ActiveLayout
+                // verdicts resolved against the old keyspace are stale (a
+                // virtual screen's shape is its region's share of the
+                // output). Note only scheduleBorderSweep coalesces (via
+                // m_borderSweepPending); invalidateAllRuleCaches runs its
+                // layer reconcile per call, so a reconfigure touching N
+                // physical screens pays that N times. Wasteful, not wrong,
+                // and it early-returns entirely for a session with no
+                // animation, layer or exclusion rules.
+                self->invalidateAllRuleCaches();
+                self->scheduleBorderSweep();
+            };
 
-                self->reresolveTrackedScreens();
-
+            if (!reply.ok || reply.count() < 1) {
+                qCDebug(lcEffect) << "fetchVirtualScreenConfig: no virtual screens for" << physicalScreenId
+                                  << reply.errorMessage;
+                const bool removed = isLatest && self->m_virtualScreenDefs.remove(physicalScreenId) > 0;
+                if (removed) {
+                    // The monitor's children just stopped existing, so every
+                    // window tracked against one of them holds an id that no
+                    // longer resolves — same re-resolve the success path runs.
+                    self->reresolveTrackedScreens();
+                }
                 countdownVsGate();
-                restoreReadyIfLive(defsMutated);
-            });
+                restoreReadyIfLive(removed);
+                return;
+            }
+
+            if (!isLatest) {
+                countdownVsGate();
+                restoreReadyIfLive(false);
+                return;
+            }
+
+            // A reply the effect cannot use drops the monitor's definitions, so its
+            // windows resolve to the physical screen rather than to subdivisions
+            // the daemon does not hold.
+            const auto dropDefs = [&]() {
+                const bool removed = self->m_virtualScreenDefs.remove(physicalScreenId) > 0;
+                if (removed) {
+                    self->reresolveTrackedScreens();
+                }
+                countdownVsGate();
+                restoreReadyIfLive(removed);
+            };
+
+            const QString json = reply.argAt<QString>(0);
+            QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8());
+            if (!doc.isObject()) {
+                dropDefs();
+                return;
+            }
+
+            const QJsonArray screens = doc.object().value(QLatin1String("screens")).toArray();
+            QList<VirtualScreenReply> replies;
+            replies.reserve(screens.size());
+            for (const QJsonValue& val : screens) {
+                const QJsonObject obj = val.toObject();
+                const QJsonObject region = obj.value(QLatin1String("region")).toObject();
+                replies.append(VirtualScreenReply{
+                    obj.value(QLatin1String("id")).toString(), obj.value(QLatin1String("index")).toInt(-1),
+                    QRectF(region.value(QLatin1String("x")).toDouble(), region.value(QLatin1String("y")).toDouble(),
+                           region.value(QLatin1String("width")).toDouble(),
+                           region.value(QLatin1String("height")).toDouble())});
+            }
+
+            // Admitted whole or not at all, on the daemon's own terms
+            // (VirtualScreenConfig::isValid). Keeping the screens that pass and
+            // dropping one that fails would leave the output part covered, and
+            // the rect cannot decide a screen either, since
+            // absoluteVirtualScreenRect floors every side at one pixel and would
+            // admit a zero-width region as a 1x1 screen.
+            if (!virtualScreenConfigIsAdmitted(physicalScreenId, replies)) {
+                qCWarning(lcEffect) << "fetchVirtualScreenConfig: refusing the virtual screens for" << physicalScreenId
+                                    << "as a config the daemon would not hold";
+                dropDefs();
+                return;
+            }
+
+            // Look up the physical output geometry ONCE rather than per VS definition (O(N) vs O(N*M))
+            //
+            // KWin::effects tested only as belt-and-braces: it CANNOT be null while this
+            // effect object lives — see the invariant at windowOutput above, which is the
+            // one place in the tree that states it. The earlier version of this comment
+            // argued the opposite, that `self` being QPointer-alive says nothing about the
+            // global, and that argument is what three review passes cited to report the
+            // unguarded siblings as bugs. A null global would skip the loop
+            // entirely, leaving physGeom default-constructed, and the arm below returns.
+            QRect physGeom;
+            if (KWin::effects) {
+                for (const auto* out : KWin::effects->screens()) {
+                    if (self->outputScreenId(out) == physicalScreenId) {
+                        physGeom = out->geometry();
+                        break;
+                    }
+                }
+            }
+
+            // RETURN, which is what the warning has always claimed. Falling through
+            // left every def.geometry default-constructed, so none was admitted below,
+            // `defs` came out empty, and the empty-defs arm REMOVED this monitor's
+            // virtual-screen definitions — a wipe, reported as a skip, followed by a
+            // re-resolve and a full rule-cache invalidate. Nothing re-fetched on
+            // reconnect either, because the stored defs the reconnect would compare
+            // against were gone. The genuine hot-unplug case has its own pruner in
+            // fetchAllVirtualScreenConfigs, which erases defs for physical ids no
+            // longer in screens(), so dropping them here was a second and silent one.
+            //
+            // Shaped like the !isLatest arm above: both side-effect obligations are
+            // discharged, since the gate countdown has to happen on every reply and the
+            // generation-0 ready restore is unconditional.
+            if (!physGeom.isValid()) {
+                qCWarning(lcEffect) << "Physical output" << physicalScreenId
+                                    << "not found (hot-unplug?) — skipping VS config update;"
+                                    << "will re-fetch on reconnect";
+                countdownVsGate();
+                restoreReadyIfLive(false);
+                return;
+            }
+
+            QVector<EffectVirtualScreenDef> defs;
+            defs.reserve(replies.size());
+            for (const VirtualScreenReply& screen : std::as_const(replies)) {
+                EffectVirtualScreenDef def;
+                def.id = screen.id;
+                // The absolute geometry is cut from the fractional region within the
+                // physical screen. No physGeom.isValid() test: the arm above returns
+                // on an invalid physGeom now, so a guard here would be dead and would
+                // re-imply that an invalid one reaches this loop. The region is kept
+                // so an output that moves re-derives the rect (onScreenAdded).
+                def.region = screen.region;
+                def.geometry = absoluteVirtualScreenRect(def.region, physGeom);
+                defs.append(def);
+            }
+
+            bool defsMutated = true;
+            if (defs.isEmpty()) {
+                defsMutated = self->m_virtualScreenDefs.remove(physicalScreenId) > 0;
+            } else {
+                qCInfo(lcEffect) << "Loaded" << defs.size() << "virtual screens for" << physicalScreenId;
+                // Compare before storing. A re-fetch that reports the same
+                // subdivisions (a screen-change burst re-triggering the fetch, a
+                // reconfigure that only touched another monitor) leaves the
+                // screen-id keyspace exactly as it was, so no cached ScreenId /
+                // screen-shape / ActiveLayout verdict can resolve differently
+                // and the invalidate + full decoration re-fold
+                // restoreReadyIfLive would run is pure waste. The comparison
+                // covers the regions the virtual shapes derive from; the
+                // rect it also compares is rewritten in place on an output
+                // move, so a move alone never reads as a change here, and a
+                // pixel-size change is flushOutputPixelSizes' to drop.
+                const auto existing = self->m_virtualScreenDefs.constFind(physicalScreenId);
+                defsMutated = existing == self->m_virtualScreenDefs.constEnd() || existing.value() != defs;
+                self->m_virtualScreenDefs.insert(physicalScreenId, defs);
+            }
+
+            self->reresolveTrackedScreens();
+
+            countdownVsGate();
+            restoreReadyIfLive(defsMutated);
+        });
 }
 
 void PlasmaZonesEffect::reresolveTrackedScreens()
@@ -963,9 +951,8 @@ void PlasmaZonesEffect::onScreenAdded(KWin::LogicalOutput* output)
             const int desktop = static_cast<int>(vd->x11DesktopNumber());
             m_lastScreenDesktop.insert(screenId, desktop);
             if (m_daemonGate.serviceRegistered) {
-                PhosphorProtocol::ClientHelpers::fireAndForget(
-                    this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("seedScreenDesktop"),
-                    {screenId, desktop});
+                m_placementTransport->callFireAndForget(this, PhosphorProtocol::Service::Interface::WindowTracking,
+                                                        QStringLiteral("seedScreenDesktop"), {screenId, desktop});
             }
         }
     }
@@ -1067,9 +1054,9 @@ void PlasmaZonesEffect::sendPixelSizeReport(const PixelSizeDecisions::Report& re
     const int width = report.pixelSize.width();
     const int height = report.pixelSize.height();
     qCDebug(lcEffect) << "Reporting pixel size for" << report.connector << "=" << width << "x" << height;
-    PhosphorProtocol::ClientHelpers::fireAndForget(
-        this, PhosphorProtocol::Service::Interface::Screen, QStringLiteral("setPixelSizeFromKWin"),
-        {report.connector, width, height}, QStringLiteral("setPixelSizeFromKWin"));
+    m_placementTransport->callFireAndForget(this, PhosphorProtocol::Service::Interface::Screen,
+                                            QStringLiteral("setPixelSizeFromKWin"), {report.connector, width, height},
+                                            QStringLiteral("setPixelSizeFromKWin"));
 }
 
 void PlasmaZonesEffect::pushOutputPixelSizes()

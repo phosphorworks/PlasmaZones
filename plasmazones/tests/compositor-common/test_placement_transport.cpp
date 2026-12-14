@@ -1,11 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "compositor/dbusplacementtransport.h"
 #include "compositor/iplacementtransport.h"
 
+#include <PhosphorProtocol/ServiceConstants.h>
+
 #include <QCoreApplication>
+#include <QDBusAbstractAdaptor>
+#include <QDBusConnection>
+#include <QDBusVariant>
 #include <QMetaObject>
 #include <QPointer>
+#include <QScopeGuard>
 #include <QStringList>
 #include <QTest>
 
@@ -126,6 +133,23 @@ public Q_SLOTS:
         if (events) {
             events->append(QStringLiteral("signal:") + name + QLatin1Char(':') + payload);
         }
+    }
+};
+
+class DummyScrollingAdaptor final : public QDBusAbstractAdaptor
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.phosphor_works.Placement.Scrolling")
+
+public:
+    explicit DummyScrollingAdaptor(QObject* parent)
+        : QDBusAbstractAdaptor(parent)
+    {
+    }
+
+public Q_SLOTS:
+    void ping()
+    {
     }
 };
 
@@ -284,6 +308,74 @@ private Q_SLOTS:
         QCoreApplication::processEvents();
         QVERIFY(!emptyOk);
         QVERIFY(!emptyErr.isEmpty());
+    }
+
+    void errorNameDetectsUnknownMethod()
+    {
+        TransportReply okReply;
+        okReply.ok = true;
+        okReply.errorName = QStringLiteral("org.freedesktop.DBus.Error.UnknownMethod");
+        QVERIFY(!okReply.isUnknownMethod());
+
+        TransportReply otherErr;
+        otherErr.ok = false;
+        otherErr.errorName = QStringLiteral("org.freedesktop.DBus.Error.ServiceUnknown");
+        QVERIFY(!otherErr.isUnknownMethod());
+
+        TransportReply unknownMethod;
+        unknownMethod.ok = false;
+        unknownMethod.errorName = QStringLiteral("org.freedesktop.DBus.Error.UnknownMethod");
+        QVERIFY(unknownMethod.isUnknownMethod());
+
+        // Verify QDBusVariant unwrapping now that QT_DBUS_LIB is active.
+        TransportReply dbusWrapped;
+        dbusWrapped.ok = true;
+        dbusWrapped.values = {QVariant::fromValue(QDBusVariant(QStringLiteral("unwrapped")))};
+        QCOMPARE(dbusWrapped.unwrappedAt(0).toString(), QStringLiteral("unwrapped"));
+        QCOMPARE(dbusWrapped.argAt<QString>(0), QStringLiteral("unwrapped"));
+    }
+
+    void dbusTransportReportsUnknownMethodErrorName()
+    {
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        if (!bus.isConnected()) {
+            QSKIP("Isolated session D-Bus is not connected");
+        }
+
+        // Register a minimal object + adaptor for the Scrolling interface at the
+        // canonical Placement service/path on the test's isolated session bus so
+        // calling a nonexistent method yields a genuine
+        // org.freedesktop.DBus.Error.UnknownMethod reply.
+        QObject dummyTarget;
+        new TestPlacementTransportSupport::DummyScrollingAdaptor(&dummyTarget);
+        QVERIFY(bus.registerService(PhosphorProtocol::Service::Name));
+        QVERIFY(bus.registerObject(PhosphorProtocol::Service::ObjectPath, &dummyTarget));
+        const auto cleanup = qScopeGuard([&bus]() {
+            bus.unregisterObject(PhosphorProtocol::Service::ObjectPath);
+            bus.unregisterService(PhosphorProtocol::Service::Name);
+        });
+
+        QObject ctx;
+        DBusPlacementTransport transport(&ctx);
+        bool received = false;
+        TransportReply captured;
+
+        transport.callAsync(&ctx, PhosphorProtocol::Service::Interface::Scrolling,
+                            QStringLiteral("nonexistentMethodForUnknownMethodTest"), {},
+                            [&](const TransportReply& reply) {
+                                received = true;
+                                captured = reply;
+                            });
+
+        QVERIFY(QTest::qWaitFor(
+            [&]() {
+                return received;
+            },
+            5000));
+        QVERIFY(!captured.ok);
+        QVERIFY(captured.isUnknownMethod());
+        QCOMPARE(captured.errorName, QStringLiteral("org.freedesktop.DBus.Error.UnknownMethod"));
+        QVERIFY(!captured.errorMessage.isEmpty());
     }
 };
 

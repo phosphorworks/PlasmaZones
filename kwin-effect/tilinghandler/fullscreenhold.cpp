@@ -11,15 +11,13 @@
 #include "tilinghandler.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 #include <PhosphorProtocol/ServiceConstants.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 
 #include <effect/effecthandler.h>
 #include <effect/effectwindow.h>
 #include <window.h>
 
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QLoggingCategory>
 #include <QTimer>
 
@@ -50,63 +48,57 @@ void TilingHandler::dispatchFullscreenUnfloat(const QString& windowId, const QSt
     }
     m_fullscreenHoldGeneration[windowId] = generation;
     m_fullscreenUnfloatInFlight.insert(windowId);
-    auto* watcher =
-        new QDBusPendingCallWatcher(PhosphorProtocol::ClientHelpers::asyncCall(
-                                        PhosphorProtocol::Service::Interface::Scrolling,
-                                        QStringLiteral("setWindowFullscreenFloat"), {windowId, screenId, false}),
-                                    this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, windowId, screenId, attempt, generation](QDBusPendingCallWatcher* call) {
-                call->deleteLater();
-                if (!m_fullscreenUnfloatInFlight.contains(windowId)
-                    || m_fullscreenHoldGeneration.value(windowId) != generation) {
-                    return; // countermanded by close, a session drain, or a newer hold/return
+    m_effect->placementTransport()->callAsync(
+        this, PhosphorProtocol::Service::Interface::Scrolling, QStringLiteral("setWindowFullscreenFloat"),
+        {windowId, screenId, false}, [this, windowId, screenId, attempt, generation](const TransportReply& reply) {
+            if (!m_fullscreenUnfloatInFlight.contains(windowId)
+                || m_fullscreenHoldGeneration.value(windowId) != generation) {
+                return; // countermanded by close, a session drain, or a newer hold/return
+            }
+            const bool valid = reply.ok && reply.count() >= 1;
+            if (!valid) {
+                if (attempt + 1 < kFullscreenUnfloatRetries) {
+                    qCWarning(lcEffect) << "Fullscreen hold return failed for" << windowId << ':' << reply.errorMessage
+                                        << "- retrying";
+                    QTimer::singleShot(kFullscreenUnfloatRetryMs, this,
+                                       [this, windowId, screenId, attempt, generation] {
+                                           if (m_fullscreenUnfloatInFlight.contains(windowId)
+                                               && m_fullscreenHoldGeneration.value(windowId) == generation) {
+                                               dispatchFullscreenUnfloat(windowId, screenId, attempt + 1, generation);
+                                           }
+                                       });
+                    return;
                 }
-                const QDBusPendingReply<bool> reply = *call;
-                if (reply.isError()) {
-                    if (attempt + 1 < kFullscreenUnfloatRetries) {
-                        qCWarning(lcEffect) << "Fullscreen hold return failed for" << windowId << ':'
-                                            << reply.error().message() << "- retrying";
-                        QTimer::singleShot(
-                            kFullscreenUnfloatRetryMs, this, [this, windowId, screenId, attempt, generation] {
-                                if (m_fullscreenUnfloatInFlight.contains(windowId)
-                                    && m_fullscreenHoldGeneration.value(windowId) == generation) {
-                                    dispatchFullscreenUnfloat(windowId, screenId, attempt + 1, generation);
-                                }
-                            });
-                        return;
-                    }
-                    qCWarning(lcEffect) << "Fullscreen hold return gave up for" << windowId << ':'
-                                        << reply.error().message();
+                qCWarning(lcEffect) << "Fullscreen hold return gave up for" << windowId << ':' << reply.errorMessage;
+            }
+            m_fullscreenUnfloatInFlight.remove(windowId);
+            if (!valid || !reply.argAt<bool>(0)) {
+                // A false reply is ambiguous: the engine either still
+                // FLOATS the window under another owner (a user float took
+                // the hold over) or already TILES it (a re-announce or a
+                // user unfloat put it back). The cache decides: every
+                // engine float transition announces before the method
+                // reply on the same connection, so it is current here.
+                // Floating: undo the early tiled mark and pay the maximize
+                // claims (ClaimScope::FullscreenExit, the window floated
+                // during the hold), no-ops for a non-member. Tiled: fall
+                // through to the reapply, which the first-attempt gate
+                // used to skip.
+                if (m_effect->isWindowFloating(windowId)) {
+                    clearWindowTiledAllScreens(windowId);
+                    releaseAllClaims(windowId, m_effect->findWindowByIdExact(windowId),
+                                     ScrollDecisions::ClaimScope::FullscreenExit);
+                    m_effect->updateAllDecorations();
+                    return;
                 }
-                m_fullscreenUnfloatInFlight.remove(windowId);
-                if (reply.isError() || !reply.value()) {
-                    // A false reply is ambiguous: the engine either still
-                    // FLOATS the window under another owner (a user float took
-                    // the hold over) or already TILES it (a re-announce or a
-                    // user unfloat put it back). The cache decides: every
-                    // engine float transition announces before the method
-                    // reply on the same connection, so it is current here.
-                    // Floating: undo the early tiled mark and pay the maximize
-                    // claims (ClaimScope::FullscreenExit, the window floated
-                    // during the hold), no-ops for a non-member. Tiled: fall
-                    // through to the reapply, which the first-attempt gate
-                    // used to skip.
-                    if (m_effect->isWindowFloating(windowId)) {
-                        clearWindowTiledAllScreens(windowId);
-                        releaseAllClaims(windowId, m_effect->findWindowByIdExact(windowId),
-                                         ScrollDecisions::ClaimScope::FullscreenExit);
-                        m_effect->updateAllDecorations();
-                        return;
-                    }
-                }
-                // KWin restores the PRE-fullscreen rect a client round trip
-                // later than the return's own batch, and the engine's
-                // emit-on-change gate would not correct it unprompted.
-                PhosphorProtocol::ClientHelpers::fireAndForget(
-                    m_effect, PhosphorProtocol::Service::Interface::Scrolling, QStringLiteral("reapplyWindowGeometry"),
-                    {windowId}, QStringLiteral("reapplyWindowGeometry"));
-            });
+            }
+            // KWin restores the PRE-fullscreen rect a client round trip
+            // later than the return's own batch, and the engine's
+            // emit-on-change gate would not correct it unprompted.
+            m_effect->placementTransport()->callFireAndForget(m_effect, PhosphorProtocol::Service::Interface::Scrolling,
+                                                              QStringLiteral("reapplyWindowGeometry"), {windowId},
+                                                              QStringLiteral("reapplyWindowGeometry"));
+        });
 }
 
 void TilingHandler::settleParkedFullscreenHold(KWin::EffectWindow* w, const QString& windowId, const QString& screenId)

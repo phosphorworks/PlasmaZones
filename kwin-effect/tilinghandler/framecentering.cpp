@@ -27,9 +27,9 @@
 #include "plasmazoneseffect/shader_internal.h"
 #include "compositor/windowanimator.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 
 #include <PhosphorProtocol/ServiceConstants.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorIdentity/VirtualScreenId.h>
 
 #include <effect/effecthandler.h>
@@ -37,8 +37,6 @@
 #include <window.h>
 #include <workspace.h>
 
-#include <QDBusError>
-#include <QDBusPendingCallWatcher>
 #include <QLoggingCategory>
 #include <QScopeGuard>
 
@@ -849,25 +847,21 @@ void TilingHandler::reportMinSizeIfChanged(const QString& windowId, const QSize&
     // the hints move AGAIN or the window closes — the "full-width game over a
     // half-width model" failure the batch poll exists to fix. The announce
     // sites roll back for the same reason.
-    auto* watcher = new QDBusPendingCallWatcher(
-        PhosphorProtocol::ClientHelpers::asyncCall(PhosphorProtocol::Service::Interface::Tiling,
-                                                   QStringLiteral("windowMinSizeUpdated"),
-                                                   {windowId, declared.width(), declared.height()}),
-        m_effect);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, windowId, declared](QDBusPendingCallWatcher* pw) {
-        pw->deleteLater();
-        if (!pw->isError()) {
-            return;
-        }
-        qCWarning(lcEffect) << "windowMinSizeUpdated failed for" << windowId << pw->error().message();
-        // Only roll back OUR value: a newer report may have landed while this
-        // call was in flight, and clearing that would cost a redundant
-        // re-report.
-        const auto cached = m_effect->m_lastReportedMinSize.constFind(windowId);
-        if (cached != m_effect->m_lastReportedMinSize.constEnd() && *cached == declared) {
-            m_effect->m_lastReportedMinSize.remove(windowId);
-        }
-    });
+    m_effect->placementTransport()->callAsync(
+        this, PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("windowMinSizeUpdated"),
+        {windowId, declared.width(), declared.height()}, [this, windowId, declared](const TransportReply& reply) {
+            if (reply.ok) {
+                return;
+            }
+            qCWarning(lcEffect) << "windowMinSizeUpdated failed for" << windowId << reply.errorMessage;
+            // Only roll back OUR value: a newer report may have landed while this
+            // call was in flight, and clearing that would cost a redundant
+            // re-report.
+            const auto cached = m_effect->m_lastReportedMinSize.constFind(windowId);
+            if (cached != m_effect->m_lastReportedMinSize.constEnd() && *cached == declared) {
+                m_effect->m_lastReportedMinSize.remove(windowId);
+            }
+        });
 }
 
 void TilingHandler::noteMinSizeDecorationChanged(KWin::EffectWindow* w, const QString& windowId)
@@ -936,46 +930,41 @@ TilingHandler::StripCommitReport TilingHandler::reportStripCommit(const QString&
     // Watched rather than fire-and-forget, for the one error that is not a
     // failure: a daemon older than the method answers UnknownMethod on every
     // call, and is latched off for the rest of its session (F215).
-    auto* watcher = new QDBusPendingCallWatcher(
-        PhosphorProtocol::ClientHelpers::asyncCall(
-            PhosphorProtocol::Service::Interface::Scrolling, QStringLiteral("reportCommittedSize"),
-            {windowId, offered.width(), offered.height(), reported.width(), reported.height()}),
-        m_effect);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, session = m_committedSizeReportSession, windowId, offered,
-             answered = committed.size()](QDBusPendingCallWatcher* pw) {
-                pw->deleteLater();
-                if (!pw->isError()) {
-                    return;
+    m_effect->placementTransport()->callAsync(
+        this, PhosphorProtocol::Service::Interface::Scrolling, QStringLiteral("reportCommittedSize"),
+        {windowId, offered.width(), offered.height(), reported.width(), reported.height()},
+        [this, session = m_committedSizeReportSession, windowId, offered,
+         answered = committed.size()](const TransportReply& reply) {
+            if (reply.ok) {
+                return;
+            }
+            if (reply.isUnknownMethod()) {
+                if (session == m_committedSizeReportSession && !m_committedSizeReportUnsupported) {
+                    m_committedSizeReportUnsupported = true;
+                    qCInfo(lcEffect) << "The daemon has no reportCommittedSize (it predates the method):"
+                                     << "committed sizes are not reported for the rest of its session";
                 }
-                const QDBusError error = pw->error();
-                if (error.type() == QDBusError::UnknownMethod) {
-                    if (session == m_committedSizeReportSession && !m_committedSizeReportUnsupported) {
-                        m_committedSizeReportUnsupported = true;
-                        qCInfo(lcEffect) << "The daemon has no reportCommittedSize (it predates the method):"
-                                         << "committed sizes are not reported for the rest of its session";
-                    }
-                    return;
-                }
-                qCWarning(lcEffect) << "reportCommittedSize failed:" << error.message();
-                // The caller marked the answer Read when this went out, so a
-                // report that never arrived would be lost for good: the answer
-                // reads as heard and nothing reads it again (F288). Owed again,
-                // like the min-size writer rolls its cache back, but only while
-                // the entry still records THIS answer to THIS offer, so a newer
-                // offer or answer is left alone. Not re-sent from here: the
-                // window's next frame change, or the next catch-up walk, reads
-                // it again, which keeps a daemon that refuses every call from
-                // being asked again at reply rate.
-                if (session != m_committedSizeReportSession) {
-                    return;
-                }
-                const auto entry = m_effect->m_scrollOfferedColumn.find(windowId);
-                if (entry != m_effect->m_scrollOfferedColumn.end() && entry->rect == offered
-                    && entry->answer == ScrollDecisions::ColumnAnswer::Read && entry->answeredSize == answered) {
-                    entry->answer = ScrollDecisions::ColumnAnswer::Owed;
-                }
-            });
+                return;
+            }
+            qCWarning(lcEffect) << "reportCommittedSize failed:" << reply.errorMessage;
+            // The caller marked the answer Read when this went out, so a
+            // report that never arrived would be lost for good: the answer
+            // reads as heard and nothing reads it again (F288). Owed again,
+            // like the min-size writer rolls its cache back, but only while
+            // the entry still records THIS answer to THIS offer, so a newer
+            // offer or answer is left alone. Not re-sent from here: the
+            // window's next frame change, or the next catch-up walk, reads
+            // it again, which keeps a daemon that refuses every call from
+            // being asked again at reply rate.
+            if (session != m_committedSizeReportSession) {
+                return;
+            }
+            const auto entry = m_effect->m_scrollOfferedColumn.find(windowId);
+            if (entry != m_effect->m_scrollOfferedColumn.end() && entry->rect == offered
+                && entry->answer == ScrollDecisions::ColumnAnswer::Read && entry->answeredSize == answered) {
+                entry->answer = ScrollDecisions::ColumnAnswer::Owed;
+            }
+        });
     return StripCommitReport::Sent;
 }
 

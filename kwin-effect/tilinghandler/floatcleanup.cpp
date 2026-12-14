@@ -22,9 +22,9 @@
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "plasmazoneseffect/desktopvisibility.h"
 #include "compositor/effectlogging.h"
+#include "compositor/iplacementtransport.h"
 
 #include <PhosphorIdentity/VirtualScreenId.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 
 #include <effect/effectwindow.h>
@@ -763,10 +763,10 @@ void TilingHandler::floatOntoScreen(KWin::EffectWindow* w, const QString& window
         saveAndRecordPreTileGeometry(windowId, toScreenId, w, freeRect, /*knownFreeFloating=*/true);
     }
     if (m_effect->m_daemonGate.serviceRegistered) {
-        PhosphorProtocol::ClientHelpers::fireAndForget(m_effect, PhosphorProtocol::Service::Interface::WindowTracking,
-                                                       QStringLiteral("setWindowFloatingForScreen"),
-                                                       {windowId, toScreenId, true},
-                                                       QStringLiteral("setWindowFloatingForScreen - overflow float"));
+        m_effect->placementTransport()->callFireAndForget(
+            m_effect, PhosphorProtocol::Service::Interface::WindowTracking,
+            QStringLiteral("setWindowFloatingForScreen"), {windowId, toScreenId, true},
+            QStringLiteral("setWindowFloatingForScreen - overflow float"));
     }
     m_effect->m_screenChangeHandler->reportCrossing(w, fromScreenId, toScreenId);
     qCInfo(lcEffect) << "Autotile batch float:" << windowId << "floats on" << toScreenId << "where its spot is, from"

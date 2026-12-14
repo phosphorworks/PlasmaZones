@@ -6,7 +6,6 @@
 #include "compositor/iplacementtransport.h"
 
 #include <PhosphorAnimation/StaggerTimer.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 
 #include <effect/effecthandler.h>

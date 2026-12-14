@@ -7,7 +7,6 @@
 #include "input_filter.h"
 #include "compositor/effectlogging.h"
 
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 
 #include <effect/effecthandler.h>
