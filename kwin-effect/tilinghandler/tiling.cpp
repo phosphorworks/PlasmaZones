@@ -3110,11 +3110,17 @@ void TilingHandler::slotHiddenWindowsTileRequested(const PhosphorProtocol::TileR
         facts.userMoving = facts.windowLive && (w->isUserMove() || w->isUserResize());
         facts.fullscreenBails = facts.windowLive && m_effect->fullscreenBailsApply(w);
         facts.rectAtPark = rectAtScrollPark(committed);
+        facts.screenScrolls = isScrollingScreen(req.screenId);
+        facts.onDesktopInView = facts.windowLive && w->isOnCurrentDesktop();
+        if (const KWin::Window* const kw = facts.windowLive ? w->window() : nullptr) {
+            facts.maximizeHeld = kw->requestedMaximizeMode() != KWin::MaximizeRestore;
+        }
         const ScrollDecisions::HiddenLayoutStep step = ScrollDecisions::hiddenLayoutStep(facts);
         if (step == ScrollDecisions::HiddenLayoutStep::Skip) {
             qCDebug(lcEffect) << "Hidden layout: skipping" << req.windowId << "floating" << facts.floating << "live"
                               << facts.windowLive << "userMoving" << facts.userMoving << "fullscreen"
-                              << facts.fullscreenBails;
+                              << facts.fullscreenBails << "scrolls" << facts.screenScrolls << "inView"
+                              << facts.onDesktopInView << "maximized" << facts.maximizeHeld;
             ++skipped;
             continue;
         }
