@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "plasmazoneseffect.h"
+#include "compositor/iplacementtransport.h"
 #include "compositor/stripviewanimator.h"
 #include "input_filter.h"
 #include "compositor/effectlogging.h"
@@ -12,10 +13,6 @@
 #include <effect/effecthandler.h>
 
 #include <QDBusConnection>
-#include <QDBusMessage>
-#include <QDBusPendingCall>
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QDBusServiceWatcher>
 #include <QLoggingCategory>
 
@@ -41,63 +38,63 @@ namespace PlasmaZones {
 
 void PlasmaZonesEffect::connectDaemonSubscriptions()
 {
-    // Connect to daemon's settingsChanged D-Bus signal. A failed connect is
+    if (!m_placementTransport) {
+        return;
+    }
+
+    // Connect to daemon's settingsChanged signal. A failed connect is
     // silent otherwise — check the return so a broken subscription is
     // debuggable instead of looking like a daemon that never emits.
     const bool settingsConnected =
-        QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                              PhosphorProtocol::Service::Interface::Settings,
-                                              QStringLiteral("settingsChanged"), this, SLOT(slotSettingsChanged()));
+        m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::Settings,
+                                            QStringLiteral("settingsChanged"), this, SLOT(slotSettingsChanged()));
     if (settingsConnected) {
-        qCInfo(lcEffect) << "Connected to daemon settingsChanged D-Bus signal";
+        qCInfo(lcEffect) << "Connected to daemon settingsChanged signal";
     } else {
-        qCWarning(lcEffect) << "Failed to connect to daemon settingsChanged D-Bus signal";
+        qCWarning(lcEffect) << "Failed to connect to daemon settingsChanged signal";
     }
 
     // Connect to virtual screen changes — daemon emits this when a physical screen's
     // virtual subdivisions are added, removed, or modified.
-    const bool vsChangedConnected = QDBusConnection::sessionBus().connect(
-        PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-        PhosphorProtocol::Service::Interface::Screen, QStringLiteral("virtualScreensChanged"), this,
-        SLOT(onVirtualScreensChanged(QString)));
+    const bool vsChangedConnected = m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::Screen,
+                                                                        QStringLiteral("virtualScreensChanged"), this,
+                                                                        SLOT(onVirtualScreensChanged(QString)));
     if (vsChangedConnected) {
-        qCInfo(lcEffect) << "Connected to daemon virtualScreensChanged D-Bus signal";
+        qCInfo(lcEffect) << "Connected to daemon virtualScreensChanged signal";
     } else {
-        qCWarning(lcEffect) << "Failed to connect to daemon virtualScreensChanged D-Bus signal";
+        qCWarning(lcEffect) << "Failed to connect to daemon virtualScreensChanged signal";
     }
 
     // Connect to per-event motion-profile-tree changes. The daemon emits
     // this (separate from settingsChanged) when a per-event animation
     // duration is edited, so per-event durations apply live instead of
     // only after a logout/login.
-    const bool motionTreeConnected = QDBusConnection::sessionBus().connect(
-        PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-        PhosphorProtocol::Service::Interface::Settings, QStringLiteral("motionProfileTreeChanged"), this,
-        SLOT(slotMotionProfileTreeChanged()));
+    const bool motionTreeConnected = m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::Settings,
+                                                                         QStringLiteral("motionProfileTreeChanged"),
+                                                                         this, SLOT(slotMotionProfileTreeChanged()));
     if (motionTreeConnected) {
-        qCInfo(lcEffect) << "Connected to daemon motionProfileTreeChanged D-Bus signal";
+        qCInfo(lcEffect) << "Connected to daemon motionProfileTreeChanged signal";
     } else {
-        qCWarning(lcEffect) << "Failed to connect to daemon motionProfileTreeChanged D-Bus signal";
+        qCWarning(lcEffect) << "Failed to connect to daemon motionProfileTreeChanged signal";
     }
 
     // Session idle. The daemon owns the detection (ext-idle-notify-v1 is a Wayland
     // CLIENT protocol, and this effect lives inside the compositor that serves it),
     // so the effect only ever sees the resolved boolean and pauses / resumes the
     // decoration chain on it.
-    const bool idleConnected = QDBusConnection::sessionBus().connect(
-        PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-        PhosphorProtocol::Service::Interface::Settings, QStringLiteral("sessionIdleChanged"), this,
-        SLOT(slotSessionIdleChanged(bool)));
+    const bool idleConnected = m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::Settings,
+                                                                   QStringLiteral("sessionIdleChanged"), this,
+                                                                   SLOT(slotSessionIdleChanged(bool)));
     if (idleConnected) {
-        qCInfo(lcEffect) << "Connected to daemon sessionIdleChanged D-Bus signal";
+        qCInfo(lcEffect) << "Connected to daemon sessionIdleChanged signal";
     } else {
-        qCWarning(lcEffect) << "Failed to connect to daemon sessionIdleChanged D-Bus signal";
+        qCWarning(lcEffect) << "Failed to connect to daemon sessionIdleChanged signal";
     }
 
-    // Connect to keyboard navigation D-Bus signals
+    // Connect to keyboard navigation signals
     connectNavigationSignals();
 
-    // Connect to autotile D-Bus signals
+    // Connect to autotile signals
     m_tilingHandler->connectSignals();
     m_tilingHandler->loadSettings();
 
@@ -113,37 +110,28 @@ void PlasmaZonesEffect::connectDaemonSubscriptions()
     // Instead, send an async Introspect — if the daemon responds, it's fully
     // operational and we trigger slotDaemonReady(). If it can't respond (still
     // initializing), the call times out harmlessly and we wait for the
-    // daemonReady D-Bus signal instead.
-    {
-        QDBusMessage introspect = QDBusMessage::createMethodCall(
-            PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-            QStringLiteral("org.freedesktop.DBus.Introspectable"), QStringLiteral("Introspect"));
-        auto* watcher = new QDBusPendingCallWatcher(
-            QDBusConnection::sessionBus().asyncCall(introspect, PhosphorProtocol::Service::DaemonReadyProbeTimeoutMs),
-            this);
-        connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher* w) {
-            w->deleteLater();
-            QDBusPendingReply<QString> reply = *w;
-            if (reply.isValid() && !m_daemonGate.serviceRegistered) {
+    // daemonReady signal instead.
+    m_placementTransport->callAsync(
+        this, QStringLiteral("org.freedesktop.DBus.Introspectable"), QStringLiteral("Introspect"), {},
+        [this](const TransportReply& reply) {
+            if (reply.ok && !m_daemonGate.serviceRegistered) {
                 // Daemon responded — it's fully operational.
                 // Trigger the same ready flow as the daemonReady signal.
                 slotDaemonReady();
             }
-        });
-    }
+        },
+        PhosphorProtocol::Service::DaemonReadyProbeTimeoutMs);
 
     // Connect to daemon's daemonReady signal — emitted at the end of EngineRuntime::start()
-    // after all initialization is complete and the daemon can process D-Bus messages.
-    // This is the safe point to set m_daemonGate.serviceRegistered and create QDBusInterfaces.
+    // after all initialization is complete and the daemon can process requests.
     // Logged on failure like the sibling subscriptions above: this is the
     // one subscription gating ALL daemon state sync, so a silent miss would
     // be the most consequential of the set.
     const bool readyConnected =
-        QDBusConnection::sessionBus().connect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                              PhosphorProtocol::Service::Interface::LayoutRegistry,
-                                              QStringLiteral("daemonReady"), this, SLOT(slotDaemonReady()));
+        m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::LayoutRegistry,
+                                            QStringLiteral("daemonReady"), this, SLOT(slotDaemonReady()));
     if (!readyConnected) {
-        qCWarning(lcEffect) << "Failed to connect to daemon daemonReady D-Bus signal - state sync will not start";
+        qCWarning(lcEffect) << "Failed to connect to daemon daemonReady signal - state sync will not start";
     }
 
     // Watch for daemon D-Bus service registration and unregistration.
@@ -224,10 +212,10 @@ void PlasmaZonesEffect::connectDaemonSubscriptions()
         // to slotRulesChanged across N restarts. The debounce
         // collapses the work to a single fetch, but each dispatch still
         // pays D-Bus delivery + Qt slot invocation.
-        QDBusConnection::sessionBus().disconnect(QString(PhosphorProtocol::Service::Name),
-                                                 QString(PhosphorProtocol::Service::ObjectPath),
-                                                 QString(PhosphorProtocol::Service::Interface::Rules),
-                                                 QStringLiteral("rulesChanged"), this, SLOT(slotRulesChanged()));
+        if (m_placementTransport) {
+            m_placementTransport->disconnectSignal(PhosphorProtocol::Service::Interface::Rules,
+                                                   QStringLiteral("rulesChanged"), this, SLOT(slotRulesChanged()));
+        }
         m_daemonGate.rulesSubscribed = false;
         // Stop the debounce that subscription feeds. A `rulesChanged` landing
         // under 50ms before the daemon died leaves the timer armed, and its
@@ -443,15 +431,15 @@ void PlasmaZonesEffect::connectDaemonSubscriptions()
         // this refresh is belt-and-braces, not a requirement. Keep the
         // disconnect-first pairing (Qt doesn't deduplicate match rules) and
         // do NOT propagate the pattern to other signals.
-        QDBusConnection::sessionBus().disconnect(PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-                                                 PhosphorProtocol::Service::Interface::LayoutRegistry,
-                                                 QStringLiteral("daemonReady"), this, SLOT(slotDaemonReady()));
-        const bool readyReconnected = QDBusConnection::sessionBus().connect(
-            PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-            PhosphorProtocol::Service::Interface::LayoutRegistry, QStringLiteral("daemonReady"), this,
-            SLOT(slotDaemonReady()));
-        if (!readyReconnected) {
-            qCWarning(lcEffect) << "Failed to re-connect daemonReady D-Bus signal after daemon restart";
+        if (m_placementTransport) {
+            m_placementTransport->disconnectSignal(PhosphorProtocol::Service::Interface::LayoutRegistry,
+                                                   QStringLiteral("daemonReady"), this, SLOT(slotDaemonReady()));
+            const bool readyReconnected =
+                m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::LayoutRegistry,
+                                                    QStringLiteral("daemonReady"), this, SLOT(slotDaemonReady()));
+            if (!readyReconnected) {
+                qCWarning(lcEffect) << "Failed to re-connect daemonReady signal after daemon restart";
+            }
         }
     });
 

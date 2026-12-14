@@ -3,6 +3,7 @@
 
 #include "snapassistthumbnailcapture.h"
 
+#include "compositor/iplacementtransport.h"
 #include "compositor/snapassistcapturehelpers.h"
 #include "kwincompat.h"
 #include "plasmazoneseffect/shader_internal.h"
@@ -32,11 +33,6 @@
 #include <vector>
 
 #include <QByteArray>
-#include <QDBusConnection>
-#include <QDBusMessage>
-#include <QDBusPendingCall>
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QDBusUnixFileDescriptor>
 #include <QElapsedTimer>
 #include <QScopeGuard>
@@ -804,6 +800,9 @@ void SnapAssistThumbnailCapture::attemptCapture(const Pending& p, int delayMs, i
 
 void SnapAssistThumbnailCapture::postThumbnail(const Pending& p, const QImage& image, TraceSample trace)
 {
+    if (!m_transport) {
+        return;
+    }
     const QUuid internalId = p.internalId;
     const QSize box = p.maxSize;
     // Image is already Format_ARGB32 by the caller. Pack tight (no row
@@ -829,10 +828,6 @@ void SnapAssistThumbnailCapture::postThumbnail(const Pending& p, const QImage& i
         }
     }
 
-    QDBusMessage msg = QDBusMessage::createMethodCall(
-        PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-        PhosphorProtocol::Service::Interface::Overlay, QStringLiteral("setSnapAssistThumbnail"));
-    msg << internalId.toString() << width << height << pixels;
     trace.packUs = packTimer.nsecsElapsed() / 1000;
     trace.payloadBytes = pixels.size();
     QElapsedTimer roundTrip;
@@ -846,14 +841,6 @@ void SnapAssistThumbnailCapture::postThumbnail(const Pending& p, const QImage& i
     // per show until Qt's default 25 s timeout expires, which under daemon
     // stress turns a transient hang into accumulated compositor-process
     // state.
-    QDBusPendingCall pending =
-        QDBusConnection::sessionBus().asyncCall(msg, PhosphorProtocol::Service::SnapAssistThumbnailPostTimeoutMs);
-    auto* watcher = new QDBusPendingCallWatcher(pending, this);
-    // Capture @c this — the connect's context arg auto-disconnects the
-    // lambda if `this` dies, so capture-by-pointer is safe across the
-    // call round-trip. Only the QUuid is captured; the braced string form
-    // is derived inside for log lines (matching postThumbnailDmabuf) so the
-    // lambda doesn't carry two representations of one value.
     // Mark-recently-posted is gated on the daemon's
     // explicit `accepted` reply, NOT just on transport success. The
     // daemon's slot is `bool`-returning and replies @c false on every
@@ -863,32 +850,34 @@ void SnapAssistThumbnailCapture::postThumbnail(const Pending& p, const QImage& i
     // treating any of those as success would mark the handle in the dedup
     // window, skip the next capture, and strand snap-assist on icons
     // until the LRU window rolls past.
-    QObject::connect(watcher, &QDBusPendingCallWatcher::finished, this,
-                     [this, internalId, box, trace, roundTrip](QDBusPendingCallWatcher* w) {
-                         w->deleteLater();
-                         QDBusPendingReply<bool> reply = *w;
-                         if (m_traceEnabled) {
-                             qCInfo(lcSnapAssistTrace).nospace()
-                                 << "pixels " << internalId.toString() << " fitted=" << trace.fitted.width() << "x"
-                                 << trace.fitted.height() << " render=" << trace.renderUs
-                                 << "us readback=" << trace.readbackUs << "us convert=" << trace.convertUs
-                                 << "us pack=" << trace.packUs << "us payload=" << trace.payloadBytes
-                                 << "B dbus=" << roundTrip.nsecsElapsed() / 1000 << "us result="
-                                 << (reply.isError() ? "error" : (reply.value() ? "accepted" : "rejected"));
-                         }
-                         if (reply.isError()) {
-                             qCDebug(lcSnapAssistCapture) << "setSnapAssistThumbnail D-Bus call failed for"
-                                                          << internalId.toString() << ":" << reply.error().message();
-                             return;
-                         }
-                         if (!reply.value()) {
-                             qCDebug(lcSnapAssistCapture)
-                                 << "setSnapAssistThumbnail rejected by daemon for" << internalId.toString()
-                                 << "— leaving handle out of recently-posted set so the next snap-assist re-captures.";
-                             return;
-                         }
-                         markRecentlyPosted(internalId, box);
-                     });
+    m_transport->callAsync(
+        this, PhosphorProtocol::Service::Interface::Overlay, QStringLiteral("setSnapAssistThumbnail"),
+        {internalId.toString(), width, height, pixels},
+        [this, internalId, box, trace, roundTrip](const TransportReply& reply) {
+            const bool replyValid = reply.ok && reply.count() >= 1;
+            const bool accepted = replyValid && reply.argAt<bool>(0, false);
+            if (m_traceEnabled) {
+                qCInfo(lcSnapAssistTrace).nospace()
+                    << "pixels " << internalId.toString() << " fitted=" << trace.fitted.width() << "x"
+                    << trace.fitted.height() << " render=" << trace.renderUs << "us readback=" << trace.readbackUs
+                    << "us convert=" << trace.convertUs << "us pack=" << trace.packUs
+                    << "us payload=" << trace.payloadBytes << "B dbus=" << roundTrip.nsecsElapsed() / 1000
+                    << "us result=" << (!replyValid ? "error" : (accepted ? "accepted" : "rejected"));
+            }
+            if (!replyValid) {
+                qCDebug(lcSnapAssistCapture) << "setSnapAssistThumbnail call failed for" << internalId.toString() << ":"
+                                             << (reply.ok ? QStringLiteral("empty reply") : reply.errorMessage);
+                return;
+            }
+            if (!accepted) {
+                qCDebug(lcSnapAssistCapture)
+                    << "setSnapAssistThumbnail rejected by daemon for" << internalId.toString()
+                    << "— leaving handle out of recently-posted set so the next snap-assist re-captures.";
+                return;
+            }
+            markRecentlyPosted(internalId, box);
+        },
+        PhosphorProtocol::Service::SnapAssistThumbnailPostTimeoutMs);
 }
 
 SnapAssistThumbnailCapture::DmabufExport SnapAssistThumbnailCapture::exportTextureToDmabuf(KWin::GLTexture* texture)
@@ -1017,6 +1006,9 @@ SnapAssistThumbnailCapture::DmabufExport SnapAssistThumbnailCapture::exportTextu
 void SnapAssistThumbnailCapture::postThumbnailDmabuf(const Pending& p, const DmabufExport& exported, int generation,
                                                      TraceSample trace)
 {
+    if (!m_transport) {
+        return;
+    }
     // The exported dma-buf aliases an export texture the effect has already
     // dropped, so the daemon is its only owner from here; it ships with a
     // render-completion fence (exported.fenceFd) that the daemon waits on
@@ -1024,26 +1016,23 @@ void SnapAssistThumbnailCapture::postThumbnailDmabuf(const Pending& p, const Dma
     // D-Bus round-trip latency outrunning the GPU.
     const QString compositorHandle = p.internalId.toString();
 
-    QDBusMessage msg = QDBusMessage::createMethodCall(
-        PhosphorProtocol::Service::Name, PhosphorProtocol::Service::ObjectPath,
-        PhosphorProtocol::Service::Interface::Overlay, QStringLiteral("setWindowThumbnailDmabuf"));
     // QDBusUnixFileDescriptor dup()s each fd in its constructor, so the caller's
     // originals can be closed as soon as the call is queued — which is what the
     // ScopedFd pair owning them does, immediately after this returns.
-    msg << compositorHandle << exported.width << exported.height << static_cast<uint>(exported.fourcc)
-        << static_cast<qulonglong>(exported.modifier) << static_cast<uint>(exported.stride)
-        << static_cast<uint>(exported.offset) << QVariant::fromValue(QDBusUnixFileDescriptor(exported.fd))
-        << QVariant::fromValue(QDBusUnixFileDescriptor(exported.fenceFd));
+    const QVariantList args = {
+        compositorHandle,
+        exported.width,
+        exported.height,
+        static_cast<uint>(exported.fourcc),
+        static_cast<qulonglong>(exported.modifier),
+        static_cast<uint>(exported.stride),
+        static_cast<uint>(exported.offset),
+        QVariant::fromValue(QDBusUnixFileDescriptor(exported.fd)),
+        QVariant::fromValue(QDBusUnixFileDescriptor(exported.fenceFd)),
+    };
     QElapsedTimer roundTrip;
     roundTrip.start();
 
-    QDBusPendingCall pending =
-        QDBusConnection::sessionBus().asyncCall(msg, PhosphorProtocol::Service::SnapAssistThumbnailPostTimeoutMs);
-    // The descriptors are NOT closed here: @p exported is a non-owning view and
-    // the caller's ScopedFd pair owns them, closing immediately after this
-    // returns. Single ownership, so no path can double-close or strand them.
-
-    auto* watcher = new QDBusPendingCallWatcher(pending, this);
     // Same accepted-gated recently-posted contract as the raw-pixel path: only
     // mark the handle when the daemon confirms it imported+stored the buffer.
     // An explicit daemon refusal feeds onDmabufRejected (capability domain);
@@ -1052,53 +1041,54 @@ void SnapAssistThumbnailCapture::postThumbnailDmabuf(const Pending& p, const Dma
     // it used to let two slow replies permanently disable a working zero-copy
     // path. On transport error the handle is simply left unmarked, so the
     // next snap-assist re-captures (mirroring the raw-pixel path).
-    QObject::connect(watcher, &QDBusPendingCallWatcher::finished, this,
-                     [this, p, generation, trace, roundTrip](QDBusPendingCallWatcher* w) {
-                         w->deleteLater();
-                         QDBusPendingReply<bool> reply = *w;
-                         if (m_traceEnabled) {
-                             qCInfo(lcSnapAssistTrace).nospace()
-                                 << "dmabuf " << p.internalId.toString() << " fitted=" << trace.fitted.width() << "x"
-                                 << trace.fitted.height() << " render=" << trace.renderUs
-                                 << "us export=" << trace.exportUs << "us dbus=" << roundTrip.nsecsElapsed() / 1000
-                                 << "us result="
-                                 << (reply.isError() ? "error" : (reply.value() ? "accepted" : "rejected"));
-                         }
-                         if (reply.isError()) {
-                             qCDebug(lcSnapAssistCapture) << "setWindowThumbnailDmabuf D-Bus call failed for"
-                                                          << p.internalId.toString() << ":" << reply.error().message();
-                         } else if (!reply.value()) {
-                             qCDebug(lcSnapAssistCapture)
-                                 << "setWindowThumbnailDmabuf rejected by daemon for" << p.internalId.toString();
-                             // Honor the queue generation, mirroring attemptCapture's stale
-                             // check: a rejection reply landing after captureCandidates
-                             // replaced the queue must not re-inject its stale candidate into
-                             // the fresh queue (the new list may even contain the same
-                             // handle, which would duplicate it — marking is deferred to the
-                             // reply, so intra-list dedup can't catch that). Still COUNT the
-                             // failure: capability is a session property, not a per-show one.
-                             if (generation == m_queueGeneration) {
-                                 onDmabufRejected(p);
-                             } else {
-                                 countDmabufFailure();
-                             }
-                         } else {
-                             m_dmabufConsecutiveFailures = 0;
-                             markRecentlyPosted(p.internalId, p.maxSize);
-                         }
-                         // onDmabufRejected may have re-enqueued p; if no capture is in
-                         // flight, kick the queue so it isn't left stranded. Latch m_busy
-                         // BEFORE posting, mirroring captureCandidates: several rejection
-                         // replies can be delivered in ONE event-loop turn (posted D-Bus
-                         // events drain before the zero-timers), and without the latch each
-                         // reply observed m_busy == false and posted its own kick — forking
-                         // one capture chain per reply and destroying the
-                         // one-render-at-a-time throttle.
-                         if (!m_busy && !m_queue.isEmpty()) {
-                             m_busy = true;
-                             QTimer::singleShot(0, this, &SnapAssistThumbnailCapture::processNext);
-                         }
-                     });
+    m_transport->callAsync(
+        this, PhosphorProtocol::Service::Interface::Overlay, QStringLiteral("setWindowThumbnailDmabuf"), args,
+        [this, p, generation, trace, roundTrip](const TransportReply& reply) {
+            const bool replyValid = reply.ok && reply.count() >= 1;
+            const bool accepted = replyValid && reply.argAt<bool>(0, false);
+            if (m_traceEnabled) {
+                qCInfo(lcSnapAssistTrace).nospace()
+                    << "dmabuf " << p.internalId.toString() << " fitted=" << trace.fitted.width() << "x"
+                    << trace.fitted.height() << " render=" << trace.renderUs << "us export=" << trace.exportUs
+                    << "us dbus=" << roundTrip.nsecsElapsed() / 1000
+                    << "us result=" << (!replyValid ? "error" : (accepted ? "accepted" : "rejected"));
+            }
+            if (!replyValid) {
+                qCDebug(lcSnapAssistCapture) << "setWindowThumbnailDmabuf call failed for" << p.internalId.toString()
+                                             << ":" << (reply.ok ? QStringLiteral("empty reply") : reply.errorMessage);
+            } else if (!accepted) {
+                qCDebug(lcSnapAssistCapture)
+                    << "setWindowThumbnailDmabuf rejected by daemon for" << p.internalId.toString();
+                // Honor the queue generation, mirroring attemptCapture's stale
+                // check: a rejection reply landing after captureCandidates
+                // replaced the queue must not re-inject its stale candidate into
+                // the fresh queue (the new list may even contain the same
+                // handle, which would duplicate it — marking is deferred to the
+                // reply, so intra-list dedup can't catch that). Still COUNT the
+                // failure: capability is a session property, not a per-show one.
+                if (generation == m_queueGeneration) {
+                    onDmabufRejected(p);
+                } else {
+                    countDmabufFailure();
+                }
+            } else {
+                m_dmabufConsecutiveFailures = 0;
+                markRecentlyPosted(p.internalId, p.maxSize);
+            }
+            // onDmabufRejected may have re-enqueued p; if no capture is in
+            // flight, kick the queue so it isn't left stranded. Latch m_busy
+            // BEFORE posting, mirroring captureCandidates: several rejection
+            // replies can be delivered in ONE event-loop turn (posted D-Bus
+            // events drain before the zero-timers), and without the latch each
+            // reply observed m_busy == false and posted its own kick — forking
+            // one capture chain per reply and destroying the
+            // one-render-at-a-time throttle.
+            if (!m_busy && !m_queue.isEmpty()) {
+                m_busy = true;
+                QTimer::singleShot(0, this, &SnapAssistThumbnailCapture::processNext);
+            }
+        },
+        PhosphorProtocol::Service::SnapAssistThumbnailPostTimeoutMs);
 }
 
 void SnapAssistThumbnailCapture::countDmabufFailure()

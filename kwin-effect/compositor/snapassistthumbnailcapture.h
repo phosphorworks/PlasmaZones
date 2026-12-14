@@ -27,6 +27,8 @@ class RectF;
 
 namespace PlasmaZones {
 
+class IPlacementTransport;
+
 /**
  * @brief Captures snap-assist window thumbnails inside the KWin process.
  *
@@ -108,6 +110,11 @@ public:
     void setCaptureDrawGuard(CaptureDrawGuard guard)
     {
         m_captureDrawGuard = std::move(guard);
+    }
+
+    void setPlacementTransport(IPlacementTransport* transport)
+    {
+        m_transport = transport;
     }
 
     /// Default thumbnail bounding box. The captured window is fit within this
@@ -394,6 +401,7 @@ private:
     /// the queue. Kept strictly in sync.
     QHash<QUuid, int> m_recentlyPostedSet;
     QQueue<QUuid> m_recentlyPostedOrder;
+    IPlacementTransport* m_transport = nullptr;
     bool m_busy = false;
 };
 

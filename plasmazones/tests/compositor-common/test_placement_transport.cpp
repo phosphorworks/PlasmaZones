@@ -223,6 +223,68 @@ private Q_SLOTS:
         QCoreApplication::processEvents();
         QCOMPARE(received, QStringLiteral("animationDuration=ok"));
     }
+
+    void unwrappedAtAndGetPropertyAsyncValidateArity()
+    {
+        MockQueuedTransport transport;
+
+        // 1. unwrappedAt handles out-of-range and plain/QDBusVariant values.
+        TransportReply sample;
+        sample.ok = true;
+        sample.values = {QVariant(QStringList{QStringLiteral("DP-1"), QStringLiteral("DP-2")})};
+        QCOMPARE(sample.unwrappedAt(-1), QVariant());
+        QCOMPARE(sample.unwrappedAt(1), QVariant());
+        QCOMPARE(sample.unwrappedAt(0).typeId(), QMetaType::QStringList);
+        QCOMPARE(sample.argAt<QStringList>(0), QStringList({QStringLiteral("DP-1"), QStringLiteral("DP-2")}));
+
+        // 2. getPropertyAsync forwards org.freedesktop.DBus.Properties.Get with [interface, property].
+        QString seenIface;
+        QString seenMethod;
+        QVariantList seenArgs;
+        transport.setHandler([&](const QString& iface, const QString& method, const QVariantList& args) {
+            seenIface = iface;
+            seenMethod = method;
+            seenArgs = args;
+            TransportReply reply;
+            reply.ok = true;
+            reply.values = {QVariant(QStringList{QStringLiteral("HDMI-A-1")})};
+            return reply;
+        });
+
+        QObject ctx;
+        QStringList screens;
+        bool propOk = false;
+        transport.getPropertyAsync(&ctx, QStringLiteral("org.phosphor_works.Placement.Tiling"),
+                                   QStringLiteral("managedScreens"), [&](const TransportReply& reply) {
+                                       propOk = reply.ok;
+                                       screens = reply.argAt<QStringList>(0);
+                                   });
+        QCoreApplication::processEvents();
+        QCOMPARE(seenIface, QStringLiteral("org.freedesktop.DBus.Properties"));
+        QCOMPARE(seenMethod, QStringLiteral("Get"));
+        QCOMPARE(
+            seenArgs,
+            QVariantList({QStringLiteral("org.phosphor_works.Placement.Tiling"), QStringLiteral("managedScreens")}));
+        QVERIFY(propOk);
+        QCOMPARE(screens, QStringList({QStringLiteral("HDMI-A-1")}));
+
+        // 3. Empty property reply (ok=true, count=0) is converted to ok=false by getPropertyAsync.
+        transport.setHandler([](const QString&, const QString&, const QVariantList&) {
+            TransportReply reply;
+            reply.ok = true;
+            return reply;
+        });
+        bool emptyOk = true;
+        QString emptyErr;
+        transport.getPropertyAsync(&ctx, QStringLiteral("org.phosphor_works.Placement.Tiling"),
+                                   QStringLiteral("activeLayouts"), [&](const TransportReply& reply) {
+                                       emptyOk = reply.ok;
+                                       emptyErr = reply.errorMessage;
+                                   });
+        QCoreApplication::processEvents();
+        QVERIFY(!emptyOk);
+        QVERIFY(!emptyErr.isEmpty());
+    }
 };
 
 QTEST_GUILESS_MAIN(TestPlacementTransport)
