@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "plasmazoneseffect.h"
+#include "compositor/resizefollow.h"
 #include "compositor/stripviewanimator.h"
 #include "input_filter.h"
 #include "compositor/effectlogging.h"
@@ -291,6 +292,9 @@ void PlasmaZonesEffect::connectDaemonSubscriptions()
         // have damaged them is gone).
         m_stripTransition.reset();
         m_stripViewAnimator->reset();
+        // The resize follow's offsets wait for a batch from the daemon that
+        // just died, so they go with it.
+        m_resizeFollow->reset();
         // The tab-indicator model came from the daemon that just died, so
         // every pill it described belongs to a strip nothing owns now: drop
         // the handler's model, hover and cursor override with the painter's

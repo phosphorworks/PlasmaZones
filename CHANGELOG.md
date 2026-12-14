@@ -10,6 +10,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **The other columns of the scrolling strip move while you resize a column**: when you resize a column of the scrolling strip, the columns beside it now move with its edges during the resize. They stay next to the window, with the gap between them. Thus the window no longer covers them when it grows, and leaves no space when it shrinks. When the resize ends, the columns move on from where they are to the places that the strip gives them. Escape moves them back. Windows stacked in the same column change their size when the resize ends.
+
 ### Fixed
 
 - **A window dropped on a scrolling column stays on the screen**: before, a window dropped on the middle of a column joined it as a stack. The minimum heights of the windows and the inner gap could be more than the column height. The second window then went below the screen. Now such a drop opens a new column for the window, and so does a new window that opens into the focused column. Consume and consume or expel refuse the join, and the OSD says that the column has no room. Leaving tabbed display and a rotate also refuse a stack that does not fit.

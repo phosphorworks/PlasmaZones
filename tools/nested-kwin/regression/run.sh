@@ -272,6 +272,7 @@ fsplash-sibling-size-snap fsplash-sibling-size.sh 1 S PZ_FSPLASH_MODE=snap
 fresize-centred-edge fresize-centred-edge.sh 1 FS
 fresize-symmetric-live fresize-symmetric-live.sh 1 FS
 fresize-symmetric-live-scaled fresize-symmetric-live.sh 1 FS PZ_SYMRESIZE_SCALE=1.25
+fresize-neighbors-follow fresize-neighbors-follow.sh 1 FS
 fresize-then-width-verbs fresize-then-width-verbs.sh 1 FS
 fscale-fixed-device-pixels fscale-fixed-device-pixels.sh 1 S
 fstrip-epoch-seed fstrip-epoch-seed.sh 1 -
