@@ -70,6 +70,9 @@ void TilingHandler::clearTiledTracking()
     // Bookkeeping only. Physical title-bar restores are the
     // DecorationManager's job — teardown callers pair this with
     // DecorationManager::restoreAll().
+    for (const QString& wid : m_effect->m_placement.windowsIn(PlacementMode::Tiled)) {
+        m_shared.clearWindowTiledAllScreens(wid);
+    }
     m_effect->m_placement.forgetAll(PlacementMode::Tiled);
     // The tile cascade's completion (untile diff, raises, decorations) checks
     // only the global epoch, so a teardown bumps it here too; the successor's
@@ -88,6 +91,7 @@ void TilingHandler::clearTiledTracking()
     // scrollingScreenIntersection snapshot/compare/invalidate contract (see
     // the header) — it is valid only while every caller is a teardown.
     m_managedScreens.clear();
+    m_shared.setManagedScreens({});
 }
 
 void TilingHandler::unparkStripColumnsForTeardown()
@@ -388,6 +392,7 @@ void TilingHandler::clearScrollingScreensForTeardown()
 {
     ++m_scrollingScreensGeneration;
     m_scrollingScreens.clear();
+    m_shared.setScrollingScreens({});
     // The behavior sets belong to the same dead session, and all of
     // them outlive it if they are not cleared here: a stale crop entry
     // keeps forcing composition session-wide, a stale
@@ -739,6 +744,7 @@ void TilingHandler::setScrollingScreens(const QSet<QString>& newSet, bool announ
     }
 
     m_scrollingScreens = newSet;
+    syncSharedScrollingScreens();
     for (const QString& wid : std::as_const(windowedFsLeavingScrolling)) {
         releaseWindowedFullscreenState(wid);
     }

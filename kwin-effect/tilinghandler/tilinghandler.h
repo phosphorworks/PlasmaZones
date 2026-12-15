@@ -9,11 +9,11 @@
 // ClaimScope is part of releaseAllClaims' signature; the header is pure and
 // header-only, so this costs nothing beyond the enum.
 
-#include <PhosphorCompositor/DesktopMoveStash.h>
 #include <PhosphorCompositor/MinimizeFloatMarks.h>
 #include <PhosphorCompositor/ScrollDecisions.h>
 #include <PhosphorCompositor/UntileDecisions.h>
 #include <PhosphorCompositor/PlacementStatement.h>
+#include <PhosphorCompositor/PlacementTilingHandler.h>
 #include <PhosphorCompositor/TilingState.h>
 #include <PhosphorCompositor/TriggerParser.h>
 #include <PhosphorProtocol/AutotileMarshalling.h>
@@ -47,7 +47,6 @@ class Window;
 
 namespace PlasmaZones {
 
-using PhosphorCompositor::DesktopMoveStash;
 using PhosphorCompositor::MinimizeFloatMarks;
 namespace ScrollDecisions = PhosphorCompositor::ScrollDecisions;
 namespace UntileDecisions = PhosphorCompositor::UntileDecisions;
@@ -137,6 +136,10 @@ public:
     /// deleted — window ids are uuid-based, so a closed id can never be re-announced, and the regression the guard
     /// defended against is unreachable. Do not reintroduce it as "missing hardening".
     void onWindowClosed(const QString& windowId, const QString& screenId);
+
+    /// Clear a window's tiled membership in the shared PlacementTilingHandler
+    /// without re-entering PlasmaZonesEffect::writePlacement.
+    void clearSharedTiledWindow(const QString& windowId);
 
     /// Drop a LIVE window from engine tracking without a close. The same cleanupAutotileTracking teardown as
     /// onWindowClosed, minus its maximize-ledger scrub, and the daemon relay is Tiling.releaseWindowTracking,
@@ -1592,6 +1595,8 @@ private:
     void requestDaemonPreTileRestore(KWin::EffectWindow* w, const QString& windowId, const QString& capturedScreenId);
     void untileWindowOnScreen(const QString& screenId, const QString& wid, KWin::LogicalOutput* batchOutput,
                               const QString& dragged);
+    void syncSharedManagedScreens();
+    void syncSharedScrollingScreens();
     /// Apply @p rect as @p w's free geometry on a desktop switch: crossing
     /// detectors muted, KWin's maximize cleared through the ledger, screen re-seeded.
     void applyFreeGeometryRestore(KWin::EffectWindow* w, const QString& windowId, const QRectF& rect);
@@ -1994,7 +1999,8 @@ private:
     };
     QHash<QString, ExpectedOutputMove> m_expectedOutputMove;
     QSet<QString> m_savedNotifiedForDesktopReturn; ///< windows removed from m_notifiedWindows on desktop switch
-    DesktopMoveStash m_desktopMoveStash; ///< free geometry of windows that left a desktop (desktopmovestash.h)
+    PhosphorCompositor::PlacementTilingHandler
+        m_shared; ///< shared host-agnostic tiling coordinator, batch planner, FFM walk, and DesktopMoveStash
     /// Re-entrancy guard for handleWindowOutputChanged, PER WINDOW: a global one
     /// refused a nested call for a DIFFERENT window for good, since
     /// window_output_connections.cpp pre-writes m_trackedScreenPerWindow before

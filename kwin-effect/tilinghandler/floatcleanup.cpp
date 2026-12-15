@@ -709,6 +709,7 @@ void TilingHandler::markWindowTiled(const QString& screenId, const QString& wind
     // correct while that holds). The write re-resolves the rules only on the
     // not-tiled to tiled flip: a window already tiled on another screen stays
     // tiled, so re-adding it changes no rule outcome.
+    m_shared.markWindowTiled(screenId, windowId);
     m_effect->writePlacement({windowId, PlacementMode::Tiled, PlacementEdges::Write::Mark, screenId});
 }
 
@@ -775,11 +776,13 @@ void TilingHandler::floatOntoScreen(KWin::EffectWindow* w, const QString& window
 
 void TilingHandler::clearWindowTiledAllScreens(const QString& windowId)
 {
+    m_shared.clearWindowTiledAllScreens(windowId);
     m_effect->writePlacement({windowId, PlacementMode::Tiled, PlacementEdges::Write::Clear, QString()});
 }
 
 void TilingHandler::clearWindowTiledOnScreen(const QString& screenId, const QString& windowId)
 {
+    m_shared.clearWindowTiledOnScreen(screenId, windowId);
     m_effect->writePlacement({windowId, PlacementMode::Tiled, PlacementEdges::Write::ClearOnScreen, screenId});
 }
 

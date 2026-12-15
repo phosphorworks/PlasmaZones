@@ -4,6 +4,7 @@
 #include "tilinghandler.h"
 #include "compositor/effectlogging.h"
 #include "compositor/iplacementtransport.h"
+#include "compositor/kwinhost.h"
 
 #include <PhosphorIdentity/VirtualScreenId.h>
 #include "plasmazoneseffect/plasmazoneseffect.h"
@@ -31,7 +32,26 @@ namespace PlasmaZones {
 TilingHandler::TilingHandler(PlasmaZonesEffect* effect, QObject* parent)
     : QObject(parent)
     , m_effect(effect)
+    , m_shared(effect ? effect->host() : nullptr, effect ? effect->placementTransport() : nullptr)
 {
+    m_shared.setReadyCheck([this]() {
+        return m_effect && m_effect->isDaemonReady("tiling");
+    });
+    m_shared.setPassthroughOverlayPredicate([this](const PhosphorCompositor::WindowSnapshot& snap) {
+        if (PlasmaZonesEffect::isOwnPassthroughOverlayClass(snap.windowClass)) {
+            return true;
+        }
+        const auto* host = m_effect ? m_effect->host() : nullptr;
+        KWin::EffectWindow* ew = host ? host->effectWindowFor(snap.id) : nullptr;
+        return ew && ew->isHiddenByShowDesktop();
+    });
+    m_shared.setWindowResolver([this](const QString& windowId) -> PhosphorCompositor::WindowId {
+        if (!m_effect || !m_effect->host()) {
+            return {};
+        }
+        KWin::EffectWindow* w = m_effect->findWindowByInstanceId(windowId);
+        return w ? m_effect->host()->windowIdFor(w) : PhosphorCompositor::WindowId{};
+    });
     // Color-scheme and system-font changes re-resolve the compositor-drawn
     // tab pills' theme (see eventFilter). qGuiApp outlives this handler, and
     // Qt drops the filter when the filtering object is destroyed, so no
@@ -39,6 +59,21 @@ TilingHandler::TilingHandler(PlasmaZonesEffect* effect, QObject* parent)
     if (qGuiApp) {
         qGuiApp->installEventFilter(this);
     }
+}
+
+void TilingHandler::clearSharedTiledWindow(const QString& windowId)
+{
+    m_shared.clearWindowTiledAllScreens(windowId);
+}
+
+void TilingHandler::syncSharedManagedScreens()
+{
+    m_shared.setManagedScreens(QStringList(m_managedScreens.cbegin(), m_managedScreens.cend()));
+}
+
+void TilingHandler::syncSharedScrollingScreens()
+{
+    m_shared.setScrollingScreens(QStringList(m_scrollingScreens.cbegin(), m_scrollingScreens.cend()));
 }
 
 QSize TilingHandler::declaredMinSize(KWin::EffectWindow* w)
@@ -750,6 +785,7 @@ void TilingHandler::cleanupAutotileTracking(const QString& windowId, ScrollDecis
         m_centeredWaylandZones, m_monocleMaximizedWindows, m_preTileGeometries};
     TilingStateHelpers::cleanupClosedWindowState(windowId, windowState);
     // Membership is the placement record's, forgotten with no re-resolve.
+    m_shared.clearWindowTiledAllScreens(windowId);
     m_effect->m_placement.forget(windowId, PlacementMode::Tiled);
     claims().settleMonocleAfterScrub(windowId, monocleRetained);
     m_minimizeFloatMarks.remove(windowId);
@@ -1139,7 +1175,7 @@ void TilingHandler::onDaemonReady()
         }
         // A window that left a tiling desktop holds its free frame only in the
         // desktop-move stash, under the screen it was measured on (F952).
-        m_desktopMoveStash.forEach(resend);
+        m_shared.desktopMoveStash().forEach(resend);
         if (resent > 0) {
             qCInfo(lcEffect) << "Re-sent" << resent << "pre-autotile geometries to daemon after reconnect";
         }
@@ -1220,6 +1256,9 @@ void TilingHandler::clearPerSessionDaemonState()
     // Only the membership half of clearTiledTracking: m_managedScreens is
     // deliberately kept here for the reason given above, so its per-screen
     // removal transitions still run through slotScreensChanged.
+    for (const QString& wid : m_effect->m_placement.windowsIn(PlacementMode::Tiled)) {
+        m_shared.clearWindowTiledAllScreens(wid);
+    }
     m_effect->m_placement.forgetAll(PlacementMode::Tiled);
     // The rule-cache invalidate and border sweep this membership clear needs are
     // the CALLER's, immediately after this function returns: they are the

@@ -204,6 +204,7 @@ void TilingHandler::loadSettings()
                 const QSet<QString> scrollingBefore = scrollingScreenIntersection();
                 const bool managedChanged = m_managedScreens != published;
                 m_managedScreens = published;
+                syncSharedManagedScreens();
                 if (managedChanged || scrollingScreenIntersection() != scrollingBefore) {
                     m_effect->invalidateAllRuleCaches();
                     m_effect->scheduleBorderSweep();

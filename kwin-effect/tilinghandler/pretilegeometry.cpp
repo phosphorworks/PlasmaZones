@@ -455,18 +455,18 @@ void TilingHandler::savePreTileForDesktopMove(const QString& windowId)
     QString bucketScreenId;
     const QRectF rect = findPreTileGeometry(windowId, &bucketScreenId);
     if (rect.isValid()) {
-        m_desktopMoveStash.stash(windowId, bucketScreenId, rect);
+        m_shared.desktopMoveStash().stash(windowId, bucketScreenId, rect);
         qCDebug(lcEffect) << "Preserved pre-autotile geometry for desktop move:" << windowId << "bucket"
                           << bucketScreenId << "rect=" << rect;
     }
     // A window leaving at its tile frame is owed its free placement where it
     // lands, rect or not; a floated tile is already at its own spot (F364).
-    m_desktopMoveStash.setOwed(windowId, isTiledWindow(windowId));
+    m_shared.desktopMoveStash().setOwed(windowId, isTiledWindow(windowId));
 }
 
 void TilingHandler::clearDesktopMoveStash(const QString& windowId)
 {
-    m_desktopMoveStash.forget(windowId);
+    m_shared.desktopMoveStash().forget(windowId);
 }
 
 void TilingHandler::restorePreTileForDesktopMove(const QString& windowId, const QString& screenId)
@@ -476,21 +476,21 @@ void TilingHandler::restorePreTileForDesktopMove(const QString& windowId, const 
     // off-target after a cross-desktop + cross-screen move. Consumed either
     // way, so a much later re-add on the original screen cannot restore a
     // session-old position (DesktopMoveStash::consumeForManagedArrival).
-    if (const std::optional<QRectF> rect = m_desktopMoveStash.consumeForManagedArrival(windowId, screenId)) {
+    if (const std::optional<QRectF> rect = m_shared.desktopMoveStash().consumeForManagedArrival(windowId, screenId)) {
         m_preTileGeometries[screenId][windowId] = *rect;
     }
 }
 
 void TilingHandler::payOwedFreePlacement(KWin::EffectWindow* w, const QString& windowId, const QString& screenId)
 {
-    if (!w || w->isDeleted() || !m_desktopMoveStash.isOwed(windowId)) {
+    if (!w || w->isDeleted() || !m_shared.desktopMoveStash().isOwed(windowId)) {
         return;
     }
     // A window the snap side snapped into a zone on the way, or parked to
     // re-apply one on arrival, is placed by its zone (F414). The stash stays
     // for a later move back onto a tiling desktop.
     if (m_effect->isWindowMarkedSnapped(windowId) || m_effect->m_snapHandler->holdsDesktopArrivalPark(windowId)) {
-        m_desktopMoveStash.setOwed(windowId, false);
+        m_shared.desktopMoveStash().setOwed(windowId, false);
         return;
     }
     // Hidden, presenting or maximized: still owed, paid when it is next in view.
@@ -524,11 +524,11 @@ void TilingHandler::payOwedFreePlacement(KWin::EffectWindow* w, const QString& w
     // Still on another desktop or activity, where its tile frame belongs to
     // that layout (the pass-2 rule).
     if (spansContexts(w)) {
-        m_desktopMoveStash.setOwed(windowId, false);
+        m_shared.desktopMoveStash().setOwed(windowId, false);
         return;
     }
     bool owed = false;
-    std::optional<QRectF> target = m_desktopMoveStash.takeOwedPlacement(windowId, screenId, &owed);
+    std::optional<QRectF> target = m_shared.desktopMoveStash().takeOwedPlacement(windowId, screenId, &owed);
     if (!owed) {
         return;
     }
@@ -578,7 +578,7 @@ void TilingHandler::noteFreeGeometryAfterGesture(KWin::EffectWindow* w, bool res
     // A window that left a tiling desktop and was then placed by hand: its
     // stash follows the hand, and no free placement is owed any more (F334).
     if (!m_notifiedWindows.contains(windowId) && !m_effect->isWindowMarkedSnapped(windowId)) {
-        m_desktopMoveStash.noteHandPlacement(windowId, screenId, free);
+        m_shared.desktopMoveStash().noteHandPlacement(windowId, screenId, free);
     }
     // A floating tile resized by hand: the size it floats back to follows, as
     // the daemon's record already does. A move rewrites neither (F369).
@@ -601,7 +601,7 @@ void TilingHandler::payOwedFreePlacementsInView(const QList<KWin::EffectWindow*>
             continue;
         }
         const QString windowId = m_effect->getWindowId(w);
-        if (!m_desktopMoveStash.isOwed(windowId) || m_notifiedWindows.contains(windowId)
+        if (!m_shared.desktopMoveStash().isOwed(windowId) || m_notifiedWindows.contains(windowId)
             || m_savedNotifiedForDesktopReturn.contains(windowId)) {
             continue;
         }

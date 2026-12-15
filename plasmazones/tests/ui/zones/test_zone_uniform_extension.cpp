@@ -339,6 +339,22 @@ void TestZoneUniformExtension::dirty_setOnUpdateFromZones()
     ZoneUniformExtension ext;
     ext.clearDirty();
     QVERIFY(!ext.isDirty());
+
+    // Updating an already-empty extension with an empty list writes no changed floats.
+    ext.updateFromZones({});
+    QVERIFY(!ext.isDirty());
+
+    ZoneData zone;
+    zone.rect = QRectF(0.0, 0.0, 0.5, 1.0);
+    zone.zoneNumber = 1;
+    ext.updateFromZones({zone});
+    QVERIFY(ext.isDirty());
+
+    ext.clearDirty();
+    QVERIFY(!ext.isDirty());
+    ext.updateFromZones({zone});
+    QVERIFY(!ext.isDirty());
+
     ext.updateFromZones({});
     QVERIFY(ext.isDirty());
 }
