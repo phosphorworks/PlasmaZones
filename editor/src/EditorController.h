@@ -844,8 +844,25 @@ private Q_SLOTS:
     /// @p screenId is the target screen, for a panel that moved under an
     /// unchanged screen rect.
     void onDaemonAvailableGeometryChanged(const QString& screenId);
+    /// Daemon LayoutRegistry.virtualDesktopIdsChanged subscriber: moves the
+    /// allowed desktops of the open layout, and those of each visibility
+    /// command on the undo stack, with their desktops when the desktops were
+    /// renumbered. The daemon moves the saved layout the same way, so the
+    /// layout stays as saved or as unsaved as it was.
+    void onDaemonDesktopIdsChanged(const QStringList& ids);
+    /// Daemon LayoutRegistry.virtualDesktopNamesChanged subscriber.
+    void onDaemonDesktopNamesChanged(const QStringList& names);
 
 private:
+    /// Read the desktop count and names from the daemon, and return its
+    /// desktop ids. A count or names that cannot be read stay as they are.
+    /// Returns no ids when they cannot be read.
+    std::optional<QStringList> readDaemonDesktops();
+    /// Read the desktops when the editor starts and when the daemon appears,
+    /// so that a new layout has them too. Emits the change signals, and moves
+    /// the open layout through onDaemonDesktopIdsChanged when the ids moved.
+    void syncDaemonDesktops();
+
     void markUnsaved();
     void cacheVirtualScreenGeometry(const QString& screenName);
     /// Fetch the target output's logical scale (the per-output fractional
@@ -1217,6 +1234,9 @@ private:
     QStringList m_availableScreenIds;
     int m_virtualDesktopCount = 1;
     QStringList m_virtualDesktopNames;
+    /// The stable desktop ids, in desktop order, as the daemon last reported
+    /// them. The allowed desktops are numbers in this order.
+    QStringList m_virtualDesktopIds;
     bool m_activitiesAvailable = false;
     QVariantList m_availableActivities;
 
