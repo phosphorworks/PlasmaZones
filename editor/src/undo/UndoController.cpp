@@ -52,6 +52,30 @@ void UndoController::redo()
     }
 }
 
+namespace {
+
+// QUndoStack hands out its commands as const, but it owns them as mutable
+// objects, so a caller that may change the stack may change them.
+void visitCommand(const QUndoCommand* command, const std::function<void(QUndoCommand*)>& visit)
+{
+    visit(const_cast<QUndoCommand*>(command));
+    for (int i = 0; i < command->childCount(); ++i) {
+        visitCommand(command->child(i), visit);
+    }
+}
+
+} // namespace
+
+void UndoController::forEachCommand(const std::function<void(QUndoCommand*)>& visit)
+{
+    if (!m_undoStack || !visit) {
+        return;
+    }
+    for (int i = 0; i < m_undoStack->count(); ++i) {
+        visitCommand(m_undoStack->command(i), visit);
+    }
+}
+
 void UndoController::clear()
 {
     if (m_undoStack) {
