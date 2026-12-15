@@ -12,6 +12,10 @@
 #include <QGuiApplication>
 #include <QScreen>
 #include <PhosphorScreens/ScreenIdentity.h>
+#include <PhosphorEngine/DesktopRemap.h>
+#include <PhosphorZones/LayoutUtils.h>
+
+#include <utility>
 
 namespace PlasmaZones {
 
@@ -61,6 +65,57 @@ void EditorController::setAllowedScreensDirect(const QStringList& screens)
         m_allowedScreens = screens;
         markUnsaved();
         Q_EMIT allowedScreensChanged();
+    }
+}
+
+void EditorController::onDaemonDesktopIdsChanged(const QStringList& ids)
+{
+    if (ids.isEmpty()) {
+        return;
+    }
+    // This check comes before the same-ids return. A failed count read can
+    // leave a wrong count beside the right ids.
+    if (m_virtualDesktopCount != ids.size()) {
+        m_virtualDesktopCount = static_cast<int>(ids.size());
+        Q_EMIT virtualDesktopCountChanged();
+    }
+    if (ids == m_virtualDesktopIds) {
+        return;
+    }
+    const QStringList previous = std::exchange(m_virtualDesktopIds, ids);
+    if (previous.isEmpty()) {
+        return;
+    }
+    const PhosphorEngine::DesktopRemap remap = PhosphorEngine::DesktopRemap::fromIds(previous, ids);
+    if (remap.isIdentity()) {
+        return;
+    }
+    // The same move as the daemon's for the saved layout
+    // (LayoutRegistry::renumberAllowedDesktops), so no undo step and no
+    // unsaved mark: a save writes what the daemon saved already.
+    const auto settingTarget = [&remap](int desktop) {
+        return remap.settingTarget(desktop);
+    };
+    const QList<int> renumbered =
+        PhosphorZones::LayoutUtils::renumberAllowedDesktopList(m_allowedDesktopsInt, settingTarget);
+    if (renumbered != m_allowedDesktopsInt) {
+        m_allowedDesktopsInt = renumbered;
+        Q_EMIT allowedDesktopsChanged();
+    }
+    if (m_undoController) {
+        m_undoController->forEachCommand([&settingTarget](QUndoCommand* command) {
+            if (auto* visibility = dynamic_cast<UpdateVisibilityCommand*>(command)) {
+                visibility->renumberDesktops(settingTarget);
+            }
+        });
+    }
+}
+
+void EditorController::onDaemonDesktopNamesChanged(const QStringList& names)
+{
+    if (m_virtualDesktopNames != names) {
+        m_virtualDesktopNames = names;
+        Q_EMIT virtualDesktopNamesChanged();
     }
 }
 

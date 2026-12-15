@@ -142,6 +142,9 @@ EditorController::EditorController(QObject* parent)
           QStringLiteral("layoutListChanged"), QStringLiteral("layoutPropertyChanged")}) {
         subscribe(iface, sig, &m_layoutReloadTimer, SLOT(start()));
     }
+    subscribe(iface, QStringLiteral("virtualDesktopIdsChanged"), this, SLOT(onDaemonDesktopIdsChanged(QStringList)));
+    subscribe(iface, QStringLiteral("virtualDesktopNamesChanged"), this,
+              SLOT(onDaemonDesktopNamesChanged(QStringList)));
 
     // The strip-axis inputs and the Editor.* groups follow the live config.
     // A daemon reload announces the strip axis on settingsChanged and the
@@ -208,7 +211,9 @@ EditorController::EditorController(QObject* parent)
     auto* daemonWatcher = new QDBusServiceWatcher(svc, bus, QDBusServiceWatcher::WatchForRegistration, this);
     connect(daemonWatcher, &QDBusServiceWatcher::serviceRegistered, this, [this]() {
         refreshTargetScreenGeometry();
+        syncDaemonDesktops();
     });
+    syncDaemonDesktops();
 
     if (!failedSubscriptions.isEmpty()) {
         qCWarning(lcEditor) << "EditorController:" << failedSubscriptions.size()

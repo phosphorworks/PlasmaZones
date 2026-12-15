@@ -62,6 +62,18 @@ target_link_libraries(test_editor_template_model PRIVATE Qt6::Test Qt6::Core Qt6
                                                          PhosphorZones::PhosphorZones)
 add_test(NAME test_editor_template_model COMMAND test_editor_template_model)
 
+# A desktop renumber moves the allowed desktops that the visibility commands on
+# the undo stack restore, the children of a macro too, so an undo after a
+# desktop was removed restores the same desktops. UndoController and the
+# command live in the editor executable, so their TUs are compiled into the
+# test directly.
+add_executable(test_editor_visibility_renumber test_editor_visibility_renumber.cpp
+               ${PROJECT_SOURCE_DIR}/editor/src/undo/UndoController.cpp
+               ${PROJECT_SOURCE_DIR}/editor/src/undo/commands/UpdateVisibilityCommand.cpp)
+target_link_libraries(test_editor_visibility_renumber PRIVATE Qt6::Test Qt6::Core Qt6::Gui plasmazones_core
+                                                              PhosphorZones::PhosphorZones PhosphorEngine::PhosphorEngine)
+add_test(NAME test_editor_visibility_renumber COMMAND test_editor_visibility_renumber)
+
 # The editor's D-Bus client has to read the daemon's ANSWER, not just the reply
 # type: updateLayout is declared bool and a refusal comes back as an ordinary
 # ReplyMessage, which EditorController::saveLayout then treats as a landed write

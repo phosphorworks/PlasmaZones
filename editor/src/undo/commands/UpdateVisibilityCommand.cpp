@@ -6,6 +6,8 @@
 
 #include "../../EditorController.h"
 
+#include <PhosphorZones/LayoutUtils.h>
+
 using namespace PlasmaZones;
 
 UpdateVisibilityCommand::UpdateVisibilityCommand(QPointer<EditorController> editorController,
@@ -22,6 +24,12 @@ UpdateVisibilityCommand::UpdateVisibilityCommand(QPointer<EditorController> edit
     , m_oldActivities(oldActivities)
     , m_newActivities(newActivities)
 {
+}
+
+void UpdateVisibilityCommand::renumberDesktops(const std::function<int(int)>& settingTarget)
+{
+    m_oldDesktops = PhosphorZones::LayoutUtils::renumberAllowedDesktopList(m_oldDesktops, settingTarget);
+    m_newDesktops = PhosphorZones::LayoutUtils::renumberAllowedDesktopList(m_newDesktops, settingTarget);
 }
 
 void UpdateVisibilityCommand::undo()
