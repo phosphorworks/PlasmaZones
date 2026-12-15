@@ -20,8 +20,13 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Settings page addresses name their module**: a page address is now `<module>:<page>`, for example `plasmazones-settings --page placement:snapping-layouts` or `--page plasmazones:about`. An anchor of a PlasmaZones section on a placement page also names its module, for example `placement:general#plasmazones:gpuDevice`. The addresses of earlier versions, such as `snapping-layouts`, `about` or `general#gpuDevice`, still open the same pages.
 - **Settings discards unsaved changes when it ends without a close of its window**: when the session ends or the app quits in another way, Settings discards the unsaved changes. A close of the window still asks you first.
 
+### Removed
+
+- **The D-Bus signal `windowDesktopMoveRequested`**: the WindowTracking interface no longer sends it. `windowWorkspaceMoveRequested` carries every desktop move, with the desktop's id.
+
 ### Fixed
 
+- **A window moved to a desktop lands on that desktop when another desktop goes**: the desktop move shortcut, a rule that sends a window to a desktop, and a move of a window across desktops now name the desktop by its id. Earlier, they named it by its number. When you or dynamic workspaces removed a desktop before the move took effect, the desktops after it took new numbers. The window then went to the desktop that took the old number. A snap assist after such a removal also shows the empty zones of the desktop where you dropped the window. A window that a rule sends to a desktop snaps on that desktop.
 - **The shortcut overlay shows the saved shortcuts**: the overlay of Settings (`?`) lists the global shortcuts that are saved, which are the ones that work. Earlier, it showed a shortcut that you changed on a page and did not save yet. A shortcut that you cleared shows as "Unassigned", not as its default.
 
 ## [3.6.3] - 2026-12-14

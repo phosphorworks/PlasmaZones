@@ -103,7 +103,7 @@ void PlasmaZonesEffect::slotActivateWindowRequested(const QString& windowId)
         qCDebug(lcEffect) << "slotActivateWindowRequested: dropped during show desktop" << windowId;
         return;
     }
-    // Instance-exact, like the desktop-move slot below: activation is about
+    // Instance-exact, like the move slot below: activation is about
     // one window, and the app-id fallback would activate a same-app SIBLING,
     // possibly on another desktop or activity, when the named window closed
     // inside the round trip.
@@ -147,36 +147,19 @@ KWin::VirtualDesktop* desktopById(const QString& desktopId)
 }
 } // namespace
 
-void PlasmaZonesEffect::slotWindowDesktopMoveRequested(const QString& windowId, int desktop)
-{
-    // Instance-exact: every producer names a live window it just resolved
-    // or navigated (the open-path RouteToDesktop, the directional and
-    // cross-mode moves). The app-id fallback would move a same-app SIBLING
-    // when the named window closed inside the round trip, and then park
-    // that sibling for a desktop-arrival restore nobody asked for.
-    KWin::EffectWindow* w = findWindowByInstanceId(windowId);
-    if (!w) {
-        qCDebug(lcEffect) << "slotWindowDesktopMoveRequested: window not found" << windowId;
-        return;
-    }
-    // A number naming no desktop reaches applyWorkspaceMove as no target,
-    // which routes it to the recovery restore.
-    KWin::VirtualDesktop* const target = desktopByNumber(desktop);
-    if (!target) {
-        qCDebug(lcEffect) << "slotWindowDesktopMoveRequested: no desktop numbered" << desktop << "for" << windowId;
-    }
-    applyWorkspaceMove(w, target, nullptr, windowId, /*desktopLeg=*/true);
-}
-
 void PlasmaZonesEffect::slotWindowWorkspaceMoveRequested(const QString& windowId, const QString& desktopId, int desktop,
                                                          const QString& targetScreenId)
 {
     if (windowId.isEmpty()) {
         return;
     }
-    // Instance-exact, for the reason the numbered variant gives. The column
-    // verb names a window by the engine's first-contact composite, which the
-    // instance step still resolves after a class drift.
+    // Instance-exact: every producer names a live window it just resolved
+    // or navigated (the open-path RouteToDesktop, the directional and
+    // cross-mode moves, the workspace verbs). The app-id fallback would move
+    // a same-app SIBLING when the named window closed inside the round trip,
+    // and then park that sibling for a desktop-arrival restore nobody asked
+    // for. The column verb names a window by the engine's first-contact
+    // composite, which the instance step still resolves after a class drift.
     KWin::EffectWindow* w = findWindowByInstanceId(windowId);
     if (!w) {
         qCDebug(lcEffect) << "slotWindowWorkspaceMoveRequested: window not found" << windowId;
@@ -188,10 +171,13 @@ void PlasmaZonesEffect::slotWindowWorkspaceMoveRequested(const QString& windowId
     // does, and takes no desktop leg.
     const bool desktopLeg = !desktopId.isEmpty() || desktop >= 1;
     // The id when the daemon held one: a position resolved before the D-Bus
-    // hop can name another desktop by the time it lands, because the
-    // workspace feature renumbers alongside its own moves. An id that is gone
-    // means the desktop was reaped meanwhile, and there is nowhere to put the
-    // window: applyWorkspaceMove places it where it is instead.
+    // hop can name another desktop by the time it lands, because a removed
+    // desktop renumbers the desktops after it, and the workspace feature
+    // renumbers alongside its own moves. An id that is gone means the desktop
+    // was reaped meanwhile, and there is nowhere to put the window:
+    // applyWorkspaceMove places it where it is instead. A number naming no
+    // desktop reaches it as no target too, which routes it to the recovery
+    // restore.
     KWin::VirtualDesktop* const target = !desktopLeg ? nullptr
         : desktopId.isEmpty()                        ? desktopByNumber(desktop)
                                                      : desktopById(desktopId);
