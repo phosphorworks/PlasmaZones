@@ -10,6 +10,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **The D-Bus method `getVirtualDesktopIds` and the signal `virtualDesktopIdsChanged`**: the LayoutRegistry interface gives the stable ids of the virtual desktops in order. A client that keeps a desktop number uses them to follow a renumber.
+
 ### Removed
 
 - **The D-Bus signal `windowDesktopMoveRequested`**: the WindowTracking interface no longer sends it. `windowWorkspaceMoveRequested` carries every desktop move, with the desktop's id.
