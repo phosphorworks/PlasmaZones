@@ -14,9 +14,7 @@
 #include "compositor/kwinhost.h"
 
 #include <PhosphorIdentity/WindowId.h>
-#include <PhosphorProtocol/NavigationMarshalling.h>
 #include <PhosphorProtocol/ServiceConstants.h>
-#include <PhosphorProtocol/WindowMarshalling.h>
 
 #include <effect/effect.h> // Effect::animationTime, the deferred-unfloat grace
 #include <effect/effecthandler.h>
@@ -969,128 +967,12 @@ void SnapHandler::slotSnapAllWindowsRequested(const QString& screenId)
         return;
     }
 
-    // Async fetch all snapped windows to filter already-snapped ones locally
-    m_effect->placementTransport()->callAsync(
-        this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getSnappedWindows"), {},
-        [this, screenId](const TransportReply& snapReply) {
-            QSet<QString> snappedFullIds;
-            if (snapReply.ok && snapReply.count() >= 1) {
-                for (const QString& id : snapReply.argAt<QStringList>(0)) {
-                    snappedFullIds.insert(id);
-                }
-            }
-
-            // Collect unsnapped, non-floating windows on this screen in stacking order
-            // (bottom-to-top) so lower windows get lower-numbered zones deterministically
-            QStringList unsnappedWindowIds;
-            const auto windows = KWin::effects->stackingOrder();
-            for (KWin::EffectWindow* w : windows) {
-                // !isDeleted: a close-grabbed dying window would get a zone
-                // assigned under a dead id (slotWindowClosed already ran, so
-                // nothing ever cleans the resulting snap record).
-                if (!w || w->isDeleted() || !m_effect->shouldHandleWindow(w)) {
-                    continue;
-                }
-
-                QString windowId = m_effect->getWindowId(w);
-                QString appId = ::PhosphorIdentity::WindowId::extractAppId(windowId);
-
-                // User-initiated snap commands override floating state.
-                // windowSnapped() on the daemon clears floating inside SnapEngine::commitSnap (clearFloatingForSnap).
-
-                // Always use EDID-based screen ID for comparison
-                QString winScreen = m_effect->getWindowScreenId(w);
-                if (winScreen != screenId) {
-                    qCDebug(lcEffect) << "snap-all: skipping window on different screen" << appId;
-                    continue;
-                }
-
-                if (w->isMinimized() || !isOnOwnOutputCurrentDesktop(w) || !w->isOnCurrentActivity()) {
-                    qCDebug(lcEffect) << "snap-all: skipping minimized/other-desktop window" << appId;
-                    continue;
-                }
-
-                // Full id match only. The daemon tracks a live window by the id
-                // the effect announced it with, so a snapped window's id is
-                // always in the set; an app-id match would only ever name a
-                // DIFFERENT window (a same-app sibling, or a stale persisted
-                // assignment), and skipping this one for that left the second
-                // window of a snapped app out of every snap-all.
-                if (snappedFullIds.contains(windowId)) {
-                    qCDebug(lcEffect) << "snap-all: skipping already-snapped window" << appId;
-                    continue;
-                }
-
-                unsnappedWindowIds.append(windowId);
-            }
-
-            qCDebug(lcEffect) << "snap-all: found" << unsnappedWindowIds.size() << "unsnapped windows to snap";
-
-            if (unsnappedWindowIds.isEmpty()) {
-                qCDebug(lcEffect) << "No unsnapped windows to snap on screen" << screenId;
-                m_effect->emitNavigationFeedback(false, QStringLiteral("snap_all"),
-                                                 QStringLiteral("no_unsnapped_windows"), QString(), QString(),
-                                                 screenId);
-                return;
-            }
-
-            if (!m_effect->isDaemonReady("snap all windows calculation")) {
-                return;
-            }
-
-            // Ask daemon to calculate zone assignments
-            m_effect->placementTransport()->callAsync(
-                this, PhosphorProtocol::Service::Interface::Snap, QStringLiteral("calculateSnapAllWindows"),
-                {QVariant::fromValue(unsnappedWindowIds), screenId}, [this, screenId](const TransportReply& calcReply) {
-                    if (!calcReply.ok || calcReply.count() < 1) {
-                        qCWarning(lcEffect) << "calculateSnapAllWindows failed:" << calcReply.errorMessage;
-                        m_effect->emitNavigationFeedback(false, QStringLiteral("snap_all"),
-                                                         QStringLiteral("calculation_error"), QString(), QString(),
-                                                         screenId);
-                        return;
-                    }
-
-                    PhosphorProtocol::SnapAllResultList snapResults =
-                        calcReply.argAt<PhosphorProtocol::SnapAllResultList>(0);
-
-                    // Build WindowGeometryList for the batch geometry path. Stamp the
-                    // screen the batch was computed for onto every entry:
-                    // toGeometryEntry() has no screen to give (SnapAllResultEntry
-                    // carries none), and an EMPTY screenId makes the batch consumer's
-                    // discriminator take the float/restore arm — clearWindowSnapped
-                    // instead of markWindowSnapped — so no snap-all window would ever
-                    // enter the border set. The collection loop above already skipped
-                    // any window whose screen differs, so this id IS each window's
-                    // real screen.
-                    PhosphorProtocol::WindowGeometryList snapGeometries;
-                    snapGeometries.reserve(snapResults.size());
-                    for (const auto& r : snapResults) {
-                        PhosphorProtocol::WindowGeometryEntry entry = r.toGeometryEntry();
-                        entry.screenId = screenId;
-                        snapGeometries.append(entry);
-                    }
-                    m_effect->slotApplyGeometriesBatch(snapGeometries, QStringLiteral("snap_all"));
-
-                    // Confirm snap assignments with daemon
-                    if (m_effect->isDaemonReady("snap-all confirmation")) {
-                        PhosphorProtocol::SnapConfirmationList confirmEntries;
-                        for (const auto& r : snapResults) {
-                            PhosphorProtocol::SnapConfirmationEntry entry;
-                            entry.windowId = r.windowId;
-                            entry.zoneId = r.targetZoneId;
-                            entry.screenId = screenId;
-                            entry.isRestore = false;
-                            confirmEntries.append(entry);
-                        }
-                        if (!confirmEntries.isEmpty()) {
-                            m_effect->placementTransport()->callFireAndForget(
-                                m_effect, PhosphorProtocol::Service::Interface::Snap,
-                                QStringLiteral("windowsSnappedBatch"), {QVariant::fromValue(confirmEntries)},
-                                QStringLiteral("windowsSnappedBatch"));
-                        }
-                    }
-                });
-        });
+    // SnapService::snapAllWindows collects eligible unsnapped windows in the
+    // engine, emits applyGeometriesBatch("snap_all"), and commits the snaps in
+    // one call.
+    m_effect->placementTransport()->callFireAndForget(m_effect, PhosphorProtocol::Service::Interface::Snap,
+                                                      QStringLiteral("snapAllWindows"), {screenId},
+                                                      QStringLiteral("snapAllWindows"));
 }
 
 void SnapHandler::slotPendingRestoresAvailable()

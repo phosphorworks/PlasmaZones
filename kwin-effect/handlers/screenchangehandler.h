@@ -35,7 +35,7 @@ class PlasmaZonesEffect;
  * and each output's geometryChanged (an arrangement that keeps the union),
  * debounces rapid-fire signals, and requests updated window geometries from
  * the daemon when the screen size actually changes. Also handles the daemon's
- * reapplyWindowGeometriesRequested signal.
+ * updatedWindowGeometriesReady signal.
  *
  * Additionally reports KWin's authoritative per-screen work area
  * (`clientArea(MaximizeArea)`) to the daemon: it tracks panel (dock) windows
@@ -168,7 +168,7 @@ public Q_SLOTS:
     /// One output's geometry changed (LogicalOutput::geometryChanged): the
     /// same latch as @ref slotScreenGeometryChanged without its union test.
     void slotOutputGeometryChanged();
-    void slotReapplyWindowGeometriesRequested();
+    void slotUpdatedWindowGeometriesReady(const PhosphorProtocol::WindowGeometryList& geometries);
     /// The daemon dropped @p windowId's park for the output @p outputUuid.
     void slotParkDropped(const QString& windowId, const QString& outputUuid);
     /// The daemon seated @p windowId back into its park for @p outputUuid. The park's drop follows at once when

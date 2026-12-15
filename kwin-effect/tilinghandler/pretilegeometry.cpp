@@ -208,8 +208,9 @@ void TilingHandler::requestDaemonPreTileRestore(KWin::EffectWindow* w, const QSt
 {
     QPointer<KWin::EffectWindow> safeW = w;
     m_effect->placementTransport()->callAsync(
-        this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getValidatedPreTileGeometry"),
-        {windowId}, [this, safeW, windowId, capturedScreenId](const TransportReply& reply) {
+        this, PhosphorProtocol::Service::Interface::WindowTracking,
+        QStringLiteral("getValidatedPreTileGeometryForScreen"), {windowId, capturedScreenId},
+        [this, safeW, windowId, capturedScreenId](const TransportReply& reply) {
             if (!reply.ok || reply.count() < 5 || !reply.argAt<bool>(0)) {
                 return;
             }
@@ -235,17 +236,11 @@ void TilingHandler::requestDaemonPreTileRestore(KWin::EffectWindow* w, const QSt
                 || safeW->isUserMove() || safeW->isUserResize()) {
                 return;
             }
-            // The rect is ABSOLUTE compositor coordinates, and the daemon
-            // resolved it against its OWN screenForWindow() rather than the
-            // window's live monitor. A stale tracked screen therefore answers
-            // a rect that lands on a different output, and applying it does
-            // not restore a size — it MOVES the window to that output, which
-            // is what a desktop switch looked like to the reporter of
-            // discussion #1028. Refuse it, matching the local-bucket arm's
-            // cross-screen decline in slotScreensChanged: capturedScreenId is
-            // the screen the caller resolved while the window was still on it,
-            // and it is already this lambda's authority for the managed-set
-            // guard above.
+            // The rect is in absolute compositor coordinates, resolved by the
+            // daemon against capturedScreenId. Still verify it lands on that
+            // monitor (or on a connected output if capturedScreenId unplugged
+            // mid-flight) so a stale persisted rect cannot move the window
+            // across monitors (discussion #1028).
             const QRect restoreRect(reply.argAt<int>(1), reply.argAt<int>(2), rw, rh);
             if (const KWin::LogicalOutput* out = m_effect->outputForScreenId(capturedScreenId)) {
                 if (const QRect g = out->geometry(); g.isValid() && !g.contains(restoreRect.center())) {

@@ -778,6 +778,24 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 <annotation name="org.gtk.GDBus.DocString" value="True when the window is eligible for tiling."/>
             </arg>
         </method>
+        <method name="setMinimizeFloatPolicy">
+            <annotation name="org.gtk.GDBus.DocString" value="Enable or disable engine-side minimize-to-float and unminimize-to-unfloat policy handling from WindowRegistry updates, with debounce and unminimize grace timings. Only the registered compositor bridge may call it, and any other caller is answered with AccessDenied."/>
+            <arg name="enabled" type="b" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="True to let the engine own minimize-float transitions."/>
+            </arg>
+            <arg name="minimizeDebounceMs" type="i" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Debounce delay in milliseconds before floating a minimized window. Values below 0 clamp to 0."/>
+            </arg>
+            <arg name="unminimizeGraceMs" type="i" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Grace delay in milliseconds before unfloating an unminimized window. Values below 0 clamp to 0."/>
+            </arg>
+        </method>
+        <method name="minimizeFloatPolicyEnabled">
+            <annotation name="org.gtk.GDBus.DocString" value="Return true when engine-side minimize-to-float and unminimize-to-unfloat policy handling is enabled."/>
+            <arg name="enabled" type="b" direction="out">
+                <annotation name="org.gtk.GDBus.DocString" value="True when engine-side minimize-float policy is active."/>
+            </arg>
+        </method>
         <signal name="windowMetadataChanged">
             <annotation name="org.gtk.GDBus.DocString" value="A tracked window's app id or caption changed, or the window was just registered. Emitted only when one of the two carried fields differs from the previous push, so a geometry or state edge that leaves them equal is silent. A consumer that also wants the desktop file reads getWindowMetadata."/>
             <arg name="windowId" type="s">

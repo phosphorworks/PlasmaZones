@@ -1172,6 +1172,7 @@ public Q_SLOTS:
     /// the switch does the rest (ScrollDecisions::hiddenLayoutStep).
     void slotHiddenWindowsTileRequested(const PhosphorProtocol::TileRequestList& tileRequests);
     void slotFocusWindowRequested(const QString& windowId);
+    void slotWindowsUntiledOnScreen(const QString& screenId, const QStringList& windowIds);
     void slotEnabledChanged(bool enabled);
     /// @param screenDesktops screenId -> desktop the announced set was resolved
     ///        against. A desktop-switch announce whose stamp disagrees with what
@@ -1575,7 +1576,7 @@ private:
      * @brief Async daemon-side pre-tile geometry restore for a desktop-switch
      *        orphan with no local pre-autotile bucket entry.
      *
-     * Fires getValidatedPreTileGeometry and applies the returned rect once
+     * Fires getValidatedPreTileGeometryForScreen and applies the returned rect once
      * the reply lands, unless ANY owner took the window back during the
      * round-trip (re-notified, autotile screen, snap commit, float, user
      * move/resize, desktop switched again). Callers must only invoke this
@@ -1589,6 +1590,8 @@ private:
      * parked (off-canvas) frame can name a neighboring output.
      */
     void requestDaemonPreTileRestore(KWin::EffectWindow* w, const QString& windowId, const QString& capturedScreenId);
+    void untileWindowOnScreen(const QString& screenId, const QString& wid, KWin::LogicalOutput* batchOutput,
+                              const QString& dragged);
     /// Apply @p rect as @p w's free geometry on a desktop switch: crossing
     /// detectors muted, KWin's maximize cleared through the ledger, screen re-seeded.
     void applyFreeGeometryRestore(KWin::EffectWindow* w, const QString& windowId, const QRectF& rect);

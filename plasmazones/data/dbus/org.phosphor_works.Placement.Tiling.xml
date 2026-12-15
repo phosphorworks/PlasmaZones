@@ -177,6 +177,48 @@ SPDX-License-Identifier: GPL-3.0-or-later
             </arg>
         </method>
 
+        <method name="applyWindowContextEdit">
+            <annotation name="org.gtk.GDBus.DocString" value="Classify and reconcile a window's desktop or activity membership edit in one engine call. Return a verdict map with kind, action, genuineMove, becameEverywhere, leftEverywhere, releaseLocalClaims, restoredFreeGeometry, and focusArrival. Only the registered compositor bridge may call it, and any other caller is answered with AccessDenied."/>
+            <arg name="windowId" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Window identifier."/>
+            </arg>
+            <arg name="screenId" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Current screen identifier for the window."/>
+            </arg>
+            <arg name="previousDesktops" type="av" direction="in">
+                <annotation name="org.qtproject.QtDBus.QtTypeName.In2" value="QVariantList"/>
+                <annotation name="org.gtk.GDBus.DocString" value="Desktop numbers before the edit (empty means sticky across all desktops)."/>
+            </arg>
+            <arg name="currentDesktops" type="av" direction="in">
+                <annotation name="org.qtproject.QtDBus.QtTypeName.In3" value="QVariantList"/>
+                <annotation name="org.gtk.GDBus.DocString" value="Desktop numbers after the edit (empty means sticky across all desktops)."/>
+            </arg>
+            <arg name="previousActivities" type="as" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Activity identifiers before the edit (empty means all activities)."/>
+            </arg>
+            <arg name="currentActivities" type="as" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Activity identifiers after the edit (empty means all activities)."/>
+            </arg>
+            <arg name="isActivityAxis" type="b" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="True when activities changed. False when virtual desktops changed."/>
+            </arg>
+            <arg name="result" type="a{sv}" direction="out">
+                <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
+                <annotation name="org.gtk.GDBus.DocString" value="Reconciliation verdict map for the compositor."/>
+            </arg>
+        </method>
+
+        <method name="applyDesktopSwitch">
+            <annotation name="org.gtk.GDBus.DocString" value="Compute the demote and pre-tile restore sets for screens that left the managed set on a desktop or activity switch. Return a map with demotedWindowIds, restoredWindowIds, fullscreenDemotedWindowIds, and geometryRestoredWindowIds. Only the registered compositor bridge may call it, and any other caller is answered with AccessDenied."/>
+            <arg name="removedScreens" type="as" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Screen identifiers that left the managed set during the desktop switch."/>
+            </arg>
+            <arg name="result" type="a{sv}" direction="out">
+                <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
+                <annotation name="org.gtk.GDBus.DocString" value="Map containing demotedWindowIds, restoredWindowIds, fullscreenDemotedWindowIds, and geometryRestoredWindowIds."/>
+            </arg>
+        </method>
+
         <!-- floatWindow, unfloatWindow, toggleFocusedWindowFloat, toggleWindowFloat removed:
              all float operations are now routed through the unified methods —
              org.phosphor_works.Placement.Snap.toggleFloatForWindow for toggle,

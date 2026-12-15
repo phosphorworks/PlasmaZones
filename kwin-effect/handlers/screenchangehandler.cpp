@@ -219,17 +219,15 @@ void ScreenChangeHandler::slotScreenLayoutChanged()
     scheduleClientAreaReport();
 }
 
-void ScreenChangeHandler::slotReapplyWindowGeometriesRequested()
+void ScreenChangeHandler::slotUpdatedWindowGeometriesReady(const PhosphorProtocol::WindowGeometryList& geometries)
 {
     if (m_stopped) {
         return;
     }
-    qCInfo(lcScreenChange) << "Daemon requested re-apply of window geometries (e.g. after panel editor close)";
-    if (m_reapplyInProgress) {
-        m_reapplyPending = true;
-        return;
-    }
-    fetchAndApplyWindowGeometries();
+    qCInfo(lcScreenChange) << "Daemon pushed" << geometries.size()
+                           << "updated window geometries (e.g. after panel or work-area change)";
+    applyWindowGeometries(geometries);
+    finishScreenChange();
 }
 
 void ScreenChangeHandler::fetchAndApplyWindowGeometries()
@@ -303,6 +301,10 @@ void ScreenChangeHandler::applyWindowGeometries(const PhosphorProtocol::WindowGe
     QVector<const PhosphorProtocol::WindowGeometryEntry*> valid;
     QStringList validIds;
     for (const auto& entry : geometries) {
+        if (const QString err = entry.validationError(); !err.isEmpty()) {
+            qCWarning(lcScreenChange) << "Skipping invalid geometry entry:" << err;
+            continue;
+        }
         if (entry.windowId.isEmpty()) {
             qCDebug(lcScreenChange) << "Skipping geometry entry with empty windowId";
             continue;
