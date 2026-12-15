@@ -727,8 +727,9 @@ bool TilingHandler::handleWindowOutputChanged(KWin::EffectWindow* w, ReAdd readd
         // the effect destroyed before m_effect finishes teardown. A `this`
         // context drops the in-flight reply callback when the handler dies.
         m_effect->placementTransport()->callAsync(
-            this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getValidatedPreTileGeometry"),
-            {windowId}, [this, safeW, wid, fallbackW, fallbackH, restoreGen](const TransportReply& reply) {
+            this, PhosphorProtocol::Service::Interface::WindowTracking,
+            QStringLiteral("getValidatedPreTileGeometryForScreen"), {windowId, newScreenId},
+            [this, safeW, wid, fallbackW, fallbackH, restoreGen](const TransportReply& reply) {
                 // Superseded by a later hop while this call was in flight.
                 if (m_crossScreenRestoreGen.value(wid) != restoreGen) {
                     return;

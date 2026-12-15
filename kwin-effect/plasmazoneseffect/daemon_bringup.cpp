@@ -800,8 +800,8 @@ void PlasmaZonesEffect::connectNavigationSignals()
     // emits applyGeometryRequested to paint the outcome. The effect no longer
     // participates in the decision.
 
-    // Daemon-driven batch operations (rotate, resnap, vs_reconfigure emit
-    // applyGeometriesBatch; effect-local snap_all calls the slot directly)
+    // Daemon-driven batch operations (rotate, resnap, snap_all, vs_reconfigure
+    // emit applyGeometriesBatch directly from the engine)
     m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
                                         QStringLiteral("applyGeometriesBatch"), this,
                                         SLOT(slotApplyGeometriesBatch(PhosphorProtocol::WindowGeometryList, QString)));
@@ -810,7 +810,7 @@ void PlasmaZonesEffect::connectNavigationSignals()
                                         QStringLiteral("raiseWindowsRequested"), this,
                                         SLOT(slotRaiseWindowsRequested(QStringList)));
 
-    // Snap-all: daemon triggers effect to collect candidates
+    // Snap-all: legacy signal delegates to Snap.snapAllWindows in one call
     m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
                                         QStringLiteral("snapAllWindowsRequested"), m_snapHandler.get(),
                                         SLOT(slotSnapAllWindowsRequested(QString)));
@@ -825,10 +825,10 @@ void PlasmaZonesEffect::connectNavigationSignals()
                                         QStringLiteral("pendingRestoresAvailable"), m_snapHandler.get(),
                                         SLOT(slotPendingRestoresAvailable()));
 
-    // Screen geometry reapply
+    // Screen geometry reapply (pushed by engine after work-area / layout updates)
     m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
-                                        QStringLiteral("reapplyWindowGeometriesRequested"), m_screenChangeHandler.get(),
-                                        SLOT(slotReapplyWindowGeometriesRequested()));
+                                        QStringLiteral("updatedWindowGeometriesReady"), m_screenChangeHandler.get(),
+                                        SLOT(slotUpdatedWindowGeometriesReady(PhosphorProtocol::WindowGeometryList)));
 
     // A window's evacuee park dropped: its settle record goes with it
     m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
