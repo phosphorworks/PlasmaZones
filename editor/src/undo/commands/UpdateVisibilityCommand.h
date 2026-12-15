@@ -8,6 +8,8 @@
 #include <QStringList>
 #include <QUndoCommand>
 
+#include <functional>
+
 namespace PlasmaZones {
 
 class EditorController;
@@ -29,6 +31,23 @@ public:
 
     void undo() override;
     void redo() override;
+
+    /// Moves the desktop lists of the command with their desktops after the
+    /// virtual desktops were renumbered, so that an undo or a redo restores
+    /// the same desktops. @p settingTarget is as for
+    /// PhosphorZones::LayoutUtils::renumberAllowedDesktopList.
+    void renumberDesktops(const std::function<int(int)>& settingTarget);
+
+    /// The desktop list that undo restores.
+    QList<int> oldDesktops() const
+    {
+        return m_oldDesktops;
+    }
+    /// The desktop list that redo restores.
+    QList<int> newDesktops() const
+    {
+        return m_newDesktops;
+    }
 
 private:
     QPointer<EditorController> m_editorController;

@@ -360,6 +360,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 <annotation name="org.gtk.GDBus.DocString" value="Array of desktop names."/>
             </arg>
         </method>
+        <method name="getVirtualDesktopIds">
+            <annotation name="org.gtk.GDBus.DocString" value="Returns the stable ids of all virtual desktops in desktop order, desktop 1 first. A desktop keeps its id when the desktops after a removed one are renumbered. A client that keeps a desktop number maps it through the old and the new list. Empty while the daemon knows no desktop list."/>
+            <arg name="ids" type="as" direction="out">
+                <annotation name="org.gtk.GDBus.DocString" value="Array of desktop ids."/>
+            </arg>
+        </method>
         <method name="getAvailableScreenIds">
             <annotation name="org.gtk.GDBus.DocString" value="Returns the daemon's effective screen ids — one entry per physical monitor PLUS any virtual-screen subdivisions configured on top. Use this for screen enumeration in UI / settings panels; getAllScreenAssignments is the assignment-state readback and emits only screens with stored entries."/>
             <arg name="screenIds" type="as" direction="out">
@@ -665,6 +671,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
             <annotation name="org.gtk.GDBus.DocString" value="Emitted when the number of virtual desktops changes."/>
             <arg name="count" type="i">
                 <annotation name="org.gtk.GDBus.DocString" value="New virtual desktop count."/>
+            </arg>
+        </signal>
+        <signal name="virtualDesktopIdsChanged">
+            <annotation name="org.gtk.GDBus.DocString" value="Emitted when the virtual desktop ids change: a desktop added, removed or moved. It comes before virtualDesktopNamesChanged for the same change."/>
+            <arg name="ids" type="as">
+                <annotation name="org.gtk.GDBus.DocString" value="The desktop ids in order, as getVirtualDesktopIds returns them."/>
             </arg>
         </signal>
         <signal name="virtualDesktopNamesChanged">

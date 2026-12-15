@@ -773,6 +773,50 @@ void EditorController::createNewLayout()
     Q_EMIT allowedActivitiesChanged();
 }
 
+std::optional<QStringList> EditorController::readDaemonDesktops()
+{
+    const auto read = [](const QString& method) -> QVariant {
+        const QDBusMessage reply =
+            PhosphorProtocol::ClientHelpers::syncCall(PhosphorProtocol::Service::Interface::LayoutRegistry, method, {});
+        return (reply.type() == QDBusMessage::ReplyMessage && !reply.arguments().isEmpty())
+            ? reply.arguments().constFirst()
+            : QVariant{};
+    };
+    if (const QVariant v = read(QStringLiteral("getVirtualDesktopCount")); v.isValid()) {
+        m_virtualDesktopCount = v.toInt();
+    }
+    if (const QVariant v = read(QStringLiteral("getVirtualDesktopNames")); v.isValid()) {
+        m_virtualDesktopNames = v.toStringList();
+    }
+    if (const QVariant v = read(QStringLiteral("getVirtualDesktopIds")); v.isValid()) {
+        return v.toStringList();
+    }
+    return std::nullopt;
+}
+
+void EditorController::syncDaemonDesktops()
+{
+    const int oldCount = m_virtualDesktopCount;
+    const QStringList oldNames = m_virtualDesktopNames;
+    const std::optional<QStringList> ids = readDaemonDesktops();
+    // The ids decide the count when they were read, so that the count is
+    // announced once, with its final value.
+    if (ids && !ids->isEmpty()) {
+        m_virtualDesktopCount = static_cast<int>(ids->size());
+    }
+    if (m_virtualDesktopCount != oldCount) {
+        Q_EMIT virtualDesktopCountChanged();
+    }
+    if (m_virtualDesktopNames != oldNames) {
+        Q_EMIT virtualDesktopNamesChanged();
+    }
+    // When the daemon was away and a desktop was removed meanwhile, the
+    // renumber path moves the open layout as the daemon moved the saved one.
+    if (ids) {
+        onDaemonDesktopIdsChanged(*ids);
+    }
+}
+
 bool EditorController::loadLayout(const QString& layoutId)
 {
     if (layoutId.isEmpty()) {
@@ -975,12 +1019,10 @@ bool EditorController::loadLayout(const QString& layoutId)
                 : QVariant{};
         };
 
-        // Virtual desktops
-        if (auto v = firstArg(callLayoutRegistry(QStringLiteral("getVirtualDesktopCount"))); v.isValid()) {
-            m_virtualDesktopCount = v.toInt();
-        }
-        if (auto v = firstArg(callLayoutRegistry(QStringLiteral("getVirtualDesktopNames"))); v.isValid()) {
-            m_virtualDesktopNames = v.toStringList();
+        if (std::optional<QStringList> ids = readDaemonDesktops()) {
+            // The numbering of the allowed desktops just read, which a later
+            // renumber moves. Kept when the call fails.
+            m_virtualDesktopIds = std::move(*ids);
         }
 
         // Activities

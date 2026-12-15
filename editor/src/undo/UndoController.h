@@ -6,6 +6,8 @@
 #include <QObject>
 #include <QUndoStack>
 
+#include <functional>
+
 namespace PlasmaZones {
 
 /**
@@ -75,6 +77,12 @@ public Q_SLOTS:
      * @brief End the current command macro
      */
     void endMacro();
+
+public:
+    /**
+     * @brief Visit every command on the stack, the children of a macro too
+     */
+    void forEachCommand(const std::function<void(QUndoCommand*)>& visit);
 
 Q_SIGNALS:
     void canUndoChanged();
