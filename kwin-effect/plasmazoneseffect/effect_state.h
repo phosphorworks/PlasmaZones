@@ -11,9 +11,9 @@
 /// .cpp files is unqualified (inside PlasmaZonesEffect member functions), so it
 /// resolves here via ordinary namespace lookup. Included by plasmazoneseffect.h.
 
-#include "tilinghandler/scrolldecisions.h" // ScrollOfferedColumn's answer state
 #include "windowlayersnapshot.h"
 
+#include <PhosphorCompositor/ScrollDecisions.h> // ScrollOfferedColumn's answer state
 #include <PhosphorCompositor/DecorationDefaults.h> // WindowAppearanceScope
 #include <PhosphorEngine/CenteredResize.h>
 
@@ -38,6 +38,8 @@ class LogicalOutput;
 }
 
 namespace PlasmaZones {
+
+namespace ScrollDecisions = PhosphorCompositor::ScrollDecisions;
 
 struct CompiledSurfacePack; // surface_types.h
 

@@ -7,7 +7,7 @@
 // drain live here too.
 
 #include "plasmazoneseffect.h"
-#include "gestureenddecisions.h"
+#include <PhosphorCompositor/GestureEndDecisions.h>
 #include "shader_internal.h"
 #include "compositor/iplacementtransport.h"
 #include "compositor/resizefollow.h"
@@ -27,6 +27,8 @@
 #include <QTimer>
 
 namespace PlasmaZones {
+
+namespace GestureEndDecisions = PhosphorCompositor::GestureEndDecisions;
 
 void PlasmaZonesEffect::wireUserMoveResizeHandlers(KWin::EffectWindow* w)
 {

@@ -11,14 +11,14 @@
 // deferred during a screen change at its settle.
 
 #include "plasmazoneseffect.h"
-#include "gestureenddecisions.h"
-#include "windowcontexthold.h"
-#include "windowflagedges.h"
 #include "handlers/dragtracker.h"
 #include "handlers/screenchangehandler.h"
 #include "handlers/snaphandler.h"
 #include "tilinghandler/tilinghandler.h"
 
+#include <PhosphorCompositor/GestureEndDecisions.h>
+#include <PhosphorCompositor/WindowContextHold.h>
+#include <PhosphorCompositor/WindowFlagEdges.h>
 #include <PhosphorIdentity/VirtualScreenId.h>
 
 #include <core/output.h>
@@ -32,6 +32,10 @@
 #include <utility>
 
 namespace PlasmaZones {
+
+namespace GestureEndDecisions = PhosphorCompositor::GestureEndDecisions;
+namespace WindowContextHold = PhosphorCompositor::WindowContextHold;
+namespace WindowFlagEdges = PhosphorCompositor::WindowFlagEdges;
 
 void PlasmaZonesEffect::wireOutputChangeHandlers(KWin::EffectWindow* w)
 {
@@ -216,12 +220,12 @@ void PlasmaZonesEffect::wireOutputChangeHandlers(KWin::EffectWindow* w)
                 if (inApply) {
                     QTimer::singleShot(0, this, [this, safeW]() {
                         if (safeW) {
-                            releaseContextHold(safeW, WindowContextHold::PzCrossing);
+                            releaseContextHold(safeW, WindowContextHold::EngineCrossing);
                         }
                     });
                     return;
                 }
-                releaseContextHold(safeW, WindowContextHold::PzCrossing);
+                releaseContextHold(safeW, WindowContextHold::EngineCrossing);
             });
             // The ack of a move KWin re-desked the window for before the client
             // committed it (F650): an edit held meanwhile runs at this lambda's

@@ -5,6 +5,7 @@
 #include "desktopvisibility.h"
 #include "kwincompat.h"
 #include "compositor/compositorclock.h"
+#include "compositor/kwinhost.h"
 #include "handlers/navigationhandler.h"
 #include "tilinghandler/tilinghandler.h"
 #include "shader_internal.h"
@@ -400,7 +401,8 @@ void PlasmaZonesEffect::prePaintScreen(KWin::ScreenPrePaintData& data)
             // its output at once — so the output it belongs to IS its region,
             // and identity answers what an intersection would have to
             // approximate.
-            if (!touchesThisOutput && m_stripViewAnimator->isAnimatingOnOutput(data.screen)) {
+            if (!touchesThisOutput && m_host
+                && m_stripViewAnimator->isAnimatingOnOutput(m_host->existingOutputIdFor(data.screen))) {
                 touchesThisOutput = true;
             }
             // The resize follow moves columns on its strip's output, and has

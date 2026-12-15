@@ -10,9 +10,9 @@
 // prevents rather than just the formula it checks.
 
 #include <QtTest>
-#include "transitions/stripmotionsampler.h"
+#include <PhosphorAnimation/StripMotionSampler.h>
 
-using PlasmaZones::StripMotionSampler;
+using PhosphorAnimation::StripMotionSampler;
 
 namespace {
 

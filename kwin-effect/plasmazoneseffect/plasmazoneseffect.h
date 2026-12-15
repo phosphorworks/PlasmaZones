@@ -5,10 +5,13 @@
 
 #include <PhosphorCompositor/DecorationDefaults.h>
 #include <PhosphorCompositor/DecorationManager.h>
-#include <PhosphorCompositor/ICompositorBridge.h>
+#include <PhosphorCompositor/TriggerParser.h>
+#include <PhosphorCompositor/DragPolicyTransition.h>
+#include <PhosphorCompositor/PixelSizeDecisions.h>
+#include <PhosphorCompositor/PlacementStatement.h>
+#include <PhosphorCompositor/WindowContextEdge.h>
 #include <PhosphorProtocol/DragMarshalling.h>
 #include <PhosphorProtocol/WindowMarshalling.h>
-#include <PhosphorCompositor/TriggerParser.h>
 
 #include <PhosphorAnimation/AnimationLimits.h>
 #include <PhosphorAnimation/Curve.h> // beginShaderTransition's progressCurve param
@@ -29,17 +32,13 @@
 // state types the members below are declared with. Each is self-contained, so
 // this block sits with the other project includes rather than after the Qt /
 // KDE ones (own header → project → KDE → Qt).
-#include "dragpolicytransition.h"
 #include "effect_state.h"
-#include "pixelsizedecisions.h"
 #include "placementlockdecisions.h"
 #include "placementrecord.h"
-#include "placementstatement.h"
 #include "raisedecisions.h"
 #include "kwincompat.h" // KWinCompat::PaintResult — the paint hooks' return type per KWin version
 #include "shader_resolve.h"
 #include "types.h"
-#include "windowcontextedge.h"
 
 #include "compositor/iplacementtransport.h"
 #include "pointer/pointerdecorationpass.h"
@@ -92,11 +91,15 @@ class IMotionClock;
 
 namespace PlasmaZones {
 
+namespace DragPolicyTransition = PhosphorCompositor::DragPolicyTransition;
+namespace PixelSizeDecisions = PhosphorCompositor::PixelSizeDecisions;
+namespace PlacementStatement = PhosphorCompositor::PlacementStatement;
+namespace WindowContextEdge = PhosphorCompositor::WindowContextEdge;
+
 // Targeted using-declarations, not a namespace-wide directive: headers must
 // not leak the whole PhosphorCompositor namespace into every includer.
 // (Re-declaring the same alias/using in a sibling header is well-formed.)
 using PhosphorCompositor::DecorationManager;
-using PhosphorCompositor::ICompositorBridge;
 using PhosphorCompositor::ParsedTrigger;
 namespace TriggerParser = PhosphorCompositor::TriggerParser;
 
@@ -135,7 +138,6 @@ inline constexpr int kSpuriousMinimizePairMs = 75;
 class TilingHandler;
 class SnapHandler;
 class ScrollOverhangInputFilter;
-class KWinCompositorBridge;
 class NavigationHandler;
 class ScreenChangeHandler;
 class SnapAssistHandler;
@@ -1331,15 +1333,14 @@ private:
 
 public Q_SLOTS:
     // ═══════════════════════════════════════════════════════════════════════════════
-    // Helper class access methods — consumed across the handler split
-    // (ScreenChangeHandler via applyStaggeredOrImmediate,
-    // KWinCompositorBridge via clearScreenIdCache)
+    // Helper class access methods (consumed across the handler split,
+    // such as ScreenChangeHandler via applyStaggeredOrImmediate).
     // ═══════════════════════════════════════════════════════════════════════════════
 public:
-    /// Access the compositor bridge (for shared code that needs compositor-agnostic window ops)
-    ICompositorBridge* compositorBridge() const
+    /// Access the typed KWin host seam (IHost implementation).
+    KWinHost* host() const
     {
-        return m_compositorBridge.get();
+        return m_host.get();
     }
 
     /// Access the asynchronous placement transport (D-Bus under KWin, in-process
@@ -1406,7 +1407,6 @@ private:
     friend class WindowAnimator;
     friend class DragTracker;
     friend class KWinHost;
-    friend class KWinCompositorBridge;
     friend class ShaderTransitionManager;
     friend class DesktopTransitionManager;
     friend class StripTransitionManager;
@@ -2685,8 +2685,8 @@ private:
     /// demotion) holds the window's layer; the rule snapshot wins when both
     /// exist, since only it predates the rule's write. Consulted by the
     /// keep-above overlay-tool gates (shouldHandleWindow / shouldDecorateWindow
-    /// / isTileableWindow) and the engine-facing KWinCompositorBridge::windowInfo
-    /// export; applyOwnLayerFlags is the query-side counterpart.
+    /// / isTileableWindow) and the engine-facing KWinHost::windowSnapshot
+    /// export. applyOwnLayerFlags is the query-side counterpart.
     bool windowOwnKeepAbove(KWin::EffectWindow* w) const;
 
     /// Substitute the pre-write snapshot's keepAbove/keepBelow pair into
@@ -3447,7 +3447,6 @@ private:
 
     std::unique_ptr<KWinHost> m_host;
     std::unique_ptr<DragTracker> m_dragTracker;
-    std::unique_ptr<ICompositorBridge> m_compositorBridge;
     /// Owns title-bar hide/restore state. Effect handlers and rules use this
     /// owner model, never KWin::Window::setNoBorder directly. No public
     /// accessor exposes the manager outside the effect and its friends.

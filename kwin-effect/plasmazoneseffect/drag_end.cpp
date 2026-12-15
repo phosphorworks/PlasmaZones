@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "plasmazoneseffect.h"
-#include "gestureenddecisions.h"
+#include <PhosphorCompositor/GestureEndDecisions.h>
 
 #include "tilinghandler/tilinghandler.h"
 #include "handlers/dragtracker.h"
@@ -29,6 +29,8 @@
 #include <utility>
 
 namespace PlasmaZones {
+
+namespace GestureEndDecisions = PhosphorCompositor::GestureEndDecisions;
 
 namespace {
 // Upper bound on how long the effect waits for the daemon's endDrag reply.

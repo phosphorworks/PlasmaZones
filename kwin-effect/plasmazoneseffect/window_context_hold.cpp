@@ -13,10 +13,10 @@
 
 #include "plasmazoneseffect.h"
 #include "desktopvisibility.h"
-#include "gestureenddecisions.h"
-#include "windowcontexthold.h"
 #include "compositor/effectlogging.h"
 
+#include <PhosphorCompositor/GestureEndDecisions.h>
+#include <PhosphorCompositor/WindowContextHold.h>
 #include <effect/effecthandler.h>
 #include <virtualdesktops.h>
 #include <window.h>
@@ -34,6 +34,9 @@
 #include "handlers/snaphandler.h"
 
 namespace PlasmaZones {
+
+namespace GestureEndDecisions = PhosphorCompositor::GestureEndDecisions;
+namespace WindowContextHold = PhosphorCompositor::WindowContextHold;
 
 bool PlasmaZonesEffect::holdContextEdit(KWin::EffectWindow* window, ResizeHold::ContextAxis axis)
 {
@@ -206,7 +209,7 @@ bool PlasmaZonesEffect::reDeskPzCrossing(KWin::EffectWindow* window)
                return vd && vd->id() == marker.pinnedDesktopId;
            });
     const auto swapped = destination
-        ? WindowContextHold::pzReDesk(current, source, destination, marker.visibleOnSource, pinned)
+        ? WindowContextHold::reDeskOnCrossing(current, source, destination, marker.visibleOnSource, pinned)
         : std::nullopt;
     if (!swapped) {
         return false;
@@ -226,7 +229,7 @@ bool PlasmaZonesEffect::reDeskPzCrossing(KWin::EffectWindow* window)
     }
     // The edit the re-desk emits waits until the crossing body has run, so the
     // arms see the window where the crossing put it (F717). The caller releases.
-    m_contextHold.holds[window].reasons |= WindowContextHold::PzCrossing;
+    m_contextHold.holds[window].reasons |= WindowContextHold::EngineCrossing;
     qCInfo(lcEffect) << "Re-desking" << getWindowId(window) << "onto the desktop its new output shows";
     kw->setDesktops(*swapped);
     return true;

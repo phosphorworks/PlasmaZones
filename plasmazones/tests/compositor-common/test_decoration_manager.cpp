@@ -19,7 +19,7 @@
 
 #include <PhosphorCompositor/DecorationManager.h>
 
-#include "fake_compositor_bridge.h"
+#include "fake_host.h"
 
 #include <memory>
 
@@ -35,23 +35,23 @@ class TestDecorationManager : public QObject
 {
     Q_OBJECT
 
-    // Per-test fixture: a fresh fake bridge + manager before every test
-    // (init() / cleanup()). Tests add their own windows; the heap-manager
+    // Per-test fixture: a fresh FakeHost and manager before every test
+    // (init() / cleanup()). Tests add their own windows. The heap-manager
     // destruction test constructs its own manager against m_bridge.
-    std::unique_ptr<FakeCompositorBridge> m_bridge;
+    std::unique_ptr<FakeHost> m_bridge;
     std::unique_ptr<DecorationManager> m_mgr;
 
 private Q_SLOTS:
 
     void init()
     {
-        m_bridge = std::make_unique<FakeCompositorBridge>();
+        m_bridge = std::make_unique<FakeHost>();
         m_mgr = std::make_unique<DecorationManager>(*m_bridge);
     }
 
     void cleanup()
     {
-        // Manager references the bridge — destroy it first.
+        // Manager references the host, so destroy it first.
         m_mgr.reset();
         m_bridge.reset();
     }
@@ -136,6 +136,7 @@ private Q_SLOTS:
     void testAlreadyPlacedDegenerateTargetSkipsReassert()
     {
         auto* fw = m_bridge->addWindow(Win1);
+        fw->frame = QRectF();
         fw->moveResizeGeo = QRectF(); // degenerate
 
         m_mgr->setRuleOverride(Win1, true);
@@ -350,17 +351,14 @@ private Q_SLOTS:
 
     void testResolveExactNeverTogglesFuzzySibling()
     {
-        m_bridge->fuzzyFindByAppId = true;
         m_bridge->addWindow(QStringLiteral("app|1"));
         m_bridge->addWindow(QStringLiteral("app|2"));
 
         m_mgr->setRuleOverride(QStringLiteral("app|1"), true);
         QCOMPARE(m_bridge->window(QStringLiteral("app|1"))->noBorder, true);
 
-        // The hidden window dies; the bridge's fuzzy fallback now resolves
-        // the dead id to the same-app SIBLING. The clear's restore must
-        // detect the id mismatch (resolveExact) and touch nothing — toggling
-        // the sibling under the dead key would be unreleasable.
+        // The hidden window dies. Clearing its rule must not touch a same-app
+        // sibling under IHost lookup.
         m_bridge->removeWindow(QStringLiteral("app|1"));
         m_bridge->clearLog();
         m_mgr->setRuleOverride(QStringLiteral("app|1"), std::nullopt);

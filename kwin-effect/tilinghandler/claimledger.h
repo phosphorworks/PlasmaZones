@@ -12,7 +12,7 @@
 // and a unit test implements with a fake (phosphor-works-archive/workspace#26).
 
 #include "plasmazoneseffect/windowlayersnapshot.h"
-#include "tilinghandler/scrolldecisions.h"
+#include <PhosphorCompositor/ScrollDecisions.h>
 
 #include <QHash>
 #include <QRect>
@@ -22,6 +22,8 @@
 #include <optional>
 
 namespace PlasmaZones {
+
+namespace ScrollDecisions = PhosphorCompositor::ScrollDecisions;
 
 /// An opaque window handle. Never defined: the host turns it into its own
 /// window type (KWin::EffectWindow in the plugin, a fake in a test).

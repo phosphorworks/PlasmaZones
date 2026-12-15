@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "plasmazoneseffect/gestureenddecisions.h"
+#include <PhosphorCompositor/GestureEndDecisions.h>
 
 #include <PhosphorProtocol/WindowMarshalling.h>
 #include <QHash>
@@ -22,6 +22,8 @@ class LogicalOutput;
 }
 
 namespace PlasmaZones {
+
+namespace GestureEndDecisions = PhosphorCompositor::GestureEndDecisions;
 
 class PlasmaZonesEffect;
 

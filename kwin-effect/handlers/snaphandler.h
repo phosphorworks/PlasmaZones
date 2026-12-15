@@ -4,9 +4,9 @@
 #pragma once
 
 #include "compositor/deferredwindowcommits.h"
-#include "handlers/desktoparrivalparks.h"
 #include "handlers/instantrestoredecisions.h"
 
+#include <PhosphorCompositor/DesktopArrivalParks.h>
 #include <PhosphorEngine/EngineTypes.h>
 #include <PhosphorProtocol/ZoneTypes.h>
 
@@ -28,6 +28,8 @@ class EffectWindow;
 }
 
 namespace PlasmaZones {
+
+using PhosphorCompositor::DesktopArrivalParks;
 
 class PlasmaZonesEffect;
 

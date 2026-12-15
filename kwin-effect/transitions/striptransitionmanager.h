@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "stripmotionsampler.h"
+#include <PhosphorAnimation/StripMotionSampler.h>
 
 #include <PhosphorAnimation/AnimationShaderContract.h> // kMaxCustomParams / kMaxCustomColors
 #include <PhosphorProtocol/ScrollAxisEnum.h>
@@ -29,6 +29,8 @@ class Region;
 }
 
 namespace PlasmaZones {
+
+using PhosphorAnimation::StripMotionSampler;
 
 class PlasmaZonesEffect;
 

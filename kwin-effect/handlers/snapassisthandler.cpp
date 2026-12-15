@@ -3,8 +3,8 @@
 
 #include "snapassisthandler.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
-#include "compositor/compositorbridge.h"
 #include "compositor/iplacementtransport.h"
+#include "compositor/kwinhost.h"
 #include "compositor/snapassistthumbnailcapture.h"
 
 #include <PhosphorProtocol/ServiceConstants.h>
@@ -180,8 +180,12 @@ PhosphorProtocol::SnapAssistCandidateList
 SnapAssistHandler::buildCandidates(const QString& excludeWindowId, const QString& screenId,
                                    const QSet<QString>& snappedWindowIds) const
 {
-    PhosphorProtocol::SnapAssistCandidateList candidates =
-        SnapAssistFilter::buildCandidates(m_effect->compositorBridge(), excludeWindowId, screenId, snappedWindowIds);
+    KWinHost* host = m_effect->host();
+    PhosphorProtocol::SnapAssistCandidateList candidates = SnapAssistFilter::buildCandidates(
+        host, excludeWindowId, screenId, snappedWindowIds, [this, host](const WindowSnapshot& snap) {
+            auto* ew = host ? host->effectWindowFor(snap.id) : nullptr;
+            return ew && m_effect->shouldHandleWindow(ew);
+        });
 
     // KWin-specific: fill compositorHandle (internal UUID) for overlay window identification.
     //
@@ -204,7 +208,7 @@ SnapAssistHandler::buildCandidates(const QString& excludeWindowId, const QString
     // still count as candidates) is also handled inside SnapAssistFilter, so it
     // does NOT need to be re-applied here.
     for (auto& c : candidates) {
-        auto* ew = KWinCompositorBridge::toEffectWindow(m_effect->compositorBridge()->findWindowById(c.windowId));
+        auto* ew = m_effect->findWindowById(c.windowId);
         if (ew) {
             c.compositorHandle = ew->internalId().toString();
         }

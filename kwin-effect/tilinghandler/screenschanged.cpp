@@ -8,14 +8,14 @@
 
 #include "tilinghandler.h"
 #include "handlers/screenchangehandler.h"
-#include "pretiledecisions.h"
-#include "scrolldecisions.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "plasmazoneseffect/desktopvisibility.h"
 #include "compositor/effectlogging.h"
 #include "compositor/iplacementtransport.h"
 #include "handlers/snaphandler.h" // cross-mode minimize-float adoption
 
+#include <PhosphorCompositor/PreTileDecisions.h>
+#include <PhosphorCompositor/ScrollDecisions.h>
 #include <PhosphorIdentity/VirtualScreenId.h>
 #include <PhosphorIdentity/WindowId.h>
 #include <PhosphorProtocol/ServiceConstants.h>
@@ -33,6 +33,9 @@
 #include <type_traits>
 
 namespace PlasmaZones {
+
+namespace PreTileDecisions = PhosphorCompositor::PreTileDecisions;
+namespace ScrollDecisions = PhosphorCompositor::ScrollDecisions;
 
 // Pass over the windows on screens that left the managed set because the
 // DESKTOP (or activity) changed, not because autotile was turned off for

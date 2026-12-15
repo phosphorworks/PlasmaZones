@@ -6,9 +6,6 @@
 // centering lives in framecentering.cpp, the engine's focus request in signals.cpp.
 
 #include "tilinghandler.h"
-#include "centringdecisions.h"
-#include "stackdecisions.h"
-#include "scrolldecisions.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "plasmazoneseffect/desktopvisibility.h"
 #include "compositor/stripviewanimator.h"
@@ -16,7 +13,11 @@
 #include "transitions/striptransitionmanager.h"
 #include "compositor/effectlogging.h"
 #include "compositor/iplacementtransport.h"
+#include "compositor/kwinhost.h"
 
+#include <PhosphorCompositor/CentringDecisions.h>
+#include <PhosphorCompositor/StackDecisions.h>
+#include <PhosphorCompositor/ScrollDecisions.h>
 #include <PhosphorAnimation/ShaderProfileTree.h>
 #include <PhosphorProtocol/AutotileMarshalling.h>
 #include <PhosphorProtocol/ServiceConstants.h>
@@ -36,6 +37,10 @@
 #include <utility>
 
 namespace PlasmaZones {
+
+namespace CentringDecisions = PhosphorCompositor::CentringDecisions;
+namespace StackDecisions = PhosphorCompositor::StackDecisions;
+namespace ScrollDecisions = PhosphorCompositor::ScrollDecisions;
 
 namespace {
 // Human-readable KWin maximize mode for the tile-request log. The autotile
@@ -656,7 +661,9 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                     // — nothing animates.
                     const PhosphorProtocol::ScrollAxis immediateAxis = scrollAxisForScreen(s.screenId);
                     m_effect->m_stripTransition.notifyLeg(out, strip, QString(), QVariantMap(), 0, immediateAxis);
-                    m_effect->m_stripViewAnimator->applyImmediateDelta(strip, out, s.viewDelta, immediateAxis);
+                    const auto outputId =
+                        m_effect->host() ? m_effect->host()->outputIdFor(out) : PhosphorCompositor::OutputId{};
+                    m_effect->m_stripViewAnimator->applyImmediateDelta(strip, outputId, s.viewDelta, immediateAxis);
                     immediateViewScreens.insert(s.screenId);
                     immediateStrips.insert(strip);
                     continue;
@@ -685,7 +692,10 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                 const bool wholeOutput = !PhosphorIdentity::VirtualScreenId::isVirtual(s.screenId);
                 m_effect->m_stripTransition.notifyLeg(out, strip, wholeOutput ? stripEffectId : QString(),
                                                       stripEffectParams, s.viewDelta, batchAxis);
-                if (m_effect->m_stripViewAnimator->applyBatchDelta(strip, out, s.viewDelta, batchAxis, viewProfile)) {
+                const auto outputId =
+                    m_effect->host() ? m_effect->host()->outputIdFor(out) : PhosphorCompositor::OutputId{};
+                if (m_effect->m_stripViewAnimator->applyBatchDelta(strip, outputId, s.viewDelta, batchAxis,
+                                                                   viewProfile)) {
                     startedViewScreens.insert(s.screenId);
                 } else {
                     // The spring declined (animations off, no clock): there

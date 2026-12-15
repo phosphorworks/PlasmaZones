@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <PhosphorCompositor/FloatingCache.h>
-#include <PhosphorCompositor/ZoneCache.h>
+#include "compositor/floatingcache.h"
+#include "compositor/zonecache.h"
 
 #include <QHash>
 #include <QObject>
@@ -13,11 +13,6 @@
 #include <QStringList>
 
 namespace PlasmaZones {
-
-// Targeted using-declaration, not a namespace-wide directive: headers must
-// not leak the whole PhosphorCompositor namespace into every includer.
-using PhosphorCompositor::FloatingCache;
-using PhosphorCompositor::ZoneCache;
 
 class PlasmaZonesEffect;
 
@@ -38,7 +33,7 @@ class NavigationHandler : public QObject
 public:
     explicit NavigationHandler(PlasmaZonesEffect* effect, QObject* parent = nullptr);
 
-    // Floating window tracking — delegates to shared FloatingCache
+    // Floating window tracking delegates to the local FloatingCache.
     bool isWindowFloating(const QString& windowId) const
     {
         return m_floatingCache.isFloating(windowId);
@@ -62,7 +57,7 @@ public:
 
     // Snap-zone tracking — synced from the daemon's windowStateChanged signal,
     // queried by the rule-query builder for the IsSnapped / Zone match fields.
-    // Delegates to the shared ZoneCache (sibling of FloatingCache), which keys by
+    // Delegates to the local ZoneCache (sibling of FloatingCache), which keys by
     // the stable instanceId so a class-mutating snapped window stays resolvable.
 
     /// The snap-zone UUID @p windowId occupies, or empty if it occupies none.

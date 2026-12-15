@@ -12,9 +12,10 @@
 
 #include <QTest>
 
-#include <PhosphorCompositor/FloatingCache.h>
+#include "compositor/floatingcache.h"
+#include "compositor/zonecache.h"
+
 #include <PhosphorCompositor/TriggerParser.h>
-#include <PhosphorCompositor/ZoneCache.h>
 
 class TestFloatingCache : public QObject
 {
@@ -28,7 +29,7 @@ private Q_SLOTS:
 
     void testFloatingCacheBasic()
     {
-        PhosphorCompositor::FloatingCache cache;
+        PlasmaZones::FloatingCache cache;
         QVERIFY(!cache.isFloating(QStringLiteral("firefox|1")));
 
         cache.setFloating(QStringLiteral("firefox|1"), true);
@@ -47,7 +48,7 @@ private Q_SLOTS:
 
     void testFloatingCacheAppIdFallback()
     {
-        PhosphorCompositor::FloatingCache cache;
+        PlasmaZones::FloatingCache cache;
         cache.insert(QStringLiteral("firefox")); // bare appId
         QVERIFY(cache.isFloating(QStringLiteral("firefox|1"))); // matches via appId fallback
         QVERIFY(cache.isFloating(QStringLiteral("firefox|2"))); // also matches
@@ -62,7 +63,7 @@ private Q_SLOTS:
 
     void testFloatingCacheClear()
     {
-        PhosphorCompositor::FloatingCache cache;
+        PlasmaZones::FloatingCache cache;
         // Distinct instanceIds — real instanceIds are unique per window. Two ids
         // sharing an instanceId would (correctly) collide on the instanceId key.
         cache.setFloating(QStringLiteral("app1|uuid-1"), true);
@@ -78,7 +79,7 @@ private Q_SLOTS:
 
     void testFloatingCacheClassMutationRobustness()
     {
-        PhosphorCompositor::FloatingCache cache;
+        PlasmaZones::FloatingCache cache;
         // A specific window floated under its original appId.
         cache.setFloating(QStringLiteral("slack|uuid-1"), true);
         QVERIFY(cache.isFloating(QStringLiteral("slack|uuid-1")));
@@ -104,7 +105,7 @@ private Q_SLOTS:
 
     void testFloatingCacheUnfloatRemovesBareAppId()
     {
-        PhosphorCompositor::FloatingCache cache;
+        PlasmaZones::FloatingCache cache;
         cache.insert(QStringLiteral("firefox")); // bare appId from daemon sync
         cache.insert(QStringLiteral("firefox|1")); // specific instance
 
@@ -121,7 +122,7 @@ private Q_SLOTS:
 
     void testFloatingCacheRejectsEmptyInstanceId()
     {
-        PhosphorCompositor::FloatingCache cache;
+        PlasmaZones::FloatingCache cache;
         // A composite "app|" (trailing separator → empty instanceId) is malformed.
         // It must be rejected, not inserted under an empty-string key — otherwise
         // every empty-instance window would alias onto one wildcard slot.
@@ -140,7 +141,7 @@ private Q_SLOTS:
 
     void testFloatingCacheChangedReturn()
     {
-        PhosphorCompositor::FloatingCache cache;
+        PlasmaZones::FloatingCache cache;
         // First float of an instance is a change; re-floating it is not.
         QVERIFY(cache.setFloating(QStringLiteral("app|1"), true));
         QVERIFY(!cache.setFloating(QStringLiteral("app|1"), true));
@@ -172,7 +173,7 @@ private Q_SLOTS:
 
     void testZoneCacheBasic()
     {
-        PhosphorCompositor::ZoneCache cache;
+        PlasmaZones::ZoneCache cache;
         QVERIFY(!cache.isSnapped(QStringLiteral("app|1")));
         QVERIFY(cache.zoneForWindow(QStringLiteral("app|1")).isEmpty());
 
@@ -193,7 +194,7 @@ private Q_SLOTS:
 
     void testZoneCacheClassMutationRobustness()
     {
-        PhosphorCompositor::ZoneCache cache;
+        PlasmaZones::ZoneCache cache;
         // Snap recorded under the original appId.
         cache.setZone(QStringLiteral("slack|uuid-1"), QStringLiteral("{zone-a}"));
         QVERIFY(cache.isSnapped(QStringLiteral("slack|uuid-1")));
@@ -214,7 +215,7 @@ private Q_SLOTS:
 
     void testZoneCacheRemoveAndClear()
     {
-        PhosphorCompositor::ZoneCache cache;
+        PlasmaZones::ZoneCache cache;
         // Distinct instanceIds — real instanceIds are unique per window. Two ids
         // sharing an instanceId would (correctly) collide on the instanceId key.
         cache.setZone(QStringLiteral("a|uuid-1"), QStringLiteral("{z}"));
@@ -236,7 +237,7 @@ private Q_SLOTS:
 
     void testZoneCacheRejectsEmptyInstanceId()
     {
-        PhosphorCompositor::ZoneCache cache;
+        PlasmaZones::ZoneCache cache;
         // A composite "app|" (trailing separator → empty instanceId) is malformed
         // and must be ignored, not keyed under an empty string (which would alias
         // every empty-instance window onto one wildcard slot).
@@ -254,7 +255,7 @@ private Q_SLOTS:
 
     void testZoneCacheChangedReturn()
     {
-        PhosphorCompositor::ZoneCache cache;
+        PlasmaZones::ZoneCache cache;
         // New zone is a change; re-asserting the same zone is not.
         QVERIFY(cache.setZone(QStringLiteral("app|1"), QStringLiteral("{z1}")));
         QVERIFY(!cache.setZone(QStringLiteral("app|1"), QStringLiteral("{z1}")));

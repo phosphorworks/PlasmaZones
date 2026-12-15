@@ -86,6 +86,7 @@ public:
     outputSnapshot(PhosphorCompositor::OutputId id) const override;
 
     [[nodiscard]] QVector<PhosphorCompositor::WindowId> stackingOrder() const override;
+    [[nodiscard]] PhosphorCompositor::WindowId findWindowByStableId(const QString& stableId) const override;
     [[nodiscard]] PhosphorCompositor::WindowId activeWindow() const override;
     [[nodiscard]] QPointF cursorPosition() const override;
 

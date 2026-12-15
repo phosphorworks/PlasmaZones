@@ -3,14 +3,14 @@
 
 #include "plasmazoneseffect.h"
 #include "desktopvisibility.h"
-#include "placementstatement.h"
-#include "runningwindowsdecisions.h"
-#include "windowcontexthold.h"
 
 #include "shader_internal.h"
 #include "compositor/effectlogging.h"
 #include "compositor/iplacementtransport.h"
 
+#include <PhosphorCompositor/PlacementStatement.h>
+#include <PhosphorCompositor/RunningWindowsDecisions.h>
+#include <PhosphorCompositor/WindowContextHold.h>
 #include <PhosphorAnimation/ProfilePaths.h>
 #include <PhosphorIdentity/WindowId.h>
 #include <PhosphorProtocol/ServiceConstants.h>
@@ -41,6 +41,10 @@
 #include <cstdlib>
 
 namespace PlasmaZones {
+
+namespace PlacementStatement = PhosphorCompositor::PlacementStatement;
+namespace RunningWindowsDecisions = PhosphorCompositor::RunningWindowsDecisions;
+namespace WindowContextHold = PhosphorCompositor::WindowContextHold;
 
 namespace {
 // A daemon move to another screen: the window's rule verdicts were resolved
