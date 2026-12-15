@@ -275,6 +275,16 @@ SPDX-License-Identifier: GPL-3.0-or-later
             </arg>
         </signal>
 
+        <signal name="windowsUntiledOnScreen">
+            <annotation name="org.gtk.GDBus.DocString" value="Emitted after a tile batch when previously tiled windows leave the non-floating tiled set on a screen."/>
+            <arg name="screenId" type="s">
+                <annotation name="org.gtk.GDBus.DocString" value="Effective screen identifier where the windows left tiling."/>
+            </arg>
+            <arg name="windowIds" type="as">
+                <annotation name="org.gtk.GDBus.DocString" value="Sorted window identifiers that left the tiled set on the screen."/>
+            </arg>
+        </signal>
+
         <signal name="scrollTabStripsChanged">
             <annotation name="org.gtk.GDBus.DocString" value="A screen's tab-indicator model changed. stripsJson is a JSON array with one object per VISIBLE tabbed column: x, y, width and height give the indicator bar's rect on that column in absolute logical coordinates (the rect the engine resolved for the pills, not the column rect), position is where the indicator sits on that column (0 Left, 1 Right, 2 Top, 3 Bottom), activeIndex is the zero-based index of the tab currently showing, and tabs is the column's window IDs in strip order. The array is empty (the two characters []) when the screen has no tabbed column, which is how a screen's indicators are retracted. Emitted after every strip relayout that changes the model, so a receiver may treat each payload as the complete state for that screen."/>
             <arg name="screenId" type="s">

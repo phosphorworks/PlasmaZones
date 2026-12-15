@@ -3,15 +3,11 @@
 
 #pragma once
 
-#include <PhosphorProtocol/ZoneMarshalling.h>
+#include <PhosphorCompositor/PlacementSnapAssistHandler.h>
+#include <PhosphorProtocol/ZoneTypes.h>
 
 #include <QObject>
-#include <QSet>
 #include <QString>
-
-namespace KWin {
-class EffectWindow;
-}
 
 namespace PlasmaZones {
 
@@ -55,11 +51,11 @@ public:
     /// Update the enabled flag (from loadCachedSettings)
     void setEnabled(bool enabled)
     {
-        m_snapAssistEnabled = enabled;
+        m_shared.setEnabled(enabled);
     }
     bool isEnabled() const
     {
-        return m_snapAssistEnabled;
+        return m_shared.isEnabled();
     }
 
     /// Forwards to @c SnapAssistThumbnailCapture::resetRecentlyPosted AND
@@ -84,11 +80,11 @@ public Q_SLOTS:
     void slotSnapAssistThumbnailCacheTrimmed();
 
 private:
-    PhosphorProtocol::SnapAssistCandidateList buildCandidates(const QString& excludeWindowId, const QString& screenId,
-                                                              const QSet<QString>& snappedWindowIds) const;
+    void captureCandidateThumbnails(const PhosphorProtocol::EmptyZoneList& emptyZones,
+                                    const PhosphorProtocol::SnapAssistCandidateList& candidates, qreal outputScale);
 
     PlasmaZonesEffect* m_effect;
-    bool m_snapAssistEnabled = false;
+    PhosphorCompositor::PlacementSnapAssistHandler m_shared;
     /// Lazy — constructed on first asyncShow that produces candidates.
     /// Snap-assist may never trigger in a typical session (autotile-
     /// only setups, users that never drag-snap), so the capture object

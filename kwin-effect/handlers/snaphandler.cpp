@@ -11,6 +11,7 @@
 #include "snapassisthandler.h"
 #include "compositor/effectlogging.h"
 #include "compositor/iplacementtransport.h"
+#include "compositor/kwinhost.h"
 
 #include <PhosphorIdentity/WindowId.h>
 #include <PhosphorProtocol/NavigationMarshalling.h>
@@ -40,7 +41,34 @@ static constexpr int kSnapMaxUnfloatRetries = 3;
 SnapHandler::SnapHandler(PlasmaZonesEffect* effect, QObject* parent)
     : QObject(parent)
     , m_effect(effect)
+    , m_shared(effect ? effect->host() : nullptr, effect ? effect->placementTransport() : nullptr)
 {
+    KWinHost* host = m_effect ? m_effect->host() : nullptr;
+    m_shared.setManagedScreenPredicate([this](const QString& screenId) {
+        return m_effect && m_effect->tilingHandler()->isManagedScreen(screenId);
+    });
+    m_shared.setSnappedWindowPredicate([this](const QString& stableId) {
+        return m_effect && m_effect->isWindowMarkedSnapped(stableId);
+    });
+    m_shared.setTiledOwnedPredicate([this](const QString& stableId) {
+        return m_effect
+            && (m_effect->isWindowMarkedTiled(stableId) || m_effect->tilingHandler()->isMinimizeFloated(stableId));
+    });
+    m_shared.setPassthroughOverlayPredicate([host](const PhosphorCompositor::WindowSnapshot& snap) {
+        if (PlasmaZonesEffect::isOwnPassthroughOverlayClass(snap.windowClass)) {
+            return true;
+        }
+        auto* ew = host ? host->effectWindowFor(snap.id) : nullptr;
+        return ew && ew->isHiddenByShowDesktop();
+    });
+    m_shared.setFreeGeometryResolver(
+        [this, host](const PhosphorCompositor::WindowSnapshot& snap, const QRectF& rawGeom) {
+            auto* ew = host ? host->effectWindowFor(snap.id) : nullptr;
+            return (ew && m_effect) ? m_effect->freeGeometryForCapture(ew, rawGeom) : rawGeom;
+        });
+    m_shared.setReadyCheck([this]() {
+        return m_effect && m_effect->isDaemonReady("snap");
+    });
 }
 
 void SnapHandler::markWindowSnapped(const QString& windowId, const QString& screenId)
@@ -75,7 +103,7 @@ void SnapHandler::markWindowSnapped(const QString& windowId, const QString& scre
     // view means on the desktop that the zone's output shows: KWin can still
     // hold the window on another output, which with per-output desktops can
     // show another desktop (PlasmaZones#163).
-    m_desktopArrivalParks.onZoneApplied(
+    m_shared.desktopArrivalParks().onZoneApplied(
         windowId, isOnDesktopShownOnTarget(w, m_effect->outputForScreenId(screenId)) && w->isOnCurrentActivity());
     // The record holds a window in one mode on one screen, so the mark moves
     // it off any other screen. The write rebuilds the border and, when the
@@ -157,7 +185,7 @@ void SnapHandler::clearSnapTracking()
     // drive a restore against state that no longer matches. The bringup
     // stacking sweep re-announces every window anyway, which is the correct
     // retry for a window still waiting.
-    m_desktopArrivalParks.clear();
+    m_shared.desktopArrivalParks().clear();
     m_openResolveInFlight.clear();
     ++m_openResolveEpoch; // strand the replies still out against the old daemon
     m_effect->m_placement.forgetAll(PlacementMode::Snapped);
@@ -178,7 +206,7 @@ void SnapHandler::onWindowClosed(const QString& windowId)
 
 void SnapHandler::setFocusFollowsMouse(bool enabled)
 {
-    m_focusFollowsMouse = enabled;
+    m_shared.setFocusFollowsMouse(enabled);
 }
 
 void SnapHandler::callResolveWindowRestore(KWin::EffectWindow* window, std::function<void(bool)> onComplete,
@@ -294,143 +322,23 @@ void SnapHandler::callResolveWindowRestore(KWin::EffectWindow* window, std::func
 void SnapHandler::ensurePreSnapGeometryStored(KWin::EffectWindow* w, const QString& windowId,
                                               const QRectF& preCapturedGeometry, bool overwrite)
 {
-    if (!w || windowId.isEmpty()) {
+    if (!w || windowId.isEmpty() || !m_effect || !m_effect->host()) {
         return;
     }
-
-    if (!m_effect->isDaemonReady("ensure pre-snap geometry")) {
-        return;
+    if (m_shared.storePreSnapGeometry(m_effect->host()->windowIdFor(w), preCapturedGeometry, overwrite)) {
+        qCInfo(lcEffect) << "Stored pre-tile geometry for window" << windowId;
     }
-
-    // Use pre-captured geometry if provided, otherwise read from window. Correct for
-    // maximize/fullscreen: the callers' pre-captured frame is the live frameGeometry(),
-    // which is the full-monitor rect while maximized — capturing that as the float-back
-    // size floats the window back full-screen. freeGeometryForCapture substitutes the
-    // pre-maximize restore rect (shared with the autotile capture path).
-    QRectF geom = preCapturedGeometry.isValid() ? preCapturedGeometry : QRectF(w->frameGeometry());
-    geom = m_effect->freeGeometryForCapture(w, geom);
-    if (geom.width() <= 0 || geom.height() <= 0) {
-        return;
-    }
-
-    // Mirror of the autotile capture's snap-owned guard
-    // (saveAndRecordPreAutotileGeometry): a window the AUTOTILE side owns —
-    // actively tiled, or held as an autotile minimize-float — is sitting on
-    // its TILE rect, never a free-floating position. Capturing it here would
-    // poison the shared float-back with the tile rect (the reverse of the
-    // per-mode leak that guard closes).
-    // Unguarded deref, this file's convention: m_tilingHandler is declared
-    // before m_snapHandler on the effect, so it outlives every SnapHandler
-    // call (documented at the adoptMinimizeFloated site).
-    if (TilingHandler* autotile = m_effect->tilingHandler();
-        m_effect->isWindowMarkedTiled(windowId) || autotile->isMinimizeFloated(windowId)) {
-        qCDebug(lcEffect) << "Skipped pre-snap geometry for autotile-owned window (frame is tile rect)" << windowId;
-        return;
-    }
-
-    // Use virtual-screen-aware ID — getWindowScreenId() falls back to the physical
-    // ID when virtual screen defs haven't loaded yet, so it is safe to call
-    // unconditionally. Using it here ensures the stored screen ID always matches
-    // the ID used by later lookups.
-    const QString screenId = m_effect->getWindowScreenId(w);
-
-    // Post the store directly. Without @p overwrite the daemon keeps the first
-    // capture per runtime instance. No async hasPreTileGeometry pre-check: it
-    // matched on appId too, so a stale entry from a prior instance blocked the
-    // fresh capture and froze float-restore at ancient coordinates.
-    // qRound, not truncation: fractional-scale outputs leave sub-pixel residue
-    // in frameGeometry() (the toRect() convention, see window_lifecycle.cpp).
-    m_effect->placementTransport()->callFireAndForget(
-        m_effect, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("storePreTileGeometry"),
-        {windowId, qRound(geom.x()), qRound(geom.y()), qRound(geom.width()), qRound(geom.height()), screenId,
-         overwrite},
-        QStringLiteral("storePreTileGeometry"));
-    qCInfo(lcEffect) << "Stored pre-tile geometry for window" << windowId << "geom=" << geom;
 }
 
 void SnapHandler::handleCursorMoved(const QPointF& pos, const QString& screenId)
 {
-    if (!m_focusFollowsMouse) {
-        return;
-    }
-    // A tiling or scrolling screen's focus follows the tiling handler's FFM,
-    // even over a window the snap side still marks from an earlier snapping
-    // context (F488). Same unguarded deref as the pre-snap capture.
-    if (m_effect->tilingHandler()->isManagedScreen(screenId)) {
-        return;
-    }
-
-    // Pause FFM entirely during show-desktop/peek. Peeked windows are hidden from the scene but keep their
-    // frameGeometry, so the scan below would find one under the cursor and activateWindow() would synchronously
-    // cancel the peek (mirrors the autotile FFM guard).
-    if (PlasmaZonesEffect::isShowingDesktop()) {
-        return;
-    }
-
-    // Pause FFM whenever the active window is NOT snapped into a zone. Any non-snapped active window (a
-    // popup/dialog/excluded app, a window the user deliberately floated, or a free window they simply have not
-    // snapped) is one the user is working in on top of the snap stack; wandering the cursor over a snapped window
-    // beneath it must not steal its focus. FFM resumes (follows the cursor between snapped windows) once a snapped
-    // window is active. Scoped to the cursor's screen (mirrors TilingHandler::handleCursorMoved, discussion #461 +
-    // follow-up): a window active on another monitor must not freeze FFM on the monitor the cursor is on. The
-    // daemon's own passthrough overlay surface never counts as the kind of active window worth protecting; the
-    // interactive editor DOES (it is not a passthrough overlay, so it falls through to the not-snapped pause below
-    // and keeps focus). (Autotile pauses on the same principle, floated/popup/under-min-size, but everything else
-    // there is tiled, so it has no never-managed "free" case; snap does, hence the single not-snapped predicate.)
-    if (KWin::EffectWindow* active = KWin::effects->activeWindow()) {
-        // Cheap overlay-class check first, then the heavier screen resolution
-        // (mirrors the autotile guard's predicate ordering).
-        if (!PlasmaZonesEffect::isOwnPassthroughOverlayClass(active->windowClass())
-            && m_effect->getWindowScreenId(active) == screenId
-            && !m_effect->isWindowMarkedSnapped(m_effect->getWindowId(active))) {
-            return;
-        }
-    }
-
-    // Find the topmost snapped window under the cursor (stacking order top → bottom).
-    const auto windows = KWin::effects->stackingOrder();
-    for (int i = windows.size() - 1; i >= 0; --i) {
-        KWin::EffectWindow* w = windows[i];
-        // isDeleted: a close-grabbed dying window under the cursor must not
-        // pause FFM via the occlusion bail (or pollute id caches below).
-        // isHiddenByShowDesktop: belt-and-braces behind the showing-desktop
-        // bail above, for the frame where peek engages mid-scan.
-        if (!w || w->isDeleted() || w->isMinimized() || w->isHiddenByShowDesktop() || !isOnOwnOutputCurrentDesktop(w)
-            || !w->isOnCurrentActivity()) {
-            continue;
-        }
-        // Cheap geometry test before the windowClass()/windowId allocations below.
-        if (!w->frameGeometry().contains(pos)) {
-            continue;
-        }
-        // Look through the daemon's own passthrough overlay surface — it is
-        // full-screen and topmost while mapped, so a bail here would kill FFM
-        // whenever an overlay is up (mirrors the autotile FFM guard). The interactive
-        // editor is NOT looked through: it falls to the not-snapped bail below,
-        // so FFM leaves focus on it instead of stealing to a snapped window.
-        if (PlasmaZonesEffect::isOwnPassthroughOverlayClass(w->windowClass())) {
-            continue;
-        }
-        // The window directly under the cursor is not snapped (a floating dialog, popup,
-        // or excluded app occluding a snapped window beneath). Don't look through it to
-        // focus the snapped window — that would steal focus from what the user is pointing
-        // at. Mirrors TilingHandler::handleCursorMoved's occlusion guard.
-        if (!m_effect->isWindowMarkedSnapped(m_effect->getWindowId(w))) {
-            return;
-        }
-        if (w == KWin::effects->activeWindow()) {
-            return; // Already focused — no-op.
-        }
-        KWin::effects->activateWindow(w);
-        return;
-    }
+    m_shared.handleCursorMoved(pos, screenId);
 }
 
 void SnapHandler::callCancelSnap()
 {
     qCInfo(lcEffect) << "Calling cancelSnap (drag canceled by Escape or external event)";
-    m_effect->placementTransport()->sendOneWay(PhosphorProtocol::Service::Interface::WindowDrag,
-                                               QStringLiteral("cancelSnap"));
+    m_shared.cancelSnap();
 }
 
 bool SnapHandler::offerMinimizeEdge(KWin::EffectWindow* window, const QString& windowId, const QString& screenId)
@@ -1272,14 +1180,15 @@ void SnapHandler::armDesktopArrivalRestore(const QString& windowId, DesktopArriv
         qCDebug(lcEffect) << "Desktop-arrival park skipped: empty window id";
         return;
     }
-    m_desktopArrivalParks.arm(windowId, cause);
+    m_shared.desktopArrivalParks().arm(windowId, cause);
     qCDebug(lcEffect) << "Parked for snap restore on desktop arrival:" << windowId
                       << (cause == DesktopArrivalParks::Cause::OpenContinuation ? "(open)" : "(re-apply)");
 }
 
 void SnapHandler::slotDesktopChangedRestoreArrivals()
 {
-    if (m_desktopArrivalParks.isEmpty()) {
+    auto& parks = m_shared.desktopArrivalParks();
+    if (parks.isEmpty()) {
         return;
     }
     if (!m_effect->isDaemonReady("desktop-arrival snap restore")) {
@@ -1299,16 +1208,16 @@ void SnapHandler::slotDesktopChangedRestoreArrivals()
             continue;
         }
         const QString id = m_effect->getWindowId(w);
-        if (m_desktopArrivalParks.contains(id)) {
+        if (parks.contains(id)) {
             live.insert(id, w);
         }
     }
 
-    for (const QString& windowId : m_desktopArrivalParks.ids()) {
+    for (const QString& windowId : parks.ids()) {
         KWin::EffectWindow* window = live.value(windowId);
         if (!window) {
             // Closed while parked, or its id changed under it: spent.
-            m_desktopArrivalParks.cancel(windowId);
+            parks.cancel(windowId);
             continue;
         }
         drainDesktopArrivalFor(windowId, window);
@@ -1317,7 +1226,8 @@ void SnapHandler::slotDesktopChangedRestoreArrivals()
 
 bool SnapHandler::drainDesktopArrivalFor(const QString& windowId, KWin::EffectWindow* window)
 {
-    if (!window || !m_desktopArrivalParks.contains(windowId)) {
+    auto& parks = m_shared.desktopArrivalParks();
+    if (!window || !parks.contains(windowId)) {
         return false;
     }
     // The park in PlasmaZonesEffect::applyWorkspaceMove is judged on the output
@@ -1367,7 +1277,7 @@ bool SnapHandler::drainDesktopArrivalFor(const QString& windowId, KWin::EffectWi
     if (!m_effect->shouldHandleWindow(window)) {
         // Never going to be placed by this handler, so the park is spent
         // rather than carried for a restore that cannot happen.
-        m_desktopArrivalParks.cancel(windowId);
+        parks.cancel(windowId);
         return false;
     }
     // Snap-mode screens only. A window that landed on a tiling or scrolling
@@ -1377,7 +1287,7 @@ bool SnapHandler::drainDesktopArrivalFor(const QString& windowId, KWin::EffectWi
     // engine is about to adopt. Spent, because that handler now owns it.
     const QString screenId = m_effect->getWindowScreenId(window);
     if (m_effect->tilingHandler()->isManagedScreen(screenId)) {
-        m_desktopArrivalParks.cancel(windowId);
+        parks.cancel(windowId);
         return false;
     }
 
@@ -1385,7 +1295,7 @@ bool SnapHandler::drainDesktopArrivalFor(const QString& windowId, KWin::EffectWi
     // later desktop switch. An open's continuation runs the restore chain the
     // open owes; any other move only re-applies the zone the window already
     // holds there and places nothing new (F415).
-    const bool openContinuation = m_desktopArrivalParks.take(windowId) == DesktopArrivalParks::Cause::OpenContinuation;
+    const bool openContinuation = parks.take(windowId) == DesktopArrivalParks::Cause::OpenContinuation;
     qCInfo(lcEffect) << "Desktop arrival: re-driving snap restore for" << windowId << "on" << screenId
                      << (openContinuation ? "(open)" : "(re-apply)");
     callResolveWindowRestore(window, nullptr, /*releaseSuppressionOnMiss=*/true,

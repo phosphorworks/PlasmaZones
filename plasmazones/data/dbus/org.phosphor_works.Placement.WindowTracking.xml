@@ -123,6 +123,30 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 <annotation name="org.gtk.GDBus.DocString" value="Height (if found)."/>
             </arg>
         </method>
+        <method name="getValidatedPreTileGeometryForScreen">
+            <annotation name="org.gtk.GDBus.DocString" value="Return the window's stored pre-tile geometry validated against the target screen. Returns found, x, y, width, height."/>
+            <arg name="windowId" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Window identifier."/>
+            </arg>
+            <arg name="screenId" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Target screen identifier to validate the geometry against."/>
+            </arg>
+            <arg name="found" type="b" direction="out">
+                <annotation name="org.gtk.GDBus.DocString" value="True if geometry was found and validated for the screen."/>
+            </arg>
+            <arg name="x" type="i" direction="out">
+                <annotation name="org.gtk.GDBus.DocString" value="X position (if found)."/>
+            </arg>
+            <arg name="y" type="i" direction="out">
+                <annotation name="org.gtk.GDBus.DocString" value="Y position (if found)."/>
+            </arg>
+            <arg name="width" type="i" direction="out">
+                <annotation name="org.gtk.GDBus.DocString" value="Width (if found)."/>
+            </arg>
+            <arg name="height" type="i" direction="out">
+                <annotation name="org.gtk.GDBus.DocString" value="Height (if found)."/>
+            </arg>
+        </method>
         <method name="clearPreTileGeometry">
             <annotation name="org.gtk.GDBus.DocString" value="Clear stored pre-tile geometry for a window. Only the registered compositor bridge may call it, and any other caller is answered with AccessDenied."/>
             <arg name="windowId" type="s" direction="in">
@@ -286,6 +310,13 @@ SPDX-License-Identifier: GPL-3.0-or-later
         </signal>
         <signal name="reapplyWindowGeometriesRequested">
             <annotation name="org.gtk.GDBus.DocString" value="Emitted after a work-area settle (a panel edit, for one) or a resolution or virtual-screen change, so the KWin effect calls getUpdatedWindowGeometries and applies those geometries to snapped windows."/>
+        </signal>
+        <signal name="updatedWindowGeometriesReady">
+            <annotation name="org.gtk.GDBus.DocString" value="Emitted before reapplyWindowGeometriesRequested when the computed geometry list is non-empty, so hosts can apply updated snapped geometries without an extra round trip."/>
+            <arg name="geometries" type="a(siiiis)">
+                <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="PhosphorProtocol::WindowGeometryList"/>
+                <annotation name="org.gtk.GDBus.DocString" value="Array of (windowId, x, y, width, height, screenId) entries."/>
+            </arg>
         </signal>
         <signal name="windowFloatingChanged">
             <annotation name="org.gtk.GDBus.DocString" value="Emitted when a window's floating state changes (e.g., when a floating window is drag-snapped). The KWin effect should listen to this to keep its local floating cache in sync."/>
@@ -558,6 +589,18 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 <annotation name="org.gtk.GDBus.DocString" value="Identifier of the screen the window moved to."/>
             </arg>
         </method>
+        <method name="reportWindowScreenCrossing">
+            <annotation name="org.gtk.GDBus.DocString" value="Report a window screen crossing and let the engine route it to windowScreenChanged or windowCrossedScreens depending on whether either screen runs a tiling engine. Only the registered compositor bridge may call it, and any other caller is answered with AccessDenied."/>
+            <arg name="windowId" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Window identifier."/>
+            </arg>
+            <arg name="fromScreenId" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Identifier of the screen the window left."/>
+            </arg>
+            <arg name="toScreenId" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Identifier of the screen the window moved to."/>
+            </arg>
+        </method>
         <method name="queryWindowFloating">
             <annotation name="org.gtk.GDBus.DocString" value="Query the daemon's floating state for one window. The effect asks when a window opens, to seed its float cache for that window, and around an unminimize unfloat. Its bring-up re-seed reads getFloatingWindows."/>
             <arg name="windowId" type="s" direction="in">
@@ -693,6 +736,46 @@ SPDX-License-Identifier: GPL-3.0-or-later
             </arg>
             <arg name="windowId" type="s" direction="out">
                 <annotation name="org.gtk.GDBus.DocString" value="Window identifier, as the placement models carry it, or empty."/>
+            </arg>
+        </method>
+        <method name="getSnapAssistCandidates">
+            <annotation name="org.gtk.GDBus.DocString" value="Build Snap Assist candidate windows for a screen from registered window metadata, excluding the anchor window, already-snapped windows, and windows on other physical monitors."/>
+            <arg name="screenId" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Screen identifier where Snap Assist runs, or empty for all monitors."/>
+            </arg>
+            <arg name="excludeWindowId" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Window identifier to exclude from candidates."/>
+            </arg>
+            <arg name="requireSnappedWindowId" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Anchor window that must be snapped before returning candidates, or empty."/>
+            </arg>
+            <arg name="candidates" type="a(ssss)" direction="out">
+                <annotation name="org.gtk.GDBus.DocString" value="Array of SnapAssistCandidate structs: (windowId, compositorHandle, icon, caption)."/>
+                <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="PhosphorProtocol::SnapAssistCandidateList"/>
+            </arg>
+        </method>
+        <method name="isWindowExcluded">
+            <annotation name="org.gtk.GDBus.DocString" value="Return true when a placement exclusion rule excludes the window on the target screen."/>
+            <arg name="windowId" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Window identifier."/>
+            </arg>
+            <arg name="screenId" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Screen identifier, or empty to use the window's tracked screen."/>
+            </arg>
+            <arg name="excluded" type="b" direction="out">
+                <annotation name="org.gtk.GDBus.DocString" value="True when an exclusion rule rejects the window."/>
+            </arg>
+        </method>
+        <method name="isWindowEligibleForTiling">
+            <annotation name="org.gtk.GDBus.DocString" value="Return true when structural metadata, context, minimum window size, and exclusion rules allow the window to enter a tiling layout."/>
+            <arg name="windowId" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Window identifier."/>
+            </arg>
+            <arg name="screenId" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Target screen identifier, or empty to use the window's tracked screen."/>
+            </arg>
+            <arg name="eligible" type="b" direction="out">
+                <annotation name="org.gtk.GDBus.DocString" value="True when the window is eligible for tiling."/>
             </arg>
         </method>
         <signal name="windowMetadataChanged">

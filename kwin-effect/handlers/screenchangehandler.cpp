@@ -7,6 +7,7 @@
 #include "plasmazoneseffect/desktopvisibility.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "compositor/iplacementtransport.h"
+#include "compositor/kwinhost.h"
 
 #include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorProtocol/WindowMarshalling.h>
@@ -56,7 +57,15 @@ bool mayReserveScreenEdge(KWin::EffectWindow* w)
 ScreenChangeHandler::ScreenChangeHandler(PlasmaZonesEffect* effect, QObject* parent)
     : QObject(parent)
     , m_effect(effect)
+    , m_shared(effect ? effect->host() : nullptr, effect ? effect->placementTransport() : nullptr, nullptr)
 {
+    m_shared.setManagedScreenPredicate([this](const QString& screenId) {
+        return m_effect && m_effect->tilingHandler()->isManagedScreen(screenId);
+    });
+    m_shared.setReadyCheck([this]() {
+        return m_effect && m_effect->m_daemonGate.serviceRegistered;
+    });
+
     m_screenChangeDebounce.setSingleShot(true);
     m_screenChangeDebounce.setInterval(ScreenChangeDebounceMs);
     connect(&m_screenChangeDebounce, &QTimer::timeout, this, &ScreenChangeHandler::applyScreenGeometryChange);
@@ -66,6 +75,7 @@ ScreenChangeHandler::ScreenChangeHandler(PlasmaZonesEffect* effect, QObject* par
 
 void ScreenChangeHandler::stop()
 {
+    m_shared.stop();
     m_screenChangeDebounce.stop();
     // Suppress any client-area report still queued for a later event-loop
     // turn — without this guard it would fire a stray D-Bus call between

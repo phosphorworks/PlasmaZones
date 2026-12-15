@@ -1418,6 +1418,7 @@ private:
     /// handlers' bookkeeping-only forgets (a closed window, a teardown).
     PlacementRecord m_placement;
     std::unique_ptr<IPlacementTransport> m_placementTransport;
+    std::unique_ptr<KWinHost> m_host;
     std::unique_ptr<TilingHandler> m_tilingHandler;
     std::unique_ptr<SnapHandler> m_snapHandler;
 
@@ -3445,7 +3446,6 @@ private:
     /// inserted is precisely the one the sweep would take.
     void evictLruTextureIfOverBound(const ShaderTransition* pending);
 
-    std::unique_ptr<KWinHost> m_host;
     std::unique_ptr<DragTracker> m_dragTracker;
     /// Owns title-bar hide/restore state. Effect handlers and rules use this
     /// owner model, never KWin::Window::setNoBorder directly. No public
