@@ -199,7 +199,7 @@ private Q_SLOTS:
         });
 
         QSignalSpy outputSpy(m_wta, &WindowTracker::windowOutputMoveExpected);
-        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowDesktopMoveRequested);
+        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowWorkspaceMoveRequested);
 
         const QString routed =
             m_wta->applyOpenRoutingForTiling(QStringLiteral("routeapp|inst1"), QStringLiteral("DP-1"));
@@ -210,7 +210,7 @@ private Q_SLOTS:
         QCOMPARE(outputSpy.count(), 1);
         QCOMPARE(outputSpy.at(0).at(1).toString(), QStringLiteral("DP-2"));
         QCOMPARE(desktopSpy.count(), 1);
-        QCOMPARE(desktopSpy.at(0).at(1).toInt(), 2);
+        QCOMPARE(desktopSpy.at(0).at(2).toInt(), 2);
     }
 
     void testRestorePolicy_scopedExclusionDoesNotCancelLowerPriorityRule()
@@ -374,7 +374,7 @@ private Q_SLOTS:
         });
 
         QSignalSpy outputSpy(m_wta, &WindowTracker::windowOutputMoveExpected);
-        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowDesktopMoveRequested);
+        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowWorkspaceMoveRequested);
 
         const QString routed =
             m_wta->applyOpenRoutingForTiling(QStringLiteral("snaproute|inst2"), QStringLiteral("DP-1"));
@@ -382,11 +382,11 @@ private Q_SLOTS:
         QVERIFY2(routed.isEmpty(), "a snap-mode RouteToScreen target must not be an autotile redirect");
         QCOMPARE(outputSpy.count(), 0);
         QCOMPARE(desktopSpy.count(), 1); // desktop routing is engine-neutral
-        QCOMPARE(desktopSpy.at(0).at(1).toInt(), 3);
+        QCOMPARE(desktopSpy.at(0).at(2).toInt(), 3);
     }
 
     // The snap open path's RouteToDesktop emit (applyOpenDesktopRouting, called from
-    // SnapService::resolveWindowRestore) emits windowDesktopMoveRequested when a
+    // SnapService::resolveWindowRestore) emits windowWorkspaceMoveRequested when a
     // matched rule pins a desktop, and stays silent otherwise.
     void testApplyOpenDesktopRouting_emitsDesktopMoveForMatch()
     {
@@ -416,19 +416,19 @@ private Q_SLOTS:
             m_wta->setWindowRegistry(nullptr);
         });
 
-        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowDesktopMoveRequested);
+        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowWorkspaceMoveRequested);
         // The RETURN is asserted as well as the signal. No production caller
         // reads it today, so these tests are what holds the "reports a match"
         // half of the contract; asserting only the spy would leave it untested.
         QVERIFY2(m_wta->applyOpenDesktopRouting(QStringLiteral("deskapp|inst3"), QStringLiteral("DP-1")),
                  "a matched RouteToDesktop must report the match to its caller");
         QCOMPARE(desktopSpy.count(), 1);
-        QCOMPARE(desktopSpy.at(0).at(1).toInt(), 4);
+        QCOMPARE(desktopSpy.at(0).at(2).toInt(), 4);
 
         // A window with no matching rule emits nothing and reports no match.
         m_wta->setWindowMetadata(QStringLiteral("inst4"), QStringLiteral("nomatch"), QString(), QString(), QString(), 0,
                                  0, QString(), 0, QVariantMap());
-        QSignalSpy quietSpy(m_wta, &WindowTracker::windowDesktopMoveRequested);
+        QSignalSpy quietSpy(m_wta, &WindowTracker::windowWorkspaceMoveRequested);
         QVERIFY(!m_wta->applyOpenDesktopRouting(QStringLiteral("nomatch|inst4"), QStringLiteral("DP-1")));
         QCOMPARE(quietSpy.count(), 0);
     }
@@ -469,7 +469,7 @@ private Q_SLOTS:
         const auto drive = [this](RestoreReason reason, const QString& instance) {
             m_wta->setWindowMetadata(instance, QStringLiteral("deskapp"), QString(), QString(), QString(), 0, 0,
                                      QString(), 0, QVariantMap());
-            QSignalSpy desktopSpy(m_wta, &WindowTracker::windowDesktopMoveRequested);
+            QSignalSpy desktopSpy(m_wta, &WindowTracker::windowWorkspaceMoveRequested);
             int x = 0;
             int y = 0;
             int w = 0;
@@ -627,7 +627,7 @@ private Q_SLOTS:
         PhosphorRules::ResolvedActions resolved;
         QVERIFY(resolved.fillSlot(QString(PhosphorEngineRules::ActionSlot::RouteDesktop), desk));
 
-        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowDesktopMoveRequested);
+        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowWorkspaceMoveRequested);
         QVERIFY2(m_wta->emitOpenRoutingIfMatched(resolved, QStringLiteral("deskapp|inst")),
                  "a matched rule with an unusable target still owns this window's desktop");
         QCOMPARE(desktopSpy.count(), 0);
@@ -638,7 +638,7 @@ private Q_SLOTS:
         // The complementary half: an empty verdict must report no match, or
         // every window would have its remembered desktop suppressed.
         PhosphorRules::ResolvedActions resolved;
-        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowDesktopMoveRequested);
+        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowWorkspaceMoveRequested);
         QVERIFY(!m_wta->emitOpenRoutingIfMatched(resolved, QStringLiteral("deskapp|inst")));
         QCOMPARE(desktopSpy.count(), 0);
     }
@@ -655,7 +655,7 @@ private Q_SLOTS:
             m_wta->setWindowRegistry(nullptr);
         });
 
-        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowDesktopMoveRequested);
+        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowWorkspaceMoveRequested);
         QVERIFY(!m_wta->applyOpenDesktopRouting(QStringLiteral("deskapp|inst10"), QStringLiteral("DP-1")));
         QCOMPARE(desktopSpy.count(), 0);
     }
@@ -1421,7 +1421,7 @@ private Q_SLOTS:
         });
 
         const QString w = QStringLiteral("deskapp|once");
-        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowDesktopMoveRequested);
+        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowWorkspaceMoveRequested);
         QVERIFY(m_wta->applyOpenDesktopRouting(w, QStringLiteral("DP-1")));
         QVERIFY2(m_wta->applyOpenDesktopRouting(w, QStringLiteral("DP-1")),
                  "the second pass re-reports the latched match");
@@ -1432,7 +1432,7 @@ private Q_SLOTS:
                                  0, QString(), 0, QVariantMap());
         QVERIFY(m_wta->applyOpenDesktopRouting(w, QStringLiteral("DP-1")));
         QCOMPARE(desktopSpy.count(), 2);
-        QCOMPARE(desktopSpy.at(1).at(1).toInt(), 4);
+        QCOMPARE(desktopSpy.at(1).at(2).toInt(), 4);
     }
 
     // The tiling channel routes on a first placement only: a genuine open
@@ -1483,7 +1483,7 @@ private Q_SLOTS:
     // applies.
     void testEmitOpenRouting_workspaceRouteWithoutResolverIsInert()
     {
-        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowDesktopMoveRequested);
+        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowWorkspaceMoveRequested);
 
         PhosphorRules::ResolvedActions alone;
         QVERIFY(alone.fillSlot(QString(PhosphorEngineRules::ActionSlot::RouteWorkspace),
@@ -1497,7 +1497,7 @@ private Q_SLOTS:
         QVERIFY(withDesktop.fillSlot(QString(PhosphorEngineRules::ActionSlot::RouteDesktop), desktopRoute(3)));
         QVERIFY(m_wta->emitOpenRoutingIfMatched(withDesktop, QStringLiteral("wsapp|withdesk")));
         QCOMPARE(desktopSpy.count(), 1);
-        QCOMPARE(desktopSpy.at(0).at(1).toInt(), 3);
+        QCOMPARE(desktopSpy.at(0).at(2).toInt(), 3);
     }
 
     // A realized workspace decides the desktop over a RouteToDesktop in the
@@ -1520,7 +1520,7 @@ private Q_SLOTS:
                                   workspaceRoute(QStringLiteral("  Work  "), QStringLiteral("  ") + entryId)));
         QVERIFY(resolved.fillSlot(QString(PhosphorEngineRules::ActionSlot::RouteDesktop), desktopRoute(3)));
 
-        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowDesktopMoveRequested);
+        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowWorkspaceMoveRequested);
         const QString w = QStringLiteral("wsapp|realized");
         QVERIFY(m_wta->emitOpenRoutingIfMatched(resolved, w));
         QCOMPARE(desktopSpy.count(), 0);
@@ -1547,7 +1547,7 @@ private Q_SLOTS:
         const auto teardown = qScopeGuard([this] {
             m_wta->setWorkspaceRouteResolver({});
         });
-        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowDesktopMoveRequested);
+        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowWorkspaceMoveRequested);
 
         PhosphorRules::ResolvedActions withDesktop;
         QVERIFY(withDesktop.fillSlot(QString(PhosphorEngineRules::ActionSlot::RouteWorkspace),
@@ -1556,7 +1556,7 @@ private Q_SLOTS:
         QVERIFY(m_wta->emitOpenRoutingIfMatched(withDesktop, QStringLiteral("wsapp|undeclared")));
         QCOMPARE(calls.size(), 1);
         QCOMPARE(desktopSpy.count(), 1);
-        QCOMPARE(desktopSpy.at(0).at(1).toInt(), 3);
+        QCOMPARE(desktopSpy.at(0).at(2).toInt(), 3);
         QCOMPARE(m_wta->openRouteLandingScreen(QStringLiteral("wsapp|undeclared"), QStringLiteral("DP-1")),
                  QStringLiteral("DP-1"));
 
@@ -1573,7 +1573,7 @@ private Q_SLOTS:
         QVERIFY(m_wta->emitOpenRoutingIfMatched(blank, QStringLiteral("wsapp|blank")));
         QCOMPARE(calls.size(), 2);
         QCOMPARE(desktopSpy.count(), 2);
-        QCOMPARE(desktopSpy.at(1).at(1).toInt(), 5);
+        QCOMPARE(desktopSpy.at(1).at(2).toInt(), 5);
     }
 
     // Declared but momentarily unresolvable (the resolver answers < 0): the
@@ -1594,7 +1594,7 @@ private Q_SLOTS:
                                   workspaceRoute(QStringLiteral("Work"))));
         QVERIFY(resolved.fillSlot(QString(PhosphorEngineRules::ActionSlot::RouteDesktop), desktopRoute(3)));
 
-        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowDesktopMoveRequested);
+        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowWorkspaceMoveRequested);
         const QString w = QStringLiteral("wsapp|parked");
         QVERIFY2(m_wta->emitOpenRoutingIfMatched(resolved, w), "a parked workspace route still owns the open");
         QCOMPARE(desktopSpy.count(), 0);
@@ -1642,7 +1642,7 @@ private Q_SLOTS:
             m_wta->setWindowRegistry(nullptr);
         });
 
-        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowDesktopMoveRequested);
+        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowWorkspaceMoveRequested);
 
         const QString parked = QStringLiteral("wsapp|parked");
         QVERIFY(m_wta->applyOpenDesktopRouting(parked, QStringLiteral("DP-1")));
@@ -1762,19 +1762,16 @@ private Q_SLOTS:
     // ── Workspace move verb ──
 
     // A window no engine places moves the way KWin's own desktop move would:
-    // ONE windowWorkspaceMoveRequested carrying both legs, never the plain
-    // desktop move. Without the output leg the window keeps its output. A
-    // sticky window is refused outright.
+    // ONE windowWorkspaceMoveRequested carrying both legs. Without the output
+    // leg the window keeps its output. A sticky window is refused outright.
     void testMoveWindowToWorkspaceVerb_untrackedWindowRidesOneWorkspaceMove()
     {
         QSignalSpy workspaceSpy(m_wta, &WindowTracker::windowWorkspaceMoveRequested);
-        QSignalSpy desktopSpy(m_wta, &WindowTracker::windowDesktopMoveRequested);
         const QString desktopId = QUuid::createUuid().toString(QUuid::WithoutBraces);
 
         const QString loose = QStringLiteral("looseapp|one");
         m_wta->moveWindowToWorkspaceVerb(loose, QStringLiteral("DP-2"), 3, desktopId, QString());
         QCOMPARE(workspaceSpy.count(), 1);
-        QCOMPARE(desktopSpy.count(), 0);
         const QList<QVariant> withOutput = workspaceSpy.at(0);
         QCOMPARE(withOutput.at(0).toString(), loose);
         QCOMPARE(withOutput.at(1).toString(), desktopId);
@@ -1790,7 +1787,6 @@ private Q_SLOTS:
         m_wta->service()->setWindowSticky(sticky, true);
         m_wta->moveWindowToWorkspaceVerb(sticky, QStringLiteral("DP-2"), 3, desktopId, QString());
         QCOMPARE(workspaceSpy.count(), 2);
-        QCOMPARE(desktopSpy.count(), 0);
     }
 
     // The workspace verb hands the move the screen it found the window held

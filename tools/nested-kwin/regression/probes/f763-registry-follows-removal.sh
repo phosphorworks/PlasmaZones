@@ -8,7 +8,7 @@
 #   metadata) opens on desktop 3 and is snapped into zone 2 there. Desktop 1 is shown, KWin
 #   removes desktop 2 (dw is now on desktop 2), and the user switches 2, 1, 2.
 # Asserts: the registry logs "remapDesktops: renumbered the desktops of N window(s)"; no
-#   windowDesktopMoveRequested names dw and no release line does; on every switch dw stays on
+#   windowWorkspaceMoveRequested names dw and no release line does; on every switch dw stays on
 #   KWin desktop 2 at its zone-2 frame with zone 2 kept.
 # A FAIL means: the registry kept dw's old desktop number, so a later metadata push or move
 #   request sends it to the wrong desktop.
@@ -41,7 +41,7 @@ echo "dw in zone 2 on desktop 3: $G zone=$(zoneof "$ID")"
 R=$(rect "$G")
 desk 1
 MON="$NEST/f763r-monitor.log"
-mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='windowDesktopMoveRequested'"
+mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='windowWorkspaceMoveRequested'"
 mmark "$MON"
 dmark
 ID2=$(deskid 2)
@@ -58,7 +58,7 @@ for d in 2 1 2; do
     check "dw's zone with desktop $d shown" "$(zoneof "$ID")" = "$Z2"
 done
 sleep 1
-check "windowDesktopMoveRequested signals naming dw" "$(named "$MON" windowDesktopMoveRequested "$DW")" -eq 0
+check "windowWorkspaceMoveRequested signals naming dw" "$(named "$MON" windowWorkspaceMoveRequested "$DW")" -eq 0
 check "registry remap lines at the removal" "$(dlog "remapDesktops: renumbered the desktops of [1-9][0-9]* window" | wc -l)" -ge 1
 check "release lines naming dw" "$(dlog "released .*$DW" | wc -l)" -eq 0
 finish

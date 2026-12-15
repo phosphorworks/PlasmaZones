@@ -10,6 +10,14 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Removed
+
+- **The D-Bus signal `windowDesktopMoveRequested`**: the WindowTracking interface no longer sends it. `windowWorkspaceMoveRequested` carries every desktop move, with the desktop's id.
+
+### Fixed
+
+- **A window moved to a desktop lands on that desktop when another desktop goes**: the desktop move shortcut, a rule that sends a window to a desktop, and a move of a window across desktops now name the desktop by its id. Earlier, they named it by its number. When you or dynamic workspaces removed a desktop before the move took effect, the desktops after it took new numbers. The window then went to the desktop that took the old number. A snap assist after such a removal also shows the empty zones of the desktop where you dropped the window. A window that a rule sends to a desktop snaps on that desktop.
+
 ## [3.6.3] - 2026-12-14
 
 ### Added
