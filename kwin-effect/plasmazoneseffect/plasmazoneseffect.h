@@ -332,13 +332,12 @@ private Q_SLOTS:
                                     const QString& screenId, bool sizeOnly, int purpose);
     void slotActivateWindowRequested(const QString& windowId);
     void slotFullscreenHandBackRequested(const QString& windowId);
-    /// Move a window to the desktop KWin numbers @p desktop, on the output it
-    /// is on (the desktop shortcut, a RouteToDesktop rule, an engine crossing).
-    void slotWindowDesktopMoveRequested(const QString& windowId, int desktop);
-    /// A dynamic-workspace verb's move: the desktop named by its stable id
-    /// (by number when @p desktopId is empty, and no desktop leg at all when
-    /// the number is below 1 too) and, when @p targetScreenId is set, the
-    /// output, carried out as one step by applyWorkspaceMove.
+    /// A desktop or monitor move: the desktop named by its stable id (by
+    /// number when @p desktopId is empty, and no desktop leg at all when the
+    /// number is below 1 too) and, when @p targetScreenId is set, the output,
+    /// carried out as one step by applyWorkspaceMove. Every daemon move rides
+    /// it: the desktop shortcut, a RouteToDesktop rule, an engine crossing and
+    /// the dynamic-workspaces verbs.
     void slotWindowWorkspaceMoveRequested(const QString& windowId, const QString& desktopId, int desktop,
                                           const QString& targetScreenId);
     /// The daemon started (@p held) or stopped holding a window for its own

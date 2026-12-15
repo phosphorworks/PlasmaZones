@@ -12,7 +12,7 @@
  *  2. getWindowMetadata round-trips what setWindowMetadata stored, answers
  *     empty for an unknown id, and windowMetadataChanged fires on
  *     registration and on a title change but not on an unrelated edge.
- *  3. moveWindowToDesktop emits windowDesktopMoveRequested for a
+ *  3. moveWindowToDesktop emits windowWorkspaceMoveRequested for a
  *     registered window and a 1-based desktop, silent otherwise.
  *  4. windowUrgencyChanged fires once per edge (set, repeat, clear) and
  *     once more with false when an urgent window closes; getUrgentWindows
@@ -217,7 +217,7 @@ private Q_SLOTS:
 
     void moveWindowToDesktop_emitsForTrackedAndValidDesktop()
     {
-        QSignalSpy spy(m_wta, &WindowTracker::windowDesktopMoveRequested);
+        QSignalSpy spy(m_wta, &WindowTracker::windowWorkspaceMoveRequested);
 
         m_wta->moveWindowToDesktop(windowId(), 2); // unknown yet
         QCOMPARE(spy.count(), 0);
@@ -230,7 +230,7 @@ private Q_SLOTS:
         m_wta->moveWindowToDesktop(windowId(), 3);
         QCOMPARE(spy.count(), 1);
         QCOMPARE(spy.at(0).at(0).toString(), windowId());
-        QCOMPARE(spy.at(0).at(1).toInt(), 3);
+        QCOMPARE(spy.at(0).at(2).toInt(), 3);
     }
 
     // A desktop past the last one is refused too: the effect answered the
@@ -244,7 +244,7 @@ private Q_SLOTS:
         wta->setWindowMetadata(QLatin1String(Instance), QLatin1String(App), QStringLiteral("org.kde.dolphin.desktop"),
                                QStringLiteral("Home"), QString(), 1234, 1, QString(),
                                static_cast<int>(PhosphorProtocol::WindowType::Normal), snapshot(false));
-        QSignalSpy spy(wta, &WindowTracker::windowDesktopMoveRequested);
+        QSignalSpy spy(wta, &WindowTracker::windowWorkspaceMoveRequested);
 
         wta->moveWindowToDesktop(windowId(), vdm.desktopCount() + 1);
         QCOMPARE(spy.count(), 0);

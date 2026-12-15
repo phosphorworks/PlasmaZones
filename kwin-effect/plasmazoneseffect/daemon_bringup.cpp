@@ -758,17 +758,12 @@ void PlasmaZonesEffect::connectNavigationSignals()
                                         QStringLiteral("activateWindowRequested"), this,
                                         SLOT(slotActivateWindowRequested(QString)));
 
-    // Cross-desktop directional move: daemon re-keys its tiling state and asks
-    // the effect to move the real KWin window to the target virtual desktop.
-    m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
-                                        QStringLiteral("windowDesktopMoveRequested"), this,
-                                        SLOT(slotWindowDesktopMoveRequested(QString, int)));
-
-    // A dynamic-workspace verb's move: the desktop by its stable id and, when
-    // the verb moves the window to another monitor, that output, carried out
-    // as one step (applyWorkspaceMove). Every workspace verb's window rides
-    // it, whether an engine tracks the window or not; the positional signal
-    // above keeps every other desktop move.
+    // Every desktop or monitor move the daemon asks for: the desktop by its
+    // stable id and, when the move takes the window to another monitor, that
+    // output, carried out as one step (applyWorkspaceMove). The id is
+    // resolved when the daemon decides the move, so a desktop removed before
+    // the move lands, which renumbers the desktops after it, cannot send the
+    // window to the desktop that took the number.
     m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::WindowTracking,
                                         QStringLiteral("windowWorkspaceMoveRequested"), this,
                                         SLOT(slotWindowWorkspaceMoveRequested(QString, QString, int, QString)));
