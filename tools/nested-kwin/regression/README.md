@@ -41,7 +41,7 @@ The exit status of run.sh:
 - For `--host phosphor`, a Phosphor build directory containing `bin/phosphor` and `bin/phosphorctl`, plus `qdbus6`,
   `gdbus` and `dbus-monitor`.
 - python3 with the GTK4 bindings (PyGObject).
-- PySide6 for `f345-caption-push`, `f1154`, `f1156`, `f1157` (with its xcb platform plugin for `f1157`), `f1182`, `f1333` and `fstack-minimums-fit`.
+- PySide6 for `f345-caption-push`, `f1154`, `f1156`, `f1157` (with its xcb platform plugin for `f1157`), `f1182`, `fengine-float-reopen`, `f1333` and `fstack-minimums-fit`.
 - Spectacle for `f136-capture-overlay-scroll` and `f136-capture-overlay-snap`.
 - Xwayland for flag X.
 - Flag F probes use `fakeinput/`. run.sh builds it into `<build>/regression-fakeinput` (Qt6 Gui and KWayland).
@@ -253,6 +253,7 @@ daemon died or was replaced.
 | fdrag-float-keeps-size | 1, FS | with column width and window height on "Window decides", a resized floating window drag-inserted into the strip with the trigger held is a column at its size on both axes (the drop indicator, the popup drop and the adopted arm are not staged) |
 | fstack-minimums-fit | 1, FS | a drop on the middle of a column whose stack cannot hold the minimum heights of both windows opens a column of its own, and the dropped window stays on the output |
 | fsplash-sibling-size-scroll / -tile / -snap | 1, S | a splash under the minimum window size that closes before its app's main window opens does not hand the main window its frame: on scrolling and tiling it is a column or a tile, on snapping it opens at its own size |
+| fengine-float-reopen | 1, S | a window that the scrolling engine floated (the column beside a stacked tile cannot hold it) closes floating. The next window of its app takes a column, not the closed window's frame |
 | fresize-centred-edge | 1, FS | with Center the focused column set to Always, two Meta+right drags of a lone column's left edge each make the column twice the drag wider, centered. With Center short columns on, a drag of the bottom edge up keeps the height that the drag released, centered across. A drag of the top edge down does the same (#1478) |
 | fresize-symmetric-live / -scaled | 1, FS | with Center the focused column set to Always, a lone column is centered. A Meta+right drag of one of its edges moves the other edge by the same distance while the button is held. The client gets the width, and nothing moves at the release. A drag past the screen edge stops at the work area. With Center the focused column set to Never, the left edge stays. The -scaled row runs at output scale 1.25 |
 | fresize-neighbors-follow | 1, FS | three columns, and a Meta+right drag of the right edge of the middle one. While the button is held, the column after it is painted as far from its frame as the edge moved. The column before it moves with the left edge, which moves under Center the focused column set to Always. Neither committed frame changes during the drag. In 8 captures over about 2 s after the release, each column is still painted there. After the release settles, and after Escape, each column is painted at its frame |
