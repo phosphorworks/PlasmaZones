@@ -13,12 +13,17 @@ table calls a control, a smoke check or a regression row. They guard a fix but d
 ```bash
 tools/nested-kwin/regression/run.sh --list                  # the probe table
 tools/nested-kwin/regression/run.sh f1151-touch-forgets-claim f1022-new-desktop-move
+tools/nested-kwin/regression/run.sh --host phosphor --phosphor-build ../Phosphor/build fcross-host-placement
 tools/nested-kwin/regression/run.sh all                     # every probe, a few hours
 tools/nested-kwin/regression/run.sh --out DIR --build build-nounity all
 ```
 
+- `--host kwin` (default, or `PZR_HOST`) runs probes against nested KWin (`../run-nested.sh`, `../daemon.sh`).
+  `--host phosphor` runs portable probes against headless Phosphor (`--phosphor-build DIR`, default
+  `../Phosphor/build` or `PZR_PHOSPHOR_BUILD`) with its in-process placement engine on a private D-Bus session.
 - Each probe gets a new session, on socket `pzregress` and state dir `$XDG_RUNTIME_DIR/pz-regress-nest`. Thus an
-  interactive nested session is not touched. `PZR_SETTLE` (default 15 s) is the pause between sessions.
+  interactive nested session is not touched. `PZR_SETTLE` (default 15 s on KWin, 2 s on Phosphor) is the pause
+  between sessions.
 - The logs go to `--out DIR` (default `$XDG_RUNTIME_DIR/pz-regression/<date>-<time>`): `NAME.out`, `NAME.kwin.log`,
   `NAME.daemon.log`, `NAME.session.log` and `summary.txt`.
 
@@ -32,7 +37,9 @@ The exit status of run.sh:
 
 ## Requirements
 
-- The build tree (`build/bin`), `qdbus6`, `gdbus`, `dbus-monitor` and `kscreen-doctor`.
+- For `--host kwin`, the build tree (`build/bin`), `qdbus6`, `gdbus`, `dbus-monitor` and `kscreen-doctor`.
+- For `--host phosphor`, a Phosphor build directory containing `bin/phosphor` and `bin/phosphorctl`, plus `qdbus6`,
+  `gdbus` and `dbus-monitor`.
 - python3 with the GTK4 bindings (PyGObject).
 - PySide6 for `f345-caption-push`, `f1154`, `f1156`, `f1157` (with its xcb platform plugin for `f1157`), `f1182`, `f1333` and `fstack-minimums-fit`.
 - Spectacle for `f136-capture-overlay-scroll` and `f136-capture-overlay-snap`.
@@ -56,9 +63,9 @@ The flags in the tables:
 | Flag | Meaning |
 | --- | --- |
 | X | Xwayland |
-| N | The permission checks of KWin are off. |
-| F | The fakeinput tool (includes N) |
-| T | Every `Virtual-*` output reports the manufacturer TST and the model Twin, as two monitors of one model do. |
+| N | The permission checks of KWin are off. Requires `--host kwin`. |
+| F | The fakeinput tool (includes N). Requires `--host kwin`. |
+| T | Every `Virtual-*` output reports the manufacturer TST and the model Twin, as two monitors of one model do. Requires `--host kwin`. |
 | U | The untiledclient test client |
 | S | Each output is 1600x900. |
 | W | Each output is 5120x1440 (32:9). |
@@ -280,6 +287,7 @@ daemon died or was replaced.
 | ftab-join-parked | 1, S | a new window that joins a parked column as a tab leaves the old window of the column at its park, and the close of the new tab brings the hidden tab in from there |
 | fchord-button-held | 1, F | a mouse button used as the modifier of the strip's wheel chord (Back) does not reach the window while a chord uses it. A plain click or drag of it does. A click whose motion and release come in one batch leaves the button up, and so does a press whose release a window move consumes. A later wheel turn then does not scroll the strip (#181) |
 | fchord-button-pill | 1, F | a tab indicator does not take the pointer while a mouse button is down. A Back chord across the indicator reaches no window. A left drag that ends on it reaches the window as a press and a release. With the chord on the left button and the right button down, a left click on a tab shows that tab (#181) |
+| fcross-host-placement | 2 | checks layout assignment, autotile tiling, float toggling, zone snapping and workspace switching on both KWin and Phosphor |
 
 ## Follow-up probes
 
