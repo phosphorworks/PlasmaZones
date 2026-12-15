@@ -17,6 +17,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - **A window moved to a desktop lands on that desktop when another desktop goes**: the desktop move shortcut, a rule that sends a window to a desktop, and a move of a window across desktops now name the desktop by its id. Earlier, they named it by its number. When you or dynamic workspaces removed a desktop before the move took effect, the desktops after it took new numbers. The window then went to the desktop that took the old number. A snap assist after such a removal also shows the empty zones of the desktop where you dropped the window. A window that a rule sends to a desktop snaps on that desktop.
+- **Saved window state stays with its desktop when a desktop is removed**: a window on its own workspace goes back to the right desktop after a restart of the daemon, also when a desktop was removed before. The saved strips and window records are written again after a removal, so a restart reads them in the new numbering. A record of a removed desktop moves to the desktop that takes its windows. Before, it applied to all desktops.
 
 ## [3.6.3] - 2026-12-14
 

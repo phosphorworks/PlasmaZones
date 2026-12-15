@@ -141,8 +141,9 @@ private Q_SLOTS:
     }
 
     // The record-level desktop indexes the same numbering as the map, so it
-    // shifts with it; a record ON the removed desktop no longer knows where
-    // it was.
+    // shifts with it. A record ON the removed desktop keeps its number, which
+    // is the successor where KWin moves its window. It never becomes 0, which
+    // a record reads as all desktops.
     void renumberDesktopZones_shiftsTheRecordsOwnDesktop()
     {
         WindowPlacementStore store;
@@ -153,10 +154,10 @@ private Q_SLOTS:
         removed.virtualDesktop = 2;
         store.record(removed);
 
-        QCOMPARE(store.renumberDesktopZones(2), 2);
+        QCOMPARE(store.renumberDesktopZones(2), 1);
         QCOMPARE(recordFor(store, kWindow)->virtualDesktop, 2);
         QCOMPARE(zonesByDesktopOf(store, kWindow).value(2), QStringList{kZoneC});
-        QCOMPARE(recordFor(store, kSibling)->virtualDesktop, 0);
+        QCOMPARE(recordFor(store, kSibling)->virtualDesktop, 2);
     }
 
     // The start-up renumber of a desktop list that came late (F1045): desktop
