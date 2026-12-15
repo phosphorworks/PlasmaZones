@@ -7,6 +7,7 @@
 #include <PhosphorAnimation/IMotionClock.h>
 #include <PhosphorAnimation/MotionSpec.h>
 #include <PhosphorAnimation/Profile.h>
+#include <PhosphorCompositor/HostTypes.h>
 #include <PhosphorProtocol/ScrollAxisEnum.h>
 
 #include <QHash>
@@ -16,10 +17,6 @@
 
 #include <functional>
 #include <unordered_map>
-
-namespace KWin {
-class LogicalOutput;
-}
 
 namespace PlasmaZones {
 
@@ -64,8 +61,8 @@ public:
     StripViewAnimator(const StripViewAnimator&) = delete;
     StripViewAnimator& operator=(const StripViewAnimator&) = delete;
 
-    using OutputClockResolver = std::function<PhosphorAnimation::IMotionClock*(KWin::LogicalOutput*)>;
-    using RepaintRequest = std::function<void(KWin::LogicalOutput*)>;
+    using OutputClockResolver = std::function<PhosphorAnimation::IMotionClock*(PhosphorCompositor::OutputId)>;
+    using RepaintRequest = std::function<void(PhosphorCompositor::OutputId)>;
 
     void setOutputClockResolver(OutputClockResolver resolver);
     /// Damage hook, called for an output whose view is in flight. The whole
@@ -102,9 +99,9 @@ public:
     /// arriving mid-leg is the case that most needs the momentum kept.
     ///
     /// Returns true when a leg actually STARTED or RETARGETED. False when
-    /// the delta was folded into the accumulator with no leg — animations
-    /// disabled, no clock for the output (hotplug race), zero delta, null
-    /// output. Callers that build state assuming a moving spring (the
+    /// the delta was folded into the accumulator with no leg (animations
+    /// disabled, no clock for the output on a hotplug race, zero delta, or
+    /// invalid OutputId). Callers that build state assuming a moving spring (the
     /// residual origins, the strip shader pass, the cascade decision) must
     /// gate on this rather than on the wire delta: with no leg the paint
     /// path's offset is zero, so an origin placed a delta behind the target
@@ -120,7 +117,7 @@ public:
     /// An axis MISMATCH against a live leg cancels rather than retargets: the
     /// in-flight motion describes travel along an axis the strip no longer
     /// has, so there is nothing to preserve velocity through.
-    bool applyBatchDelta(const QString& strip, KWin::LogicalOutput* output, int deltaIn,
+    bool applyBatchDelta(const QString& strip, PhosphorCompositor::OutputId output, int deltaIn,
                          PhosphorProtocol::ScrollAxis axis, const PhosphorAnimation::Profile& profile);
 
     /// Fold one batch's view delta into @p strip's accumulator WITHOUT a leg
@@ -131,7 +128,7 @@ public:
     /// nothing else repaints it away), so the strip lands exactly on the
     /// committed geometry. The accumulator still moves so a later discrete
     /// scroll's leg starts from the true committed view.
-    void applyImmediateDelta(const QString& strip, KWin::LogicalOutput* output, int deltaIn,
+    void applyImmediateDelta(const QString& strip, PhosphorCompositor::OutputId output, int deltaIn,
                              PhosphorProtocol::ScrollAxis axis);
 
     /// Paint translation for a window carried by @p strip's view, in logical
@@ -152,7 +149,7 @@ public:
     bool hasActiveAnimations() const;
     bool isAnimatingOn(const QString& strip) const;
     /// Whether any strip on @p output has a live leg.
-    bool isAnimatingOnOutput(KWin::LogicalOutput* output) const;
+    bool isAnimatingOnOutput(PhosphorCompositor::OutputId output) const;
 
     /// Monotonic counter of view deltas this class has been handed, bumped by
     /// BOTH apply entry points for every non-zero delta on a real output —
@@ -178,7 +175,7 @@ public:
     /// Drop every strip on @p output — for a disconnect or a desktop switch on
     /// it, where the springs and the accumulated views stop describing
     /// anything real.
-    void forgetOutput(KWin::LogicalOutput* output);
+    void forgetOutput(PhosphorCompositor::OutputId output);
 
     /// Drop every strip's accumulator and leg, WITHOUT touching the enable
     /// flag (unlike setEnabled(false), which is the master-toggle path).
@@ -212,7 +209,7 @@ private:
     {
         /// The output the strip is on: its clock drives the leg and its
         /// repaint carries the offset.
-        KWin::LogicalOutput* output = nullptr;
+        PhosphorCompositor::OutputId output;
         /// Where the strip's committed geometry currently sits, in this
         /// strip's accumulated view coordinate.
         qreal committed = 0.0;
@@ -223,7 +220,7 @@ private:
         PhosphorAnimation::AnimatedValue<qreal> animation;
     };
 
-    PhosphorAnimation::IMotionClock* clockForOutput(KWin::LogicalOutput* output) const;
+    PhosphorAnimation::IMotionClock* clockForOutput(PhosphorCompositor::OutputId output) const;
 
     std::unordered_map<QString, ViewMotion> m_motions;
     OutputClockResolver m_outputClockResolver;

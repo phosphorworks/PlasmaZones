@@ -13,7 +13,7 @@
 // permanently.
 
 #include "tilinghandler.h"
-#include "pretiledecisions.h"
+#include <PhosphorCompositor/PreTileDecisions.h>
 #include "handlers/snaphandler.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "plasmazoneseffect/desktopvisibility.h"
@@ -36,6 +36,8 @@
 #include <optional>
 
 namespace PlasmaZones {
+
+namespace PreTileDecisions = PhosphorCompositor::PreTileDecisions;
 
 void TilingHandler::saveAndRecordPreTileGeometry(const QString& windowId, const QString& screenId,
                                                  KWin::EffectWindow* w, const QRectF& frameIn, bool knownFreeFloating)

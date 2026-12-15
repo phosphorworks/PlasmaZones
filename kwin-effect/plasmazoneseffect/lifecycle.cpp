@@ -40,7 +40,6 @@
 #include "tilinghandler/tilinghandler.h"
 #include "compositor/compositorclock.h"
 #include "handlers/dragtracker.h"
-#include "compositor/compositorbridge.h"
 #include "compositor/kwinhost.h"
 #include <PhosphorCompositor/DBusPlacementTransport.h>
 #include "handlers/navigationhandler.h"
@@ -85,8 +84,7 @@ PlasmaZonesEffect::PlasmaZonesEffect()
     , m_stripTransition(this)
     , m_host(std::make_unique<KWinHost>(*this))
     , m_dragTracker(std::make_unique<DragTracker>(this, m_host.get()))
-    , m_compositorBridge(std::make_unique<KWinCompositorBridge>(*this))
-    , m_decorationManager(std::make_unique<DecorationManager>(*m_compositorBridge))
+    , m_decorationManager(std::make_unique<DecorationManager>(*m_host))
 {
     PhosphorProtocol::registerWireTypes();
     // The KWin that runs the effect can be another patch release than the one

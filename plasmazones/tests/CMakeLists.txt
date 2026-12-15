@@ -1612,42 +1612,6 @@ target_link_libraries(test_shader_timing PRIVATE Qt6::Test Qt6::Core Qt6::Gui Ph
 target_include_directories(test_shader_timing PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 add_test(NAME test_shader_timing COMMAND test_shader_timing)
 
-# Pure-logic test for the scroll-managed window decision helpers
-# (tilinghandler/scrolldecisions.h) — the windowed-fullscreen 5-way batch
-# decision and the maximize-to-edges 3-way decision (a full truth table
-# each, plus their in-flight marker walks), the counter-assert burst budget
-# (rate limit, rollover, fresh-batch re-arm), the compositor-claim release
-# table with its teardown order and fullscreen-skip retention, the
-# size-continuity carry-forward table, the KWin move off a strip
-# (isKWinMoveOffStrip, a cropped straddler sent to the next output included),
-# the X11 foreign-size verdict that learns a size the client insists on, and
-# which committed sizes are reported to the engine, an answer at a park
-# included. The file's own header lists the rest. Same header-only reach as
-# the anchor test.
-add_executable(test_scroll_decisions ui/effect/test_scroll_decisions.cpp)
-target_link_libraries(test_scroll_decisions PRIVATE Qt6::Test Qt6::Core PhosphorProtocol::PhosphorProtocol)
-target_include_directories(test_scroll_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-add_test(NAME test_scroll_decisions COMMAND test_scroll_decisions)
-
-# Pure-logic test for the scrolling strip keys (tilinghandler/stripkeys.h): a
-# virtual screen is a strip of its own, two spellings of one monitor share one,
-# and a strip's edges are its own screen's rect. Same header-only reach.
-add_executable(test_strip_keys ui/effect/test_strip_keys.cpp)
-target_link_libraries(test_strip_keys PRIVATE Qt6::Test Qt6::Core PhosphorIdentity::PhosphorIdentity)
-target_include_directories(test_strip_keys PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-add_test(NAME test_strip_keys COMMAND test_strip_keys)
-
-# Pure-logic test for the desktop-switch pre-autotile restore decision
-# (tilinghandler/pretiledecisions.h) — the truth table over
-# (local rect, rect's bucket screen, tracked-ness, windowed fullscreen,
-# tiled-ness), pinning the cross-screen decline that keeps a bucket rect from
-# another monitor moving the window there and the never-tiled decline that
-# keeps the daemon's mode-shared record out of it (#1151). Same header-only
-# reach as the scroll test.
-add_executable(test_pretile_decisions ui/effect/test_pretile_decisions.cpp)
-target_link_libraries(test_pretile_decisions PRIVATE Qt6::Test Qt6::Core)
-target_include_directories(test_pretile_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-add_test(NAME test_pretile_decisions COMMAND test_pretile_decisions)
 
 # Pure-logic test for the instant snap-restore pick
 # (handlers/instantrestoredecisions.h): an opener applies only the newest
@@ -1658,23 +1622,6 @@ target_link_libraries(test_instant_restore_decisions PRIVATE Qt6::Test Qt6::Core
 target_include_directories(test_instant_restore_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 add_test(NAME test_instant_restore_decisions COMMAND test_instant_restore_decisions)
 
-# Pure-logic test for the end of an interactive resize
-# (plasmazoneseffect/gestureenddecisions.h): when the client has committed the
-# size it was dragged to, what a held resize crossed, and when the
-# neighbor-reflow report is sent. Same header-only reach.
-add_executable(test_gesture_end_decisions ui/effect/test_gesture_end_decisions.cpp)
-target_link_libraries(test_gesture_end_decisions PRIVATE Qt6::Test Qt6::Core PhosphorIdentity::PhosphorIdentity)
-target_include_directories(test_gesture_end_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-add_test(NAME test_gesture_end_decisions COMMAND test_gesture_end_decisions)
-
-# The rows the rule editor's window picker is offered
-# (plasmazoneseffect/runningwindowsdecisions.h): each value spelled for the
-# rule field it fills, the classed/classless dedup, and the payload byte cap.
-# Same header-only reach.
-add_executable(test_running_windows_decisions ui/effect/test_running_windows_decisions.cpp)
-target_link_libraries(test_running_windows_decisions PRIVATE Qt6::Test Qt6::Core PhosphorIdentity::PhosphorIdentity)
-target_include_directories(test_running_windows_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-add_test(NAME test_running_windows_decisions COMMAND test_running_windows_decisions)
 
 # The gate of the covered and revealed modes of the Focused animation setting
 # (plasmazoneseffect/raisedecisions.h). It decides whether a restack brought a
@@ -1703,22 +1650,6 @@ target_link_libraries(test_virtual_screen_geometry PRIVATE Qt6::Test Qt6::Core P
 target_include_directories(test_virtual_screen_geometry PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 add_test(NAME test_virtual_screen_geometry COMMAND test_virtual_screen_geometry)
 
-# Which output pixel sizes the effect owes the daemon, and when the shape
-# verdicts drop (plasmazoneseffect/pixelsizedecisions.h): the report dedupe, the
-# clear on removal, a bridge restart and a refresh-only mode change. Same
-# header-only reach.
-add_executable(test_pixel_size_decisions ui/effect/test_pixel_size_decisions.cpp)
-target_link_libraries(test_pixel_size_decisions PRIVATE Qt6::Test Qt6::Core)
-target_include_directories(test_pixel_size_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-add_test(NAME test_pixel_size_decisions COMMAND test_pixel_size_decisions)
-
-# Pure-logic test for the screen of a window filling a split output
-# (plasmazoneseffect/windowscreendecisions.h): engine, then restore rect, then
-# the last stamp, and only a live virtual screen. Same header-only reach.
-add_executable(test_window_screen_decisions ui/effect/test_window_screen_decisions.cpp)
-target_link_libraries(test_window_screen_decisions PRIVATE Qt6::Test Qt6::Core)
-target_include_directories(test_window_screen_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-add_test(NAME test_window_screen_decisions COMMAND test_window_screen_decisions)
 
 # The effect's per-window command stamps (plasmazoneseffect/effect_state.h): a
 # daemon loss supersedes every deferred apply at once, and a command that sets
@@ -1729,20 +1660,6 @@ target_link_libraries(test_command_stamps PRIVATE Qt6::Test Qt6::Core PhosphorCo
 target_include_directories(test_command_stamps PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 add_test(NAME test_command_stamps COMMAND test_command_stamps)
 
-# Pure-logic test for a tile batch's overlap restack
-# (tilinghandler/stackdecisions.h): each group at its lowest member's slot,
-# every other window kept where it is, and when a saved stacking order is
-# replayed for the context a batch belongs to. Same header-only reach.
-add_executable(test_stack_decisions ui/effect/test_stack_decisions.cpp)
-target_link_libraries(test_stack_decisions PRIVATE Qt6::Test Qt6::Core)
-target_include_directories(test_stack_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-add_test(NAME test_stack_decisions COMMAND test_stack_decisions)
-
-# The effect's pure placement-statement decisions (placementstatement.h).
-add_executable(test_placement_statement ui/effect/test_placement_statement.cpp)
-target_link_libraries(test_placement_statement PRIVATE Qt6::Test Qt6::Core)
-target_include_directories(test_placement_statement PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-add_test(NAME test_placement_statement COMMAND test_placement_statement)
 
 # The decoration surfaces that the effect registers (decoration_surfaces.h),
 # and their resolution against the old fixed table of phosphor-surface.
@@ -1753,17 +1670,6 @@ target_include_directories(test_effect_decoration_surfaces PRIVATE ${PROJECT_SOU
                                                                    ${CMAKE_CURRENT_SOURCE_DIR}/config/settings)
 add_test(NAME test_effect_decoration_surfaces COMMAND test_effect_decoration_surfaces)
 
-# The effect's untile-diff jurisdiction (untiledecisions.h).
-add_executable(test_untile_decisions ui/effect/test_untile_decisions.cpp)
-target_link_libraries(test_untile_decisions PRIVATE Qt6::Test Qt6::Core)
-target_include_directories(test_untile_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-add_test(NAME test_untile_decisions COMMAND test_untile_decisions)
-
-# The effect's centering-pass witness (centringdecisions.h).
-add_executable(test_centring_decisions ui/effect/test_centring_decisions.cpp)
-target_link_libraries(test_centring_decisions PRIVATE Qt6::Test Qt6::Core)
-target_include_directories(test_centring_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-add_test(NAME test_centring_decisions COMMAND test_centring_decisions)
 
 # The verdict of the effect's Wayland tile-resize nudge (waylandnudgedecisions.h).
 add_executable(test_wayland_nudge_decisions ui/effect/test_wayland_nudge_decisions.cpp)
@@ -1785,22 +1691,6 @@ target_link_libraries(test_placement_lock_decisions PRIVATE Qt6::Test Qt6::Core)
 target_include_directories(test_placement_lock_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 add_test(NAME test_placement_lock_decisions COMMAND test_placement_lock_decisions)
 
-# Pure-logic test for the drag-policy transition
-# (plasmazoneseffect/dragpolicytransition.h): the bypass latch, the tile
-# suspend versus untrack, the float on reaching a float-on-drag engine, and
-# the keyboard grab following the daemon's answer. Same header-only reach.
-add_executable(test_drag_policy_transition ui/effect/test_drag_policy_transition.cpp)
-target_link_libraries(test_drag_policy_transition PRIVATE Qt6::Test Qt6::Core PhosphorProtocol::PhosphorProtocol)
-target_include_directories(test_drag_policy_transition PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-add_test(NAME test_drag_policy_transition COMMAND test_drag_policy_transition)
-
-# Pure-logic test for the window flag edges (plasmazoneseffect/windowflagedges.h):
-# which flags push to the daemon, drop the cached verdicts, and run the
-# flags-settle re-evaluation. Same header-only reach.
-add_executable(test_window_flag_edges ui/effect/test_window_flag_edges.cpp)
-target_link_libraries(test_window_flag_edges PRIVATE Qt6::Test Qt6::Core)
-target_include_directories(test_window_flag_edges PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-add_test(NAME test_window_flag_edges COMMAND test_window_flag_edges)
 
 # Pure-logic test for the placement record and its edges
 # (plasmazoneseffect/placementrecord.h): which writes of each mode rebuild the
@@ -1810,13 +1700,6 @@ target_link_libraries(test_placement_record PRIVATE Qt6::Test Qt6::Core)
 target_include_directories(test_placement_record PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 add_test(NAME test_placement_record COMMAND test_placement_record)
 
-# Pure-logic test for the minimize-float qualifiers
-# (tilinghandler/minimizefloatmarks.h) — whether a restoring window's frame
-# can still be the tile it is about to get. Same header-only reach.
-add_executable(test_minimize_float_marks ui/effect/test_minimize_float_marks.cpp)
-target_link_libraries(test_minimize_float_marks PRIVATE Qt6::Test Qt6::Core)
-target_include_directories(test_minimize_float_marks PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-add_test(NAME test_minimize_float_marks COMMAND test_minimize_float_marks)
 
 # Pure-geometry test for per-VS wallpaper cropping (PR #333). Pins the C++
 # cover-fit math against hand-worked expected rects so it can't silently
@@ -2411,10 +2294,6 @@ set_tests_properties(bench_dbus_adaptors PROPERTIES LABELS "bench" TIMEOUT 900)
 #   test_strip_view_animator: StripViewAnimator per-output view-spring behavior
 #   test_resize_follow: ResizeFollow paint offsets of a strip resize and their hand-over
 #   test_strip_motion_sampler: StripMotionSampler distance/speed sampling
-#   test_desktop_arrival_parks: the desktop-arrival park's cause bookkeeping
-#   test_window_context_edge: the desktop handler's edit classification
-#   test_window_context_hold: why a desktop or activity edit waits (EE)
-#   test_desktop_move_stash: the free geometry a desktop move carries
 #   test_exact_trigger_match: trigger-set exact-match resolution
 #   test_scroll_behaviour_parse: scrolling behavior token parsing
 #   test_scroll_tab_layout: tab-indicator layout geometry (declared further
@@ -2429,7 +2308,9 @@ target_link_libraries(test_wire_types PRIVATE Qt6::Test PhosphorCompositor::Phos
 add_test(NAME test_wire_types COMMAND test_wire_types)
 
 add_executable(test_floating_cache compositor-common/test_floating_cache.cpp)
-target_link_libraries(test_floating_cache PRIVATE Qt6::Test PhosphorCompositor::PhosphorCompositor)
+target_include_directories(test_floating_cache PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
+target_link_libraries(test_floating_cache PRIVATE Qt6::Test PhosphorCompositor::PhosphorCompositor
+                                                  PhosphorIdentity::PhosphorIdentity)
 add_test(NAME test_floating_cache COMMAND test_floating_cache)
 
 add_executable(test_exact_trigger_match compositor-common/test_exact_trigger_match.cpp)
@@ -2441,15 +2322,13 @@ target_link_libraries(test_tiling_state PRIVATE Qt6::Test PhosphorCompositor::Ph
                                                   PhosphorIdentity::PhosphorIdentity)
 add_test(NAME test_tiling_state COMMAND test_tiling_state)
 
-# StripViewAnimator never dereferences a KWin::LogicalOutput* (it is a map key
-# only), so the implementation compiles straight into the test and the suite
-# drives it with fake handles and a hand-driven clock — no compositor, no KWin
-# headers, and the include path is the effect tree so its own "compositor/..."
-# include resolves.
+# StripViewAnimator keys outputs by PhosphorCompositor::OutputId values.
+# The suite compiles the implementation directly and drives it with test
+# OutputId handles and a hand-driven clock, without a compositor or KWin headers.
 add_executable(test_strip_view_animator compositor-common/test_strip_view_animator.cpp
                ${PROJECT_SOURCE_DIR}/kwin-effect/compositor/stripviewanimator.cpp)
 target_include_directories(test_strip_view_animator PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-target_link_libraries(test_strip_view_animator PRIVATE Qt6::Test PhosphorAnimation::PhosphorAnimation
+target_link_libraries(test_strip_view_animator PRIVATE Qt6::Test PhosphorAnimation::PhosphorAnimation PhosphorCompositor::PhosphorCompositor
                                                        PhosphorProtocol::Types)
 add_test(NAME test_strip_view_animator COMMAND test_strip_view_animator)
 
@@ -2471,11 +2350,6 @@ target_include_directories(test_scroll_behaviour_parse PRIVATE ${PROJECT_SOURCE_
 target_link_libraries(test_scroll_behaviour_parse PRIVATE Qt6::Test Qt6::DBus)
 add_test(NAME test_scroll_behaviour_parse COMMAND test_scroll_behaviour_parse)
 
-# The desktop-arrival park's cause bookkeeping (desktoparrivalparks.h, F415).
-add_executable(test_desktop_arrival_parks compositor-common/test_desktop_arrival_parks.cpp)
-target_include_directories(test_desktop_arrival_parks PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-target_link_libraries(test_desktop_arrival_parks PRIVATE Qt6::Test)
-add_test(NAME test_desktop_arrival_parks COMMAND test_desktop_arrival_parks)
 
 add_executable(test_placement_transport
     compositor-common/test_placement_transport.cpp
@@ -2484,33 +2358,19 @@ target_include_directories(test_placement_transport PRIVATE ${PROJECT_SOURCE_DIR
 target_link_libraries(test_placement_transport PRIVATE Qt6::Test Qt6::DBus PhosphorCompositor::PhosphorCompositor PhosphorProtocol::PhosphorProtocol)
 add_test(NAME test_placement_transport COMMAND test_placement_transport)
 
-# StripMotionSampler is header-only plain numbers (no KWin types at all), so
-# the suite includes it straight from the effect tree and drives it with a
-# hand-rolled clock — the same shape as test_strip_view_animator above.
+# StripMotionSampler lives in PhosphorAnimation::PhosphorAnimation and uses
+# plain numeric types. The suite includes <PhosphorAnimation/StripMotionSampler.h>
+# and drives it with a hand-rolled clock.
 add_executable(test_strip_motion_sampler compositor-common/test_strip_motion_sampler.cpp)
-target_include_directories(test_strip_motion_sampler PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-target_link_libraries(test_strip_motion_sampler PRIVATE Qt6::Test)
+target_link_libraries(test_strip_motion_sampler PRIVATE Qt6::Test PhosphorAnimation::PhosphorAnimation)
 add_test(NAME test_strip_motion_sampler COMMAND test_strip_motion_sampler)
 
-add_executable(test_window_context_edge compositor-common/test_window_context_edge.cpp)
-target_include_directories(test_window_context_edge PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-target_link_libraries(test_window_context_edge PRIVATE Qt6::Test)
-add_test(NAME test_window_context_edge COMMAND test_window_context_edge)
 
 add_executable(test_surface_screen_damage compositor-common/test_surface_screen_damage.cpp)
 target_include_directories(test_surface_screen_damage PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 target_link_libraries(test_surface_screen_damage PRIVATE Qt6::Test)
 add_test(NAME test_surface_screen_damage COMMAND test_surface_screen_damage)
 
-add_executable(test_window_context_hold compositor-common/test_window_context_hold.cpp)
-target_include_directories(test_window_context_hold PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-target_link_libraries(test_window_context_hold PRIVATE Qt6::Test)
-add_test(NAME test_window_context_hold COMMAND test_window_context_hold)
-
-add_executable(test_desktop_move_stash compositor-common/test_desktop_move_stash.cpp)
-target_include_directories(test_desktop_move_stash PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-target_link_libraries(test_desktop_move_stash PRIVATE Qt6::Test PhosphorIdentity::PhosphorIdentity)
-add_test(NAME test_desktop_move_stash COMMAND test_desktop_move_stash)
 
 # peekLegResumes (transitions/desktoplegkind.h): which peek leg resumes the live
 # leg of an output, and so keeps its progress and its iLegSeed. Header-only,

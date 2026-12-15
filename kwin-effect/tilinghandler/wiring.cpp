@@ -7,7 +7,7 @@
 // slot bodies.
 
 #include "tilinghandler.h"
-#include "scrolldecisions.h"
+#include <PhosphorCompositor/ScrollDecisions.h>
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "handlers/snaphandler.h"
 #include "compositor/effectlogging.h"
@@ -22,6 +22,8 @@
 #include <QTimer>
 
 namespace PlasmaZones {
+
+namespace ScrollDecisions = PhosphorCompositor::ScrollDecisions;
 
 namespace {
 // Bounded retry for the bring-up property fetches: enough attempts to ride

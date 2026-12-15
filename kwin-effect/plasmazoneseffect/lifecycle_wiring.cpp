@@ -34,7 +34,6 @@
 #include "tilinghandler/tilinghandler.h"
 #include "compositor/compositorclock.h"
 #include "handlers/dragtracker.h"
-#include "compositor/compositorbridge.h"
 #include "handlers/navigationhandler.h"
 #include "handlers/screenchangehandler.h"
 #include "handlers/snapassisthandler.h"
@@ -123,22 +122,26 @@ void PlasmaZonesEffect::initRenderingAndRegistries()
     // and is otherwise unreachable, and onScreenRemoved's reap, which matches
     // by clock pointer and cannot find a leg that bound to the fallback.
     m_stripViewAnimator->setOutputClockResolver(
-        [this](KWin::LogicalOutput* output) -> PhosphorAnimation::IMotionClock* {
+        [this](PhosphorCompositor::OutputId outputId) -> PhosphorAnimation::IMotionClock* {
+            if (!m_host || !m_host->isOutputAlive(outputId)) {
+                return nullptr;
+            }
+            KWin::LogicalOutput* output = m_host->outputFor(outputId);
             if (!output) {
                 return nullptr;
             }
             const auto it = m_motionClocksByOutput.find(output);
             return it == m_motionClocksByOutput.end() ? nullptr : it->second.get();
         });
-    m_stripViewAnimator->setRepaintRequest([](KWin::LogicalOutput* output) {
-        if (!output || !KWin::effects) {
+    m_stripViewAnimator->setRepaintRequest([this](PhosphorCompositor::OutputId outputId) {
+        if (!m_host || !outputId.isValid()) {
             return;
         }
         // The whole output, not a swept per-window bound: every column on the
         // strip is moving, so there is no smaller honest region. This is the
         // cost the plan accepted for rigid motion, and it is bounded by the
         // leg's duration.
-        KWin::effects->addRepaint(KWin::Region(output->geometry()));
+        m_host->requestRepaint(outputId);
     });
     // The resize follow uses the same clocks and repaints the same way. The
     // columns on both sides of the resized one can move, so the repaint covers
@@ -728,7 +731,9 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
                         return;
                     }
                     m_stripTransition.outputRemoved(out);
-                    m_stripViewAnimator->forgetOutput(out);
+                    if (m_host) {
+                        m_stripViewAnimator->forgetOutput(m_host->existingOutputIdFor(out));
+                    }
                     m_resizeFollow->forgetOutput(out);
                     KWin::effects->addRepaint(out->geometry());
                 };
@@ -772,7 +777,9 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
                         continue;
                     }
                     m_stripTransition.outputRemoved(out);
-                    m_stripViewAnimator->forgetOutput(out);
+                    if (m_host) {
+                        m_stripViewAnimator->forgetOutput(m_host->existingOutputIdFor(out));
+                    }
                     m_resizeFollow->forgetOutput(out);
                     KWin::effects->addRepaint(out->geometry());
                 }

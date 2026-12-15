@@ -8,7 +8,7 @@
 // policy transitions and the async snap call.
 
 #include "plasmazoneseffect.h"
-#include "placementstatement.h"
+#include <PhosphorCompositor/PlacementStatement.h>
 #include "waylandnudgedecisions.h"
 
 #include "tilinghandler/tilinghandler.h"
@@ -30,6 +30,8 @@
 #include <optional>
 
 namespace PlasmaZones {
+
+namespace PlacementStatement = PhosphorCompositor::PlacementStatement;
 
 namespace {
 // The rect the window holds once every configure sent so far is acked: KWin's

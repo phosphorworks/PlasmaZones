@@ -1075,6 +1075,8 @@ void PlasmaZonesEffect::onScreenRemoved(KWin::LogicalOutput* output)
     if (!output) {
         return;
     }
+    const PhosphorCompositor::OutputId removedOutputId =
+        m_host ? m_host->existingOutputIdFor(output) : PhosphorCompositor::OutputId{};
     if (m_host) {
         m_host->forgetOutput(output);
     }
@@ -1191,13 +1193,11 @@ void PlasmaZonesEffect::onScreenRemoved(KWin::LogicalOutput* output)
     // here would be dereferenced by its damage math and its repaint pump.
     m_pointerPass.outputRemoved(output);
 
-    // Drop the strip view accumulators of this output's strips. They are keyed
-    // by strip and each records its LogicalOutput*, so one left behind keeps a
-    // dangling output, and the monitor plugged back would spring its strip from
-    // the dead one's baseline. Runs before the motion-clock early-return so it
-    // fires even for an output that never had an animation clock, same as the
-    // two clears above.
-    m_stripViewAnimator->forgetOutput(output);
+    // Drop the strip view accumulators of this output's strips. Each entry
+    // records its OutputId, so removing it on unplug ensures a re-plugged
+    // monitor starts a clean baseline. Runs before the motion-clock early-return
+    // so it fires even for an output that never had an animation clock.
+    m_stripViewAnimator->forgetOutput(removedOutputId);
     // The resize follow's entries name the output too, for its clock and its
     // repaint, and a resize on it can no longer be followed.
     m_resizeFollow->forgetOutput(output);

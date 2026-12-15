@@ -538,6 +538,15 @@ QVector<WindowId> KWinHost::stackingOrder() const
     return result;
 }
 
+WindowId KWinHost::findWindowByStableId(const QString& stableId) const
+{
+    if (stableId.isEmpty()) {
+        return {};
+    }
+    KWin::EffectWindow* ew = m_effect.findWindowByIdExact(stableId);
+    return ew ? windowIdFor(ew) : WindowId{};
+}
+
 WindowId KWinHost::activeWindow() const
 {
     if (!KWin::effects) {
@@ -619,6 +628,12 @@ void KWinHost::applyGeometry(WindowId id, const QRectF& geometry, GeometryApplyF
 {
     KWin::EffectWindow* ew = effectWindowFor(id);
     if (!ew) {
+        return;
+    }
+    if (hasFlag(flags, GeometryApplyFlags::Raw)) {
+        if (KWin::Window* kw = ew->window(); kw && !kw->isInternal()) {
+            kw->moveResize(geometry);
+        }
         return;
     }
     const bool allowDuringDrag = hasFlag(flags, GeometryApplyFlags::Interactive);

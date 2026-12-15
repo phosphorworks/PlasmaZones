@@ -251,8 +251,8 @@ set(plasmazones_effect_SRCS
     # virtualscreenid moved to libs/phosphor-identity (PhosphorIdentity::VirtualScreenId).
     # Consumers include <PhosphorIdentity/VirtualScreenId.h> directly; reachable
     # transitively via PhosphorCompositor::PhosphorCompositor's PhosphorIdentity link.
-    compositor/compositorbridge.cpp
-    compositor/compositorbridge.h
+    compositor/floatingcache.h
+    compositor/zonecache.h
     compositor/effectlogging.h
     kwincompat.h
 )

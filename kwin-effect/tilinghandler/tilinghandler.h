@@ -6,14 +6,14 @@
 #include "claimhost_kwin.h"
 #include "compositor/deferredwindowcommits.h"
 #include "compositor/scrolltabindicatorpainter.h"
-#include "desktopmovestash.h"
-#include "minimizefloatmarks.h"
 // ClaimScope is part of releaseAllClaims' signature; the header is pure and
 // header-only, so this costs nothing beyond the enum.
-#include "scrolldecisions.h"
-#include "untiledecisions.h"
-#include "plasmazoneseffect/placementstatement.h"
 
+#include <PhosphorCompositor/DesktopMoveStash.h>
+#include <PhosphorCompositor/MinimizeFloatMarks.h>
+#include <PhosphorCompositor/ScrollDecisions.h>
+#include <PhosphorCompositor/UntileDecisions.h>
+#include <PhosphorCompositor/PlacementStatement.h>
 #include <PhosphorCompositor/TilingState.h>
 #include <PhosphorCompositor/TriggerParser.h>
 #include <PhosphorProtocol/AutotileMarshalling.h>
@@ -46,6 +46,12 @@ class Window;
 }
 
 namespace PlasmaZones {
+
+using PhosphorCompositor::DesktopMoveStash;
+using PhosphorCompositor::MinimizeFloatMarks;
+namespace ScrollDecisions = PhosphorCompositor::ScrollDecisions;
+namespace UntileDecisions = PhosphorCompositor::UntileDecisions;
+namespace PlacementStatement = PhosphorCompositor::PlacementStatement;
 
 // Targeted using-declarations, not a namespace-wide directive: headers must
 // not leak the whole PhosphorCompositor namespace into every includer.

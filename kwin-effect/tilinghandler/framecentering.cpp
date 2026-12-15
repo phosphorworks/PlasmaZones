@@ -17,18 +17,18 @@
 // Split out of tiling.cpp, which keeps the tile batch pipeline.
 
 #include "tilinghandler.h"
-#include "centringdecisions.h"
-#include "scrolldecisions.h"
 #include "handlers/dragtracker.h"
 #include "handlers/screenchangehandler.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "plasmazoneseffect/desktopvisibility.h"
-#include "plasmazoneseffect/gestureenddecisions.h"
 #include "plasmazoneseffect/shader_internal.h"
 #include "compositor/windowanimator.h"
 #include "compositor/effectlogging.h"
 #include "compositor/iplacementtransport.h"
 
+#include <PhosphorCompositor/CentringDecisions.h>
+#include <PhosphorCompositor/ScrollDecisions.h>
+#include <PhosphorCompositor/GestureEndDecisions.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorIdentity/VirtualScreenId.h>
 
@@ -43,6 +43,10 @@
 #include <optional>
 
 namespace PlasmaZones {
+
+namespace CentringDecisions = PhosphorCompositor::CentringDecisions;
+namespace ScrollDecisions = PhosphorCompositor::ScrollDecisions;
+namespace GestureEndDecisions = PhosphorCompositor::GestureEndDecisions;
 
 void TilingHandler::slotWindowFrameGeometryChanged(KWin::EffectWindow* w, const QRectF& oldGeometry)
 {

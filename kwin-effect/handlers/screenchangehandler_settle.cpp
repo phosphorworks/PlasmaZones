@@ -17,7 +17,7 @@
 #include "plasmazoneseffect/desktopvisibility.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "compositor/iplacementtransport.h"
-#include "plasmazoneseffect/windowcontexthold.h"
+#include <PhosphorCompositor/WindowContextHold.h>
 
 #include <PhosphorIdentity/VirtualScreenId.h>
 #include <PhosphorProtocol/ServiceConstants.h>
@@ -36,6 +36,8 @@
 Q_DECLARE_LOGGING_CATEGORY(lcScreenChange)
 
 namespace PlasmaZones {
+
+namespace WindowContextHold = PhosphorCompositor::WindowContextHold;
 
 using PhosphorProtocol::OutputSettleRow;
 using PhosphorProtocol::OutputSettleVerdict;

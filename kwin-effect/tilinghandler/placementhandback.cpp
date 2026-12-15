@@ -8,7 +8,7 @@
 // and performs the KWin writes under the usual brackets.
 
 #include "tilinghandler.h"
-#include "plasmazoneseffect/placementstatement.h"
+#include <PhosphorCompositor/PlacementStatement.h>
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "compositor/effectlogging.h"
 
@@ -19,6 +19,8 @@
 #include <QScopeGuard>
 
 namespace PlasmaZones {
+
+namespace PlacementStatement = PhosphorCompositor::PlacementStatement;
 
 PlacementStatement::Verdict TilingHandler::preparePlacement(KWin::EffectWindow* w, const QRect& rect,
                                                             PlacementStatement::Purpose purpose)

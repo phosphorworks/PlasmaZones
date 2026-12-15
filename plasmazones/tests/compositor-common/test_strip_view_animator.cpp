@@ -4,10 +4,10 @@
 // StripViewAnimator: the one spring that makes a scrolling strip move as a
 // rigid object instead of as N independently sprung columns.
 //
-// The class never dereferences a KWin::LogicalOutput* — it only compares it
-// and hands it to the clock and repaint callbacks — so this suite drives it
-// with fake output handles, string strip keys and a hand-driven clock, and
-// compiles the implementation straight in. No compositor needed.
+// StripViewAnimator keys outputs by PhosphorCompositor::OutputId values and
+// passes them to the clock and repaint callbacks. This suite drives it with
+// synthetic OutputId values, strip keys, and a hand-driven clock. No compositor
+// is needed.
 
 #include "compositor/stripviewanimator.h"
 #include <PhosphorAnimation/Curve.h>
@@ -60,13 +60,13 @@ private:
 namespace {
 
 /// Opaque stand-ins for outputs. Never dereferenced, only compared.
-KWin::LogicalOutput* fakeOutputA()
+PhosphorCompositor::OutputId fakeOutputA()
 {
-    return reinterpret_cast<KWin::LogicalOutput*>(0x1000);
+    return PhosphorCompositor::OutputId{1};
 }
-KWin::LogicalOutput* fakeOutputB()
+PhosphorCompositor::OutputId fakeOutputB()
 {
-    return reinterpret_cast<KWin::LogicalOutput*>(0x2000);
+    return PhosphorCompositor::OutputId{2};
 }
 
 /// The strip keys of an unsplit output A and B, and of two virtual screens
@@ -121,7 +121,7 @@ private:
     std::unique_ptr<FakeClock> m_clock;
     std::unique_ptr<StripViewAnimator> m_animator;
     int m_repaints = 0;
-    QList<KWin::LogicalOutput*> m_repaintedOutputs;
+    QList<PhosphorCompositor::OutputId> m_repaintedOutputs;
 
     /// AnimatedValue latches its start time on the FIRST advance() rather than
     /// in start(), so a fresh leg needs one tick before wall time means
@@ -168,7 +168,7 @@ private:
     /// the tiling handler's startedViewScreens set, which gates the
     /// residual-origin viewDelta branch — so the return arms are contract,
     /// not convenience, and batchDeltaReportsWhetherALegStarted pins them.
-    bool scroll(const QString& strip, KWin::LogicalOutput* output, int delta,
+    bool scroll(const QString& strip, PhosphorCompositor::OutputId output, int delta,
                 PhosphorProtocol::ScrollAxis axis = PhosphorProtocol::ScrollAxis::Horizontal)
     {
         return m_animator->applyBatchDelta(strip, output, delta, axis, m_profile);
@@ -182,10 +182,10 @@ void TestStripViewAnimator::init()
     m_clock = std::make_unique<FakeClock>();
     m_repaints = 0;
     m_animator = std::make_unique<StripViewAnimator>();
-    m_animator->setOutputClockResolver([this](KWin::LogicalOutput*) {
+    m_animator->setOutputClockResolver([this](PhosphorCompositor::OutputId) {
         return m_clock.get();
     });
-    m_animator->setRepaintRequest([this](KWin::LogicalOutput* output) {
+    m_animator->setRepaintRequest([this](PhosphorCompositor::OutputId output) {
         ++m_repaints;
         m_repaintedOutputs.append(output);
     });
@@ -402,7 +402,7 @@ void TestStripViewAnimator::missingClockLeavesViewAtRest()
     // No clock means nothing can ever advance the leg, so starting one would
     // strand the strip at a permanent offset. Resting on the committed
     // geometry is the only safe answer.
-    m_animator->setOutputClockResolver([](KWin::LogicalOutput*) -> PhosphorAnimation::IMotionClock* {
+    m_animator->setOutputClockResolver([](PhosphorCompositor::OutputId) -> PhosphorAnimation::IMotionClock* {
         return nullptr;
     });
     scroll(stripA(), fakeOutputA(), 600);
@@ -414,14 +414,14 @@ void TestStripViewAnimator::missingClockLeavesViewAtRest()
     // dying offset would otherwise stay on the last presented frame with
     // nothing scheduled to repaint it. Pinned by the repaint count, like the
     // axis flip's twin arm.
-    m_animator->setOutputClockResolver([this](KWin::LogicalOutput*) {
+    m_animator->setOutputClockResolver([this](PhosphorCompositor::OutputId) {
         return m_clock.get();
     });
     scroll(stripA(), fakeOutputA(), 600);
     latch();
     tick(50);
     QVERIFY2(m_animator->isAnimatingOn(stripA()), "precondition: a leg is mid-flight");
-    m_animator->setOutputClockResolver([](KWin::LogicalOutput*) -> PhosphorAnimation::IMotionClock* {
+    m_animator->setOutputClockResolver([](PhosphorCompositor::OutputId) -> PhosphorAnimation::IMotionClock* {
         return nullptr;
     });
     const int repaintsBefore = m_repaints;
@@ -473,7 +473,7 @@ void TestStripViewAnimator::reapingAClockDropsOnlyItsOwnOutput()
     // would dereference freed memory on the next prePaintScreen. A leg on a
     // surviving output must be untouched.
     auto other = std::make_unique<FakeClock>();
-    m_animator->setOutputClockResolver([this, otherPtr = other.get()](KWin::LogicalOutput* output) {
+    m_animator->setOutputClockResolver([this, otherPtr = other.get()](PhosphorCompositor::OutputId output) {
         return output == fakeOutputB() ? otherPtr : static_cast<PhosphorAnimation::IMotionClock*>(m_clock.get());
     });
 
@@ -495,9 +495,8 @@ void TestStripViewAnimator::reapingAClockDropsOnlyItsOwnOutput()
 
 void TestStripViewAnimator::forgettingAnOutputDropsItsAccumulator()
 {
-    // Each strip remembers its LogicalOutput*, so a disconnected one must not
-    // leave an entry behind: a hotplug can land a new output at the freed
-    // pointer's address, and the effect calls this before the output goes away.
+    // Each strip records its OutputId. A disconnected output must not leave an
+    // entry behind because the effect forgets the output on removal.
     //
     // Asserted against an IN-FLIGHT leg on purpose. Comparing offsets after a
     // settled one proves nothing — offsetFor reads committed minus animated,
@@ -526,7 +525,7 @@ void TestStripViewAnimator::batchDeltaReportsWhetherALegStarted()
     // a "false" for a live one drops the residual and the strip double-moves.
     // Pin every arm.
     QVERIFY2(!scroll(stripA(), fakeOutputA(), 0), "a zero delta moves nothing and starts nothing");
-    QVERIFY2(!scroll(stripA(), nullptr, 100), "a null output cannot host a leg");
+    QVERIFY2(!scroll(stripA(), PhosphorCompositor::OutputId{}, 100), "an invalid output cannot host a leg");
     QVERIFY2(!scroll(QString(), fakeOutputA(), 100), "an empty strip key cannot host a leg");
     QVERIFY2(scroll(stripA(), fakeOutputA(), 100), "a real delta with a clock starts a leg");
     QVERIFY2(scroll(stripA(), fakeOutputA(), 100), "a retarget of a live leg is still a running leg");
@@ -538,7 +537,7 @@ void TestStripViewAnimator::batchDeltaReportsWhetherALegStarted()
 
     // No clock for the output (hotplug race, headless harness): nothing can
     // drive the leg, so it must be declined rather than started frozen.
-    m_animator->setOutputClockResolver([](KWin::LogicalOutput*) -> PhosphorAnimation::IMotionClock* {
+    m_animator->setOutputClockResolver([](PhosphorCompositor::OutputId) -> PhosphorAnimation::IMotionClock* {
         return nullptr;
     });
     QVERIFY2(!scroll(stripA(), fakeOutputA(), 100), "a clockless output cannot start a leg");
@@ -561,7 +560,7 @@ void TestStripViewAnimator::midLegClockSwapRebindsWithoutRestarting()
     // shared steady epoch is what the rebind's compatibility gate reads).
     FakeClock replacement;
     replacement.advanceMs(50);
-    m_animator->setOutputClockResolver([&replacement](KWin::LogicalOutput*) {
+    m_animator->setOutputClockResolver([&replacement](PhosphorCompositor::OutputId) {
         return &replacement;
     });
     // One tick performs the rebind (the rebase absorbs any skew between the
@@ -582,7 +581,7 @@ void TestStripViewAnimator::midLegClockSwapRebindsWithoutRestarting()
 
     // Hand the resolver back to the fixture clock so the animator member
     // never holds a pointer into this frame after the slot returns.
-    m_animator->setOutputClockResolver([this](KWin::LogicalOutput*) {
+    m_animator->setOutputClockResolver([this](PhosphorCompositor::OutputId) {
         return m_clock.get();
     });
 }
@@ -611,7 +610,7 @@ void TestStripViewAnimator::anyStripAnimatingAnswersForTheOutput()
     QVERIFY(m_animator->isAnimatingOn(rightOfA()));
     QVERIFY(!m_animator->isAnimatingOn(leftOfA()));
     QVERIFY(!m_animator->isAnimatingOnOutput(fakeOutputB()));
-    QVERIFY(!m_animator->isAnimatingOnOutput(nullptr));
+    QVERIFY(!m_animator->isAnimatingOnOutput(PhosphorCompositor::OutputId{}));
 }
 
 /// A strip-context change on one virtual screen retires that strip's spring and
@@ -651,14 +650,14 @@ void TestStripViewAnimator::repaintFollowsTheStripsOutput()
 {
     scroll(rightOfA(), fakeOutputA(), 400);
     QVERIFY(!m_repaintedOutputs.isEmpty());
-    for (KWin::LogicalOutput* output : std::as_const(m_repaintedOutputs)) {
+    for (PhosphorCompositor::OutputId output : std::as_const(m_repaintedOutputs)) {
         QCOMPARE(output, fakeOutputA());
     }
     m_repaintedOutputs.clear();
     latch();
     tick(1000);
     QVERIFY2(!m_repaintedOutputs.isEmpty(), "the settling frame damages the strip's output");
-    for (KWin::LogicalOutput* output : std::as_const(m_repaintedOutputs)) {
+    for (PhosphorCompositor::OutputId output : std::as_const(m_repaintedOutputs)) {
         QCOMPARE(output, fakeOutputA());
     }
 }

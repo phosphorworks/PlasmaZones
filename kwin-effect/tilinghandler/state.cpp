@@ -36,13 +36,13 @@
 
 #include "tilinghandler.h"
 #include "stripretire.h"
-#include "scrolldecisions.h"
-#include "stripkeys.h"
 #include "compositor/scrollbehaviourparse.h"
 #include "compositor/stripviewanimator.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "compositor/effectlogging.h"
 
+#include <PhosphorCompositor/ScrollDecisions.h>
+#include <PhosphorCompositor/StripKeys.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 
 #include <core/output.h>
@@ -61,6 +61,9 @@
 #include <utility> // std::as_const over the collected sets and lists, std::exchange on the seed
 
 namespace PlasmaZones {
+
+namespace ScrollDecisions = PhosphorCompositor::ScrollDecisions;
+namespace StripKeys = PhosphorCompositor::StripKeys;
 
 void TilingHandler::clearTiledTracking()
 {

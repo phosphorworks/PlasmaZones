@@ -37,10 +37,10 @@ void StripViewAnimator::setEnabled(bool enabled)
     }
 }
 
-bool StripViewAnimator::applyBatchDelta(const QString& strip, KWin::LogicalOutput* output, int deltaIn,
+bool StripViewAnimator::applyBatchDelta(const QString& strip, PhosphorCompositor::OutputId output, int deltaIn,
                                         PhosphorProtocol::ScrollAxis axis, const PhosphorAnimation::Profile& profile)
 {
-    if (!output || strip.isEmpty() || deltaIn == 0) {
+    if (!output.isValid() || strip.isEmpty() || deltaIn == 0) {
         return false;
     }
     // Before every decline below (animations off, no clock): the strip IS
@@ -141,10 +141,10 @@ bool StripViewAnimator::applyBatchDelta(const QString& strip, KWin::LogicalOutpu
     return true;
 }
 
-void StripViewAnimator::applyImmediateDelta(const QString& strip, KWin::LogicalOutput* output, int deltaIn,
+void StripViewAnimator::applyImmediateDelta(const QString& strip, PhosphorCompositor::OutputId output, int deltaIn,
                                             PhosphorProtocol::ScrollAxis axis)
 {
-    if (!output || strip.isEmpty() || deltaIn == 0) {
+    if (!output.isValid() || strip.isEmpty() || deltaIn == 0) {
         return;
     }
     // This path never starts a leg at all, so it is the one that most needs
@@ -232,9 +232,9 @@ bool StripViewAnimator::isAnimatingOn(const QString& strip) const
     return it != m_motions.end() && it->second.animation.isAnimating();
 }
 
-bool StripViewAnimator::isAnimatingOnOutput(KWin::LogicalOutput* output) const
+bool StripViewAnimator::isAnimatingOnOutput(PhosphorCompositor::OutputId output) const
 {
-    if (!output) {
+    if (!output.isValid()) {
         return false;
     }
     for (const auto& [strip, motion] : m_motions) {
@@ -250,8 +250,11 @@ void StripViewAnimator::forgetStrip(const QString& strip)
     m_motions.erase(strip);
 }
 
-void StripViewAnimator::forgetOutput(KWin::LogicalOutput* output)
+void StripViewAnimator::forgetOutput(PhosphorCompositor::OutputId output)
 {
+    if (!output.isValid()) {
+        return;
+    }
     std::erase_if(m_motions, [output](const auto& entry) {
         return entry.second.output == output;
     });
@@ -329,7 +332,7 @@ void StripViewAnimator::scheduleRepaints() const
     }
 }
 
-PhosphorAnimation::IMotionClock* StripViewAnimator::clockForOutput(KWin::LogicalOutput* output) const
+PhosphorAnimation::IMotionClock* StripViewAnimator::clockForOutput(PhosphorCompositor::OutputId output) const
 {
     return m_outputClockResolver ? m_outputClockResolver(output) : nullptr;
 }

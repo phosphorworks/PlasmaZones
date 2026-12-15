@@ -3,8 +3,6 @@
 
 #include "plasmazoneseffect.h"
 
-#include "dragpolicytransition.h"
-#include "gestureenddecisions.h"
 #include "tilinghandler/tilinghandler.h"
 #include "handlers/dragtracker.h"
 #include "handlers/navigationhandler.h"
@@ -12,6 +10,8 @@
 #include "compositor/effectlogging.h"
 #include "compositor/iplacementtransport.h"
 
+#include <PhosphorCompositor/DragPolicyTransition.h>
+#include <PhosphorCompositor/GestureEndDecisions.h>
 #include <PhosphorAnimation/ProfilePaths.h>
 #include <PhosphorProtocol/DragMarshalling.h>
 
@@ -21,6 +21,9 @@
 #include <QPointer>
 
 namespace PlasmaZones {
+
+namespace DragPolicyTransition = PhosphorCompositor::DragPolicyTransition;
+namespace GestureEndDecisions = PhosphorCompositor::GestureEndDecisions;
 
 // The kwin-effect no longer calls the legacy dragStarted D-Bus method;
 // beginDrag sets up snap-path state internally on the daemon side, so

@@ -14,7 +14,7 @@
 // then the virtual screen holding its restore rect, then its last stamp.
 
 #include "plasmazoneseffect.h"
-#include "windowscreendecisions.h"
+#include <PhosphorCompositor/WindowScreenDecisions.h>
 
 #include <core/output.h>
 #include <effect/effecthandler.h>
@@ -23,6 +23,8 @@
 #include "tilinghandler/tilinghandler.h"
 
 namespace PlasmaZones {
+
+namespace WindowScreenDecisions = PhosphorCompositor::WindowScreenDecisions;
 
 QString PlasmaZonesEffect::fillingWindowScreenId(KWin::EffectWindow* w, const QString& windowId,
                                                  KWin::LogicalOutput* output) const

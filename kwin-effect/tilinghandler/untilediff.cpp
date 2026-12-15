@@ -6,7 +6,7 @@
 // onComplete runs it once per batch screen.
 
 #include "tilinghandler.h"
-#include "untiledecisions.h"
+#include <PhosphorCompositor/UntileDecisions.h>
 #include "handlers/dragtracker.h"
 #include "plasmazoneseffect/desktopvisibility.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
@@ -14,6 +14,8 @@
 #include <effect/effecthandler.h>
 
 namespace PlasmaZones {
+
+namespace UntileDecisions = PhosphorCompositor::UntileDecisions;
 
 void TilingHandler::untileWindowsLeftOnScreen(const QString& screenId, const QSet<QString>& newSet)
 {
