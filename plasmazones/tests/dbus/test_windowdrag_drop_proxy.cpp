@@ -22,6 +22,8 @@
  *  3. A proxy registered by a peer on the private test bus belongs to that
  *     peer and retires when it leaves the bus. The adaptor is exported
  *     through a host carrying the call context, as Daemon exports it.
+ *  4. A snap assist computed after a desktop renumber reads the desktop of
+ *     the drop at its new number.
  */
 
 #include <QGuiApplication>
@@ -34,6 +36,7 @@
 #include <QTest>
 #include <memory>
 
+#include <PhosphorEngine/DesktopRemap.h>
 #include <PhosphorEngine/WindowPlacement.h>
 #include <PhosphorEngine/WindowRegistry.h>
 #include <PhosphorProtocol/DragTypes.h>
@@ -462,6 +465,57 @@ private Q_SLOTS:
         QCOMPARE(outcome.action, PhosphorProtocol::DragOutcome::ApplySnap);
         const auto rec = f.wta->service()->placementStore().peekExact(windowId);
         QVERIFY2(!rec || rec->freeGeometryByScreen.isEmpty(), "the output rect was recorded as a float-back");
+    }
+
+    // Snap assist is computed one event-loop turn after the drop, from the
+    // desktop number the drop saw. A desktop removed in between renumbers the
+    // desktops after it. The compute must read the drop's desktop at its new
+    // number, else it describes the desktop that took the old number.
+    void adaptor_snapAssistAfterARenumberReadsTheDropDesktop()
+    {
+        Fixture f;
+        QVERIFY(f.screen);
+        f.settings.setSnapAssistFeatureEnabled(true);
+        f.settings.setSnapAssistEnabled(true);
+        const QRect screenGeom = f.screen->geometry();
+        const QString zone0 = f.layout->zones().at(0)->id().toString();
+        const QString zone1 = f.layout->zones().at(1)->id().toString();
+        const QString zone2 = f.layout->zones().at(2)->id().toString();
+        f.adaptor->registerDropProxy(f.screenId, proxyJson(QRect(20, 20, 300, 90), {{zone2, QRect(20, 20, 300, 90)}}));
+
+        // The screen shows desktop 2 of 3, and another window holds zone 0
+        // there.
+        f.layoutManager->setCurrentVirtualDesktop(2);
+        f.wta->service()->assignWindowToZone(QStringLiteral("app|other"), zone0, f.screenId, 2);
+
+        const QString windowId = QStringLiteral("app|w1");
+        const int ctrl = static_cast<int>(Qt::ControlModifier);
+        const QPoint inCell = screenGeom.topLeft() + QPoint(160, 60);
+        f.adaptor->beginDrag(windowId, screenGeom.x() + 400, screenGeom.y() + 300, 300, 200, f.screenId, 0);
+        f.adaptor->updateDragCursor(windowId, inCell.x(), inCell.y(), ctrl, 0);
+        QSignalSpy assistSpy(f.adaptor, &DragResolver::snapAssistReady);
+        const PhosphorProtocol::DragOutcome outcome =
+            f.adaptor->endDrag(windowId, inCell.x(), inCell.y(), ctrl, 0, false);
+        QCOMPARE(outcome.action, PhosphorProtocol::DragOutcome::ApplySnap);
+        QVERIFY(outcome.requestSnapAssist);
+
+        // Desktop 1 goes before the deferred compute runs: desktop 2 is
+        // number 1 now. The stores renumber as the daemon's renumber pass
+        // does. The user then switches to the desktop now numbered 2, so a
+        // live read describes another desktop than the drop's.
+        const PhosphorEngine::DesktopRemap remap = PhosphorEngine::DesktopRemap::removal(1, 3);
+        f.snapEngine->remapDesktops(remap);
+        f.adaptor->remapDesktops(remap);
+        f.layoutManager->setCurrentVirtualDesktop(2);
+
+        QTRY_COMPARE(assistSpy.count(), 1);
+        QStringList offered;
+        for (const PhosphorProtocol::EmptyZoneEntry& entry :
+             assistSpy.first().at(2).value<PhosphorProtocol::EmptyZoneList>()) {
+            offered.append(entry.zoneId);
+        }
+        QVERIFY2(!offered.contains(zone0), "snap assist offered a zone that the drop's desktop has filled");
+        QVERIFY(offered.contains(zone1));
     }
 
 private:
