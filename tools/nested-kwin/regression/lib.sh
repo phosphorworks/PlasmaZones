@@ -140,17 +140,38 @@ finish() {
 # --------------------------------------------------------------------------------------------
 
 [ -n "${NEST:-}" ] && [ -n "${LOG:-}" ] || stage_fail "probe bug: NEST and LOG must be set before sourcing lib.sh"
+PZR_HOST="${PZR_HOST:-kwin}"
 # A previous probe's pre-restart daemon log (drestart) is not this probe's. Removed before the wait
 # below, so a probe that stage-fails there does not leave it to be filed under its own name.
-rm -f "$NEST/daemon.log.earlier"
-# The effect logs "need snap restore" once it has its first answer from the daemon.
-for _ in $(seq 120); do
-    grep -q "need snap restore" "$LOG" 2>/dev/null && break
-    sleep 1
-done
-grep -q "need snap restore" "$LOG" 2>/dev/null || stage_fail "the effect never came up (no 'need snap restore' in $LOG)"
-[ -r "$NEST/env.sh" ] || stage_fail "no nested session state at $NEST/env.sh"
-. "$NEST/env.sh"
+rm -f "$NEST/daemon.log.earlier" "$NEST/idwin.log"
+if [ "$PZR_HOST" = phosphor ]; then
+    for _ in $(seq 60); do
+        [ -r "$NEST/env.sh" ] && break
+        sleep 0.5
+    done
+    [ -r "$NEST/env.sh" ] || stage_fail "no nested session state at $NEST/env.sh"
+    . "$NEST/env.sh"
+    [ -x "${PZR_PHOSPHOR_CTL:-}" ] || stage_fail "PZR_PHOSPHOR_CTL is unset or not executable"
+    pctl() { "$PZR_PHOSPHOR_CTL" --socket "$PHOSPHOR_SOCKET" "$@"; }
+    _pzr_up=0
+    for _ in $(seq 60); do
+        if pctl call placement.status 2>/dev/null | grep -Eq '"running"[[:space:]]*:[[:space:]]*true'; then
+            _pzr_up=1
+            break
+        fi
+        sleep 0.5
+    done
+    [ "$_pzr_up" = 1 ] || stage_fail "Phosphor placement runtime never came up (see $LOG)"
+else
+    # The effect logs "need snap restore" once it has its first answer from the daemon.
+    for _ in $(seq 120); do
+        grep -q "need snap restore" "$LOG" 2>/dev/null && break
+        sleep 1
+    done
+    grep -q "need snap restore" "$LOG" 2>/dev/null || stage_fail "the effect never came up (no 'need snap restore' in $LOG)"
+    [ -r "$NEST/env.sh" ] || stage_fail "no nested session state at $NEST/env.sh"
+    . "$NEST/env.sh"
+fi
 
 # Distros ship the Qt6 D-Bus CLI under three names; probes call it qdbus6.
 if ! command -v qdbus6 >/dev/null 2>&1; then
@@ -171,6 +192,7 @@ PZ() { qdbus6 org.phosphor_works.Placement /org/phosphor_works/Placement "$@" 2>
 # kwjs 'JS BODY': run a one-off KWin script in the nested session. print() output lands in the
 # compositor log as "js: ...". js is the same with the settle the readers below rely on.
 kwjs() {
+    [ "$PZR_HOST" = kwin ] || stage_fail "kwjs requires --host kwin"
     local f="$NEST/kwjs-$BASHPID-$RANDOM.js"
     printf '%s\n' "$1" > "$f"
     qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "$f" >/dev/null
@@ -192,9 +214,43 @@ jsread() {
     grep "js: JSR $nonce " "$LOG" | tail -1 | sed "s/.*js: JSR $nonce //"
 }
 
-# geo CAPTION -> "x y w h max=N nb=B min=B d=[desktops] @output", empty when KWin lists no window
-# with that caption.
+# _pzr_phosphor_win_id CAPTION -> the stableId of the mapped window with title CAPTION on Phosphor.
+_pzr_phosphor_win_id() {
+    pctl call windows.list 2>/dev/null | python3 -c '
+import json, sys
+cap = sys.argv[1]
+try:
+    wins = json.load(sys.stdin)
+except Exception:
+    sys.exit()
+for w in wins:
+    if w.get("title") == cap:
+        print(w.get("stableId", ""))
+        sys.exit()' "$1"
+}
+
+# geo CAPTION -> "x y w h max=N nb=B min=B d=[desktops] @output", empty when no window matches.
 geo() {
+    if [ "$PZR_HOST" = phosphor ]; then
+        pctl call windows.list 2>/dev/null | python3 -c '
+import json, sys
+cap = sys.argv[1]
+try:
+    wins = json.load(sys.stdin)
+except Exception:
+    sys.exit()
+for w in wins:
+    if w.get("title") == cap:
+        maxm = 3 if w.get("maximized") else 0
+        mini = "true" if w.get("minimized") else "false"
+        ws = w.get("workspace", 1)
+        out = w.get("output", "")
+        print("%s %s %s %s max=%d nb=false min=%s d=[%s] @%s" % (
+            w.get("x", 0), w.get("y", 0), w.get("width", 0), w.get("height", 0),
+            maxm, mini, ws, out))
+        sys.exit()' "$1"
+        return 0
+    fi
     local nonce="$RANDOM$RANDOM"
     js "const w = workspace.windowList(); for (var i = 0; i < w.length; i++) { if (w[i].caption === \"$1\") { print(\"GEO $nonce \" + w[i].frameGeometry.x + \" \" + w[i].frameGeometry.y + \" \" + w[i].frameGeometry.width + \" \" + w[i].frameGeometry.height + \" max=\" + w[i].maximizeMode + \" nb=\" + w[i].noBorder + \" min=\" + w[i].minimized + \" d=[\" + w[i].desktops.map(function (d) { return d.x11DesktopNumber; }) + \"] @\" + w[i].output.name); } }"
     grep "js: GEO $nonce " "$LOG" | tail -1 | sed "s/.*js: GEO $nonce //"
@@ -221,23 +277,53 @@ wprop() {
     js "const ws = workspace.windowList(); for (var i = 0; i < ws.length; i++) { if (ws[i].caption === \"$1\") { var w = ws[i]; print(\"WPROP $nonce \" + ($2)); } }"
     grep "js: WPROP $nonce " "$LOG" | tail -1 | sed "s/.*js: WPROP $nonce //"
 }
-# wincount CAPTION -> how many windows KWin lists with CAPTION now
+# wincount CAPTION -> how many windows the compositor lists with CAPTION now
 wincount() {
+    if [ "$PZR_HOST" = phosphor ]; then
+        pctl call windows.list 2>/dev/null | python3 -c '
+import json, sys
+cap = sys.argv[1]
+try:
+    wins = json.load(sys.stdin)
+except Exception:
+    print(0); sys.exit()
+print(sum(1 for w in wins if w.get("title") == cap))' "$1"
+        return 0
+    fi
     local nonce="$RANDOM$RANDOM"
     js "var n = 0; const w = workspace.windowList(); for (var i = 0; i < w.length; i++) { if (w[i].caption === \"$1\") { n++; } } print(\"WCOUNT $nonce \" + n);"
     grep "js: WCOUNT $nonce " "$LOG" | tail -1 | sed "s/.*js: WCOUNT $nonce //"
 }
 # screens -> "NAME=x,y,w,h ..." for every output
 screens() {
+    if [ "$PZR_HOST" = phosphor ]; then
+        pctl call outputs.list 2>/dev/null | python3 -c '
+import json, sys
+try:
+    outs = json.load(sys.stdin)
+except Exception:
+    sys.exit()
+parts = []
+for o in outs:
+    if not o.get("enabled", True):
+        continue
+    parts.append("%s=%s,%s,%s,%s" % (o.get("name", ""), o.get("x", 0), o.get("y", 0), o.get("width", 0), o.get("height", 0)))
+print(" ".join(parts))'
+        return 0
+    fi
     jsread SCR '(function () { var s = []; for (var i = 0; i < workspace.screens.length; i++) { var g = workspace.screens[i].geometry; s.push(workspace.screens[i].name + "=" + g.x + "," + g.y + "," + g.width + "," + g.height); } return s.join(" "); })()'
 }
 # scr NAME -> "x y w h" of output NAME from the last screens() read in $SCR
 scr() { echo "$SCR" | tr ' ' '\n' | grep "^$1=" | sed "s/^$1=//" | tr ',' ' '; }
+# outname INDEX -> 0-based output name from $SCR (Virtual-0/Virtual-1 on KWin, HEADLESS-1/HEADLESS-2 on Phosphor)
+outname() { echo "$SCR" | awk -v i="$(($1 + 1))" '{ split($i, a, "="); print a[1] }'; }
 # kwjs_ok: the KWin scripting flake is a session where scripts print nothing. Call it once right
-# after sourcing; it also fills $SCR. need_outputs N: stage_fail unless the session has N outputs.
+# after sourcing; it also fills $SCR, $OUT0 and $OUT1. need_outputs N: stage_fail unless the session has N outputs.
 kwjs_ok() {
     SCR=$(screens)
-    [ -n "$SCR" ] || stage_fail "KWin scripts printed nothing (the KWin scripting flake); rerun the probe"
+    [ -n "$SCR" ] || stage_fail "compositor returned no outputs (on KWin, rerun for the scripting flake)"
+    OUT0=$(outname 0)
+    OUT1=$(outname 1)
     echo "outputs: $SCR"
 }
 need_outputs() {
@@ -245,25 +331,85 @@ need_outputs() {
     n=$(echo "$SCR" | wc -w)
     [ "$n" -ge "$1" ] || stage_fail "the probe needs $1 outputs, the session has $n"
 }
-curdesk() { jsread CURD 'workspace.currentDesktop.x11DesktopNumber + " of " + workspace.desktops.length'; }
+curdesk() {
+    if [ "$PZR_HOST" = phosphor ]; then
+        pctl call workspaces.list 2>/dev/null | python3 -c '
+import json, sys
+try:
+    ws = json.load(sys.stdin)
+except Exception:
+    sys.exit()
+cur = 1
+for w in ws:
+    if w.get("active"):
+        cur = w.get("number", 1)
+        break
+print("%s of %d" % (cur, len(ws)))'
+        return 0
+    fi
+    jsread CURD 'workspace.currentDesktop.x11DesktopNumber + " of " + workspace.desktops.length'
+}
 desk() {
+    if [ "$PZR_HOST" = phosphor ]; then
+        pctl call workspaces.activate --arg workspace="$1" >/dev/null
+        sleep 1
+        return 0
+    fi
     js "workspace.currentDesktop = workspace.desktops[$(($1 - 1))];"
     sleep 2
 }
-activecap() { jsread ACTW '(workspace.activeWindow ? workspace.activeWindow.caption : "(none)")'; }
+activecap() {
+    if [ "$PZR_HOST" = phosphor ]; then
+        pctl call windows.list 2>/dev/null | python3 -c '
+import json, sys
+try:
+    wins = json.load(sys.stdin)
+except Exception:
+    print("(none)"); sys.exit()
+for w in wins:
+    if w.get("focused"):
+        print(w.get("title", "(none)"))
+        sys.exit()
+print("(none)")'
+        return 0
+    fi
+    jsread ACTW '(workspace.activeWindow ? workspace.activeWindow.caption : "(none)")'
+}
 # on CAPTION 'STATEMENT' runs STATEMENT on the window with CAPTION as w[i]
 on() { js "const w = workspace.windowList(); for (var i = 0; i < w.length; i++) { if (w[i].caption === \"$1\") { $2 } }"; }
 # activate CAPTION [SECONDS]: focus the window, then settle SECONDS (default 0.6)
 activate() {
+    if [ "$PZR_HOST" = phosphor ]; then
+        local sid
+        sid=$(_pzr_phosphor_win_id "$1")
+        [ -n "$sid" ] && pctl call windows.focus --arg windowId="$sid" >/dev/null
+        sleep "${2:-0.6}"
+        return 0
+    fi
     on "$1" "workspace.activeWindow = w[i];"
     sleep "${2:-0.6}"
 }
-todesk() { on "$1" "w[i].desktops = [workspace.desktops[$(($2 - 1))]];"; }
+todesk() {
+    if [ "$PZR_HOST" = phosphor ]; then
+        local sid
+        sid=$(_pzr_phosphor_win_id "$1")
+        [ -n "$sid" ] && pctl call windows.moveToWorkspace --arg windowId="$sid" --arg workspace="$2" >/dev/null
+        sleep 0.5
+        return 0
+    fi
+    on "$1" "w[i].desktops = [workspace.desktops[$(($2 - 1))]];"
+}
 moveto() { on "$1" "w[i].frameGeometry = {x: $2, y: $3, width: w[i].frameGeometry.width, height: w[i].frameGeometry.height};"; }
-# sendto_once CAPTION OUTPUT: one KWin Move to Screen of the window onto OUTPUT, unless it is there
-# already, with no settle and no retry. sendto CAPTION OUTPUT: the same, retried; fails when the
-# window is not on OUTPUT after three tries
+# sendto_once CAPTION OUTPUT: move the window onto OUTPUT, unless it is there already, with no
+# settle and no retry. sendto CAPTION OUTPUT: the same, retried; fails when the window is not on
+# OUTPUT after three tries.
 sendto_once() {
+    if [ "$PZR_HOST" = phosphor ]; then
+        local sid
+        sid=$(_pzr_phosphor_win_id "$1")
+        [ -n "$sid" ] && pctl call windows.moveToOutput --arg windowId="$sid" --arg outputName="$2" >/dev/null
+        return 0
+    fi
     js "var o = null; for (var i = 0; i < workspace.screens.length; i++) { if (workspace.screens[i].name === \"$2\") { o = workspace.screens[i]; } } const w = workspace.windowList(); for (var j = 0; j < w.length; j++) { if (w[j].caption === \"$1\" && o && w[j].output !== o) { workspace.sendClientToScreen(w[j], o); } }"
 }
 sendto() {
@@ -275,23 +421,56 @@ sendto() {
     return 1
 }
 newdesk() {
+    if [ "$PZR_HOST" = phosphor ]; then
+        pctl call workspaces.create --arg name="${2:-}" >/dev/null
+        sleep 0.5
+        return 0
+    fi
     qdbus6 org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager.createDesktop "$1" "$2" >/dev/null 2>&1
+    sleep 1
+}
+# removedesk N: remove the 1-indexed virtual desktop or workspace N
+removedesk() {
+    if [ "$PZR_HOST" = phosphor ]; then
+        pctl call workspaces.remove --arg workspace="$1" >/dev/null
+        sleep 0.5
+        return 0
+    fi
+    local id
+    id=$(deskid "$1")
+    [ -n "$id" ] || return 1
+    qdbus6 org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager.removeDesktop "$id" >/dev/null 2>&1
     sleep 1
 }
 # per_output_desktops: turn on KWin's per-output virtual desktops in the nested kwinrc
 per_output_desktops() {
+    [ "$PZR_HOST" = kwin ] || stage_fail "per_output_desktops requires --host kwin"
     printf '\n[Windows]\nPerOutputVirtualDesktops=true\n' >> "$XDG_CONFIG_HOME/kwinrc"
     qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1
     sleep 1.5
 }
 ksd() {
+    [ "$PZR_HOST" = kwin ] || stage_fail "ksd requires --host kwin"
     WAYLAND_DISPLAY="$WAYLAND_DISPLAY" kscreen-doctor "$@" > "$NEST/pzr-ksd.out" 2>&1
     echo "kscreen-doctor $* exit=$? $(head -c 140 "$NEST/pzr-ksd.out" | tr '\n' ' ')"
 }
 
-# ids: print every normal window's internalId, caption and frame into the compositor log as
-# "js: IDWIN {uuid} cap=CAPTION geo=x,y wxh"; uuid CAPTION then reads the newest one.
+# ids: record every normal window's id, caption and frame as "IDWIN {id} cap=CAPTION geo=x,y wxh";
+# uuid CAPTION then reads the newest one.
 ids() {
+    if [ "$PZR_HOST" = phosphor ]; then
+        pctl call windows.list 2>/dev/null | python3 -c '
+import json, sys
+try:
+    wins = json.load(sys.stdin)
+except Exception:
+    sys.exit()
+for w in wins:
+    print("IDWIN {%s} cap=%s geo=%s,%s %sx%s" % (
+        w.get("stableId", ""), w.get("title", ""),
+        w.get("x", 0), w.get("y", 0), w.get("width", 0), w.get("height", 0)))' >> "$NEST/idwin.log"
+        return 0
+    fi
     kwjs 'const wins = workspace.windowList();
 for (var i = 0; i < wins.length; i++) {
     var w = wins[i];
@@ -301,7 +480,11 @@ for (var i = 0; i < wins.length; i++) {
 }'
     sleep 1.5
 }
-uuid() { grep "IDWIN .* cap=$1 " "$LOG" | tail -1 | sed 's/.*IDWIN {\([^}]*\)}.*/\1/'; }
+uuid() {
+    local src="$LOG"
+    [ "$PZR_HOST" = phosphor ] && src="$NEST/idwin.log"
+    grep "IDWIN .* cap=$1 " "$src" 2>/dev/null | tail -1 | sed 's/.*IDWIN {\([^}]*\)}.*/\1/'
+}
 
 # --------------------------------------------------------------------------------------------
 # Test clients (clients/*.py)
@@ -493,6 +676,30 @@ gsetting_ok() {
 assign() { PZ org.phosphor_works.Placement.LayoutRegistry.assignLayoutToScreen "$1" "$2" >/dev/null; }
 assignd() { PZ org.phosphor_works.Placement.LayoutRegistry.assignLayoutToScreenDesktop "$1" "$2" "$3" >/dev/null; }
 shortcut() {
+    if [ "$PZR_HOST" = phosphor ]; then
+        case "$1" in
+        toggle_window_float)
+            local sid
+            sid=$(pctl call windows.list 2>/dev/null | python3 -c '
+import json, sys
+try:
+    wins = json.load(sys.stdin)
+except Exception:
+    sys.exit()
+for w in wins:
+    if w.get("focused"):
+        print(w.get("stableId", ""))
+        sys.exit()')
+            [ -n "$sid" ] || stage_fail "shortcut toggle_window_float: no active window"
+            pctl call placement.toggleFloat --arg windowId="$sid" >/dev/null \
+                || stage_fail "shortcut toggle_window_float: placement.toggleFloat failed for $sid"
+            return 0
+            ;;
+        *)
+            stage_fail "shortcut '$1' requires --host kwin"
+            ;;
+        esac
+    fi
     qdbus6 org.kde.kglobalaccel /component/plasmazonesd org.kde.kglobalaccel.Component.invokeShortcut "$1" \
         >/dev/null 2>&1
 }
@@ -525,7 +732,10 @@ for z in d.get("zones", []):
 }
 # tiles SCREEN -> "N [id-tails]" from Tiling.currentTilesJson (N = entries not floating)
 tiles() {
-    PZ org.phosphor_works.Placement.Tiling.currentTilesJson "$1" | python3 -c '
+    local sid
+    sid=$(screenid "$1")
+    [ -n "$sid" ] || sid="$1"
+    PZ org.phosphor_works.Placement.Tiling.currentTilesJson "$sid" | python3 -c '
 import json, sys
 try:
     a = json.load(sys.stdin)
@@ -537,10 +747,17 @@ print(len([e for e in a if not e.get("floating")]), sorted(e.get("windowId", "")
 # floating entry), named from the IDWIN lines ids left in the log. The list is the last batch the
 # daemon sent for SCREEN, whatever desktop it was for: read it only after a batch you counted.
 tileorder() {
-    PZ org.phosphor_works.Placement.Tiling.currentTilesJson "$1" | python3 -c '
+    local src="$LOG" sid
+    [ "$PZR_HOST" = phosphor ] && src="$NEST/idwin.log"
+    sid=$(screenid "$1")
+    [ -n "$sid" ] || sid="$1"
+    PZ org.phosphor_works.Placement.Tiling.currentTilesJson "$sid" | python3 -c '
 import json, re, sys
-log = open(sys.argv[1], errors="replace").read()
-names = dict(re.findall(r"IDWIN \{([0-9a-f-]+)\} cap=(\S+)", log))
+try:
+    log = open(sys.argv[1], errors="replace").read()
+except OSError:
+    log = ""
+names = dict(re.findall(r"IDWIN \{([^}]+)\} cap=(\S+)", log))
 try:
     a = json.load(sys.stdin)
 except Exception as e:
@@ -549,15 +766,22 @@ out = []
 for e in a:
     u = e.get("windowId", "").split("|")[-1].strip("{}")
     out.append(names.get(u, u[-8:]) + ("(float)" if e.get("floating") else ""))
-print(" ".join(out) if out else "(none)")' "$LOG"
+print(" ".join(out) if out else "(none)")' "$src"
 }
 # striporder SCREEN -> the strip's columns in order as captions ("a | b | f+c" for a two-tile
 # column), from Scrolling.stripModelJson and the IDWIN lines (run ids first)
 striporder() {
-    PZ org.phosphor_works.Placement.Scrolling.stripModelJson "$1" | python3 -c '
+    local src="$LOG" sid
+    [ "$PZR_HOST" = phosphor ] && src="$NEST/idwin.log"
+    sid=$(screenid "$1")
+    [ -n "$sid" ] || sid="$1"
+    PZ org.phosphor_works.Placement.Scrolling.stripModelJson "$sid" | python3 -c '
 import json, re, sys
-log = open(sys.argv[1], errors="replace").read()
-names = dict(re.findall(r"IDWIN \{([0-9a-f-]+)\} cap=(\S+)", log))
+try:
+    log = open(sys.argv[1], errors="replace").read()
+except OSError:
+    log = ""
+names = dict(re.findall(r"IDWIN \{([^}]+)\} cap=(\S+)", log))
 try:
     m = json.load(sys.stdin)
 except Exception as e:
@@ -569,12 +793,12 @@ for c in m.get("columns", []):
         u = t.get("windowId", "").split("|")[-1].strip("{}")
         ts.append(names.get(u, u[-8:]))
     cols.append("+".join(ts))
-print(" | ".join(cols) if cols else "(empty)")' "$LOG"
+print(" | ".join(cols) if cols else "(empty)")' "$src"
 }
-# instrip CAPTION [SCREEN] -> "yes" when a column of SCREEN's strip (default Virtual-0) holds
+# instrip CAPTION [SCREEN] -> "yes" when a column of SCREEN's strip (default OUT0 or Virtual-0) holds
 # CAPTION, else "no" (run ids first, so striporder can name it)
 instrip() {
-    if striporder "${2:-Virtual-0}" | tr ' |+' '\n\n\n' | grep -qxF "$1"; then echo yes; else echo no; fi
+    if striporder "${2:-${OUT0:-Virtual-0}}" | tr ' |+' '\n\n\n' | grep -qxF "$1"; then echo yes; else echo no; fi
 }
 
 # dpid -> the nested daemon's pid, or nothing (status 1): the process that owns org.phosphor_works.Placement
@@ -592,7 +816,9 @@ dpid() {
         sleep 0.4
     done
     [ -n "$p" ] || return 1
-    [ "$(cat "/proc/$p/comm" 2>/dev/null)" = "plasmazonesd" ] || return 1
+    local expected_comm="plasmazonesd"
+    [ "$PZR_HOST" = phosphor ] && expected_comm="phosphor"
+    [ "$(cat "/proc/$p/comm" 2>/dev/null)" = "$expected_comm" ] || return 1
     tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | grep -q '^DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/dbus-' || return 1
     echo "$p"
 }
@@ -664,6 +890,7 @@ _pzr_restore_activation() {
 # too). dmark again after a restart. finish restores activation and does not count a daemon
 # stopped this way as a crash.
 dkill() {
+    [ "$PZR_HOST" = kwin ] || stage_fail "dkill requires --host kwin (Phosphor hosts placement in-process)"
     local p
     p=$(dpid) || stage_fail "no gated nested daemon pid, the daemon was not stopped"
     _pzr_block_activation
@@ -677,6 +904,7 @@ dkill() {
     stage_fail "the nested daemon $p did not exit on SIGTERM"
 }
 drestart() {
+    [ "$PZR_HOST" = kwin ] || stage_fail "drestart requires --host kwin (Phosphor hosts placement in-process)"
     _pzr_block_activation
     on_exit _pzr_restore_activation
     cat "$NEST/daemon.log" >> "$NEST/daemon.log.earlier" 2>/dev/null
@@ -765,6 +993,23 @@ frame() {
 }
 # frames CAPTION... -> "CAP x,y wxh | ..." for those windows, sorted by caption
 frames() {
+    if [ "$PZR_HOST" = phosphor ]; then
+        pctl call windows.list 2>/dev/null | python3 -c '
+import json, sys
+want = set(sys.argv[1:])
+try:
+    wins = json.load(sys.stdin)
+except Exception:
+    sys.exit()
+out = []
+for w in wins:
+    c = w.get("title", "")
+    if c in want:
+        out.append("%s %s,%s %sx%s" % (c, w.get("x", 0), w.get("y", 0), w.get("width", 0), w.get("height", 0)))
+out.sort()
+print(" | ".join(out))' "$@"
+        return 0
+    fi
     local list="" c
     for c in "$@"; do
         list="$list${list:+, }\"$c\""
@@ -793,18 +1038,38 @@ layoutof() { PZ org.phosphor_works.Placement.LayoutRegistry.getLayoutForScreenDe
 
 # deskids -> KWin's desktop ids, one per line in desktop order; deskid N -> the id of desktop N
 deskids() {
+    if [ "$PZR_HOST" = phosphor ]; then
+        pctl call workspaces.list 2>/dev/null | python3 -c '
+import json, sys
+try:
+    ws = json.load(sys.stdin)
+except Exception:
+    sys.exit()
+for w in ws:
+    if w.get("uuid"):
+        print(w["uuid"])'
+        return 0
+    fi
     qdbus6 --literal org.kde.KWin /VirtualDesktopManager org.freedesktop.DBus.Properties.Get \
         org.kde.KWin.VirtualDesktopManager desktops | grep -o '"[0-9a-f-]\{36\}"' | tr -d '"'
 }
 deskid() { deskids | sed -n "${1}p"; }
 
 # stripx [SCREEN] -> the strip's columns as "[captions extentPx] ..." ("(no strip)" when empty),
-# named from the IDWIN lines ids left in the log; SCREEN defaults to Virtual-0. extent CAPTION
-# [SCREEN] -> the extent of the column holding CAPTION alone, empty when it is not in the strip.
+# named from the IDWIN lines ids left in the log; SCREEN defaults to OUT0 (Virtual-0 on KWin).
+# extent CAPTION [SCREEN] -> the extent of the column holding CAPTION alone, empty when it is not in the strip.
 stripx() {
-    PZ org.phosphor_works.Placement.Scrolling.stripModelJson "${1:-Virtual-0}" | python3 -c '
+    local src="$LOG" s="${1:-${OUT0:-Virtual-0}}" sid
+    [ "$PZR_HOST" = phosphor ] && src="$NEST/idwin.log"
+    sid=$(screenid "$s")
+    [ -n "$sid" ] || sid="$s"
+    PZ org.phosphor_works.Placement.Scrolling.stripModelJson "$sid" | python3 -c '
 import json, re, sys
-names = dict(re.findall(r"IDWIN \{([0-9a-f-]+)\} cap=(\S+)", open(sys.argv[1], errors="replace").read()))
+try:
+    log = open(sys.argv[1], errors="replace").read()
+except OSError:
+    log = ""
+names = dict(re.findall(r"IDWIN \{([^}]+)\} cap=(\S+)", log))
 try:
     m = json.load(sys.stdin)
 except Exception as e:
@@ -816,9 +1081,9 @@ for c in m.get("columns", []):
         u = t.get("windowId", "").split("|")[-1].strip("{}")
         caps.append(names.get(u, u[-8:]))
     out.append("[%s %s]" % ("+".join(caps), c.get("extentPx")))
-print(" ".join(out) or "(no strip)")' "$LOG"
+print(" ".join(out) or "(no strip)")' "$src"
 }
-extent() { stripx "${2:-Virtual-0}" | grep -o "\[$1 [0-9]*\]" | head -1 | tr -d '[]' | awk '{ print $2 }'; }
+extent() { stripx "${2:-${OUT0:-Virtual-0}}" | grep -o "\[$1 [0-9]*\]" | head -1 | tr -d '[]' | awk '{ print $2 }'; }
 
 # The nested rules.json, read straight from disk. rule_rows -> one "name|enabled|desktops|routes"
 # line per rule that names a desktop, where desktops are its virtualDesktop match values and routes

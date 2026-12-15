@@ -2,16 +2,20 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# run.sh: run nested-KWin regression probes, each in a fresh nested session.
+# run.sh: run placement regression probes, each in a fresh nested session.
 #
 # Usage:
-#   tools/nested-kwin/regression/run.sh [--out DIR] [--build DIR] PROBE... | all
+#   tools/nested-kwin/regression/run.sh [--host kwin|phosphor] [--out DIR] [--build DIR]
+#                                       [--phosphor-build DIR] PROBE... | all
 #   tools/nested-kwin/regression/run.sh --list
 #
-#   --out DIR    where the logs go (default $XDG_RUNTIME_DIR/pz-regression/<date>-<time>)
-#   --build DIR  the configure dir under test, relative to the repo root (default build, or
-#                PZ_NESTED_BUILD)
-#   --list       print the probe table and exit
+#   --host HOST           compositor host: kwin (default, or PZR_HOST) or phosphor
+#   --out DIR             where the logs go (default $XDG_RUNTIME_DIR/pz-regression/<date>-<time>)
+#   --build DIR           the configure dir under test, relative to the repo root (default build, or
+#                         PZ_NESTED_BUILD)
+#   --phosphor-build DIR  Phosphor build dir with bin/phosphor and bin/phosphorctl (default
+#                         PZR_PHOSPHOR_BUILD or ../Phosphor/build)
+#   --list                print the probe table and exit
 #
 # Per probe, DIR gets NAME.out (the probe's output, ending in its RESULT line), NAME.kwin.log
 # (the compositor), NAME.daemon.log (plus NAME.daemon-earlier.log when the probe restarted the
@@ -21,8 +25,8 @@
 #
 # The sessions run on their own socket and state dir (PZ_NESTED_SOCKET, default pzregress, and
 # PZ_NESTED_DIR, default $XDG_RUNTIME_DIR/pz-regress-nest), so an interactive nested session on
-# the default socket is left alone. PZR_SETTLE (seconds, default 15) is the pause between one
-# session's end and the next one's start.
+# the default socket is left alone. PZR_SETTLE (seconds, default 15 on KWin and 2 on Phosphor) is
+# the pause between one session's end and the next one's start.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
@@ -302,15 +306,23 @@ fu-dbusctx-settings-errors fu-dbusctx-settings-errors.sh 1 -
 fdbus-typed-array-setting fdbus-typed-array-setting.sh 1 -
 fu-dbusctx-drop-proxy-owner fu-dbusctx-drop-proxy-owner.sh 1 F
 ftwin-output-rename ftwin-output-rename.sh 2 T
+fcross-host-placement fcross-host-placement.sh 2 -
 '
 
-usage() { sed -n '7,14p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '7,19p' "$0" | sed 's/^# \{0,1\}//'; }
+HOST="${PZR_HOST:-kwin}"
 OUT=""
 BUILD="${PZ_NESTED_BUILD:-build}"
+PHOSPHOR_BUILD="${PZR_PHOSPHOR_BUILD:-$REPO/../Phosphor/build}"
 LIST=0
 REQ=()
 while [ $# -gt 0 ]; do
     case "$1" in
+    --host)
+        [ $# -ge 2 ] || { usage >&2; exit 64; }
+        HOST="$2"
+        shift 2
+        ;;
     --out)
         [ $# -ge 2 ] || { usage >&2; exit 64; }
         OUT="$2"
@@ -319,6 +331,11 @@ while [ $# -gt 0 ]; do
     --build)
         [ $# -ge 2 ] || { usage >&2; exit 64; }
         BUILD="$2"
+        shift 2
+        ;;
+    --phosphor-build)
+        [ $# -ge 2 ] || { usage >&2; exit 64; }
+        PHOSPHOR_BUILD="$2"
         shift 2
         ;;
     --list)
@@ -372,22 +389,68 @@ for r in "${REQ[@]}"; do
     fi
 done
 
+case "$HOST" in
+kwin | phosphor) ;;
+*)
+    echo "unknown host '$HOST' (expected kwin or phosphor)" >&2
+    exit 64
+    ;;
+esac
+
 [ -n "${XDG_RUNTIME_DIR:-}" ] || { echo "XDG_RUNTIME_DIR is unset; the nested session needs it" >&2; exit 1; }
-[ -d "$REPO/$BUILD/bin" ] || { echo "no build tree at $REPO/$BUILD/bin; build first or pass --build" >&2; exit 1; }
+if [ "$HOST" = kwin ]; then
+    [ -d "$REPO/$BUILD/bin" ] || { echo "no build tree at $REPO/$BUILD/bin; build first or pass --build" >&2; exit 1; }
+else
+    case "$PHOSPHOR_BUILD" in
+    /*) ;;
+    *) PHOSPHOR_BUILD="$PWD/$PHOSPHOR_BUILD" ;;
+    esac
+    PHOSPHOR_BUILD=$(realpath -m "$PHOSPHOR_BUILD")
+    [ -x "$PHOSPHOR_BUILD/bin/phosphor" ] || { echo "no phosphor binary at $PHOSPHOR_BUILD/bin/phosphor; build first or pass --phosphor-build" >&2; exit 1; }
+    [ -x "$PHOSPHOR_BUILD/bin/phosphorctl" ] || { echo "no phosphorctl binary at $PHOSPHOR_BUILD/bin/phosphorctl; build first or pass --phosphor-build" >&2; exit 1; }
+fi
 [ -n "$OUT" ] || OUT="$XDG_RUNTIME_DIR/pz-regression/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$OUT" || exit 1
 SOCKET="${PZ_NESTED_SOCKET:-pzregress}"
+case "$SOCKET" in
+'' | *[!A-Za-z0-9._-]*)
+    echo "refusing: PZ_NESTED_SOCKET must match [A-Za-z0-9._-]+, got '$SOCKET'" >&2
+    exit 1
+    ;;
+esac
 NEST="${PZ_NESTED_DIR:-$XDG_RUNTIME_DIR/pz-regress-nest}"
 HOST_DISPLAY="${DISPLAY:-}"
 
 kwin_pid() { pgrep -u "$(id -u)" -f "^kwin_wayland .*--socket $SOCKET( |\$)" | head -1; }
+phosphor_pid() {
+    local p
+    p=$(cat "$NEST/phosphor.pid" 2>/dev/null)
+    if [ -n "$p" ] && [ -O "/proc/$p" ] && [ "$(cat "/proc/$p/comm" 2>/dev/null)" = "phosphor" ] \
+        && tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null | grep -qF -- " --socket $SOCKET "; then
+        echo "$p"
+        return 0
+    fi
+    pgrep -u "$(id -u)" -x phosphor | while read -r cand; do
+        if tr '\0' ' ' < "/proc/$cand/cmdline" 2>/dev/null | grep -qF -- " --socket $SOCKET "; then
+            echo "$cand"
+            break
+        fi
+    done
+}
+compositor_pid() {
+    if [ "$HOST" = phosphor ]; then
+        phosphor_pid
+    else
+        kwin_pid
+    fi
+}
 SESSION_PID=""
 stop_session() {
     local p
-    p=$(kwin_pid)
+    p=$(compositor_pid)
     [ -n "$p" ] && kill "$p"
     for _ in $(seq 60); do
-        if [ -z "$(kwin_pid)" ]; then
+        if [ -z "$(compositor_pid)" ]; then
             [ -n "$SESSION_PID" ] && wait "$SESSION_PID" 2>/dev/null
             SESSION_PID=""
             return 0
@@ -402,6 +465,7 @@ trap 'stop_session; exit 130' INT TERM
 # The fakeinput tool, built once into the build tree when a probe in the run needs it.
 FI=""
 FI_LOG="$OUT/fakeinput-build.log"
+if [ "$HOST" = kwin ]; then
 for n in "${RUN[@]}"; do
     case "$(row "$n" | awk '{ print $4 }')" in
     *F*)
@@ -457,6 +521,7 @@ for n in "${RUN[@]}"; do
         ;;
     esac
 done
+fi
 
 # The untiledclient test client, built once into the build tree when a probe in the run needs it.
 UC=""
@@ -551,10 +616,190 @@ launch() {
     done
     [ "$ok" = 1 ]
 }
+shell_quote() {
+    printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+}
+# launch_phosphor NAME OUTPUTS FLAGS [KEY=VALUE...]: start headless Phosphor on a private session
+# bus, with in-process placement registered as org.phosphor_works.Placement.
+launch_phosphor() {
+    local name="$1" outputs="$2" flags="$3"
+    shift 3
+    local klog="$OUT/$name.kwin.log" slog="$OUT/$name.session.log"
+    local keep_state=0
+    case "$flags" in *K*) keep_state=1 ;; esac
+    local w=1920 h=1080
+    case "$flags" in *S*) w=1600 h=900 ;; esac
+    case "$flags" in *W*) w=5120 h=1440 ;; esac
+    local xwayland_flag="--no-xwayland"
+    case "$flags" in *X*) xwayland_flag="" ;; esac
+    : > "$slog"
+    : > "$klog"
+
+    local nest_real
+    nest_real=$(realpath -m "$NEST") || { echo "refusing: cannot resolve NEST='$NEST'" >> "$slog"; return 1; }
+    case "$nest_real" in
+    /*/*) ;;
+    *)
+        echo "refusing: unsafe NEST='$NEST' (resolved '$nest_real')" >> "$slog"
+        return 1
+        ;;
+    esac
+    local protected p_real
+    for protected in "$HOME" "$XDG_RUNTIME_DIR" "$REPO" /tmp; do
+        [ -n "$protected" ] || continue
+        p_real=$(realpath -m "$protected")
+        if [ "$nest_real" = "$p_real" ] || [ "${p_real#"$nest_real"/}" != "$p_real" ]; then
+            echo "refusing: NEST '$nest_real' is or contains '$p_real'" >> "$slog"
+            return 1
+        fi
+    done
+    if [ -L "$NEST" ]; then
+        echo "refusing: NEST '$NEST' is a symlink" >> "$slog"
+        return 1
+    fi
+    if [ -e "$NEST" ] && [ ! -O "$NEST" ]; then
+        echo "refusing: NEST '$NEST' is not owned by the current user" >> "$slog"
+        return 1
+    fi
+    if [ -e "$XDG_RUNTIME_DIR/$SOCKET.lock" ] && ! flock -n "$XDG_RUNTIME_DIR/$SOCKET.lock" true 2>/dev/null; then
+        echo "refusing: another compositor holds lock $XDG_RUNTIME_DIR/$SOCKET.lock" >> "$slog"
+        return 1
+    fi
+    if [ "$keep_state" = 0 ]; then
+        rm -rf "$NEST"
+    fi
+    mkdir -p "$NEST/home/config" "$NEST/home/data" "$NEST/home/cache" "$NEST/home/state" || return 1
+    chmod 700 "$NEST" || return 1
+    rm -f "$NEST/env.sh" "$NEST/phosphor.pid" "$NEST/daemon.pid" "$NEST/phosphor.sock" "$NEST/idwin.log"
+
+    local engine_libs="" shader_packs=""
+    if [ -r "$PHOSPHOR_BUILD/CMakeCache.txt" ]; then
+        engine_libs=$(sed -n 's/^phosphor-engine-libs_SOURCE_DIR:[^=]*=//p' "$PHOSPHOR_BUILD/CMakeCache.txt" | head -1)
+        shader_packs=$(sed -n 's/^phosphor-shader-packs_SOURCE_DIR:[^=]*=//p' "$PHOSPHOR_BUILD/CMakeCache.txt" | head -1)
+    fi
+    [ -d "$engine_libs/data" ] || engine_libs=$(python3 "$REPO/tools/pinned_phosphor_libs.py" --engine 2>/dev/null || true)
+    [ -d "$shader_packs/packs" ] || shader_packs=$(python3 "$REPO/tools/pinned_shader_packs.py" 2>/dev/null || true)
+    if [ ! -d "$engine_libs/data" ]; then
+        echo "refusing: cannot locate phosphor-engine-libs data directory (checked '$PHOSPHOR_BUILD/CMakeCache.txt' and pinned_phosphor_libs.py)" >> "$slog"
+        return 1
+    fi
+    local repo_data="$NEST/repo-data"
+    rm -rf "$repo_data"
+    mkdir -p "$repo_data/phosphor-works/shaders"
+    for sub in layouts scrolling-templates algorithms; do
+        [ -d "$engine_libs/data/$sub" ] && ln -s "$engine_libs/data/$sub" "$repo_data/phosphor-works/$sub"
+    done
+    if [ -d "$shader_packs" ]; then
+        [ -d "$shader_packs/curves" ] && ln -s "$shader_packs/curves" "$repo_data/phosphor-works/curves"
+        [ -d "$shader_packs/packs/surface" ] && ln -s "$shader_packs/packs/surface" "$repo_data/phosphor-works/shaders/surface"
+        [ -d "$shader_packs/packs/animation" ] && ln -s "$shader_packs/packs/animation" "$repo_data/phosphor-works/shaders/animations"
+        [ -d "$shader_packs/packs/overlay" ] && ln -s "$shader_packs/packs/overlay" "$repo_data/phosphor-works/shaders/overlays"
+        [ -d "$shader_packs/packs/pointer" ] && ln -s "$shader_packs/packs/pointer" "$repo_data/phosphor-works/shaders/pointer"
+    fi
+
+    # Minimal isolated session bus config with no standard_session_servicedirs so neither
+    # system plasmazonesd nor desktop portals/wallets can be D-Bus-activated on the test bus.
+    cat > "$NEST/dbus-session.conf" <<'EOF'
+<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <listen>unix:tmpdir=/tmp</listen>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+EOF
+
+    local xdg_data_dirs="$repo_data:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+    local ipc_sock="$NEST/phosphor.sock"
+    local out_args=() i
+    for ((i = 0; i < outputs; i++)); do
+        out_args+=(--output "${w}x${h}+$((i * w)),0")
+    done
+    local pcmd=("$PHOSPHOR_BUILD/bin/phosphor" --backend headless --null-rhi --socket "$SOCKET" "${out_args[@]}")
+    [ -n "$xwayland_flag" ] && pcmd+=("$xwayland_flag")
+
+    local log_rules="phosphor.*.debug=true;plasmazones.*.debug=true;qt.qpa.wayland.debug=false"
+    {
+        echo "export WAYLAND_DISPLAY=$(shell_quote "$SOCKET")"
+        echo "export PHOSPHOR_SOCKET=$(shell_quote "$ipc_sock")"
+        echo "export PZR_HOST='phosphor'"
+        echo "export PZR_PHOSPHOR_CTL=$(shell_quote "$PHOSPHOR_BUILD/bin/phosphorctl")"
+        echo "export XDG_CONFIG_HOME=$(shell_quote "$NEST/home/config")"
+        echo "export XDG_DATA_HOME=$(shell_quote "$NEST/home/data")"
+        echo "export XDG_CACHE_HOME=$(shell_quote "$NEST/home/cache")"
+        echo "export XDG_STATE_HOME=$(shell_quote "$NEST/home/state")"
+        echo "export XDG_DATA_DIRS=$(shell_quote "$xdg_data_dirs")"
+        echo "export QT_QPA_PLATFORM=wayland"
+        echo "unset QT_WAYLAND_RECONNECT"
+        echo "export QT_LOGGING_RULES=$(shell_quote "$log_rules")"
+        echo "export QT_FORCE_STDERR_LOGGING=1"
+        echo "export PZ_NESTED_DIR=$(shell_quote "$NEST")"
+        echo "export PZ_NESTED_REPO=$(shell_quote "$REPO")"
+    } > "$NEST/env.sh.static"
+
+    local pcmd_quoted="" tok
+    for tok in "${pcmd[@]}"; do
+        pcmd_quoted="${pcmd_quoted:+$pcmd_quoted }$(shell_quote "$tok")"
+    done
+    local kenv_args=("$@")
+    X11_BEFORE=$(ls /tmp/.X11-unix 2>/dev/null | tr '\n' ' ')
+    ln -sf "$klog" "$NEST/daemon.log"
+    env -u WAYLAND_DISPLAY -u DISPLAY -u XAUTHORITY -u QT_QPA_PLATFORM -u QT_PLUGIN_PATH \
+        XDG_CONFIG_HOME="$NEST/home/config" \
+        XDG_DATA_HOME="$NEST/home/data" \
+        XDG_CACHE_HOME="$NEST/home/cache" \
+        XDG_STATE_HOME="$NEST/home/state" \
+        XDG_DATA_DIRS="$xdg_data_dirs" \
+        PHOSPHOR_SOCKET="$ipc_sock" \
+        QT_LOGGING_RULES="$log_rules" \
+        QT_FORCE_STDERR_LOGGING=1 \
+        "${kenv_args[@]}" \
+        setsid dbus-run-session --config-file="$NEST/dbus-session.conf" -- bash -c "
+            set -e
+            {
+                echo \"export DBUS_SESSION_BUS_ADDRESS='\$DBUS_SESSION_BUS_ADDRESS'\"
+                cat $(shell_quote "$NEST/env.sh.static")
+            } > $(shell_quote "$NEST/env.sh.tmp")
+            mv $(shell_quote "$NEST/env.sh.tmp") $(shell_quote "$NEST/env.sh")
+            echo \$\$ > $(shell_quote "$NEST/phosphor.pid")
+            echo \$\$ > $(shell_quote "$NEST/daemon.pid")
+            exec $pcmd_quoted
+        " > "$klog" 2>&1 < /dev/null &
+    SESSION_PID=$!
+
+    local up=0 owner
+    for _ in $(seq 60); do
+        if [ -r "$NEST/env.sh" ] && [ -S "$ipc_sock" ]; then
+            owner=$(bus_owner)
+            if [ -n "$owner" ] && [ "$(cat "/proc/$owner/comm" 2>/dev/null)" = "phosphor" ]; then
+                if "$PHOSPHOR_BUILD/bin/phosphorctl" --socket "$ipc_sock" call placement.status 2>/dev/null \
+                    | grep -Eq '"running"[[:space:]]*:[[:space:]]*true'; then
+                    echo "$owner" > "$NEST/phosphor.pid"
+                    echo "$owner" > "$NEST/daemon.pid"
+                    up=1
+                    break
+                fi
+            fi
+        fi
+        kill -0 "$SESSION_PID" 2>/dev/null || break
+        sleep 0.5
+    done
+    if [ "$up" != 1 ]; then
+        echo "phosphor session did not come up (owner='$(bus_owner 2>/dev/null)', sock='$ipc_sock')" >> "$slog"
+        tail -20 "$klog" >> "$slog"
+        stop_session
+        return 1
+    fi
+    return 0
+}
 # bus_owner -> the pid owning org.phosphor_works.Placement on the session's bus, empty when nobody does
 bus_owner() {
     (
-        . "$NEST/env.sh"
+        [ -r "$NEST/env.sh" ] && . "$NEST/env.sh" || return 1
         dbus-send --session --print-reply --dest=org.freedesktop.DBus / \
             org.freedesktop.DBus.GetConnectionUnixProcessID string:org.phosphor_works.Placement 2>/dev/null | awk '/uint32/ { print $2 }'
     )
@@ -572,10 +817,12 @@ FAILED=0
 UNSTAGED=0
 LAST_NAME=""
 LAST_RESULT=""
-if [ -n "$(kwin_pid)" ]; then
+if [ -n "$(compositor_pid)" ]; then
     echo "a nested session is already running on socket $SOCKET; stopping it"
     stop_session || exit 1
 fi
+default_settle=15
+[ "$HOST" = phosphor ] && default_settle=2
 first=1
 for name in "${RUN[@]}"; do
     read -r _ script outputs flags extra <<< "$(row "$name")"
@@ -595,17 +842,22 @@ for name in "${RUN[@]}"; do
     nofi=0
     nouc=0
     notw=0
-    case "$flags" in *F*) [ -n "$FI" ] || nofi=1 ;; esac
+    case "$flags" in *F*) [ "$HOST" = kwin ] && [ -z "$FI" ] && nofi=1 ;; esac
     case "$flags" in *T*)
-        [ -n "$TW" ] || notw=1
-        # drestart (lib.sh) starts the daemon again with the same library.
-        penv+=("PZR_DAEMON_PRELOAD=$TW")
+        if [ "$HOST" = kwin ]; then
+            [ -n "$TW" ] || notw=1
+            # drestart (lib.sh) starts the daemon again with the same library.
+            penv+=("PZR_DAEMON_PRELOAD=$TW")
+        fi
         ;;
     esac
     case "$flags" in *U*) [ -n "$UC" ] || nouc=1 ;; esac
     if [ -n "$after" ] && { [ "$LAST_NAME" != "$after" ] || [ "$LAST_RESULT" != PASS ]; }; then
         result=STAGING-FAILED
         reason="needs $after to pass immediately before it"
+    elif [ "$HOST" = phosphor ] && [[ "$flags" == *[FTN]* ]]; then
+        result=STAGING-FAILED
+        reason="flags '$flags' require --host kwin"
     elif [ "$nofi" = 1 ]; then
         result=STAGING-FAILED
         reason="fakeinput did not build"
@@ -616,20 +868,30 @@ for name in "${RUN[@]}"; do
         result=STAGING-FAILED
         reason="$TW_FAIL"
     else
-        [ "$first" = 1 ] || sleep "${PZR_SETTLE:-15}"
+        [ "$first" = 1 ] || sleep "${PZR_SETTLE:-$default_settle}"
         first=0
-        echo "=== $name: $script, $outputs output(s), flags $flags${penv[*]:+, ${penv[*]}}${kenv[*]:+, compositor ${kenv[*]}}"
-        if ! launch "$name" "$outputs" "$flags" "${kenv[@]}"; then
+        echo "=== $name: $script, host $HOST, $outputs output(s), flags $flags${penv[*]:+, ${penv[*]}}${kenv[*]:+, compositor ${kenv[*]}}"
+        launch_ok=0
+        if [ "$HOST" = phosphor ]; then
+            launch_phosphor "$name" "$outputs" "$flags" "${kenv[@]}" && launch_ok=1
+        else
+            launch "$name" "$outputs" "$flags" "${kenv[@]}" && launch_ok=1
+        fi
+        if [ "$launch_ok" != 1 ]; then
             result=STAGING-FAILED
             reason="the nested session or its daemon did not start (see $name.session.log)"
         else
             # The last probe's pre-restart daemon log must not be filed under this one, which may
             # end before it sources lib.sh, the other place that clears it.
             rm -f "$NEST/daemon.log.earlier"
-            env "${penv[@]}" PZR_FAKEINPUT="$FI" PZR_UNTILED="$UC" PZR_X11_BEFORE="$X11_BEFORE" PZR_HOST_DISPLAY="$HOST_DISPLAY" \
+            env "${penv[@]}" PZR_HOST="$HOST" PZR_FAKEINPUT="$FI" PZR_UNTILED="$UC" PZR_X11_BEFORE="$X11_BEFORE" PZR_HOST_DISPLAY="$HOST_DISPLAY" \
                 bash "$HERE/probes/$script" "$NEST" "$OUT/$name.kwin.log" > "$OUT/$name.out" 2>&1 < /dev/null
             rc=$?
-            cp "$NEST/daemon.log" "$OUT/$name.daemon.log" 2>/dev/null
+            if [ "$HOST" = phosphor ]; then
+                cp "$OUT/$name.kwin.log" "$OUT/$name.daemon.log" 2>/dev/null
+            else
+                cp "$NEST/daemon.log" "$OUT/$name.daemon.log" 2>/dev/null
+            fi
             [ -f "$NEST/daemon.log.earlier" ] && cp "$NEST/daemon.log.earlier" "$OUT/$name.daemon-earlier.log"
             reason=$(grep "^RESULT: " "$OUT/$name.out" | tail -1 | sed 's/^RESULT: [A-Z-]* *//')
             case "$rc" in
