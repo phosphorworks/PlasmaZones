@@ -7,6 +7,7 @@
 #include "handlers/instantrestoredecisions.h"
 
 #include <PhosphorCompositor/DesktopArrivalParks.h>
+#include <PhosphorCompositor/PlacementSnapHandler.h>
 #include <PhosphorEngine/EngineTypes.h>
 #include <PhosphorProtocol/ZoneTypes.h>
 
@@ -312,17 +313,17 @@ public:
     /// (SnapHandler::onWindowClosed, the one caller).
     void cancelDesktopArrivalRestore(const QString& windowId)
     {
-        m_desktopArrivalParks.cancel(windowId);
+        m_shared.desktopArrivalParks().cancel(windowId);
     }
     bool holdsDesktopArrivalPark(const QString& windowId) const
     {
-        return m_desktopArrivalParks.contains(windowId);
+        return m_shared.desktopArrivalParks().contains(windowId);
     }
     /// Whether any window is parked, so a per-window caller can skip the id
     /// lookup when none is.
     bool hasDesktopArrivalParks() const
     {
-        return !m_desktopArrivalParks.isEmpty();
+        return !m_shared.desktopArrivalParks().isEmpty();
     }
 
     /// Whether a first-placement resolve (an open, a pending sweep, a
@@ -347,11 +348,11 @@ public:
     /// desktop switch spend it (F295, F415).
     void settleDesktopArrivalOnEverywhere(const QString& windowId, KWin::EffectWindow* window)
     {
-        const std::optional<DesktopArrivalParks::Cause> cause = m_desktopArrivalParks.causeOf(windowId);
+        const std::optional<DesktopArrivalParks::Cause> cause = m_shared.desktopArrivalParks().causeOf(windowId);
         if (cause == DesktopArrivalParks::Cause::OpenContinuation) {
             drainDesktopArrivalFor(windowId, window);
         } else if (cause) {
-            m_desktopArrivalParks.cancel(windowId);
+            m_shared.desktopArrivalParks().cancel(windowId);
         }
     }
 
@@ -371,10 +372,7 @@ private:
     void scheduleUnminimizeUnfloatRetry(const QString& windowId);
 
     PlasmaZonesEffect* m_effect;
-    // Snapping focus-follows-mouse (Snapping.Behavior.FocusFollowsMouse). When
-    // on, moving the cursor over a snapped window activates it. Mirrors autotile
-    // FFM but scoped to the windows snapping holds instead of autotile screens.
-    bool m_focusFollowsMouse = false;
+    PhosphorCompositor::PlacementSnapHandler m_shared;
     // Whether snapping holds a window is in the effect's placement record.
     //
     // KEYING WARNING: the record is per-SCREEN, but the daemon's snap
@@ -414,20 +412,6 @@ private:
     // Snap membership retained only as minimize provenance while daemon-owned
     // visual placement state is unavailable.
     QSet<QString> m_restartSnapCandidates;
-    // Windows the daemon relocated to a virtual desktop that was NOT in view,
-    // awaiting the desktop switch that brings them into sight so their snap
-    // restore can run in the context they actually landed in.
-    //
-    // Deliberately a SET OF EXACTLY THOSE WINDOWS rather than a sweep over
-    // everything on the arriving desktop. The obvious implementation — reuse
-    // slotPendingRestoresAvailable's shape, skipping the daemon's tracked set —
-    // is wrong here: WindowTrackingService::snappedWindows() lists only windows
-    // assigned to a ZONE, so every FLOATED window looks untracked to it. That is
-    // harmless for a once-per-daemon-session retry net, but on a signal that
-    // fires every time the user changes desktop it would re-drive the float
-    // restore continually and drag each floated window back to its recorded
-    // position, undoing any move the user had made since.
-    DesktopArrivalParks m_desktopArrivalParks;
     // Windows whose first-placement resolve has been dispatched and not yet
     // answered (see hasOpenResolveInFlight). Decremented by every reply arm,
     // erased on close and on daemon loss.

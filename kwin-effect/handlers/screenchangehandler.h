@@ -4,6 +4,7 @@
 #pragma once
 
 #include <PhosphorCompositor/GestureEndDecisions.h>
+#include <PhosphorCompositor/PlacementScreenChangeHandler.h>
 
 #include <PhosphorProtocol/WindowMarshalling.h>
 #include <QHash>
@@ -272,6 +273,7 @@ private:
     void openOutputCascade();
 
     PlasmaZonesEffect* m_effect;
+    PhosphorCompositor::PlacementScreenChangeHandler m_shared;
     QTimer m_screenChangeDebounce;
     bool m_pendingScreenChange = false;
     QRect m_lastVirtualScreenGeometry;

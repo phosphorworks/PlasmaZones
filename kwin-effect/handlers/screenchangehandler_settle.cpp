@@ -17,6 +17,7 @@
 #include "plasmazoneseffect/desktopvisibility.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "compositor/iplacementtransport.h"
+#include "compositor/kwinhost.h"
 #include <PhosphorCompositor/WindowContextHold.h>
 
 #include <PhosphorIdentity/VirtualScreenId.h>
@@ -990,30 +991,10 @@ void ScreenChangeHandler::settleDragCrossing(KWin::EffectWindow* w, GestureEndDe
 
 void ScreenChangeHandler::reportCrossing(KWin::EffectWindow* w, const QString& oldScreenId, const QString& newScreenId)
 {
-    if (!w || oldScreenId.isEmpty() || newScreenId.isEmpty() || oldScreenId == newScreenId) {
+    if (!w || !m_effect || !m_effect->host()) {
         return;
     }
-    // Nothing to tell a daemon that is not there: a fresh one learns every
-    // window's screen at bring-up (F573).
-    if (!m_effect->m_daemonGate.serviceRegistered) {
-        return;
-    }
-    const QString windowId = m_effect->getWindowId(w);
-    TilingHandler* const tiling = m_effect->m_tilingHandler.get();
-    if (!tiling->isManagedScreen(oldScreenId) && !tiling->isManagedScreen(newScreenId)) {
-        // Snap memory decides: a placement of the daemon's own (a restore or
-        // resnap that stored the new screen already) keeps its zone.
-        m_effect->placementTransport()->callFireAndForget(
-            m_effect, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("windowScreenChanged"),
-            {windowId, newScreenId}, QStringLiteral("cross-screen move"));
-        return;
-    }
-    // A tiling engine runs an end: the effect already handed the window over,
-    // and the daemon drops every hold left on the screen it came from (F401,
-    // F446, F470).
-    m_effect->placementTransport()->callFireAndForget(
-        m_effect, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("windowCrossedScreens"),
-        {windowId, oldScreenId, newScreenId}, QStringLiteral("cross-screen move"));
+    m_shared.reportCrossing(m_effect->host()->windowIdFor(w), oldScreenId, newScreenId);
 }
 
 void ScreenChangeHandler::applyVirtualScreenCrossing(KWin::EffectWindow* w, const QString& oldScreenId,
