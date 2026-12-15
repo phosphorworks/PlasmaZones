@@ -113,13 +113,22 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
     // Any request at all, float entries included: a float restores
     // pre-autotile geometry, which slides a window under a stationary pointer
     // exactly like a tile does.
+    // Classify scrolling-screen hits and pure immediate view ticks directly over
+    // the wire list so 60 Hz scrolling ticks do not build WindowSnapshots twice.
     bool anyRequestOnScrollingScreen = false;
+    QSet<QString> immediateTickScreens;
+    QSet<QString> nonImmediateScreens;
     for (const auto& req : validatedRequests) {
-        if (isScrollingScreen(req.screenId)) {
+        if (!anyRequestOnScrollingScreen && isScrollingScreen(req.screenId)) {
             anyRequestOnScrollingScreen = true;
-            break;
+        }
+        if (req.viewImmediate && !req.floating) {
+            immediateTickScreens.insert(req.screenId);
+        } else {
+            nonImmediateScreens.insert(req.screenId);
         }
     }
+    immediateTickScreens.subtract(nonImmediateScreens);
     if (anyRequestOnScrollingScreen) {
         suppressFfmUntilCursorMoves();
     }
@@ -145,12 +154,6 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
     // height), which do move on a view tick: the frame-geometry flush evicts
     // those verdicts per window whenever a geometry-scoped rule exists, so
     // they keep up at the flush rate without this wholesale invalidation.
-    QSet<QString> immediateTickScreens;
-    for (const auto& req : validatedRequests) {
-        if (req.viewImmediate) {
-            immediateTickScreens.insert(req.screenId);
-        }
-    }
     for (const auto& req : validatedRequests) {
         if (req.viewImmediate || immediateTickScreens.contains(req.screenId)) {
             continue;

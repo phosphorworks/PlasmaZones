@@ -72,7 +72,7 @@ void TilingHandler::slotFocusWindowRequested(const QString& windowId)
     // miss and silently skip the raise. Every resolve site in the tile batch
     // (tiling.cpp) re-keys for the same reason.
     m_pendingAutotileFocusWindowId = m_effect->getWindowId(w);
-    if (KWin::effects) {
+    if (!m_shared.handleFocusWindowRequested(m_pendingAutotileFocusWindowId).isValid() && KWin::effects) {
         KWin::effects->activateWindow(w);
     }
 }

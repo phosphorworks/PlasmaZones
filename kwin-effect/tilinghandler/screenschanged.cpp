@@ -895,6 +895,7 @@ void TilingHandler::slotScreensChanged(const QStringList& screenIds, bool isDesk
     const QSet<QString> scrollingBefore = scrollingScreenIntersection();
     const bool managedChanged = m_managedScreens != newScreens;
     m_managedScreens = newScreens;
+    syncSharedManagedScreens();
     // The deferred half of the windowed-fullscreen release: membership was
     // forgotten in the passes above; only now that m_managedScreens holds
     // the new set may the compositor state drop, so the committed exit

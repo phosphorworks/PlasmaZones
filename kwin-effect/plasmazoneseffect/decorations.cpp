@@ -1078,7 +1078,11 @@ bool PlasmaZonesEffect::isWindowMarkedTiled(const QString& windowId) const
 
 void PlasmaZonesEffect::writePlacement(const PlacementWrite& write)
 {
+    const bool wasTiled = m_placement.holds(write.windowId, PlacementMode::Tiled);
     const PlacementEdges::Actions actions = m_placement.write(write);
+    if (wasTiled && !m_placement.holds(write.windowId, PlacementMode::Tiled) && m_tilingHandler) {
+        m_tilingHandler->clearSharedTiledWindow(write.windowId);
+    }
     switch (actions.decoration) {
     case PlacementEdges::Decoration::Keep:
         break;
