@@ -23,6 +23,7 @@
 #include "FakePhysicalScreenSource.h"
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 
+#include <QDir>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -174,6 +175,53 @@ struct OwnWorkspaceWorld
         return world.controller->ownWorkspaceOf(QStringLiteral("w")) == QStringLiteral("d2");
     }
 };
+
+/// Writes an own-workspaces.json with one record for the window "w": its
+/// origin is @p origin and its own workspace @p own. The autotile and scroll
+/// holds name desktop @p storedDesktop, the number of the origin when the file
+/// was written.
+void writeOwnWorkspaceState(const QString& origin, const QString& own, int storedDesktop)
+{
+    const QJsonObject holds{
+        {QStringLiteral("autotile"),
+         QJsonObject{{QStringLiteral("screen"), ScreenA}, {QStringLiteral("desktop"), storedDesktop}}},
+        {QStringLiteral("scroll"),
+         QJsonObject{{QStringLiteral("screen"), QString(ScreenA + QStringLiteral("/vs:1"))},
+                     {QStringLiteral("desktop"), storedDesktop}}},
+    };
+    const QJsonObject record{
+        {QStringLiteral("window"), QStringLiteral("w")},
+        {QStringLiteral("screen"), ScreenA},
+        {QStringLiteral("origin"), origin},
+        {QStringLiteral("own"), own},
+        {QStringLiteral("arrived"), true},
+        {QStringLiteral("holds"), holds},
+    };
+    const QJsonObject root{{QStringLiteral("version"), 1}, {QStringLiteral("records"), QJsonArray{record}}};
+    QDir().mkpath(PhosphorPaths::appStateDir());
+    QFile file(PhosphorPaths::appStateDir() + QStringLiteral("/own-workspaces.json"));
+    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
+}
+
+/// The world of a restart while "w" is on its own workspace d3. The
+/// controller's import is recorded in @p imports.
+void startWithOwnWorkspace(World& world, QList<QJsonObject>& imports)
+{
+    world.addScreen(ScreenA, 0);
+    PhosphorEngine::WindowMetadata fullscreen = onDesktop(2);
+    fullscreen.isFullscreen = true;
+    world.registry.upsert(QStringLiteral("w"), fullscreen);
+    world.build();
+    world.controller->setOwnWorkspaceHoldCodec(
+        [](const QString&) {
+            return QJsonObject();
+        },
+        [&imports](const QString&, const QJsonObject& imported) {
+            imports.append(imported);
+        });
+    world.controller->start();
+}
 
 } // namespace
 
@@ -372,6 +420,75 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(!switches.isEmpty(), 1000);
         QCOMPARE(switches.last().at(0).toString(), renamed);
         QCOMPARE(switches.last().at(1).toString(), QStringLiteral("d1"));
+    }
+
+    /// Desktop 1 was removed while the daemon was down, so the origin d2 of a
+    /// window on its own workspace is desktop 1 now. The state file still
+    /// names desktop 2 in the engines' holds. The import gives the engines
+    /// the number that the origin's id has now.
+    void ownWorkspace_restoredHoldsFollowTheOriginId()
+    {
+        writeOwnWorkspaceState(QStringLiteral("d2"), QStringLiteral("d3"), /*storedDesktop=*/2);
+        QList<QJsonObject> imports;
+        World world;
+        world.vdm.commit({QStringLiteral("d2"), QStringLiteral("d3")});
+        startWithOwnWorkspace(world, imports);
+
+        QCOMPARE(imports.size(), 1);
+        const QJsonObject imported = imports.first();
+        QCOMPARE(imported.value(QStringLiteral("autotile")).toObject().value(QStringLiteral("desktop")).toInt(), 1);
+        QCOMPARE(imported.value(QStringLiteral("scroll")).toObject().value(QStringLiteral("desktop")).toInt(), 1);
+        QCOMPARE(imported.value(QStringLiteral("scroll")).toObject().value(QStringLiteral("screen")).toString(),
+                 QString(ScreenA + QStringLiteral("/vs:1")));
+    }
+
+    /// The origin is gone. Its stored number names another desktop now, so
+    /// the engines get no hold.
+    void ownWorkspace_holdsOfAGoneOriginAreNotRestored()
+    {
+        writeOwnWorkspaceState(QStringLiteral("gone"), QStringLiteral("d3"), /*storedDesktop=*/1);
+        QList<QJsonObject> imports;
+        World world;
+        world.vdm.commit({QStringLiteral("d2"), QStringLiteral("d3")});
+        startWithOwnWorkspace(world, imports);
+        QTest::qWait(50);
+        QVERIFY2(imports.isEmpty(), "a hold of a gone origin was restored under another desktop's number");
+    }
+
+    /// No desktop list is known at start. The holds wait for the first list,
+    /// and are then imported under the origin's number in that list. While
+    /// they wait, they follow a renamed screen, and a write of the state file
+    /// keeps them.
+    void ownWorkspace_restoredHoldsWaitForTheDesktopList()
+    {
+        writeOwnWorkspaceState(QStringLiteral("d2"), QStringLiteral("d3"), /*storedDesktop=*/2);
+        QList<QJsonObject> imports;
+        World world;
+        startWithOwnWorkspace(world, imports);
+        QVERIFY(imports.isEmpty());
+
+        // The rename writes the state file again.
+        const QString renamed = ScreenA + QStringLiteral("/DP-1");
+        world.renameScreen(ScreenA, renamed);
+        QVERIFY(imports.isEmpty());
+        QFile file(PhosphorPaths::appStateDir() + QStringLiteral("/own-workspaces.json"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QJsonArray records =
+            QJsonDocument::fromJson(file.readAll()).object().value(QLatin1String("records")).toArray();
+        QCOMPARE(records.size(), 1);
+        const QJsonObject saved = records.first().toObject().value(QLatin1String("holds")).toObject();
+        QCOMPARE(saved.value(QStringLiteral("autotile")).toObject().value(QStringLiteral("screen")).toString(),
+                 renamed);
+        QCOMPARE(saved.value(QStringLiteral("scroll")).toObject().value(QStringLiteral("screen")).toString(),
+                 renamed + QStringLiteral("/vs:1"));
+
+        world.vdm.commit({QStringLiteral("d2"), QStringLiteral("d3")});
+        QTRY_COMPARE_WITH_TIMEOUT(imports.size(), 1, 1000);
+        const QJsonObject autotile = imports.first().value(QStringLiteral("autotile")).toObject();
+        QCOMPARE(autotile.value(QStringLiteral("desktop")).toInt(), 1);
+        QCOMPARE(autotile.value(QStringLiteral("screen")).toString(), renamed);
+        QCOMPARE(imports.first().value(QStringLiteral("scroll")).toObject().value(QStringLiteral("screen")).toString(),
+                 renamed + QStringLiteral("/vs:1"));
     }
 
     /// A window that opens on an own workspace visits the origin, and its
