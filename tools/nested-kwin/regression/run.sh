@@ -244,6 +244,7 @@ fclaim-release-fullscreen-scroll fclaim-release.sh 1 - PZ_CLAIM_PATH=fullscreen 
 fclaim-release-output-tile fclaim-release.sh 2 - PZ_CLAIM_PATH=output PZ_FOWN_MODE=tile
 fclaim-release-output-scroll fclaim-release.sh 2 - PZ_CLAIM_PATH=output PZ_FOWN_MODE=scroll
 fown-visitor fown-visitor.sh 1 -
+fown-origin-removed fown-origin-removed.sh 1 -
 fown-restart-tile fown-restart.sh 1 - PZ_FOWN_MODE=tile
 fown-restart-scroll fown-restart.sh 1 - PZ_FOWN_MODE=scroll
 f136-capture-overlay-scroll f136-capture-overlay-input.sh 1 F PZ_F136_MODE=scroll
