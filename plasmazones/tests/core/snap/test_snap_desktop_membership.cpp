@@ -1200,8 +1200,9 @@ private Q_SLOTS:
 
     // Removing a desktop renumbers every bare desktop number the service
     // keeps, not only the persisted map: a resnap buffered across the removal
-    // must land on the desktop it was buffered for, and a row on the removed
-    // desktop falls back to 0, the all-desktops sentinel.
+    // must land on the desktop it was buffered for. A row on the removed
+    // desktop keeps its number, which is the successor where KWin moves the
+    // window. A 0 would read as the screen's current desktop.
     void removingADesktopRenumbersTheResnapBuffer()
     {
         snapOn(3, kWindow, m_zoneIds[0]);
@@ -1214,7 +1215,7 @@ private Q_SLOTS:
             desktopByWindow.insert(entry.windowId, entry.virtualDesktop);
         }
         QCOMPARE(desktopByWindow.value(kWindow, -1), 2);
-        QCOMPARE(desktopByWindow.value(kOther, -1), 0);
+        QCOMPARE(desktopByWindow.value(kOther, -1), 2);
     }
 
     // The close the daemon relays goes through the service, and has to reach
