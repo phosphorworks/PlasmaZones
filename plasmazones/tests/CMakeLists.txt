@@ -1881,7 +1881,7 @@ add_test(NAME test_scroll_reopen_restore COMMAND test_scroll_reopen_restore)
 # a guard that quietly stops working loses user data rather than a feature.
 # The contract-sync test only checks the XML's shape; this pins the behaviour.
 add_executable(test_rule_adaptor dbus/test_rule_adaptor.cpp)
-target_link_libraries(test_rule_adaptor PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_rule_adaptor PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core plasmazones_dbus
                                                 PhosphorRules::PhosphorRules)
 add_test(NAME test_rule_adaptor COMMAND test_rule_adaptor)
 

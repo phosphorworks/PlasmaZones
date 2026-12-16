@@ -24,6 +24,7 @@
  *     the null id.
  *  6. The happy path really does commit and read back, so the refusals above
  *     discriminate rather than describing a store that never accepts anything.
+ *  7. The RuleAdaptor binding passes windowRulesHeldOnRenumber through.
  */
 
 #include <QJsonArray>
@@ -43,6 +44,8 @@
 #include <PhosphorEngineRules/ActionTypes.h>
 
 #include <PhosphorEngineRuntime/RuleService.h>
+
+#include "dbus/ruleadaptor.h"
 
 #include <memory>
 
@@ -276,6 +279,18 @@ private Q_SLOTS:
         QSignalSpy changedSpy(m_adaptor, &RuleService::rulesChanged);
         m_store->setAllRules({makeRule(QStringLiteral("dolphin"))});
         QCOMPARE(changedSpy.count(), 0);
+    }
+
+    // The D-Bus binding passes the daemon's answer through, so the settings
+    // app holds the window rules of a renumber when the daemon held them.
+    void testWindowRulesHeldOnRenumber_passesTheAnswerThrough()
+    {
+        RuleAdaptor binding(m_adaptor, m_parent);
+        QVERIFY(!binding.windowRulesHeldOnRenumber());
+        m_adaptor->setWindowRulesHeldSource([] {
+            return true;
+        });
+        QVERIFY(binding.windowRulesHeldOnRenumber());
     }
 
 private:
