@@ -74,13 +74,14 @@ every CMake option (`PLASMAZONES_USE_KDE_FRAMEWORKS=OFF` is the portable build).
 ## Build and test
 
 ```bash
-cmake --workflow --preset dev                                             # configure into build/, build, test
-ctest --test-dir build --output-on-failure --no-tests=error -R <name>    # one test
-python3 tools/check-conventions.py                                        # conventions gate (pre-commit runs --staged)
+../workspace/tools/run-slot cmake --workflow --preset dev                                          # configure into build/, build, test
+../workspace/tools/run-slot ctest --test-dir build --output-on-failure --no-tests=error -R <name>  # one test
+python3 tools/check-conventions.py                                                                 # conventions gate (pre-commit runs --staged)
 ```
 
-- Follow `phosphor-works:build`, then `plasmazones:build`, for the memory cap, job counts, warning check, glslang and
-  appstream test gates, and the non-unity build check.
+- Run builds and test runs through `../workspace/tools/run-slot` for the slot lock and 20 GB memory cap.
+- Follow `phosphor-works:build`, then `plasmazones:build`, for job counts, warning checks, glslang and appstream test
+  gates, and the non-unity build check.
 - [docs/BUILD.md](docs/BUILD.md) documents offline CPM archives, staging installs (`DESTDIR=/tmp/stage`), formatters
   and translation extraction (`cmake --build build --target update-ts`).
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#conventions-checker) lists every rule of `tools/check-conventions.py`
@@ -117,26 +118,6 @@ python3 tools/check-conventions.py                                        # conv
     and `PhosphorShortcuts::IBackend`.
 - **Adding a setting.** Follow `plasmazones:add-setting` (six files in `phosphor-engine-libs`, then a pin bump here;
   host-only KWin/daemon settings go in `libs/plasmazones-core/src/common/hostsettings.{h,cpp}`).
-
-## Skills and agents
-
-PlasmaZones' own skills and agents come from the `plasmazones` plugin. Shared ones come from `phosphor-works`.
-
-| Skill | Use |
-| --- | --- |
-| `phosphor-works:build`, then `plasmazones:build` | Configure, build, test, warning check, D-Bus isolation and non-unity gate |
-| `plasmazones:add-setting` | Add a setting across the six files in `phosphor-engine-libs` |
-| `plasmazones:verify-live` | Verify placement or effect changes in the nested KWin harness |
-| `plasmazones:algorithm-api` | Luau tiling algorithm API, helpers, metadata and silent key drops |
-| `plasmazones:shader-pack`, `plasmazones:shader-theme` | Author, preview and validate shader packs and coordinated themes |
-| `phosphor-works:code-audit`, `debug`, `record-lesson`, `lessons` | Audit loop, crash debugging, recording and searching lessons |
-
-- Domain reviewers: `plasmazones:kwin-compositor-reviewer`, `plasmazones:shader-art-director`,
-  `plasmazones:shader-material-reviewer`, `plasmazones:shader-motion-reviewer`, plus shared reviewers reading
-  `plasmazones:review-notes`, `phosphor-works:crash-triage`, `phosphor-works:source-scout` and
-  `phosphor-works:perf-expert`.
-- The command guard (`workspace/plugins/phosphor-works/hooks/guard/repos/plasmazones.py`) blocks `sudo`, non-`/tmp`
-  installs, `pkill`, host session D-Bus calls to `org.phosphor_works.*` and host KWin/daemon restarts.
 
 ## Other repositories
 
