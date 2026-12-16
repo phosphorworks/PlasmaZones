@@ -36,6 +36,12 @@
 #   Only b may get an own workspace. A maximize of a hidden tab opened one for every tab of the
 #   column (PlasmaZones#139), so only 2 reproduces that bug. The maximize takes b out of the tab
 #   column, so b returns as a column of its own beside a and c.
+#   PZ_FOWN_FLOAT=1 (scroll or tile only) floats b and moves it to a free spot of its own before
+#   the maximize. KWin, not the engine, maximizes a floating window. The move to the own workspace
+#   releases b from the origin, and its arrival there takes b's floating record. That record moved
+#   b to its free spot, so b stayed maximized for KWin but did not cover the output any more.
+#   After the restore, KWin's own restore geometry is the same free spot, so the check that b
+#   floats again is the one that reads the daemon.
 #   Two optional knobs rebuild a reporter's scene. PZ_FOWN_SCALE (default 1) is the output scale.
 #   PZ_FOWN_CONFIG names a JSON file whose groups are merged into the config before the
 #   own-workspace option is set.
@@ -48,7 +54,8 @@
 #   active window is b (1) or c (2). With 2, b is a hidden tab, parked below the output. With
 #   PZ_FOWN_DEST tile or scroll, the desktop after D0 reads that mode. With snap or layout, the
 #   settings that make it snap are set. With PZ_FOWN_BACKGROUND=1, c is active, and b's maximized
-#   frame starts off the output at least once. In the snap modes, b is in zone 2 on D0.
+#   frame starts off the output at least once. In the snap modes, b is in zone 2 on D0. With
+#   PZ_FOWN_FLOAT=1, b floats at its free spot and is out of the strip or the tiles.
 # Asserts: b's maximize moves b to a new desktop that Virtual-0 then shows, b stays maximized there
 #   and covers the output, and a and c stay on D0. The restore moves b back to D0 at the frame it
 #   had before, shows D0, and the emptied desktop goes. With PZ_FOWN_CENTER=1, the strip centers b
@@ -58,7 +65,7 @@
 #   tile or scroll, the own workspace runs that mode and b is in its tiles or its strip. In the snap
 #   modes, b has no zone on its own workspace, stays maximized there through a resnap, and is back in
 #   its zone 2 after the restore. b is not maximized after the restore, and the return opens no own
-#   workspace.
+#   workspace. With PZ_FOWN_FLOAT=1, b returns floating at its free spot.
 # A FAIL means: the maximize edge did not open an own workspace, the move dropped the maximize, b's
 #   frame does not cover the output on its own workspace, or the restore did not bring b back to its
 #   place. With PZ_FOWN_TABS, it can also mean that a tab other than b opened an own workspace.
@@ -104,6 +111,11 @@ case "$TABS" in 0 | 1 | 2) ;; *) stage_fail "PZ_FOWN_TABS must be 0, 1 or 2" ;; 
 [ "$TABS" = 0 ] || [ "${MODE#scroll}" != "$MODE" ] || stage_fail "PZ_FOWN_TABS needs a scroll mode"
 [ "$TABS" = 0 ] || [ "$BACKGROUND" = 0 ] || stage_fail "PZ_FOWN_TABS and PZ_FOWN_BACKGROUND do not go together"
 [ "$TABS" = 0 ] || [ "$DEST" = none ] || stage_fail "PZ_FOWN_TABS and PZ_FOWN_DEST do not go together"
+FLOAT="${PZ_FOWN_FLOAT:-0}"
+case "$FLOAT" in 0 | 1) ;; *) stage_fail "PZ_FOWN_FLOAT must be 0 or 1" ;; esac
+case "$FLOAT-$MODE" in 0-* | 1-scroll | 1-tile) ;; *) stage_fail "PZ_FOWN_FLOAT needs PZ_FOWN_MODE scroll or tile" ;; esac
+[ "$FLOAT" = 0 ] || { [ "$TABS" = 0 ] && [ "$BACKGROUND" = 0 ] && [ -z "$CENTER" ]; } \
+    || stage_fail "PZ_FOWN_FLOAT does not go with PZ_FOWN_TABS, PZ_FOWN_BACKGROUND or PZ_FOWN_CENTER"
 python3 -I - "$CFG" "${PZ_FOWN_CONFIG:-}" "$MODE" "$CENTER" "$TABS" "$DEST" <<'PYEOF' || stage_fail "could not write the config"
 import json, os, sys
 path, extra, mode, center, tabs, dest = sys.argv[1:7]
@@ -221,6 +233,23 @@ case "$DEST" in
             || stage_fail "new desktops get no default layout"
         ;;
 esac
+if [ "$FLOAT" = 1 ]; then
+    # A free spot that no tile of a and c has, so a move back to it shows.
+    floatkey b
+    [ "$(floating "$BID")" = true ] || stage_fail "b does not float"
+    place b 40 60
+    B0=$(geo b)
+    C0=$(geo c)
+    P0=$(place0)
+    PWANT=$P0
+    echo "b floats at $B0, places before: $P0"
+    [ "$(rect "$B0" | cut -d' ' -f1-2)" = "40 60" ] || stage_fail "b did not move to its free spot: $B0"
+    if [ "$MODE" = scroll ]; then
+        [ "$(instrip b)" = no ] || stage_fail "the floating b is still in the strip"
+    else
+        tileorder Virtual-0 | tr ' ' '\n' | grep -qx b && stage_fail "the floating b is still in the tiles"
+    fi
+fi
 
 # Every maximize change of b, so a drop during the move shows even when the end state is right.
 HOOK="$NEST/fown-hook.js"
@@ -363,6 +392,10 @@ if [ "$CENTER" = 1 ]; then
 fi
 check "the emptied desktop is gone" "$(count)" -eq "$N0"
 check "b not maximized after the restore" "$(maxof "$R")" = 0
+if [ "$FLOAT" = 1 ]; then
+    check "b floats again after the restore" "$(floating "$BID")" = true
+    check "b back at its free spot" "$(rect "$R")" = "$(rect "$B0")"
+fi
 check "no own workspace opened on the return" "$(dlog 'opening own workspace' | wc -l)" -eq 0
 # The return activates b, and the daemon names it by its full id: the effect finds no window by a
 # bare instance id.
