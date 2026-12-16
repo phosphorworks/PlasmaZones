@@ -85,6 +85,7 @@ private Q_SLOTS:
     void symmetricDragMovesBothSidesApart();
     void shrinkPullsTheColumnsIn();
     void endsWhereItBeganWithinAPixel();
+    void relayoutViewTravelIsWhatTheDragDidNotShow();
 
     // The class.
     void trackedOffsetsFollowTheCommittedFrame();
@@ -245,6 +246,31 @@ void TestResizeFollow::endsWhereItBeganWithinAPixel()
     QVERIFY(endsWhereItBegan(QRectF(410.4, 0, 399.6, 800), start));
     QVERIFY(!endsWhereItBegan(QRectF(410, 0, 420, 800), start));
     QVERIFY(!endsWhereItBegan(QRectF(), start));
+}
+
+// The relayout after a resize moves the view only as far as the resized
+// window still has to go. The symmetric resize left the window at its
+// centered place, so a centering of 150 px is already shown. A one-edge
+// resize that the strip centers after the release keeps its whole travel.
+void TestResizeFollow::relayoutViewTravelIsWhatTheDragDidNotShow()
+{
+    // Symmetric: the drag left the window at 400+800, where the batch puts it.
+    QCOMPARE(unshownViewTravel(150, QRectF(400, 8, 800, 884), QRect(400, 8, 800, 884), false), 0);
+    // Rounding of a fractional scale is no travel.
+    QCOMPARE(unshownViewTravel(150, QRectF(400.4, 8, 799.6, 884), QRect(400, 8, 800, 884), false), 0);
+    // A pixel between the frame of the drag and the target is no travel either.
+    QCOMPARE(unshownViewTravel(150, QRectF(401, 8, 799, 884), QRect(400, 8, 800, 884), false), 0);
+    QCOMPARE(unshownViewTravel(150, QRectF(399, 8, 801, 884), QRect(400, 8, 800, 884), false), 0);
+    QCOMPARE(unshownViewTravel(150, QRectF(402, 8, 798, 884), QRect(400, 8, 800, 884), false), 2);
+    // One edge: the window is at 550+650, and centering puts it at 475.
+    QCOMPARE(unshownViewTravel(75, QRectF(550, 8, 650, 884), QRect(475, 8, 650, 884), false), 75);
+    // Part shown: the client kept 20 px less than the symmetric size.
+    QCOMPARE(unshownViewTravel(150, QRectF(400, 8, 780, 884), QRect(410, 8, 780, 884), false), -10);
+    // A vertical strip reads the y axis.
+    QCOMPARE(unshownViewTravel(60, QRectF(8, 300, 800, 400), QRect(8, 240, 800, 400), true), 60);
+    QCOMPARE(unshownViewTravel(60, QRectF(8, 240, 800, 400), QRect(8, 240, 800, 400), true), 0);
+    // No view travel stays none, whatever the window does.
+    QCOMPARE(unshownViewTravel(0, QRectF(550, 8, 650, 884), QRect(475, 8, 650, 884), false), 0);
 }
 
 void TestResizeFollow::trackedOffsetsFollowTheCommittedFrame()
