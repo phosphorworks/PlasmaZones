@@ -8,6 +8,12 @@
 //                or fullscreen state, as winewayland.drv does. Other configures are acked, and the
 //                client keeps committing its own size.
 //   MODE obey    takes the size of every configure, as a normal client does.
+//   MODE aspect  answers every configure that names a width W with a frame of its own at a fixed
+//                16:9 aspect, as the Picture-in-Picture window of Firefox does: it takes only an
+//                odd width, so an even W gives W + 1, and its height is that width * 9 / 16. For
+//                an even column, the answer is one pixel wider, which the compositor treats as
+//                rounding, and much shorter than the column. A configure of its own size gives
+//                that size again.
 // The window starts at 640x480, and the app id is also its title.
 //   SIGUSR1      the client commits 640x480 again with no configure: it resizes itself.
 //   SIGUSR2      the client asks to be maximized (xdg_toplevel.set_maximized).
@@ -38,6 +44,7 @@ static int pendingWidth;
 static int pendingHeight;
 static int pendingStateful;
 static int obey;
+static int aspect;
 static int running = 1;
 static volatile sig_atomic_t selfResizeAsked;
 static volatile sig_atomic_t maximizeAsked;
@@ -168,9 +175,13 @@ static void surfaceConfigure(void* data, struct xdg_surface* xdgSurface, uint32_
 {
     (void)data;
     const int take = pendingWidth > 0 && pendingHeight > 0 && (pendingStateful || obey);
+    const int derive = aspect && pendingWidth > 0;
     fprintf(stderr, "configure %dx%d stateful=%d -> %s\n", pendingWidth, pendingHeight, pendingStateful,
-            take ? "take" : "keep");
-    if (take) {
+            derive ? "aspect" : (take ? "take" : "keep"));
+    if (derive) {
+        width = pendingWidth | 1;
+        height = width * 9 / 16 > 0 ? width * 9 / 16 : 1;
+    } else if (take) {
         width = pendingWidth;
         height = pendingHeight;
     }
@@ -191,11 +202,12 @@ static void onSignal(int sig)
 
 int main(int argc, char** argv)
 {
-    if (argc != 3 || (strcmp(argv[2], "ignore") && strcmp(argv[2], "obey"))) {
-        fprintf(stderr, "usage: %s APP_ID ignore|obey\n", argv[0]);
+    if (argc != 3 || (strcmp(argv[2], "ignore") && strcmp(argv[2], "obey") && strcmp(argv[2], "aspect"))) {
+        fprintf(stderr, "usage: %s APP_ID ignore|obey|aspect\n", argv[0]);
         return 2;
     }
     obey = !strcmp(argv[2], "obey");
+    aspect = !strcmp(argv[2], "aspect");
     struct sigaction action;
     memset(&action, 0, sizeof action);
     action.sa_handler = onSignal;
