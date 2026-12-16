@@ -244,6 +244,12 @@ fclaim-release-fullscreen-scroll fclaim-release.sh 1 - PZ_CLAIM_PATH=fullscreen 
 fclaim-release-output-tile fclaim-release.sh 2 - PZ_CLAIM_PATH=output PZ_FOWN_MODE=tile
 fclaim-release-output-scroll fclaim-release.sh 2 - PZ_CLAIM_PATH=output PZ_FOWN_MODE=scroll
 fown-visitor fown-visitor.sh 1 -
+fown-visitor-scroll fown-visitor.sh 1 - PZ_FOWN_MODE=scroll
+fown-visitor-maximize fown-visitor.sh 1 - PZ_FOWN_STATE=maximize
+fown-visitor-maximize-scroll fown-visitor.sh 1 - PZ_FOWN_STATE=maximize PZ_FOWN_MODE=scroll
+fown-open-maximized-snap fown-open-maximized.sh 1 - PZ_FOWN_MODE=snap
+fown-open-maximized-tile fown-open-maximized.sh 1 - PZ_FOWN_MODE=tile
+fown-open-maximized-scroll fown-open-maximized.sh 1 - PZ_FOWN_MODE=scroll
 fown-origin-removed fown-origin-removed.sh 1 -
 fown-restart-tile fown-restart.sh 1 - PZ_FOWN_MODE=tile
 fown-restart-scroll fown-restart.sh 1 - PZ_FOWN_MODE=scroll
