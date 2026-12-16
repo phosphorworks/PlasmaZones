@@ -1179,6 +1179,16 @@ void PlasmaZonesEffect::scheduleWaylandTileResizeNudge(KWin::EffectWindow* windo
         // for this tile, so that it reads the answer to the tiled configure: it
         // centers the window again if the client refuses that too.
         m_tilingHandler->rearmCentringForNudge(wid, target);
+        // The strip twin of that re-arm. A strip window is centered in its
+        // column only when its answer is read (readColumnAnswer), and the
+        // answer to its last offer is usually read already. The tiled
+        // configure puts the frame at the column's top-left corner. A client
+        // that keeps an aspect ratio refuses that configure too. It often
+        // commits the frame it had before at that corner. Then no frame change
+        // follows the untile, and the window stays at the top of its column.
+        // Owe the answer again, so that the commit watch reads the answer once
+        // KWin holds no tile for the window, and centers it.
+        oweColumnAnswerAgain(safeWindow.data(), wid, commandStamp);
         qCInfo(lcEffect) << "Wayland client ignored non-tiled resize for" << wid << "committed=" << currentFrame.size()
                          << "target=" << target << ", nudging via temporary KWin tile state";
         m_waylandTileNudgeActive.insert(safeWindow.data());
