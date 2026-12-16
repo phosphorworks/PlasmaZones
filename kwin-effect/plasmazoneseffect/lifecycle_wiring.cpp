@@ -899,9 +899,9 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
                                       qRound(eventMotion.effectiveDuration()), eventMotion.curve);
     });
 
-    // Reap any live desktop transition whose OUTGOING desktop is removed from the
-    // pager mid-switch: it captured a raw VirtualDesktop* in begin() that the
-    // deferred captureDesktop() still COMPARES (isOnDesktop) up to the
+    // Reap any live desktop transition that blends a desktop removed from the
+    // pager mid-switch: it holds a raw VirtualDesktop* from begin() that
+    // renderDesktopInto() still COMPARES (isOnDesktop) on every frame up to the
     // transition's duration later. It never derefs it, so this is not a crash
     // guard — a freed pointer must simply not linger and be matched against a
     // live desktop.
@@ -948,6 +948,7 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
         endShaderTransition(w);
         m_windowAnimator->removeAnimation(w);
         m_resizeFollow->forget(w);
+        m_desktopTransition.windowDeleted(w);
         if (m_idCaches.windowIdCache.contains(w)) {
             const QString cachedId = m_idCaches.windowIdCache.take(w);
             m_idCaches.windowIdReverse.remove(cachedId);

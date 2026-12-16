@@ -3,6 +3,10 @@
 
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
 /// The kinds of desktop transition leg and the pure decisions and data on
 /// them, with no KWin or GL type, so the unit tests can include this header
 /// from the effect tree.
@@ -65,5 +69,54 @@ struct SwitchSeedMemo
         valid = false;
     }
 };
+
+/// The most switch legs that retargets can keep under the live leg of one
+/// output. Each kept leg costs one more desktop render and one more blend for
+/// each frame, so a burst of switches keeps the newest legs only. Dropping the
+/// oldest leg can make a step in the picture, but that step is inside the
+/// outgoing side of every newer leg, which already moves away from it.
+inline constexpr std::size_t kMaxDisplacedSwitchLegs = 3;
+
+/// True when a new switch on an output continues from the leg that runs there
+/// (a retarget) instead of starting over. Only a Switch leg that is still in
+/// its lifetime (@p elapsedMs of @p durationMs) continues: the new leg blends
+/// from what that leg shows, so the picture has no jump. A peek leg blends
+/// other endpoints, and an expired leg already shows its incoming desktop
+/// alone.
+constexpr bool switchLegRetargets(DesktopLegKind live, std::int64_t elapsedMs, std::int64_t durationMs)
+{
+    return live == DesktopLegKind::Switch && elapsedMs < durationMs;
+}
+
+/// How many of the oldest displaced legs (@p legs, oldest first) to drop
+/// before the paint at @p nowMs. Each leg needs `startTimeMs` and
+/// `durationMs`. A displaced leg at the end of its lifetime shows its
+/// incoming desktop alone, so that leg and every leg under it no longer change
+/// the picture: the count reaches up to the newest expired leg. Over the cap
+/// (kMaxDisplacedSwitchLegs) the oldest legs go too.
+template<typename Leg>
+std::size_t displacedLegsToDrop(const std::vector<Leg>& legs, std::int64_t nowMs)
+{
+    std::size_t drop = legs.size() > kMaxDisplacedSwitchLegs ? legs.size() - kMaxDisplacedSwitchLegs : 0;
+    for (std::size_t i = legs.size(); i > drop; --i) {
+        if (nowMs - std::int64_t(legs[i - 1].startTimeMs) >= std::int64_t(legs[i - 1].durationMs)) {
+            drop = i;
+            break;
+        }
+    }
+    return drop;
+}
+
+/// True when a scene walk skips the window: the desktop pass holds a
+/// visibility reference on it (@p refHeld) only so that its client goes on
+/// drawing while it is on the outgoing side of a switch. The pass draws such a
+/// window itself, through its direct drive (@p directDrive). Any other walk
+/// must not draw it while it is off the current desktop, or it would show on
+/// the incoming side as well. A window that the user moved onto the current
+/// desktop is part of the scene again.
+constexpr bool desktopPassCullsWindow(bool refHeld, bool onCurrentDesktop, bool directDrive)
+{
+    return refHeld && !onCurrentDesktop && !directDrive;
+}
 
 } // namespace PlasmaZones

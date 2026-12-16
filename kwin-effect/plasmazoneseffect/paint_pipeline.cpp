@@ -462,7 +462,7 @@ void PlasmaZonesEffect::prePaintScreen(KWin::ScreenPrePaintData& data)
     // Same arm for the strip pass: while this output's view spring is live
     // with a pack armed, paintScreen replaces the scene with the decorated
     // capture, and the capture itself relies on this mask routing the scene
-    // through the generic infinite-region path (see captureLiveScene's
+    // through the generic infinite-region path (see renderLiveSceneInto's
     // region note — a damage-clipped capture goes black on any secondary
     // monitor).
     const bool stripOnThisOutput =
@@ -526,27 +526,30 @@ bool PlasmaZonesEffect::paintScreenImpl(const KWin::RenderTarget& renderTarget, 
     // While a desktop-switch transition is live for this output, paintOutput
     // draws the two-desktop blend into the screen target and returns true, so
     // the normal scene paint is skipped; otherwise this chains straight through.
-    // Hand the pointer pass's hide back BEFORE the switch paints, not after.
-    // The desktop pass replaces the whole frame and draws no cursor of its
-    // own, so releasing below — once it has already painted — costs the first
-    // frame of every switch its cursor. Gated on the manager's own per-output
-    // check, the same shape the strip arm below uses.
+    // Hand the pointer pass's and the strip pass's hides back BEFORE the
+    // switch paints, not after. The desktop pass takes KWin's cursor hidden
+    // itself and draws the cursor over its blend, and it refuses the hide while
+    // KWin already reports the cursor hidden, so a hide still held by either
+    // pass here would leave nobody drawing the pointer for the whole switch.
+    // The strip pass below is never reached for this output while the switch
+    // plays, so its hide for a still-live leg would not come back either.
+    // Gated on the manager's own per-output check, the same shape the strip
+    // arm below uses.
     if (m_desktopTransition.isRunningForOutput(screen)) {
         m_pointerPass.releaseCursorHide(screen);
+        m_stripTransition.releaseCursorHideForForeignPaint(screen);
+    } else {
+        // No leg paints this output, so KWin's own cursor must be back before
+        // its scene walk and before the strip and pointer passes, which refuse
+        // their own hide while the cursor is hidden. Without this, a pointer
+        // that moves from a switching output to this one is missing here
+        // until postPaintScreen gives the hide back.
+        m_desktopTransition.updateCursorHiding();
     }
     if (m_desktopTransition.paintOutput(renderTarget, viewport, mask, deviceRegion, screen)) {
-        // A desktop switch replaces this output's frame and draws no cursor
-        // of its own, and the strip pass below is never reached for it while
-        // the switch plays, so a hide the strip pass took for a still-live
-        // leg on this output has to be given back here or the pointer stays
-        // invisible for the whole switch.
-        m_stripTransition.releaseCursorHideForForeignPaint(screen);
-        // The pointer pass's hide is normally already back by now (above), but
-        // a switch that became live inside paintOutput itself has not passed
-        // that gate, so release again — it is idempotent.
-        // The switch painted this output's frame in full. That is a successful
-        // paint, not a failure — the normal scene walk is skipped on purpose.
-        m_pointerPass.releaseCursorHide(screen);
+        // The switch painted this output's frame in full, cursor included.
+        // That is a successful paint, not a failure. The normal scene walk is
+        // skipped on purpose.
         return true;
     }
     // paintOutput's false means "I did not take this frame", which normally sends
@@ -1302,6 +1305,13 @@ void PlasmaZonesEffect::prePaintWindow(KWin::RenderView* view, KWin::EffectWindo
             data.setTranslucent();
         }
     }
+    // An outgoing window of a desktop switch, made visible to the scene only
+    // so that its client keeps drawing: paintWindow skips it in every scene
+    // walk, so it must not occlude either, or the region behind it is never
+    // recomposited on an output that paints through the occlusion-culling path.
+    if (m_desktopTransition.cullsWindow(w, /*directDrive=*/false)) {
+        data.setTranslucent();
+    }
 
     const bool transformDriven =
         w && (m_windowAnimator->hasAnimation(w) || m_shaderManager.hasTransition(w) || m_restoreSuppress.contains(w));
@@ -1590,6 +1600,18 @@ bool PlasmaZonesEffect::paintWindowImpl(const KWin::RenderTarget& renderTarget, 
         if (w && scrollParkedOffscreen(w, getWindowId(w))) {
             return true;
         }
+    }
+
+    // Desktop-switch outgoing windows. The desktop pass holds a visibility
+    // reference on the windows of the desktop that a switch leaves, so that
+    // KWin does not suspend their clients while the switch still shows them.
+    // That also puts them in the scene walk, which must not draw them: they
+    // are off the current desktop, and the incoming side is rendered through
+    // that walk. The pass draws them itself, into the outgoing side, through
+    // the direct drive. A snapshot capture of one is per-window work and
+    // paints as usual.
+    if (!m_capturingSnapshot && m_desktopTransition.cullsWindow(w, m_directPaintCapture)) {
+        return true;
     }
 
     // Strip-pass capture exclusion. ORDER IS LOAD-BEARING: this block must
