@@ -10,10 +10,6 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Added
-
-- **The D-Bus method `windowRulesHeldOnRenumber`**: the Rules interface tells whether the last renumber of the desktops held the window rules, as it does while dynamic workspaces run. The settings app uses it.
-
 ### Changed
 
 - **Settings has a host tier**: the deep links, the single-instance claim and the loading of the translations of Settings now use only phosphor-libs and Qt. A build check stops the build when this part uses code of PlasmaZones.
@@ -24,20 +20,32 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Settings page addresses name their module**: a page address is now `<module>:<page>`, for example `plasmazones-settings --page placement:snapping-layouts` or `--page plasmazones:about`. An anchor of a PlasmaZones section on a placement page also names its module, for example `placement:general#plasmazones:gpuDevice`. The addresses of earlier versions, such as `snapping-layouts`, `about` or `general#gpuDevice`, still open the same pages.
 - **Settings discards unsaved changes when it ends without a close of its window**: when the session ends or the app quits in another way, Settings discards the unsaved changes. A close of the window still asks you first.
 
+### Fixed
+
+- **The shortcut overlay shows the saved shortcuts**: the overlay of Settings (`?`) lists the global shortcuts that are saved, which are the ones that work. Earlier, it showed a shortcut that you changed on a page and did not save yet. A shortcut that you cleared shows as "Unassigned", not as its default.
+
+## [3.6.4] - 2026-12-16
+
+### Added
+
+- **The D-Bus method `getVirtualDesktopIds` and the signal `virtualDesktopIdsChanged`**: the LayoutRegistry interface gives the stable ids of the virtual desktops in order. A client that keeps a desktop number uses them to follow a renumber.
+- **The D-Bus method `windowRulesHeldOnRenumber`**: the Rules interface tells whether the last renumber of the desktops held the window rules, as it does while dynamic workspaces run. The settings app uses it.
+
 ### Removed
 
 - **The D-Bus signal `windowDesktopMoveRequested`**: the WindowTracking interface no longer sends it. `windowWorkspaceMoveRequested` carries every desktop move, with the desktop's id.
 
 ### Fixed
 
-- **The scrolling strip stays still after you resize a centered column**: when the strip centers the focused column, a resize of a Wayland window moves both edges during the drag. The column is already centered at the release. The strip no longer starts a scroll for that centering at the release. Earlier, the resized column jumped to the side and slid back. With a strip animation such as strip-jelly on the scroll, all columns also wobbled for about a second.
 - **Desktop switch animations no longer freeze the pointer and the windows**: with a desktop switch animation (Settings → Appearance → Animations → Transitions → Desktop), the pointer earlier stopped until the switch ended. The windows of both desktops showed one still picture. Now the switch draws the pointer where it is. It draws both desktops again on each frame, as KWin's own Slide does. A switch during a switch now continues from the picture on the screen, with no jump.
-- **A window that opens maximized keeps its own workspace in scrolling and autotiling**: with "Maximized windows get their own workspace" on, an app that opens maximized now stays maximized on its own workspace. An example is a browser that remembers its maximized state. Earlier, the scrolling or autotiling mode took the maximize away at once. The window then went back to the workspace that it opened on, as a plain window.
-- **A floating window that you maximize fills the screen on its own workspace**: earlier, with "Maximized windows get their own workspace" on, a floating window on a scrolling or tiling screen moved to its own workspace. It kept its floating size and position there, while the maximize button showed it as maximized. The window now fills the screen there, and it goes back to its floating position when you restore it.
 - **A window opens beside a maximized scrolling column of its app, not as a tab of it**: earlier, when "Group windows of the same application as tabs" was on, a new window of the same app joined a maximized column as a tab. An example is a browser window for a link from another app. When "Maximized windows get their own workspace" was also on, that window then moved to a new workspace and back many times each second. The screen flickered, and new workspaces were added until the hint "Workspace limit reached." showed. The new window now opens in a column of its own, and the maximized window stays as it was.
-- **A window moved to a desktop lands on that desktop when another desktop goes**: the desktop move shortcut, a rule that sends a window to a desktop, and a move of a window across desktops now name the desktop by its id. Earlier, they named it by its number. When you or dynamic workspaces removed a desktop before the move took effect, the desktops after it took new numbers. The window then went to the desktop that took the old number. A snap assist after such a removal also shows the empty zones of the desktop where you dropped the window. A window that a rule sends to a desktop snaps on that desktop.
-- **The shortcut overlay shows the saved shortcuts**: the overlay of Settings (`?`) lists the global shortcuts that are saved, which are the ones that work. Earlier, it showed a shortcut that you changed on a page and did not save yet. A shortcut that you cleared shows as "Unassigned", not as its default.
+- **A window no longer opens floating because an earlier window of its app floated**: in the scrolling mode, the strip floats some windows by its own choice, for example a window that no column can hold. Earlier, when such a window closed, the next window of the same app opened floating at the closed window's place, on top of the strip. The next window now takes a column. When you float a window yourself, the next window of its app still opens floating.
+- **A window that opens maximized keeps its own workspace in scrolling and autotiling**: with "Maximized windows get their own workspace" on, an app that opens maximized now stays maximized on its own workspace. An example is a browser that remembers its maximized state. Earlier, the scrolling or autotiling mode took the maximize away at once. The window then went back to the workspace that it opened on, as a plain window.
+- **The scrolling strip stays still after you resize a centered column**: when the strip centers the focused column, a resize of a Wayland window moves both edges during the drag. The column is already centered at the release. The strip no longer starts a scroll for that centering at the release. Earlier, the resized column jumped to the side and slid back. With a strip animation such as strip-jelly on the scroll, all columns also wobbled for about a second.
+- **A floating window that you maximize fills the screen on its own workspace**: earlier, with "Maximized windows get their own workspace" on, a floating window on a scrolling or tiling screen moved to its own workspace. It kept its floating size and position there, while the maximize button showed it as maximized. The window now fills the screen there, and it goes back to its floating position when you restore it.
+- **A window moved to a desktop lands on that desktop when another desktop is removed**: the desktop move shortcut, a rule that sends a window to a desktop, and a move of a window across desktops now name the desktop by its id. Earlier, they named it by its number. When you or dynamic workspaces removed a desktop before the move took effect, the desktops after it took new numbers. The window then went to the desktop that took the old number. A snap assist after such a removal also shows the empty zones of the desktop where you dropped the window. A window that a rule sends to a desktop snaps on that desktop.
 - **Layouts stay with their desktop when a desktop is removed**: when you remove a virtual desktop, the desktops after it get lower numbers. A layout that you switched to on such a desktop now stays on that desktop. The virtual desktops that a layout shows on in the zone selector also move with their desktops. This applies to the saved layout and to a layout that is open in the editor. An undo in the editor restores the earlier choice of desktops in the new numbering. A layout choice on the Overview page of Settings that is not applied yet also stays with its desktop.
+- **Saved window state stays with its desktop when a desktop is removed**: a window on its own workspace goes back to the right desktop after a restart of the daemon, also when a desktop was removed before. The saved strips and window records are written again after a removal, so a restart reads them in the new numbering. A record of a removed desktop moves to the desktop that takes its windows. Before, it applied to all desktops.
 - **Unsaved rules stay with their desktop when a desktop is removed**: a rule that you edit on the Rules page and do not save yet follows its desktop to the new number. The page moves window rules only when the daemon moved them. When the daemon moves the saved rules, the notice that the rules changed while you were editing can show. It goes when the page finds that the daemon's rules match its own. A save can be in progress when a renumber moves a desktop that a rule in the save names. The page then sends the moved rules again. When the desktops change again during that second push, the save fails with a message, and you can save again.
 
 ## [3.6.3] - 2026-12-14
@@ -2941,7 +2949,8 @@ Initial packaged release. Wayland-only (X11 support removed). Requires KDE Plasm
 - Session restoration and rotation after login ([#66])
 - Window tracking: snap/restore behavior, zone clearing, startup timing, rotation zone ID matching, floating window exclusion
 
-[Unreleased]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.3...HEAD
+[Unreleased]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.4...HEAD
+[3.6.4]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.3...v3.6.4
 [3.6.3]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.2...v3.6.3
 [3.6.2]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.1...v3.6.2
 [3.6.1]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.0...v3.6.1
