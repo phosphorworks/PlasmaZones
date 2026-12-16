@@ -209,9 +209,14 @@ bool PlasmaZonesEffect::isActive() const
     // the corpse by the frozen offset). O(1); entries are bounded by corpse
     // lifetime (sole erase at windowDeleted).
     return m_dragTracker->isDragging() || m_windowAnimator->hasActiveAnimations() || !m_shaderManager.empty()
-        || !m_windowDecorations.isEmpty() || m_desktopTransition.isRunning()
-        || m_stripViewAnimator->hasActiveAnimations() || m_stripTransition.isRunning() || m_resizeFollow->isActive()
-        || m_stripTransition.holdsCursorHide() || m_scrollTabPainter->hasAnyIndicators()
+        || !m_windowDecorations.isEmpty()
+        || m_desktopTransition.isRunning()
+        // The desktop pass's cursor hide and its visibility references on the
+        // outgoing windows go back from postPaintScreen, one frame after the
+        // last leg: the same one-frame tail as the strip pass's hide below.
+        || m_desktopTransition.holdsCompositorState() || m_stripViewAnimator->hasActiveAnimations()
+        || m_stripTransition.isRunning() || m_resizeFollow->isActive() || m_stripTransition.holdsCursorHide()
+        || m_scrollTabPainter->hasAnyIndicators()
         || !m_scrollCorpseFreeze.isEmpty()
         // The POINTER pass, same two clauses and the same reasoning as the
         // strip pass's pair. `isLive()` is what puts the effect in the chain

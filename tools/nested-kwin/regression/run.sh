@@ -280,6 +280,15 @@ fscale-fixed-device-pixels fscale-fixed-device-pixels.sh 1 S
 fstrip-epoch-seed fstrip-epoch-seed.sh 1 -
 ffocus-covered-raise ffocus-covered-raise.sh 1 S
 fdesk-return-parked fdesk-return-parked.sh 1 S
+fdesk-live-slide fdesk-live-switch.sh 1 FS PZ_FDESK_PACK=desktop-slide
+fdesk-live-dissolve fdesk-live-switch.sh 1 FS PZ_FDESK_PACK=desktop-dissolve
+fdesk-live-crosszoom fdesk-live-switch.sh 1 FS PZ_FDESK_PACK=desktop-crosszoom
+fdesk-live-cube fdesk-live-switch.sh 1 FS PZ_FDESK_PACK=desktop-cube
+fdesk-live-retarget fdesk-live-switch.sh 1 FS PZ_FDESK_PACK=desktop-slide PZ_FDESK_RETARGET=1
+fdesk-live-return fdesk-live-switch.sh 1 FS PZ_FDESK_PACK=desktop-slide PZ_FDESK_RETARGET=1 PZ_FDESK_RETARGET_DESK=1
+fdesk-live-scroll fdesk-live-switch.sh 1 FS PZ_FDESK_PACK=desktop-slide PZ_FDESK_SCROLL=1
+fdesk-live-scroll-use fdesk-live-switch.sh 1 FS PZ_FDESK_PACK=desktop-slide PZ_FDESK_SCROLL=1 PZ_FDESK_ACTIVATE=1
+fdesk-live-kwin-slide fdesk-live-switch.sh 1 FS PZ_FDESK_PACK=none
 fdaemon-exit-parked fdaemon-exit-parked.sh 1 S
 ftab-close-parked ftab-close-parked.sh 1 S
 ftab-join-parked ftab-join-parked.sh 1 S
