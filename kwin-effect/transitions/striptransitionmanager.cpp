@@ -542,7 +542,7 @@ bool StripTransitionManager::paintOutput(const KWin::RenderTarget& renderTarget,
             m_effect->m_stripCaptureSkippedWindows.clear();
         });
         // Device-space region rooted at (0, 0) — the FBO's own space, not the
-        // output-positioned logical geometry; see captureLiveScene's note.
+        // output-positioned logical geometry; see DesktopTransitionManager::renderLiveSceneInto's note.
         // The pill blit inside this walk clips to the walk's own (full-FBO)
         // region. The effect's painted latch is deliberately NOT reset here,
         // unlike the desktop captures: this capture IS the presented frame

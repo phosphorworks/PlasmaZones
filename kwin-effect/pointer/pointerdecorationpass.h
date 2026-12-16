@@ -508,8 +508,8 @@ private:
     ///     leaves behind, and that copy is a pointer the user can see. The
     ///     counter does not say which, so the hide's OWNER decides: the
     ///     counter counts as "gone" unless this pass holds the hide itself,
-    ///     the strip pass does (m_foreignCursorDrawer, wired by the effect),
-    ///     or KWin's `shakecursor` is active. That effect is the only KWin
+    ///     the strip pass or the desktop pass does (m_foreignCursorDrawer,
+    ///     wired by the effect), or KWin's `shakecursor` is active. That effect is the only KWin
     ///     effect in 6.7 that calls hideCursor (zoom's scaled pointer no
     ///     longer does), and the version that read the bare counter made
     ///     shaking the mouse — the very gesture that draws the longest trail —

@@ -13,6 +13,7 @@
 #include <PhosphorAnimation/ProfilePaths.h>
 
 #include <effect/effecthandler.h>
+#include <effect/effectwindow.h>
 #include <core/output.h>
 #include <core/rendertarget.h>
 #include <core/renderviewport.h>
@@ -32,10 +33,10 @@
 #include <cmath>
 
 // The drive part of DesktopTransitionManager: resolve a pack, start a
-// transition, blend a frame. The other three parts of the class live beside it —
-// captureDesktop / captureLiveScene / capturePeekWindowsScene and their shared
-// compositeWindowsInto tail (plus the texture allocation and format helpers
-// they share) in desktoptransitioncapture.cpp,
+// transition, blend a frame, draw the cursor over it. The other three parts of
+// the class live beside it: ensureEndpointTexture, renderDesktopInto,
+// renderLiveSceneInto, renderPeekWindowsSceneInto and their shared
+// compositeWindowsInto tail in desktoptransitioncapture.cpp,
 // compiledShader (the pack-source → GLShader assembly) in
 // desktoptransitionshader.cpp, and the settle / reap / removal / release
 // handlers in desktoptransitionteardown.cpp.
@@ -46,6 +47,7 @@ namespace PlasmaZones {
 // transitionpasshelpers.cpp when the strip pass grew identical needs; their
 // rationale lives on their declarations there.
 using TransitionPass::drawOutputQuad;
+using TransitionPass::drawSceneCursor;
 using TransitionPass::translatePackParams;
 
 DesktopTransitionManager::DesktopTransitionManager(PlasmaZonesEffect* effect)
@@ -204,13 +206,42 @@ void DesktopTransitionManager::begin(KWin::VirtualDesktop* from, KWin::VirtualDe
         m_peekDesktopCache.erase(screen);
         OutputTransition tr = proto;
         tr.from = from;
+        tr.to = to;
         tr.switchDelta = switchDelta;
+        // A switch during a switch continues from the picture on the screen.
+        // The live leg, and the legs it displaced in turn, go on blending
+        // under the new one as its outgoing side, so the new leg starts at
+        // exactly what was shown, and nothing jumps back to a fresh picture of
+        // the desktop the old leg was heading to. Only a live Switch leg
+        // retargets (see switchLegRetargets). A peek leg blends other
+        // endpoints and is replaced, as before.
+        const auto live = m_active.find(screen);
+        if (live != m_active.end()
+            && switchLegRetargets(live->second.kind, proto.startTimeMs - live->second.startTimeMs,
+                                  live->second.durationMs)) {
+            OutputTransition displaced = std::move(live->second);
+            tr.displaced = std::move(displaced.displaced);
+            displaced.displaced.clear();
+            tr.displaced.push_back(std::move(displaced));
+            // Over the cap the oldest legs go now: displacedLegsToDrop gives
+            // the cap count at least, whatever their lifetimes.
+            const std::size_t drop = displacedLegsToDrop(tr.displaced, proto.startTimeMs);
+            tr.displaced.erase(tr.displaced.begin(), tr.displaced.begin() + std::ptrdiff_t(drop));
+        }
         m_active.insert_or_assign(screen, std::move(tr));
     }
 
     if (m_active.empty()) {
         return;
     }
+
+    // Keep the clients of the outgoing desktop drawing while the switch shows
+    // them, as KWin's Slide does: a window off the current desktop is
+    // invisible to the scene, and KWin suspends its client. The reference
+    // makes the window visible to the scene again, so paintWindow keeps it
+    // out of every scene walk (cullsWindow) and only the outgoing render draws
+    // it.
+    refOutgoingWindows(from, outputs);
 
     // Claim the screen so KWin's built-in Slide (and Overview/Cube) bow out —
     // they check activeFullScreenEffect() in their desktopChanged handlers. This
@@ -575,6 +606,84 @@ bool DesktopTransitionManager::paintOutput(const KWin::RenderTarget& renderTarge
             return false;
         }
     }
+    // The peek SHOW leg is the hide leg played BACKWARDS (see legProgress):
+    // same endpoints, progress running 1 → 0.
+    const float t = legProgress(tr, nowMs);
+
+    // Compile BEFORE rendering the endpoints. Each endpoint renders the entire
+    // stacking order, so doing it first would burn two full-screen renders only
+    // to throw them away when the shader turns out not to compile.
+    // compiledShader()'s failure sentinel stops a broken pack being
+    // RE-COMPILED, not re-rendered, so that waste would repeat on every desktop
+    // switch for the rest of the session.
+    CompiledDesktopShader* cs = compiledShader(tr.effectId);
+    if (!cs || !cs->shader) {
+        // Compile failed — abandon the transition rather than paint a black
+        // screen; the normal scene paints the settled desktop.
+        //
+        // Drop the cache entry like the other never-painted show-leg exits: we
+        // are ahead of the endpoint block, so a PeekShow here has not consumed
+        // it, and compiledShader caches the failure as a sentinel — the next
+        // hide leg abandons at this same line and never re-seeds, so the
+        // texture would stay pinned for the rest of the session.
+        if (tr.kind == Kind::PeekShow && !tr.captured) {
+            m_peekDesktopCache.erase(screen);
+        }
+        endOutput(screen);
+        return false;
+    }
+
+    // Hide KWin's cursor BEFORE the incoming side is rendered. The scene walk
+    // draws the overlay item (the cursor) last, so a cursor that is shown
+    // would be inside that render, moved and faded by the pack with the
+    // desktop. The cursor is drawn sharp at the end of this paint instead.
+    // The overlay also holds the icon of a drag. A drag icon held across a
+    // switch stays in the incoming render and moves with the desktop. This
+    // is accepted. Placed after the compile check, so that abandon cannot
+    // strand the hide. Every abandon below goes through endOutput, which
+    // gives the hide back when no live leg is left under the pointer.
+    hideCursorForPass(screen);
+
+    if (!renderEndpoints(tr, mask, screen, renderTarget, viewport)) {
+        // An endpoint could not be rendered. Same abandon path.
+        endOutput(screen);
+        return false;
+    }
+
+    const ShaderInternal::ScopedGlState glStateGuard;
+    // Draw into the framebuffer KWin handed us, sized to that target, instead of
+    // assuming the default backbuffer at the device origin. Under a non-default
+    // render target (HDR / color-management intermediate) the target FB is
+    // authoritative; on the common path it is the output's device-sized backbuffer.
+    // iResolution stays the OUTPUT device resolution (what the packs do
+    // aspect/texel maths against), independent of the draw target's pixel size —
+    // the quad rotates the result as a unit, so the packs still reason in logical
+    // orientation.
+    KWin::GLFramebuffer* const targetFb = renderTarget.framebuffer();
+    if (targetFb) {
+        KWin::GLFramebuffer::pushFramebuffer(targetFb);
+    }
+    // Guarded, not popped at the tail, matching the strip pass's identical tail. A throw
+    // between here and there would otherwise leave KWin's framebuffer stack pushed for the
+    // rest of the session, and ScopedGlState does not cover the framebuffer binding.
+    const auto popTargetFb = qScopeGuard([targetFb] {
+        if (targetFb) {
+            KWin::GLFramebuffer::popFramebuffer();
+        }
+    });
+    drawBlend(*cs, tr, t, viewport, targetFb ? targetFb->size() : viewport.deviceSize());
+
+    // Last draw of the pass: the cursor, above the blend, where KWin's own
+    // overlay item would have put it had this pass not replaced the paint.
+    // Shared with the strip pass and the pointer pass.
+    if (m_cursorHidden && cursorOnOutput(screen)) {
+        drawSceneCursor(renderTarget, viewport, m_effect->currentPassRenderDevice());
+    }
+    return true;
+}
+
+float DesktopTransitionManager::legProgress(OutputTransition& tr, qint64 nowMs)
+{
     // Ease the linear time progress through the per-event timing curve (resolved
     // global → desktop → leaf at begin time; both legs are windowless events,
     // so the callers pass an empty WindowQuery and the rule layer is skipped),
@@ -589,13 +698,14 @@ bool DesktopTransitionManager::paintOutput(const KWin::RenderTarget& renderTarge
     // The show leg's 1 - easedT MIRRORS that range rather than widening it, so
     // a spring's overshoot past 1 drives its t negative — the exact mirror of
     // the hide leg overshooting past 1. lastPaintTimeMs is advanced here, once
-    // per output paint tick.
+    // per paint tick of the leg (a displaced leg is ticked by the paint of the
+    // leg above it).
     // durationMs is guaranteed >= Limits::MinAnimationDurationMs by
     // resolveTransitionLifetimeMs in begin(), so the divisor is always positive.
-    const qreal linearT = qBound<qreal>(0.0, qreal(elapsed) / qreal(tr.durationMs), 1.0);
+    const qreal linearT = qBound<qreal>(0.0, qreal(nowMs - tr.startTimeMs) / qreal(tr.durationMs), 1.0);
     // Shared with the per-window transition paint; see easeProgress for the dt
     // cap and the stateful/stateless split. This is the site that OWNS the
-    // stateful curve's single per-frame step for this output.
+    // stateful curve's single per-frame step for this leg.
     const qreal easedT = ShaderInternal::easeProgress(tr.progressCurve.get(), tr.progressCurveState, tr.lastPaintTimeMs,
                                                       nowMs, linearT, /*stepCurve=*/true);
     tr.lastPaintTimeMs = nowMs;
@@ -608,98 +718,142 @@ bool DesktopTransitionManager::paintOutput(const KWin::RenderTarget& renderTarge
     // to reveal static windows, where a reverse correctly grows the windows
     // back. Matches windowaperture's own return leg (redirect Backward) and
     // the packs' documented "FROM is always the windows scene" contract.
-    const float t = float(tr.kind == Kind::PeekShow ? 1.0 - easedT : easedT);
+    return float(tr.kind == Kind::PeekShow ? 1.0 - easedT : easedT);
+}
 
-    // Compile BEFORE capturing. Each capture allocates an output-sized texture and
-    // renders the entire stacking order, so doing it first would burn two
-    // full-screen captures only to throw them away when the shader turns out not
-    // to compile. compiledShader()'s failure sentinel stops a broken pack being
-    // RE-COMPILED, not re-captured, so that waste would repeat on every desktop
-    // switch for the rest of the session.
-    CompiledDesktopShader* cs = compiledShader(tr.effectId);
-    if (!cs || !cs->shader) {
-        // Compile failed — abandon the transition rather than paint a black
-        // screen; the normal scene paints the settled desktop.
-        //
-        // Drop the cache entry like the other never-painted show-leg exits: we
-        // are ahead of the capture block, so a PeekShow here has not consumed
-        // it, and compiledShader caches the failure as a sentinel — the next
-        // hide leg abandons at this same line and never re-seeds, so the
-        // texture would stay pinned for the rest of the session.
-        if (tr.kind == Kind::PeekShow && !tr.captured) {
-            m_peekDesktopCache.erase(screen);
+bool DesktopTransitionManager::renderEndpoints(OutputTransition& tr, int mask, KWin::LogicalOutput* screen,
+                                               const KWin::RenderTarget& renderTarget,
+                                               const KWin::RenderViewport& viewport)
+{
+    // Every endpoint is rendered again on EVERY paint, not once at the first
+    // one. A capture taken once and blended for the whole leg froze the screen:
+    // clients drew, windows moved and the cursor went on, but nothing of it
+    // reached the screen until the leg ended. Rendering both sides each frame
+    // is what KWin's Slide does by drawing the live windows translated; the
+    // packs need the two desktops as textures, so they are rendered into the
+    // leg's own textures, which stay allocated for the leg.
+    switch (tr.kind) {
+    case Kind::Switch: {
+        // The displaced legs first, oldest first. Those whose lifetime ran
+        // out show their incoming desktop alone, so they and every leg under
+        // them drop out of the chain (displacedLegsToDrop).
+        const qint64 nowMs = ShaderInternal::shaderClockNowMs();
+        const std::size_t drop = displacedLegsToDrop(tr.displaced, nowMs);
+        tr.displaced.erase(tr.displaced.begin(), tr.displaced.begin() + std::ptrdiff_t(drop));
+        // A displaced leg whose pack no longer compiles (the cache was
+        // invalidated and the pack removed or broken) cannot blend. It and
+        // the legs under it drop out, as expired legs do, and the leg above it
+        // blends from its own outgoing desktop. The live leg goes on.
+        std::vector<const CompiledDesktopShader*> legShaders;
+        legShaders.reserve(tr.displaced.size());
+        for (const OutputTransition& leg : tr.displaced) {
+            const CompiledDesktopShader* const legShader = compiledShader(leg.effectId);
+            if (!legShader || !legShader->shader) {
+                legShaders.clear(); // this leg and every leg under it drop
+                continue;
+            }
+            legShaders.push_back(legShader);
         }
-        endOutput(screen);
-        return false;
+        tr.displaced.erase(tr.displaced.begin(),
+                           tr.displaced.begin() + std::ptrdiff_t(tr.displaced.size() - legShaders.size()));
+        // Every texture of the chain before the first draw. A leg's blend
+        // writes into the fromTex of the leg above it, which must already have
+        // the size and format of this pass: a leg displaced before its first
+        // paint has no texture yet, and a texture replaced after the write
+        // would lose it.
+        if (!ensureEndpointTexture(tr.fromTex, renderTarget, viewport)
+            || !ensureEndpointTexture(tr.toTex, renderTarget, viewport)) {
+            return false;
+        }
+        for (OutputTransition& leg : tr.displaced) {
+            if (!ensureEndpointTexture(leg.fromTex, renderTarget, viewport)
+                || !ensureEndpointTexture(leg.toTex, renderTarget, viewport)) {
+                return false;
+            }
+        }
+        for (std::size_t i = 0; i < tr.displaced.size(); ++i) {
+            OutputTransition& leg = tr.displaced[i];
+            // The oldest leg blends from its own outgoing desktop. Every other
+            // leg blends from the leg under it, which rendered into its
+            // fromTex on the previous turn of this loop.
+            if (i == 0 && !renderDesktopInto(leg.fromTex.get(), leg.from, screen, renderTarget)) {
+                return false;
+            }
+            // A displaced leg's incoming desktop is not the live scene (the
+            // live leg's is), so it is rendered window by window like an
+            // outgoing one.
+            if (!renderDesktopInto(leg.toTex.get(), leg.to, screen, renderTarget)) {
+                return false;
+            }
+            KWin::GLTexture* const target =
+                i + 1 < tr.displaced.size() ? tr.displaced[i + 1].fromTex.get() : tr.fromTex.get();
+            if (!blendInto(target, *legShaders[i], leg, legProgress(leg, nowMs), screen, renderTarget)) {
+                return false;
+            }
+        }
+        // With no displaced leg, the outgoing side is the outgoing desktop,
+        // rendered window by window: it is no longer current, so its windows
+        // are not in the scene walk. The incoming side IS the live scene, so it
+        // is rendered through effects->paintScreen.
+        if (tr.displaced.empty() && !renderDesktopInto(tr.fromTex.get(), tr.from, screen, renderTarget)) {
+            return false;
+        }
+        if (!renderLiveSceneInto(tr.toTex.get(), mask, screen, renderTarget)) {
+            return false;
+        }
+        break;
     }
-
-    // Deferred capture (once), per kind.
-    if (!tr.captured) {
-        switch (tr.kind) {
-        case Kind::Switch:
-            // The OUTGOING desktop is no longer current, so its windows are
-            // reconstructed via the per-window composite. The INCOMING desktop
-            // IS the live scene now, so it is captured via effects->paintScreen
-            // — drawWindow on the current desktop's already-visible windows
-            // renders black.
-            tr.fromTex = captureDesktop(tr.from, screen, renderTarget, viewport);
-            // Gated on the FROM endpoint, the same way the PeekHide arm below
-            // gates its second capture: a null fromTex abandons the transition
-            // 15 lines down, so rendering a full scene pass for the TO endpoint
-            // first is work thrown away. It matters more on 6.8, where the two
-            // captures can fail for the same underlying reason.
-            if (tr.fromTex) {
-                tr.toTex = captureLiveScene(mask, screen, renderTarget, viewport);
-            }
-            break;
-        case Kind::PeekHide:
-            // TO first: the live scene as-is, which with the windows hidden IS
-            // the bare desktop (wallpaper + docks). Shared into the per-output
-            // cache so the later show leg has a FROM endpoint it can no longer
-            // capture itself. FROM = the windows scene, reconstructed as that
-            // same bare desktop (blitted in as the base layer) + the hidden
-            // windows composited back on top — see capturePeekWindowsScene for
-            // why a live capture cannot include them this frame.
-            tr.toTex = captureLiveScene(mask, screen, renderTarget, viewport);
-            if (tr.toTex) {
-                tr.fromTex = capturePeekWindowsScene(tr.toTex.get(), mask, screen, renderTarget, viewport);
-                // Seed the cache only once BOTH captures succeed. A failed FROM
-                // composite abandons this leg below, and a cache entry seeded by
-                // a leg that never blended would hand the next show leg a bare
-                // desktop whose paired hide leg never painted — the cache's
-                // invariant is that a hide leg actually ran against it.
-                if (tr.fromTex) {
-                    m_peekDesktopCache[screen] = tr.toTex;
-                }
-            }
-            // A null toTex abandons the transition below — no point rendering
-            // the FROM composite (a full scene pass) just to throw it away.
-            break;
-        case Kind::PeekShow: {
+    case Kind::PeekHide:
+        // TO first: the live scene as-is, which with the windows hidden IS
+        // the bare desktop (wallpaper + docks). Shared into the per-output
+        // cache so the later show leg has a FROM endpoint it can no longer
+        // render itself. FROM = the windows scene, reconstructed as that
+        // same bare desktop (blitted in as the base layer) + the hidden
+        // windows composited back on top — see renderPeekWindowsSceneInto for
+        // why a live capture cannot include them.
+        if (!ensureEndpointTexture(tr.toTex, renderTarget, viewport)
+            || !renderLiveSceneInto(tr.toTex.get(), mask, screen, renderTarget)) {
+            return false;
+        }
+        if (!ensureEndpointTexture(tr.fromTex, renderTarget, viewport)
+            || !renderPeekWindowsSceneInto(tr.fromTex.get(), tr.toTex.get(), mask, screen, renderTarget)) {
+            return false;
+        }
+        // Seed the cache only once BOTH endpoints rendered. A failed FROM
+        // composite abandons this leg, and a cache entry seeded by a leg that
+        // never blended would hand the next show leg a bare desktop whose
+        // paired hide leg never painted — the cache's invariant is that a hide
+        // leg actually ran against it. Set on every frame, so the show leg
+        // gets the newest bare desktop (and a texture that ensureEndpointTexture
+        // replaced).
+        m_peekDesktopCache[screen] = tr.toTex;
+        break;
+    case Kind::PeekShow:
+        if (!tr.captured) {
             // Endpoints are IDENTICAL to the hide leg — FROM = the windows
             // scene (live: KWin unhid the windows before showingDesktopChanged
-            // fired, so a plain live capture has them), TO = the hide leg's
+            // fired, so a plain live render has them), TO = the hide leg's
             // cached bare desktop — because this leg reverses TIME rather than
-            // swapping textures (see the t computation above). The cache entry
-            // is single-consumption, taken out of the map here whatever
-            // happens next: a bare desktop is only valid for the show leg that
-            // immediately follows its hide leg (the next hide re-seeds it),
-            // and holding an output-sized GPU texture between peeks buys
-            // nothing. It must also still match this frame's capture geometry
-            // — an output scale/mode change or an HDR format flip between the
-            // legs makes it unusable, in which case the null toTex below
-            // abandons the transition and the restored windows appear
-            // instantly (KWin's default). Validation is deliberately size +
-            // internalFormat only; two staleness classes are accepted rather
-            // than chased. A color-space change on the SAME format (an SDR
-            // brightness tweak mid-peek) blends a slightly stale-space desktop
-            // for one leg, which is not worth carrying a ColorDescription per
-            // entry. And the capture is AGE-blind: a peek held over a
-            // slideshow wallpaper or a clock widget replays that content as it
-            // was at the hide leg, so the show leg's first frame rewinds it
-            // and settles forward to live. Neither is fixable at reasonable
-            // cost — the bare desktop genuinely cannot be re-captured behind
-            // the restored windows.
+            // swapping textures (see legProgress). The cache entry is
+            // single-consumption, taken out of the map here whatever happens
+            // next: a bare desktop is only valid for the show leg that
+            // immediately follows its hide leg (the next hide re-seeds it), and
+            // holding an output-sized GPU texture between peeks buys nothing.
+            // It must also still match this frame's geometry — an output
+            // scale/mode change or an HDR format flip between the legs makes it
+            // unusable, in which case the null toTex abandons the transition
+            // and the restored windows appear instantly (KWin's default).
+            // Validation is deliberately size + internalFormat only; two
+            // staleness classes are accepted rather than chased. A color-space
+            // change on the SAME format (an SDR brightness tweak mid-peek)
+            // blends a slightly stale-space desktop for one leg, which is not
+            // worth carrying a ColorDescription per entry. And the bare desktop
+            // is the one TEXTURE of the peek that is not live: a peek held over
+            // a slideshow wallpaper or a clock widget replays that content as
+            // it was at the end of the hide leg, so the show leg's first frame
+            // rewinds it and settles forward to live. Neither is fixable at
+            // reasonable cost — the bare desktop genuinely cannot be rendered
+            // behind the restored windows.
             std::shared_ptr<KWin::GLTexture> desktopTex;
             const auto cachedIt = m_peekDesktopCache.find(screen);
             if (cachedIt != m_peekDesktopCache.end()) {
@@ -717,52 +871,37 @@ bool DesktopTransitionManager::paintOutput(const KWin::RenderTarget& renderTarge
                 }
             }
             tr.toTex = desktopTex;
-            tr.fromTex = desktopTex
-                ? std::shared_ptr<KWin::GLTexture>(captureLiveScene(mask, screen, renderTarget, viewport))
-                : nullptr;
-            break;
+            tr.captured = true;
         }
+        // The bare desktop cannot be rendered again, so a later pass of
+        // another size (a screenshot) abandons the leg, as a mismatch at the
+        // first paint does. A pass of another format with the same size
+        // blends the cached texture as it is, the staleness accepted above.
+        if (!tr.toTex || tr.toTex->size() != viewport.deviceSize()) {
+            return false;
         }
-        tr.captured = true;
+        if (!ensureEndpointTexture(tr.fromTex, renderTarget, viewport)
+            || !renderLiveSceneInto(tr.fromTex.get(), mask, screen, renderTarget)) {
+            return false;
+        }
+        break;
     }
-    if (!tr.fromTex || !tr.toTex) {
-        // Capture failed — same abandon path.
-        endOutput(screen);
-        return false;
-    }
+    tr.captured = true;
+    return tr.fromTex && tr.toTex;
+}
 
+void DesktopTransitionManager::drawBlend(const CompiledDesktopShader& cs, OutputTransition& tr, float t,
+                                         const KWin::RenderViewport& viewport, const QSize& targetSize)
+{
     // The output's device size in LOGICAL orientation (scaledRenderRect().size(),
-    // offset-independent). Same source the capture textures are allocated from, so
+    // offset-independent). Same source the endpoint textures are allocated from, so
     // iResolution, the packs' aspect/texel maths and the sampled textures cannot
     // disagree by a rounding pixel.
     const QSize deviceSize = viewport.deviceSize();
-
-    const ShaderInternal::ScopedGlState glStateGuard;
-    // Draw into the framebuffer KWin handed us, sized to that target, instead of
-    // assuming the default backbuffer at the device origin. Under a non-default
-    // render target (HDR / color-management intermediate) the target FB is
-    // authoritative; on the common path it is the output's device-sized backbuffer,
-    // so this matches the previous behavior there. iResolution below stays the
-    // OUTPUT device resolution (what the packs do aspect/texel maths against),
-    // independent of the draw target's pixel size — the quad now rotates the
-    // result as a unit, so the packs still reason in logical orientation.
-    KWin::GLFramebuffer* const targetFb = renderTarget.framebuffer();
-    if (targetFb) {
-        KWin::GLFramebuffer::pushFramebuffer(targetFb);
-    }
-    // Guarded, not popped at the tail, matching the strip pass's identical tail. A throw
-    // between here and there would otherwise leave KWin's framebuffer stack pushed for the
-    // rest of the session, and ScopedGlState does not cover the framebuffer binding.
-    const auto popTargetFb = qScopeGuard([targetFb] {
-        if (targetFb) {
-            KWin::GLFramebuffer::popFramebuffer();
-        }
-    });
-    const QSize targetSize = targetFb ? targetFb->size() : deviceSize;
     glViewport(0, 0, targetSize.width(), targetSize.height());
-    glDisable(GL_BLEND); // the blend of two opaque desktops is itself opaque — replace the screen
+    glDisable(GL_BLEND); // the blend of two opaque desktops is itself opaque — replace the target
 
-    KWin::ShaderBinder binder(cs->shader.get());
+    KWin::ShaderBinder binder(cs.shader.get());
     // Project the quad through KWin's own matrix. It folds in
     // RenderTarget::transform() — the output rotation/flip combined with the
     // buffer's FlipY — and the render offset. Without it a rotated output blends
@@ -770,49 +909,49 @@ bool DesktopTransitionManager::paintOutput(const KWin::RenderTarget& renderTarge
     // desktops paint unrotated and anisotropically stretched for the whole switch.
     // KWin resolves this uniform by name, so the enum setter works on a
     // generateCustomShader program (same as the surface layers do).
-    cs->shader->setUniform(KWin::GLShader::Mat4Uniform::ModelViewProjectionMatrix, viewport.projectionMatrix());
-    if (cs->iTimeLoc >= 0) {
-        cs->shader->setUniform(cs->iTimeLoc, t);
+    cs.shader->setUniform(KWin::GLShader::Mat4Uniform::ModelViewProjectionMatrix, viewport.projectionMatrix());
+    if (cs.iTimeLoc >= 0) {
+        cs.shader->setUniform(cs.iTimeLoc, t);
     }
-    if (cs->iResolutionLoc >= 0) {
-        cs->shader->setUniform(cs->iResolutionLoc, QVector2D(float(deviceSize.width()), float(deviceSize.height())));
+    if (cs.iResolutionLoc >= 0) {
+        cs.shader->setUniform(cs.iResolutionLoc, QVector2D(float(deviceSize.width()), float(deviceSize.height())));
     }
     // Monotonic frame counter for glitch-style packs. Advance after the upload
     // so the first painted frame is iFrame == 0, matching the per-window path's
     // zero-based leg frame.
-    if (cs->iFrameLoc >= 0) {
-        cs->shader->setUniform(cs->iFrameLoc, tr.frameCount);
+    if (cs.iFrameLoc >= 0) {
+        cs.shader->setUniform(cs.iFrameLoc, tr.frameCount);
     }
     ++tr.frameCount;
-    if (cs->iLegSeedLoc >= 0) {
-        cs->shader->setUniform(cs->iLegSeedLoc, tr.legSeed);
+    if (cs.iLegSeedLoc >= 0) {
+        cs.shader->setUniform(cs.iLegSeedLoc, tr.legSeed);
     }
     // Actual switch direction (grid delta + unit vector) for packs that follow
     // the navigation instead of a fixed configured direction.
-    if (cs->iSwitchDeltaLoc >= 0) {
-        cs->shader->setUniform(cs->iSwitchDeltaLoc, tr.switchDelta);
+    if (cs.iSwitchDeltaLoc >= 0) {
+        cs.shader->setUniform(cs.iSwitchDeltaLoc, tr.switchDelta);
     }
     // The p_<name> pack parameters (slide direction, dissolve scale, etc.).
     for (int slot = 0; slot < PhosphorAnimationShaders::AnimationShaderContract::kMaxCustomParams; ++slot) {
-        if (cs->customParamsLoc[slot] >= 0) {
-            cs->shader->setUniform(cs->customParamsLoc[slot], tr.customParams[slot]);
+        if (cs.customParamsLoc[slot] >= 0) {
+            cs.shader->setUniform(cs.customParamsLoc[slot], tr.customParams[slot]);
         }
     }
     // Color params (customColors[N]) — the pool a `"type":"color"` pack param's
     // p_<name> define resolves to. Bound here so desktop packs get tunable
     // colors, at parity with the per-window transition and surface contracts.
     for (int slot = 0; slot < PhosphorAnimationShaders::AnimationShaderContract::kMaxCustomColors; ++slot) {
-        if (cs->customColorsLoc[slot] >= 0) {
-            cs->shader->setUniform(cs->customColorsLoc[slot], tr.customColors[slot]);
+        if (cs.customColorsLoc[slot] >= 0) {
+            cs.shader->setUniform(cs.customColorsLoc[slot], tr.customColors[slot]);
         }
     }
-    if (cs->iFromDesktopLoc >= 0) {
-        cs->shader->setUniform(cs->iFromDesktopLoc, 0);
+    if (cs.iFromDesktopLoc >= 0) {
+        cs.shader->setUniform(cs.iFromDesktopLoc, 0);
         glActiveTexture(GL_TEXTURE0);
         tr.fromTex->bind();
     }
-    if (cs->iToDesktopLoc >= 0) {
-        cs->shader->setUniform(cs->iToDesktopLoc, 1);
+    if (cs.iToDesktopLoc >= 0) {
+        cs.shader->setUniform(cs.iToDesktopLoc, 1);
         glActiveTexture(GL_TEXTURE1);
         tr.toTex->bind();
     }
@@ -820,24 +959,105 @@ bool DesktopTransitionManager::paintOutput(const KWin::RenderTarget& renderTarge
 
     drawOutputQuad(viewport);
 
-    // Unbind both capture units. ScopedGlState restores the active-unit ENUM, not
-    // the BINDINGS, so without this the two capture textures stay bound for the
+    // Unbind both endpoint units. ScopedGlState restores the active-unit ENUM, not
+    // the BINDINGS, so without this the two endpoint textures stay bound for the
     // rest of KWin's frame — and then endOutput() (or the wall-clock reap) deletes
     // them. glDeleteTextures only clears the binding on the CURRENTLY ACTIVE unit,
     // so a name bound to any other unit survives as a dangling reference and
-    // sampling it is undefined (black on most drivers). Every other bind site in
-    // the effect is meticulous about this; this one was the hole.
-    if (cs->iToDesktopLoc >= 0) {
+    // sampling it is undefined (black on most drivers). A displaced leg's blend
+    // also writes into a texture that the next draw samples, which a stale
+    // binding on another unit would turn into a feedback loop.
+    if (cs.iToDesktopLoc >= 0) {
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, 0);
     }
-    if (cs->iFromDesktopLoc >= 0) {
+    if (cs.iFromDesktopLoc >= 0) {
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, 0);
     }
     glActiveTexture(GL_TEXTURE0);
+}
 
+bool DesktopTransitionManager::blendInto(KWin::GLTexture* target, const CompiledDesktopShader& cs, OutputTransition& tr,
+                                         float t, KWin::LogicalOutput* screen, const KWin::RenderTarget& outputTarget)
+{
+    if (!target || !tr.fromTex || !tr.toTex) {
+        return false;
+    }
+    const ShaderInternal::ScopedGlState glStateGuard;
+    KWin::GLFramebuffer fbo(target);
+    if (!fbo.valid()) {
+        return false;
+    }
+    // The same target and viewport the endpoint renders build (see
+    // renderDesktopInto), so the blend lands in the texture in the orientation
+    // and color space of a capture, and the leg above samples it as one.
+    KWin::RenderTarget renderTarget(&fbo, outputTarget.colorDescription());
+    KWin::RenderViewport viewport(screen->geometryF(), screen->scale(), renderTarget, QPoint());
+    KWin::GLFramebuffer::pushFramebuffer(&fbo);
+    const auto popFbo = qScopeGuard([] {
+        KWin::GLFramebuffer::popFramebuffer();
+    });
+    drawBlend(cs, tr, t, viewport, target->size());
     return true;
+}
+
+bool DesktopTransitionManager::cursorOnOutput(KWin::LogicalOutput* screen)
+{
+    // screenAt, not geometryF().contains(): QRectF::contains includes the
+    // right and bottom edges, so a pointer on a shared boundary would read as
+    // on BOTH outputs. The strip pass and the pointer pass use the same rule.
+    return screen && KWin::effects && KWin::effects->screenAt(KWin::effects->cursorPos().toPoint()) == screen;
+}
+
+void DesktopTransitionManager::hideCursorForPass(KWin::LogicalOutput* screen)
+{
+    if (m_cursorHidden || !KWin::effects || !cursorOnOutput(screen)) {
+        return;
+    }
+    // Another effect (zoom, a screen-edge peek) already owns the hidden
+    // state; drawing our own copy would resurrect a cursor it wanted gone.
+    // The effect's paintScreen hands the strip pass's and the pointer pass's
+    // hides back before this pass paints, so neither of those is the holder.
+    if (KWin::effects->isCursorHidden()) {
+        return;
+    }
+    KWin::effects->hideCursor();
+    m_cursorHidden = true;
+}
+
+void DesktopTransitionManager::refOutgoingWindows(KWin::VirtualDesktop* desktop,
+                                                  const QList<KWin::LogicalOutput*>& outputs)
+{
+    // The same windows renderDesktopInto draws for @p desktop, less those
+    // that the scene shows anyway (on the current desktop, or on all of them).
+    // The windows that the outgoing render skips stay out too.
+    for (KWin::EffectWindow* w : KWin::effects->stackingOrder()) {
+        if (!w || w->isDeleted() || w->isMinimized() || w->isHidden() || w->isHiddenByShowDesktop()
+            || !w->isOnCurrentActivity() || w->isOnCurrentDesktop() || w->isOnAllDesktops() || !w->isOnDesktop(desktop)
+            || m_visibleRefs.count(w)) {
+            continue;
+        }
+        const QRectF bounds = w->expandedGeometry();
+        const bool onSwitchedOutput = std::any_of(outputs.cbegin(), outputs.cend(), [&bounds](KWin::LogicalOutput* o) {
+            return o && bounds.intersects(o->geometryF());
+        });
+        if (onSwitchedOutput) {
+            m_visibleRefs.emplace(
+                w, std::make_unique<KWin::EffectWindowVisibleRef>(w, KWin::EffectWindow::PAINT_DISABLED_BY_DESKTOP));
+        }
+    }
+}
+
+bool DesktopTransitionManager::cullsWindow(const KWin::EffectWindow* w, bool directDrive) const
+{
+    if (!w || m_visibleRefs.empty()) {
+        return false;
+    }
+    if (m_visibleRefs.count(const_cast<KWin::EffectWindow*>(w)) == 0) {
+        return false;
+    }
+    return desktopPassCullsWindow(/*refHeld=*/true, w->isOnCurrentDesktop(), directDrive);
 }
 
 } // namespace PlasmaZones

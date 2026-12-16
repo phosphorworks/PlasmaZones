@@ -41,6 +41,8 @@ The exit status of run.sh:
 - For `--host phosphor`, a Phosphor build directory containing `bin/phosphor` and `bin/phosphorctl`, plus `qdbus6`,
   `gdbus` and `dbus-monitor`.
 - python3 with the GTK4 bindings (PyGObject).
+- dbus-python and Pillow, for the probes that capture the output (f110, fdesk-live-*).
+- kwriteconfig6, for fdesk-live-kwin-slide.
 - PySide6 for `f345-caption-push`, `f1154`, `f1156`, `f1157` (with its xcb platform plugin for `f1157`), `f1182`, `fengine-float-reopen`, `f1333` and `fstack-minimums-fit`.
 - Spectacle for `f136-capture-overlay-scroll` and `f136-capture-overlay-snap`.
 - Xwayland for flag X.
@@ -285,6 +287,12 @@ daemon died or was replaced.
 | fstrip-epoch-seed | 1 | an effect that loads while the daemon runs reads the strip epochs at bring-up, and its first desktop switch retires strip state |
 | ffocus-covered-raise | 1, S | with the Focused animation set to play only for covered windows, swapping focus between windows that do not overlap starts no focus animation. Raising a window over one that covers it starts one on the window that gets the focus, in either order of the focus change and the raise. A window that is uncovered while another one keeps the focus starts none, and a window whose dialog stays above it gets the animation in place of the dialog. In the revealed mode that animation gets the reveal mask. A restore from minimized with its raise at once, a desktop switch, swaps between snapped windows and a window that opens on top start none. A raise a second after the restore starts one. The same rule holds in an autotiling monocle stack (each focus change starts one), between bsp tiles and between scrolling columns (none), and for a column raised over a floating window (one, with the reveal mask at revealed). An effect that loads while no window has the focus starts none at the load. The daemon refuses an unknown mode. Its control shows each swap starting one in the always mode |
 | fdesk-return-parked | 1, S | a parked strip column stays wholly below the output while its desktop is out of view and when the desktop comes back, over four switches |
+| fdesk-live-slide / -dissolve / -crosszoom / -cube | 1, FS | during a desktop switch with that pack, the cursor is drawn where the pointer is, and the windows of both desktops keep changing on the screen. Nothing jumps at the end of the switch or moves after it, and after the switch the cursor is still drawn |
+| fdesk-live-retarget | 1, FS | a second switch during a slide switch continues from what is on the screen: the first desktop does not go away at once |
+| fdesk-live-return | 1, FS | a switch back to the first desktop during a slide switch continues from what is on the screen, and the first desktop, now current again, is not drawn black on the outgoing side |
+| fdesk-live-scroll | 1, FS | a slide switch to a scrolling desktop with strip-jelly and the curve spring:12,0.8: the strip slides in live, nothing jumps when the switch ends, and the strip does not move after it |
+| fdesk-live-scroll-use | 1, FS | as fdesk-live-scroll, and a column of the new strip is activated during the switch: the strip scrolls to it during the switch, not after it |
+| fdesk-live-kwin-slide | 1, FS | control: with no pack, KWin's own Slide keeps the cursor and the windows of both desktops moving |
 | fdaemon-exit-parked | 1, S | when the daemon exits, a parked strip column comes back on the output at its free frame, and every window lies inside the output. After a restart, the strip parks those columns again |
 | ftab-close-parked | 1, S | when the shown tab of a two-tab column closes, the hidden tab comes into its column from its park, not from the bottom edge of the output |
 | ftab-join-parked | 1, S | a new window that joins a parked column as a tab leaves the old window of the column at its park, and the close of the new tab brings the hidden tab in from there |

@@ -18,9 +18,11 @@
 #include <functional>
 #include <memory>
 #include <unordered_map>
+#include <vector>
 
 namespace KWin {
 class EffectWindow;
+class EffectWindowVisibleRef;
 class GLShader;
 class GLTexture;
 class LogicalOutput;
@@ -54,6 +56,22 @@ class PlasmaZonesEffect;
 /// proceeds. When a transition does start the manager forces a full-screen paint
 /// via the mask and routes paintScreen through paintOutput(), which draws the
 /// blend instead of the live scene until progress reaches 1.
+///
+/// Both sides of the blend are live. paintOutput renders each endpoint again
+/// on every frame (the incoming desktop through the scene, the outgoing one
+/// window by window), so a client that draws, or a window that moves, shows
+/// during the transition as it does with KWin's Slide. The outgoing windows
+/// get a visibility reference for the switch, so that KWin does not suspend
+/// their clients. The pass also draws the cursor itself, on top of the blend:
+/// it holds KWin's cursor hidden while it paints the output under the pointer,
+/// so the scene walk of the incoming capture leaves the cursor out. Without
+/// this the cursor was in the incoming capture and stood still on the screen
+/// until the switch ended (a pass that replaces the frame never reaches the
+/// scene's overlay item, and the switch blocks the cursor plane).
+///
+/// A new switch during a switch continues from the picture on the screen (a
+/// retarget): the displaced leg goes on blending below the new one, as its
+/// outgoing side, until its own lifetime ends.
 ///
 /// The fullscreen claim differs per kind. A desktop SWITCH claims
 /// `setActiveFullScreenEffect(m_effect)` so KWin's built-in Slide bows out —
@@ -101,13 +119,11 @@ public:
     /// bare desktop — and differ only in the direction time runs: the hide leg
     /// drives progress 0 → 1, the show leg 1 → 0, so the show leg is literally
     /// the hide leg played backwards and an asymmetric pack retraces its own
-    /// motion (see paintOutput's t computation for why swapping the textures
-    /// with forward progress would NOT be equivalent). The show leg takes its
-    /// TO from the bare-desktop texture the hide leg cached per output — that
-    /// scene cannot be re-captured once the windows are back (visible windows
-    /// render black through the per-window composite, see captureDesktop's
-    /// incoming-desktop note) — and captures its FROM live, since KWin unhides
-    /// the windows before the signal. Outputs with no usable cache entry are
+    /// motion (see legProgress for why swapping the textures with forward
+    /// progress would NOT be equivalent). The show leg takes its TO from the
+    /// bare-desktop texture the hide leg cached per output, because that scene
+    /// cannot be rendered again once the windows are back. It renders its FROM
+    /// live on every frame, since KWin unhides the windows before the signal. Outputs with no usable cache entry are
     /// skipped and settle instantly.
     ///
     /// An EMPTY @p effectId is NOT a no-op: it reaps any live peek leg and drops
@@ -135,6 +151,42 @@ public:
     {
         return m_active.find(screen) != m_active.end();
     }
+
+    /// True while the manager holds compositor state that only its paint
+    /// hooks give back: KWin's cursor hidden, or a visibility reference on an
+    /// outgoing window. Both outlive the last leg by one frame, because they
+    /// are released from postPaintScreen (scheduleRepaints). Feeds
+    /// PlasmaZonesEffect::isActive() with isRunning(), so the effect stays in
+    /// the chain for the frame that releases them.
+    bool holdsCompositorState() const
+    {
+        return m_cursorHidden || !m_visibleRefs.empty();
+    }
+
+    /// True while this pass holds KWin's cursor hidden to draw its own copy.
+    /// The pointer pass reads it so that the raised hide counter does not
+    /// read as a pointer that went away (PointerDecorationPass::cursorSpriteGone).
+    bool holdsCursorHide() const
+    {
+        return m_cursorHidden;
+    }
+
+    /// Show KWin's cursor again once no live leg paints the output under the
+    /// pointer. A no-op unless this manager holds the hide. The effect calls it
+    /// before it paints an output that has no leg, so that a pointer that moved
+    /// there from a switching output is drawn in that same paint.
+    void updateCursorHiding();
+
+    /// True when a scene walk must skip @p w: the manager holds a visibility
+    /// reference on it for a switch, and it is off the current desktop. The
+    /// pass draws it itself into the outgoing side (@p directDrive). See
+    /// desktopPassCullsWindow. prePaintWindow also marks such a window
+    /// translucent, so that its opaque region culls nothing it does not draw.
+    bool cullsWindow(const KWin::EffectWindow* w, bool directDrive) const;
+
+    /// Drop the visibility reference on a window that KWin deletes. Wired to
+    /// EffectsHandler::windowDeleted.
+    void windowDeleted(KWin::EffectWindow* w);
 
     /// Paint one output's transition. Returns true when the blend was drawn (the
     /// caller must then SKIP the normal scene paint for this output); false when
@@ -166,11 +218,11 @@ public:
     /// handler). Makes the compositor context current to free the GLShaders.
     void invalidateShaderCache();
 
-    /// Drop any live transition whose OUTGOING desktop @p desktop was just removed
-    /// from the pager. begin() stores a raw VirtualDesktop* that the deferred
-    /// captureDesktop() consumes later; a removed desktop leaves that pointer
-    /// dangling, so reap the entry (releasing the fullscreen claim when the last
-    /// one goes). Wired to EffectsHandler::desktopRemoved.
+    /// Drop any live transition with a leg that blends @p desktop, which was
+    /// just removed from the pager. begin() stores raw VirtualDesktop* pointers
+    /// that renderDesktopInto() compares on every frame; a removed desktop
+    /// leaves them dangling, so reap the entry (releasing the fullscreen claim
+    /// when the last one goes). Wired to EffectsHandler::desktopRemoved.
     void desktopRemoved(KWin::VirtualDesktop* desktop);
 
     /// End @p screen's live desktop-switch leg, if it has one, and leave a peek
@@ -204,10 +256,14 @@ private:
     struct OutputTransition
     {
         Kind kind = Kind::Switch;
-        // Outgoing desktop for Kind::Switch (captureDesktop derefs it deferred,
-        // see desktopRemoved). Stays null for the peek kinds — they reference no
+        // Outgoing desktop for Kind::Switch (renderDesktopInto compares it on
+        // every frame, see desktopRemoved). Stays null for the peek kinds — they reference no
         // desktop, so desktop removal never reaps them.
         KWin::VirtualDesktop* from = nullptr;
+        // Incoming desktop for Kind::Switch. The live leg of an output takes
+        // its incoming side from the scene, so it reads this only once it is
+        // displaced, to render that desktop window by window.
+        KWin::VirtualDesktop* to = nullptr;
         // shared_ptr, not unique_ptr: the peek hide leg shares its bare-desktop
         // capture with m_peekDesktopCache, which outlives the transition to feed
         // the show leg. The switch kind still holds the only reference.
@@ -260,7 +316,16 @@ private:
         // resumes the displaced one continues its visible motion, so every
         // output of it takes that leg's seed (see beginPeek).
         float legSeed = 0.0f;
+        // True once the leg set up its endpoints on a paint. The endpoints
+        // are rendered again on every paint after that; this marks only the
+        // first one (a show leg takes its cached bare desktop then).
         bool captured = false;
+        // The switch legs that this one retargeted from, oldest first
+        // (Kind::Switch only). Each one renders into the outgoing side of the
+        // next, and the newest into this leg's outgoing side, so the picture
+        // continues from what was on the screen. A leg leaves when its own
+        // lifetime ends (see displacedLegsToDrop).
+        std::vector<OutputTransition> displaced;
     };
 
     /// An array of @p N uniform locations, every slot "unset" (-1).
@@ -299,58 +364,103 @@ private:
             makeUnsetLocations<PhosphorAnimationShaders::AnimationShaderContract::kMaxCustomColors>();
     };
 
-    /// Render every window on @p desktop that intersects @p screen into a fresh
-    /// output-sized FBO, bottom-to-top in stacking order (wallpaper included —
-    /// it is an on-all-desktops window). Used for the OUTGOING desktop, which is
-    /// no longer current so its windows aren't in the live scene and must be
-    /// reconstructed through the per-window pipeline. Returns null on allocation
-    /// failure.
-    ///
-    /// @p outputTarget and @p outputViewport are the ON-SCREEN target this
-    /// capture will ultimately be blended into. They supply the capture's device
-    /// size, internal format and color space, so the blend is a pass-through
-    /// rather than a conversion. See TransitionPass::captureFormatFor.
-    std::unique_ptr<KWin::GLTexture> captureDesktop(KWin::VirtualDesktop* desktop, KWin::LogicalOutput* screen,
-                                                    const KWin::RenderTarget& outputTarget,
-                                                    const KWin::RenderViewport& outputViewport);
+    /// Make @p tex a texture that an endpoint of @p outputTarget can be
+    /// rendered into: the output's device size, and the capture format of the
+    /// target (see TransitionPass::captureFormatFor). Keeps the texture when it
+    /// already fits, so a leg renders into the same textures on every frame.
+    /// Returns false on allocation failure.
+    static bool ensureEndpointTexture(std::shared_ptr<KWin::GLTexture>& tex, const KWin::RenderTarget& outputTarget,
+                                      const KWin::RenderViewport& outputViewport);
 
-    /// Capture the LIVE composited scene for @p screen into a fresh output-sized
-    /// FBO via effects->paintScreen. Used for the INCOMING desktop: it is the
-    /// current desktop after the switch, so its already-visible windows render
-    /// black through drawWindow (they belong to the ongoing scene paint) — the
-    /// scene composite is the correct, reliable source. Returns null on failure.
+    /// Render every window on @p desktop that intersects @p screen into @p tex,
+    /// bottom-to-top in stacking order (wallpaper included — it is an
+    /// on-all-desktops window). Used for a desktop that is not the live scene:
+    /// the OUTGOING desktop of a switch, and both desktops of a displaced leg.
+    /// Their windows are not in the scene walk, so they are drawn through the
+    /// per-window pipeline. Returns false when the composite failed.
     ///
-    /// @p outputTarget / @p outputViewport as for captureDesktop: both captures
-    /// must land in the same size, format and color space.
-    std::unique_ptr<KWin::GLTexture> captureLiveScene(int mask, KWin::LogicalOutput* screen,
-                                                      const KWin::RenderTarget& outputTarget,
-                                                      const KWin::RenderViewport& outputViewport);
+    /// @p outputTarget is the ON-SCREEN target this capture is blended into. It
+    /// supplies the color space, so the blend is a pass-through rather than a
+    /// conversion. See TransitionPass::captureFormatFor.
+    [[nodiscard]] bool renderDesktopInto(KWin::GLTexture* tex, KWin::VirtualDesktop* desktop,
+                                         KWin::LogicalOutput* screen, const KWin::RenderTarget& outputTarget);
 
-    /// The peek hide leg's FROM texture: the bare desktop with every
-    /// show-desktop-hidden window composited back on top through the direct
-    /// per-window path, the same way captureDesktop reconstructs the outgoing
-    /// desktop's non-scene windows (the windows are already out of this frame's
-    /// scene walk by the time showingDesktopChanged fires, so a live capture
-    /// cannot include them; visibility refs cannot do the job either — a ref
-    /// taken during paintOutput only affects the NEXT frame's scene walk).
+    /// Render the LIVE composited scene for @p screen into @p tex via
+    /// effects->paintScreen. Used for the INCOMING desktop: it is the current
+    /// desktop after the switch, so the scene composite is the correct,
+    /// reliable source. Returns false when the scene paint failed.
+    [[nodiscard]] bool renderLiveSceneInto(KWin::GLTexture* tex, int mask, KWin::LogicalOutput* screen,
+                                           const KWin::RenderTarget& outputTarget);
+
+    /// The peek hide leg's FROM endpoint, rendered into @p tex: the bare
+    /// desktop with every show-desktop-hidden window composited back on top
+    /// through the direct per-window path, the same way renderDesktopInto
+    /// reconstructs the outgoing desktop (the windows are already out of this
+    /// frame's scene walk by the time showingDesktopChanged fires, so a live
+    /// capture cannot include them; visibility refs cannot do the job either — a
+    /// ref taken during paintOutput only affects the NEXT frame's scene walk).
     ///
-    /// @p bareDesktop is the already-captured TO texture: it is blitted in as
-    /// the base layer when the hardware supports framebuffer blits, so the
-    /// bare-desktop scene is rendered once per peek, not twice. Pass null (or
-    /// run on a no-blit GPU) and the base layer re-renders via
-    /// effects->paintScreen instead — identical output, one extra scene pass.
-    std::unique_ptr<KWin::GLTexture> capturePeekWindowsScene(KWin::GLTexture* bareDesktop, int mask,
-                                                             KWin::LogicalOutput* screen,
-                                                             const KWin::RenderTarget& outputTarget,
-                                                             const KWin::RenderViewport& outputViewport);
+    /// @p bareDesktop is the TO texture of this frame: it is blitted in as the
+    /// base layer when the hardware supports framebuffer blits, so the
+    /// bare-desktop scene is rendered once per frame, not twice. On a no-blit
+    /// GPU the base layer re-renders via effects->paintScreen instead —
+    /// identical output, one extra scene pass.
+    [[nodiscard]] bool renderPeekWindowsSceneInto(KWin::GLTexture* tex, KWin::GLTexture* bareDesktop, int mask,
+                                                  KWin::LogicalOutput* screen, const KWin::RenderTarget& outputTarget);
+
+    /// Render the endpoints of @p tr for this frame, per kind. A switch renders
+    /// its displaced legs first, each into the outgoing side of the next.
+    /// Returns false when an endpoint could not be rendered: the caller then
+    /// abandons the output.
+    [[nodiscard]] bool renderEndpoints(OutputTransition& tr, int mask, KWin::LogicalOutput* screen,
+                                       const KWin::RenderTarget& renderTarget, const KWin::RenderViewport& viewport);
+
+    /// The eased progress of @p tr at @p nowMs, uploaded as iTime. Steps a
+    /// stateful curve once (see ShaderInternal::easeProgress).
+    static float legProgress(OutputTransition& tr, qint64 nowMs);
+
+    /// Blend @p tr at progress @p t into the CURRENT framebuffer, sized
+    /// @p targetSize, projected by @p viewport. Binds and unbinds both endpoint
+    /// textures.
+    void drawBlend(const CompiledDesktopShader& cs, OutputTransition& tr, float t, const KWin::RenderViewport& viewport,
+                   const QSize& targetSize);
+
+    /// Blend the displaced leg @p tr at progress @p t into @p target, an
+    /// endpoint texture of the leg above it. Returns false when the
+    /// framebuffer is not usable.
+    [[nodiscard]] bool blendInto(KWin::GLTexture* target, const CompiledDesktopShader& cs, OutputTransition& tr,
+                                 float t, KWin::LogicalOutput* screen, const KWin::RenderTarget& outputTarget);
+
+    /// Take KWin's cursor hidden for the paint of @p screen, when the pointer
+    /// is on it and nothing else holds the cursor hidden. paintOutput draws the
+    /// cursor itself at the end of the paint (TransitionPass::drawSceneCursor).
+    void hideCursorForPass(KWin::LogicalOutput* screen);
+
+    /// True when the pointer is on @p screen (KWin's screenAt rule, which
+    /// gives a shared edge to one output only).
+    static bool cursorOnOutput(KWin::LogicalOutput* screen);
+
+    /// Take a visibility reference on every window of @p desktop that is
+    /// off the current desktop and intersects one of @p outputs, so that its
+    /// client is not suspended while the switch shows it.
+    void refOutgoingWindows(KWin::VirtualDesktop* desktop, const QList<KWin::LogicalOutput*>& outputs);
+
+    /// Drop the visibility references once no Switch leg is left. Called from
+    /// scheduleRepaints (postPaintScreen), never inside a paint, because a
+    /// window whose reference goes mid-walk would change its visibility in a
+    /// scene walk that already counted it.
+    void releaseVisibleRefsIfIdle();
 
     /// Composite every stacking-order window that passes @p includeWindow into
     /// the CURRENTLY PUSHED framebuffer, bottom-to-top, through the effect's
     /// own per-window pipeline in direct-drive mode (m_directPaintCapture).
-    /// Shared tail of captureDesktop and capturePeekWindowsScene — both
-    /// reconstruct windows that are NOT in this frame's scene walk; windows the
-    /// live scene IS painting render black through this path, so filters must
-    /// exclude them.
+    /// Shared tail of renderDesktopInto and renderPeekWindowsSceneInto. The
+    /// path draws a window whether the scene walk paints it or not. The
+    /// on-all-desktops windows (wallpaper, panels) always take it while the
+    /// scene paints them, and the strip pass draws visible windows through
+    /// the same direct drive (compositeWindowsDirect). A switch back to the
+    /// desktop it left draws the now-current desktop through it as the
+    /// outgoing side of the displaced leg.
     ///
     /// @p pillScreen, when non-null, asks for the compositor-drawn tab pills to
     /// be blitted into the capture at their stacking slot (right after the
@@ -359,9 +469,9 @@ private:
     /// walk bypasses paintWindow's own triggers (they are gated off under
     /// m_directPaintCapture, whose other callers paint with an infinite region
     /// and must not blit unclipped), so the blit is issued here explicitly,
-    /// clipped to the capture's full region. captureDesktop passes its
+    /// clipped to the capture's full region. renderDesktopInto passes its
     /// screen so the OUTGOING texture carries the pills the live scene was
-    /// showing, and capturePeekWindowsScene passes it for the same reason:
+    /// showing, and renderPeekWindowsSceneInto passes it for the same reason:
     /// its bare-desktop base was captured with the columns hidden, so the
     /// pills can only enter the FROM endpoint with the hidden columns.
     ///
@@ -460,6 +570,11 @@ private:
     // show-leg endpoint.
     std::unordered_map<KWin::LogicalOutput*, std::shared_ptr<KWin::GLTexture>> m_peekDesktopCache;
     bool m_fullScreenClaimed = false;
+    /// True while this manager holds KWin's cursor hidden (hideCursorForPass).
+    bool m_cursorHidden = false;
+    /// The visibility references on the outgoing windows of the switches that
+    /// run (refOutgoingWindows). Held until no Switch leg is left.
+    std::unordered_map<KWin::EffectWindow*, std::unique_ptr<KWin::EffectWindowVisibleRef>> m_visibleRefs;
 };
 
 } // namespace PlasmaZones
