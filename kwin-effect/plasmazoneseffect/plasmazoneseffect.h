@@ -3466,8 +3466,8 @@ private:
     /// True while a direct-drive caller runs paintWindow OUTSIDE KWin's chain
     /// walk. ONE setter, compositeWindowsDirect, which both screen-level
     /// transition composites go through: DesktopTransitionManager's
-    /// compositeWindowsInto (the shared tail of captureDesktop for the switch
-    /// legs and capturePeekWindowsScene for the peek's windows layer), and
+    /// compositeWindowsInto (the shared tail of renderDesktopInto for the switch
+    /// legs and renderPeekWindowsSceneInto for the peek's windows layer), and
     /// StripTransitionManager's compositeSharp, which draws the above-strip
     /// windows onto the SCREEN target after its quad (not a capture, and
     /// per-frame for the whole leg). paintWindow's tail then terminates

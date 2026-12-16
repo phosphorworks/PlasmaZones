@@ -39,10 +39,36 @@ namespace PlasmaZones {
 using TransitionPass::allocateOutputTexture;
 using TransitionPass::captureFormatFor;
 
-std::unique_ptr<KWin::GLTexture> DesktopTransitionManager::captureDesktop(KWin::VirtualDesktop* desktop,
-                                                                          KWin::LogicalOutput* screen,
-                                                                          const KWin::RenderTarget& outputTarget,
-                                                                          const KWin::RenderViewport& outputViewport)
+bool DesktopTransitionManager::ensureEndpointTexture(std::shared_ptr<KWin::GLTexture>& tex,
+                                                     const KWin::RenderTarget& outputTarget,
+                                                     const KWin::RenderViewport& outputViewport)
+{
+    // Size from the OUTPUT viewport rather than re-deriving it: deviceSize() is
+    // scaledRenderRect().size(), which is how KWin itself rounds. Rounding the
+    // logical size per-component instead (the old deviceSizeForOutput) can differ
+    // by a pixel on a fractional scale with a non-zero origin, which would leave
+    // the capture texture and the blend quad disagreeing by that pixel.
+    //
+    // A texture that already fits is kept: the endpoints are rendered again on
+    // every frame, into the same textures. A pass with another size or format
+    // (an output mode change, a screenshot into an 8-bit target of a 10-bit
+    // output) gets a new one. The old one stays alive for whoever still shares
+    // it (the peek cache).
+    const QSize size = outputViewport.deviceSize();
+    const GLenum format = captureFormatFor(outputTarget);
+    if (tex && tex->size() == size && tex->internalFormat() == format) {
+        return true;
+    }
+    std::unique_ptr<KWin::GLTexture> fresh = allocateOutputTexture(size, format);
+    if (!fresh) {
+        return false;
+    }
+    tex = std::move(fresh);
+    return true;
+}
+
+bool DesktopTransitionManager::renderDesktopInto(KWin::GLTexture* tex, KWin::VirtualDesktop* desktop,
+                                                 KWin::LogicalOutput* screen, const KWin::RenderTarget& outputTarget)
 {
     const qreal scale = screen->scale();
     const QRectF logicalGeometry = screen->geometryF();
@@ -51,19 +77,12 @@ std::unique_ptr<KWin::GLTexture> DesktopTransitionManager::captureDesktop(KWin::
     // into the on-screen draw that follows in this same frame.
     const ShaderInternal::ScopedGlState glStateGuard;
 
-    // Size from the OUTPUT viewport rather than re-deriving it: deviceSize() is
-    // scaledRenderRect().size(), which is how KWin itself rounds. Rounding the
-    // logical size per-component instead (the old deviceSizeForOutput) can differ
-    // by a pixel on a fractional scale with a non-zero origin, which would leave
-    // the capture texture and the blend quad disagreeing by that pixel.
-    std::unique_ptr<KWin::GLTexture> tex =
-        allocateOutputTexture(outputViewport.deviceSize(), captureFormatFor(outputTarget));
     if (!tex) {
-        return nullptr;
+        return false;
     }
-    KWin::GLFramebuffer fbo(tex.get());
+    KWin::GLFramebuffer fbo(tex);
     if (!fbo.valid()) {
-        return nullptr;
+        return false;
     }
 
     // NOTE: m_capturingSnapshot is deliberately NOT set here.
@@ -84,7 +103,7 @@ std::unique_ptr<KWin::GLTexture> DesktopTransitionManager::captureDesktop(KWin::
     // own raw capture and clears it unconditionally on the way out, so holding it
     // across this loop would have it silently cleared by the first folded window.
     {
-        // Capture in the OUTPUT's colour space, not the sRGB default. The window
+        // Capture in the OUTPUT's color space, not the sRGB default. The window
         // content is converted into whatever space this target declares, and the
         // blend later writes those values verbatim into KWin's output target — so
         // declaring sRGB here while the compositor blends in a wide-gamut float
@@ -125,11 +144,12 @@ std::unique_ptr<KWin::GLTexture> DesktopTransitionManager::captureDesktop(KWin::
         // The pills ride along (pillScreen): without them the OUTGOING texture
         // had no tab indicators while the INCOMING capture (a real scene
         // walk) did, so the pills popped out at the start of every blend and
-        // back in at its end. The model blitted is the painter's current one,
-        // which at this deferred capture is the outgoing desktop's unless the
-        // engine's relayout for the incoming desktop already landed — a
-        // one-frame race at worst, and the pills are over the columns they
-        // label either way.
+        // back in at its end. The model blitted is the painter's current one.
+        // That is the outgoing desktop's until the engine's relayout for the
+        // incoming desktop lands. From then on, the outgoing side shows the
+        // pills of the current model at the anchor this walk elects among the
+        // outgoing windows, or none when it elects no anchor. Accepted: that
+        // side is leaving the screen.
         // Abandon the endpoint on a partial composite, the same way the failed
         // scene walks in this file do. The texture is non-null and would otherwise
         // pass the caller's null-pair check and be blended, missing every window
@@ -141,11 +161,11 @@ std::unique_ptr<KWin::GLTexture> DesktopTransitionManager::captureDesktop(KWin::
                         && w->isOnCurrentActivity() && (w->isOnDesktop(desktop) || w->isOnAllDesktops());
                 },
                 screen)) {
-            return nullptr;
+            return false;
         }
     }
 
-    return tex;
+    return true;
 }
 
 // Returns whether every window composited. A false means the draw chain reported
@@ -214,26 +234,23 @@ bool DesktopTransitionManager::compositeWindowsInto(const KWin::RenderTarget& re
         });
 }
 
-std::unique_ptr<KWin::GLTexture> DesktopTransitionManager::captureLiveScene(int mask, KWin::LogicalOutput* screen,
-                                                                            const KWin::RenderTarget& outputTarget,
-                                                                            const KWin::RenderViewport& outputViewport)
+bool DesktopTransitionManager::renderLiveSceneInto(KWin::GLTexture* tex, int mask, KWin::LogicalOutput* screen,
+                                                   const KWin::RenderTarget& outputTarget)
 {
     const qreal scale = screen->scale();
     const QRectF logicalGeometry = screen->geometryF();
 
     const ShaderInternal::ScopedGlState glStateGuard;
 
-    // Same size / format / colour space as the outgoing capture — see
-    // captureDesktop. The two textures are blended against each other and then
-    // written into the output target, so all three must agree.
-    std::unique_ptr<KWin::GLTexture> tex =
-        allocateOutputTexture(outputViewport.deviceSize(), captureFormatFor(outputTarget));
+    // Same size / format / color space as the outgoing endpoint (both come from
+    // ensureEndpointTexture). The two textures are blended against each other
+    // and then written into the output target, so all three must agree.
     if (!tex) {
-        return nullptr;
+        return false;
     }
-    KWin::GLFramebuffer fbo(tex.get());
+    KWin::GLFramebuffer fbo(tex);
     if (!fbo.valid()) {
-        return nullptr;
+        return false;
     }
 
     {
@@ -280,17 +297,16 @@ std::unique_ptr<KWin::GLTexture> DesktopTransitionManager::captureLiveScene(int 
                 // the caller answers with a second full scene walk against a
                 // context KWin has already declared lost.
                 m_effect->m_currentPassPaintFailed = true;
-                return nullptr;
+                return false;
             }
         }
     }
-    return tex;
+    return true;
 }
 
-std::unique_ptr<KWin::GLTexture>
-DesktopTransitionManager::capturePeekWindowsScene(KWin::GLTexture* bareDesktop, int mask, KWin::LogicalOutput* screen,
-                                                  const KWin::RenderTarget& outputTarget,
-                                                  const KWin::RenderViewport& outputViewport)
+bool DesktopTransitionManager::renderPeekWindowsSceneInto(KWin::GLTexture* tex, KWin::GLTexture* bareDesktop, int mask,
+                                                          KWin::LogicalOutput* screen,
+                                                          const KWin::RenderTarget& outputTarget)
 {
     // The peek HIDE leg's "windows scene" endpoint. showingDesktopChanged fires
     // AFTER KWin marks the windows hiddenByShowDesktop and their WindowItems
@@ -304,10 +320,10 @@ DesktopTransitionManager::capturePeekWindowsScene(KWin::GLTexture* bareDesktop, 
     // Instead the windows scene is reconstructed in two layers:
     //   1. the bare desktop — wallpaper, docks, panels — blitted from the
     //      already-captured TO texture (raster copy: same size, format and
-    //      colour space by construction), or re-rendered via the live scene
+    //      color space by construction), or re-rendered via the live scene
     //      when no blit is possible;
     //   2. every show-desktop-hidden window composited back on top through the
-    //      direct per-window path, exactly how captureDesktop reconstructs the
+    //      direct per-window path, exactly how renderDesktopInto reconstructs the
     //      outgoing desktop's non-scene windows. Being out of the scene walk is
     //      the case that path is built for (the black-render problem only
     //      affects windows the live scene IS painting this frame).
@@ -321,17 +337,15 @@ DesktopTransitionManager::capturePeekWindowsScene(KWin::GLTexture* bareDesktop, 
 
     const ShaderInternal::ScopedGlState glStateGuard;
 
-    // Same size / format / colour space as the other two captures — see
-    // captureDesktop for why all three must agree and why the size comes from
-    // the output viewport rather than being re-derived.
-    std::unique_ptr<KWin::GLTexture> tex =
-        allocateOutputTexture(outputViewport.deviceSize(), captureFormatFor(outputTarget));
+    // Same size / format / color space as the other two endpoints. See
+    // ensureEndpointTexture for why all three must agree and why the size
+    // comes from the output viewport rather than being re-derived.
     if (!tex) {
-        return nullptr;
+        return false;
     }
-    KWin::GLFramebuffer fbo(tex.get());
+    KWin::GLFramebuffer fbo(tex);
     if (!fbo.valid()) {
-        return nullptr;
+        return false;
     }
 
     {
@@ -344,7 +358,7 @@ DesktopTransitionManager::capturePeekWindowsScene(KWin::GLTexture* bareDesktop, 
 
         // Layer 1: the bare desktop. Prefer a straight framebuffer blit from
         // the caller's TO capture — a raster copy has no orientation or
-        // colour-space semantics to get wrong and skips a second full scene
+        // color-space semantics to get wrong and skips a second full scene
         // render. Fall back to re-rendering the live scene (identical output)
         // when there is no source texture or the hardware cannot blit.
         //
@@ -355,8 +369,8 @@ DesktopTransitionManager::capturePeekWindowsScene(KWin::GLTexture* bareDesktop, 
         // than papered over: the no-source-texture case has no alternative (we
         // cannot draw a texture we were not given), and the no-blit case wants
         // GL 3.0 / ARB_framebuffer_object to be absent, which no KWin OpenGL
-        // session realistically hits. Both fire once per transition (the
-        // capture is deferred and runs on a single frame), not once per frame.
+        // session realistically hits. Each costs one extra scene pass for each
+        // frame of a hide leg.
         // Blit capability lives on the GL context in this KWin (the
         // GLFramebuffer doc still names the old blitSupported() accessor);
         // desktop framebuffer blits need GL 3.0 / ARB_framebuffer_object,
@@ -380,10 +394,10 @@ DesktopTransitionManager::capturePeekWindowsScene(KWin::GLTexture* bareDesktop, 
             glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
             glClear(GL_COLOR_BUFFER_BIT);
             // Same call, device-space region and pill walk scope reasoning as
-            // captureLiveScene.
+            // renderLiveSceneInto.
             const KWin::Region walkRegion(KWin::Rect(QPoint(), viewport.deviceSize()));
             const PlasmaZonesEffect::ScrollTabWalkScope walkScope(*m_effect, walkRegion, /*resetPaintedLatch=*/true);
-            // Abandon the capture on a failed paint, as captureLiveScene does
+            // Abandon the capture on a failed paint, as renderLiveSceneInto does
             // and for the same reason: this texture is a peek endpoint held for
             // the length of the animation.
             if (!KWinCompat::paintScreenChecked(renderTarget, viewport, mask, walkRegion, screen)) {
@@ -393,7 +407,7 @@ DesktopTransitionManager::capturePeekWindowsScene(KWin::GLTexture* bareDesktop, 
                 // the caller answers with a second full scene walk against a
                 // context KWin has already declared lost.
                 m_effect->m_currentPassPaintFailed = true;
-                return nullptr;
+                return false;
             }
         }
 
@@ -411,7 +425,7 @@ DesktopTransitionManager::capturePeekWindowsScene(KWin::GLTexture* bareDesktop, 
         // election found no column to anchor on. The hidden columns are
         // composited here, so the pills are blitted here too, at the topmost
         // column this walk paints.
-        // As in captureDesktop: a partial composite is not a usable endpoint.
+        // As in renderDesktopInto: a partial composite is not a usable endpoint.
         if (!compositeWindowsInto(
                 renderTarget, viewport, logicalGeometry,
                 [](KWin::EffectWindow* w) {
@@ -419,10 +433,10 @@ DesktopTransitionManager::capturePeekWindowsScene(KWin::GLTexture* bareDesktop, 
                         && w->isOnCurrentDesktop() && w->isOnCurrentActivity();
                 },
                 screen)) {
-            return nullptr;
+            return false;
         }
     }
-    return tex;
+    return true;
 }
 
 } // namespace PlasmaZones

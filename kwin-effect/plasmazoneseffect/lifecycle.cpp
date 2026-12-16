@@ -112,10 +112,11 @@ PlasmaZonesEffect::PlasmaZonesEffect()
 
     // The pointer pass reads KWin's cursor-hide counter to notice a software
     // KVM taking the pointer away (see PointerDecorationPass::cursorSpriteGone).
-    // The strip pass raises the same counter while it draws its own copy of
-    // the cursor, which must NOT read as the pointer being gone.
+    // The strip pass and the desktop pass raise the same counter while they
+    // draw their own copy of the cursor, which must NOT read as the pointer
+    // being gone.
     m_pointerPass.setForeignCursorDrawer([this]() {
-        return m_stripTransition.holdsCursorHide();
+        return m_stripTransition.holdsCursorHide() || m_desktopTransition.holdsCursorHide();
     });
 
     // The compositor-drawn tab pills carry one translated string (the
