@@ -8,18 +8,19 @@
 # its own copy, and the copies drifted (a new PZ_NESTED_SESSION suffix reached
 # the launcher and none of the others).
 #
-# Sets RUNTIME_DIR and NEST. Exits the sourcing script when XDG_RUNTIME_DIR is
-# unset or PZ_NESTED_SESSION is malformed.
+# Sets RUNTIME_DIR, the host runtime dir, and NEST. Exits the sourcing script
+# when XDG_RUNTIME_DIR is unset or PZ_NESTED_SESSION is malformed.
 
-# No fallback for a missing XDG_RUNTIME_DIR. kwin_wayland creates its wayland
-# socket there and refuses to start without it, so a fallback only moved the
-# state dir somewhere the compositor never used, and the old /tmp fallback was
-# a predictable path another local user could create first.
+# No fallback for a missing XDG_RUNTIME_DIR. The default state dir is in it,
+# and the old /tmp fallback was a predictable path another local user could
+# create first.
 if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
-    echo "XDG_RUNTIME_DIR is unset; the nested session needs it (kwin creates its wayland socket there)" >&2
+    echo "XDG_RUNTIME_DIR is unset; the nested session keeps its state dir in it" >&2
     exit 1
 fi
-RUNTIME_DIR="$XDG_RUNTIME_DIR"
+# A shell that sourced env.sh has the session's own runtime dir in
+# XDG_RUNTIME_DIR; env.sh keeps the host one in PZ_NESTED_HOST_RUNTIME_DIR.
+RUNTIME_DIR="${PZ_NESTED_HOST_RUNTIME_DIR:-$XDG_RUNTIME_DIR}"
 
 # PZ_NESTED_SESSION names a second, independent session: it suffixes both the
 # default state dir and the default socket name. It is a NAME, not a path, so
