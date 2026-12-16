@@ -8,6 +8,7 @@
 #include "tilinghandler.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
 #include "plasmazoneseffect/desktopvisibility.h"
+#include "compositor/resizefollowdecisions.h"
 #include "compositor/stripviewanimator.h"
 #include "compositor/windowanimator.h"
 #include "transitions/striptransitionmanager.h"
@@ -549,6 +550,39 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
         toApply.append({QPointer<KWin::EffectWindow>(e.window), e.geometry, e.windowId, e.screenId, e.isMonocle,
                         e.isWindowedFullscreen, e.isMaximizedToEdges, e.stacking, e.scrollEdge, e.viewDelta,
                         e.viewImmediate, e.visualPos, e.hasVisualPos, e.tabFrom, entryStamp});
+    }
+    // The relayout after an interactive resize: the strip's view moves only
+    // as far as the drag did not show (ResizeFollowDecisions::unshownViewTravel).
+    // After a symmetric resize that is nothing, so no view leg starts, and
+    // each column moves on from where it is painted with its own leg and its
+    // follow offset. A view leg would add an offset that those legs take back,
+    // and a strip shader pack on it would draw the still strip as if it moved.
+    if (KWin::EffectWindow* const resized = m_effect->m_resizeRelayoutWindow.data()) {
+        for (const TileSnap& s : std::as_const(toApply)) {
+            if (s.window != resized) {
+                continue;
+            }
+            m_effect->m_resizeRelayoutWindow.clear();
+            // Only a window that the view carries, from a place on the
+            // output: a parked or arriving one is not where the drag left it.
+            if (s.viewDelta == 0 || s.viewImmediate || s.hasVisualPos || !s.scrollEdge.isEmpty()
+                || atScrollPark(resized)) {
+                break;
+            }
+            const bool vertical = scrollAxisForScreen(s.screenId) == PhosphorProtocol::ScrollAxis::Vertical;
+            const int travel = ResizeFollowDecisions::unshownViewTravel(
+                s.viewDelta, resized->frameGeometry(),
+                m_effect->constrainTileGeometry(resized, s.geometry.normalized()), vertical);
+            qCDebug(lcStripDiag) << "resize relayout of" << s.windowId << ": view delta" << s.viewDelta << "->"
+                                 << travel;
+            const QString strip = stripKeyFor(s.screenId);
+            for (TileSnap& t : toApply) {
+                if (t.viewDelta != 0 && !t.viewImmediate && stripKeyFor(t.screenId) == strip) {
+                    t.viewDelta = travel;
+                }
+            }
+            break;
+        }
     }
     // Before any view leg, park relocation or apply below moves a column:
     // where each column that holds a resize-follow offset is painted now.

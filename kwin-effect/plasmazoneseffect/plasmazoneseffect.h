@@ -1695,6 +1695,9 @@ private:
     /// Release the held offsets that no batch carries, after kHandOverDeadlineMs. A carried one waits for its
     /// apply, up to a cap of rounds (@p round counts them).
     void armResizeFollowDeadline(int round);
+    /// The drain reported the interactive resize of @p w: mark it for the strip's relayout (m_resizeRelayoutWindow),
+    /// when it is a tiled column of a strip. The mark goes at the hand-over deadline.
+    void noteResizeRelayout(KWin::EffectWindow* w);
     /// Where @p w is painted now without its follow offset: the animator's rect, the park relocation and the
     /// view offset, as the paint adds them.
     QPointF resizeFollowBaseFor(KWin::EffectWindow* w) const;
@@ -2931,6 +2934,13 @@ private:
     QHash<KWin::EffectWindow*, ResizeFollowNote> m_resizeFollowNotes;
     /// The serial of the last strip batch that noted (noteResizeFollowBases).
     quint64 m_resizeFollowBatchSerial = 0;
+    /// The window whose interactive resize the drain reported to the daemon (drainResizeHold). The first strip
+    /// batch that carries it is the relayout after the resize, and its view moves only as far as the drag did not
+    /// show (ResizeFollowDecisions::unshownViewTravel). That batch, the start of a new gesture or the hand-over
+    /// deadline clears it.
+    QPointer<KWin::EffectWindow> m_resizeRelayoutWindow;
+    /// Bumped per mark, read by its deadline.
+    quint64 m_resizeRelayoutGeneration = 0;
     /// Compositor-drawn scrolling tab indicators, one texture per output.
     /// The pills are WINDOW state (which tabs a column holds, which is
     /// shown), so they are painted here beside the windows they label, in
