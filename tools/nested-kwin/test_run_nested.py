@@ -96,6 +96,9 @@ class NestedBusEnvironment(unittest.TestCase):
         # desktop session.
         self.home = tmp / "home"
         (self.home / ".local/share/flatpak/exports/share").mkdir(parents=True)
+        # A Nix profile: a link out of the home, whose entries still name the home.
+        (tmp / "nix-profile/share").mkdir(parents=True)
+        (self.home / ".nix-profile").symlink_to(tmp / "nix-profile")
         self.runtime = tmp / "user-run"
         self.runtime.mkdir(mode=0o700)
         self.nest = self.runtime / "pz-nested"
@@ -106,7 +109,8 @@ class NestedBusEnvironment(unittest.TestCase):
             "XDG_RUNTIME_DIR": str(self.runtime),
             "XDG_CONFIG_HOME": str(self.home / ".config"),
             "XDG_DATA_HOME": str(self.home / ".local/share"),
-            "XDG_DATA_DIRS": f"{self.home}/.local/share/flatpak/exports/share:{system}:/usr/share",
+            "XDG_DATA_DIRS": f"{self.home}/.local/share/flatpak/exports/share:{self.home}/.nix-profile/share:{system}:"
+                             "/usr/share",
             "XDG_CONFIG_DIRS": f"{self.home}/.config/kdedefaults:/etc/xdg",
             "AT_SPI_BUS_ADDRESS": f"unix:path={self.runtime}/at-spi/bus",
             "KITTY_LISTEN_ON": f"unix:{self.runtime}/kitty",
@@ -196,16 +200,17 @@ class NestedBusEnvironment(unittest.TestCase):
 
 
 class PrivateEnvironmentHelper(unittest.TestCase):
-    """use_private_environment of private-env.sh, which daemon.sh gives the daemon that it starts."""
+    """The functions of private-env.sh. daemon.sh gives use_private_environment to the daemon that it starts."""
 
     def test_the_helper_keeps_no_session_variable(self):
         env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": "/home/user", "WAYLAND_DISPLAY": "wayland-0",
                "DISPLAY": ":0", "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus",
                "AFTERGLOW_SOCKET": "/run/user/1000/a.sock", "KITTY_PID": "1", "KONSOLE_DBUS_SESSION": "/S",
                "VSCODE_IPC_HOOK_CLI": "/run/v", "SSH_AUTH_SOCK": "/run/ssh", "LANG": "C.UTF-8"}
-        out = subprocess.run(["bash", "-c", '. "$1" && use_private_environment /nest/home && env -0', "bash",
-                              str(HERE / "private-env.sh")], env=env, capture_output=True, text=True,
-                             check=True, timeout=30).stdout
+        # Without compgen, as in a bash built without completion (Nix's). Such a bash has no compgen to turn off.
+        script = 'enable -n compgen 2>/dev/null; . "$1" && use_private_environment /nest/home && env -0'
+        out = subprocess.run(["bash", "-c", script, "bash", str(HERE / "private-env.sh")], env=env,
+                             capture_output=True, text=True, check=True, timeout=30).stdout
         result = dict(entry.split("=", 1) for entry in out.split("\0") if "=" in entry)
         self.assertEqual(result["HOME"], "/nest/home")
         self.assertEqual((result["PATH"], result["LANG"]), (env["PATH"], "C.UTF-8"))
@@ -219,6 +224,18 @@ class PrivateEnvironmentHelper(unittest.TestCase):
                              env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": "/home/user/"},
                              capture_output=True, text=True, check=True, timeout=30).stdout
         self.assertEqual(out, "/etc/xdg:/home/user2/x")
+
+    def test_a_link_out_of_the_home_goes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "home"
+            home.mkdir()
+            (Path(tmp) / "profile/share").mkdir(parents=True)
+            (home / ".nix-profile").symlink_to(Path(tmp) / "profile")
+            out = subprocess.run(["bash", "-c", '. "$1" && drop_home_dirs "$2"', "bash", str(HERE / "private-env.sh"),
+                                  f"{home}/.nix-profile/share:/usr/share"],
+                                 env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(home)},
+                                 capture_output=True, text=True, check=True, timeout=30).stdout
+        self.assertEqual(out, "/usr/share")
 
 
 if __name__ == "__main__":
