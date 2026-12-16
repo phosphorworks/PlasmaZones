@@ -10,6 +10,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **The D-Bus method `windowRulesHeldOnRenumber`**: the Rules interface tells whether the last renumber of the desktops held the window rules, as it does while dynamic workspaces run. The settings app uses it.
+
 ### Changed
 
 - **Settings has a host tier**: the deep links, the single-instance claim and the loading of the translations of Settings now use only phosphor-libs and Qt. A build check stops the build when this part uses code of PlasmaZones.
@@ -32,6 +36,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A window moved to a desktop lands on that desktop when another desktop goes**: the desktop move shortcut, a rule that sends a window to a desktop, and a move of a window across desktops now name the desktop by its id. Earlier, they named it by its number. When you or dynamic workspaces removed a desktop before the move took effect, the desktops after it took new numbers. The window then went to the desktop that took the old number. A snap assist after such a removal also shows the empty zones of the desktop where you dropped the window. A window that a rule sends to a desktop snaps on that desktop.
 - **The shortcut overlay shows the saved shortcuts**: the overlay of Settings (`?`) lists the global shortcuts that are saved, which are the ones that work. Earlier, it showed a shortcut that you changed on a page and did not save yet. A shortcut that you cleared shows as "Unassigned", not as its default.
 - **Layouts stay with their desktop when a desktop is removed**: when you remove a virtual desktop, the desktops after it get lower numbers. A layout that you switched to on such a desktop now stays on that desktop. The virtual desktops that a layout shows on in the zone selector also move with their desktops. This applies to the saved layout and to a layout that is open in the editor. An undo in the editor restores the earlier choice of desktops in the new numbering. A layout choice on the Overview page of Settings that is not applied yet also stays with its desktop.
+- **Unsaved rules stay with their desktop when a desktop is removed**: a rule that you edit on the Rules page and do not save yet follows its desktop to the new number. The page moves window rules only when the daemon moved them. When the daemon moves the saved rules, the notice that the rules changed while you were editing can show. It goes when the page finds that the daemon's rules match its own. A save can be in progress when a renumber moves a desktop that a rule in the save names. The page then sends the moved rules again. When the desktops change again during that second push, the save fails with a message, and you can save again.
 
 ## [3.6.3] - 2026-12-14
 
