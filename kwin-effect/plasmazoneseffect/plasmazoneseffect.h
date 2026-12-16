@@ -1715,6 +1715,11 @@ private:
                               const QRect& live);
     /// Read the client's commits while @p entry's answer is owed.
     void armColumnAnswerWatch(KWin::EffectWindow* w, const QString& windowId, ScrollOfferedColumn& entry);
+    /// Make the answer of @p w to the column it holds owed again, and arm the commit watch. Does nothing when the
+    /// strip offered @p w no column, when the apply of @p commandStamp did not deliver that offer, or when the answer
+    /// is Foreign. The tiled-state nudge calls it. The nudge sends the column again outside a strip batch, and the
+    /// answer to it must be read and centered like a batch's.
+    void oweColumnAnswerAgain(KWin::EffectWindow* w, const QString& windowId, quint64 commandStamp);
     /// KWin (or the user) is about to change @p w's geometry outside any effect apply. For a Wayland window a resize
     /// on KWin's account is put back to the strip's rect from inside the request (ScrollDecisions::putsBackKWinResize,
     /// under a budget), and one that is not makes the answer Foreign. The user's resize makes any window's answer

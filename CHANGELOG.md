@@ -10,6 +10,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A window that keeps an aspect ratio stays centered in its scrolling column**: a Firefox Picture-in-Picture window alone in a column no longer goes to the top of the column and back to the center. This happened when the focus moved or the strip scrolled. The window also no longer stays at the top of its column after the column changes size.
+
 ## [3.6.4] - 2026-12-16
 
 ### Added

@@ -1183,6 +1183,17 @@ void PlasmaZonesEffect::armColumnAnswerWatch(KWin::EffectWindow* w, const QStrin
     entry.answerWatchConnection = *connection;
 }
 
+void PlasmaZonesEffect::oweColumnAnswerAgain(KWin::EffectWindow* w, const QString& windowId, quint64 commandStamp)
+{
+    const auto it = m_scrollOfferedColumn.find(windowId);
+    if (!w || it == m_scrollOfferedColumn.end() || it->commandStamp != commandStamp
+        || it->answer == ScrollDecisions::ColumnAnswer::Foreign) {
+        return;
+    }
+    it->answer = ScrollDecisions::ColumnAnswer::Owed;
+    armColumnAnswerWatch(w, windowId, *it);
+}
+
 void PlasmaZonesEffect::readColumnAnswer(KWin::EffectWindow* w, const QString& windowId)
 {
     using ScrollDecisions::ColumnAnswer;

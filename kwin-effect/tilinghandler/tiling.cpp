@@ -2196,10 +2196,11 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                         // Centred the same way the paint resolver centres
                         // (scrollVisualTranslationFor), so the drawn and
                         // committed positions agree: same toRect() rounding on
-                        // the size, and the same clamp at zero. The clamp is inert
-                        // here, because mayCarryCommittedSize carries only a commit
-                        // that fits the column, and is kept for parity with
-                        // scrollVisualTranslationFor.
+                        // the size, and the same clamp at zero. The clamp seats an
+                        // overhang of up to CommittedSizeTolerancePx, which
+                        // mayCarryCommittedSize carries, at the column's origin on
+                        // that axis, as scrollVisualTranslationFor and
+                        // ScrollDecisions::reseatOrigin do.
                         //
                         // isEmpty rather than isValid: QSize::isValid() admits
                         // 0x0, and a degenerate mid-unmap commit would then
