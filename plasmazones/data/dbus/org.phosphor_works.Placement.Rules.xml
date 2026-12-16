@@ -80,6 +80,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <method name="reloadRules">
             <annotation name="org.gtk.GDBus.DocString" value="Re-read rules.json from disk. The daemon already watches rules.json and folds an out-of-process rewrite (a settings import, for one) into its store once a short debounce fires, so this exists for a caller that rewrites the file and needs the reload to have happened before its very next call rather than on a later event-loop turn. Idempotent, and rulesChanged is emitted only when the on-disk content differs from what the store already holds."/>
         </method>
+        <method name="windowRulesHeldOnRenumber">
+            <annotation name="org.gtk.GDBus.DocString" value="Whether the last renumber of the virtual desktops held the window rules as written and moved only the context settings, as a renumber does while dynamic workspaces run. False before the first renumber. The settings app moves its unsaved rules in the same way."/>
+            <arg name="held" type="b" direction="out">
+                <annotation name="org.gtk.GDBus.DocString" value="True when the last renumber held the window rules. False when it moved every rule, or before the first renumber."/>
+            </arg>
+        </method>
         <signal name="rulesChanged">
             <annotation name="org.gtk.GDBus.DocString" value="Emitted whenever the store's rule set changes (add, update, remove, enable, priority, or full replace)."/>
             <arg name="persisted" type="b">

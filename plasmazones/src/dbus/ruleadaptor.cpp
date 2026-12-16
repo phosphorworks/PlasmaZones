@@ -67,4 +67,9 @@ void RuleAdaptor::reloadRules()
     }
 }
 
+bool RuleAdaptor::windowRulesHeldOnRenumber()
+{
+    return m_service && m_service->windowRulesHeldOnRenumber();
+}
+
 } // namespace PlasmaZones

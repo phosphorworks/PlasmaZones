@@ -13,6 +13,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - **The D-Bus method `getVirtualDesktopIds` and the signal `virtualDesktopIdsChanged`**: the LayoutRegistry interface gives the stable ids of the virtual desktops in order. A client that keeps a desktop number uses them to follow a renumber.
+- **The D-Bus method `windowRulesHeldOnRenumber`**: the Rules interface tells whether the last renumber of the desktops held the window rules, as it does while dynamic workspaces run. The settings app uses it.
 
 ### Removed
 
@@ -23,6 +24,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A window moved to a desktop lands on that desktop when another desktop goes**: the desktop move shortcut, a rule that sends a window to a desktop, and a move of a window across desktops now name the desktop by its id. Earlier, they named it by its number. When you or dynamic workspaces removed a desktop before the move took effect, the desktops after it took new numbers. The window then went to the desktop that took the old number. A snap assist after such a removal also shows the empty zones of the desktop where you dropped the window. A window that a rule sends to a desktop snaps on that desktop.
 - **Layouts stay with their desktop when a desktop is removed**: when you remove a virtual desktop, the desktops after it get lower numbers. A layout that you switched to on such a desktop now stays on that desktop. The virtual desktops that a layout shows on in the zone selector also move with their desktops. This applies to the saved layout and to a layout that is open in the editor. An undo in the editor restores the earlier choice of desktops in the new numbering. A layout choice on the Overview page of Settings that is not applied yet also stays with its desktop.
 - **Saved window state stays with its desktop when a desktop is removed**: a window on its own workspace goes back to the right desktop after a restart of the daemon, also when a desktop was removed before. The saved strips and window records are written again after a removal, so a restart reads them in the new numbering. A record of a removed desktop moves to the desktop that takes its windows. Before, it applied to all desktops.
+- **Unsaved rules stay with their desktop when a desktop is removed**: a rule that you edit on the Rules page and do not save yet follows its desktop to the new number. The page moves window rules only when the daemon moved them. The notice that the rules changed while you were editing no longer shows for the daemon's own move.
 
 ## [3.6.3] - 2026-12-14
 
