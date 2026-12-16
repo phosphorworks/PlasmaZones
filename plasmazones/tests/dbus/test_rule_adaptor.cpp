@@ -269,6 +269,7 @@ private Q_SLOTS:
         QVERIFY(!m_adaptor->removeRule(QUuid::createUuid().toString()));
         m_adaptor->reloadRules(); // must not crash
         m_adaptor->resetManagedDefaults(); // must not crash
+        QVERIFY(!m_adaptor->windowRulesHeldOnRenumber());
 
         // detach() also severs the relay, so a store that outlives the
         // adaptor's interest cannot keep pushing onto a dead wire.
