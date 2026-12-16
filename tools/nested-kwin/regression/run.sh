@@ -220,6 +220,8 @@ fown-maximize-scroll-desktop-snap fown-maximize.sh 1 - PZ_FOWN_MODE=scroll-deskt
 fown-maximize-scroll-desktop-layout fown-maximize.sh 1 - PZ_FOWN_MODE=scroll-desktop PZ_FOWN_DEST=layout
 fown-maximize-scroll-desktop-tile fown-maximize.sh 1 - PZ_FOWN_MODE=scroll-desktop PZ_FOWN_DEST=tile
 fown-maximize-scroll-desktop-background fown-maximize.sh 1 - PZ_FOWN_MODE=scroll-desktop PZ_FOWN_BACKGROUND=1
+fown-maximize-scroll-float fown-maximize.sh 1 - PZ_FOWN_MODE=scroll PZ_FOWN_FLOAT=1
+fown-maximize-tile-float fown-maximize.sh 1 - PZ_FOWN_MODE=tile PZ_FOWN_FLOAT=1
 fown-maximize-tile-desktop fown-maximize.sh 1 - PZ_FOWN_MODE=tile-desktop
 fown-maximize-tile-desktop-snap fown-maximize.sh 1 - PZ_FOWN_MODE=tile-desktop PZ_FOWN_DEST=snap
 fown-maximize-tile-desktop-scroll fown-maximize.sh 1 - PZ_FOWN_MODE=tile-desktop PZ_FOWN_DEST=scroll
