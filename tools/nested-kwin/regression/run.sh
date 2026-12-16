@@ -199,6 +199,7 @@ funtiled-nudge-minimized funtiled-nudge.sh 1 US PZ_FNUDGE_MODE=minimized
 funtiled-nudge-tile funtiled-nudge.sh 1 US PZ_FNUDGE_MODE=tile
 funtiled-nudge-scroll funtiled-nudge.sh 1 US PZ_FNUDGE_MODE=scroll
 funtiled-nudge-fixed funtiled-nudge.sh 1 US PZ_FNUDGE_MODE=fixed
+fpip-recenter fpip-recenter.sh 1 US
 fmaximize-tile fmaximize-tile.sh 1 -
 fmaximize-snap fmaximize-snap.sh 1 -
 fchord-button-held fchord-button-held.sh 1 F

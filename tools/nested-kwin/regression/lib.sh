@@ -589,9 +589,11 @@ ckill() {
 
 # uclient CAPTION MODE: the untiledclient test client (flag U; see untiledclient/main.c), with app
 # id and title CAPTION. MODE ignore takes the size of a configure only with a tiled, maximized or
-# fullscreen state, as winewayland.drv does. MODE obey takes every configure. Its configures are
-# logged in $NEST/uclient-CAPTION.log. usig CAPTION USR1 makes it resize itself to 640x480 with no
-# configure, and usig CAPTION USR2 makes it ask for a maximize.
+# fullscreen state, as winewayland.drv does. MODE obey takes every configure. MODE aspect answers
+# a configure of width W with its own 16:9 frame of an odd width (W + 1 for an even W), as a
+# Firefox Picture-in-Picture window does. Its configures are logged in $NEST/uclient-CAPTION.log.
+# usig CAPTION USR1 makes it resize itself to 640x480 with no configure, and usig CAPTION USR2
+# makes it ask for a maximize.
 uclient() {
     [ -x "${PZR_UNTILED:-}" ] || stage_fail "no untiledclient binary (the probe needs flag U; run.sh builds it)"
     setsid env WAYLAND_DISPLAY="$WAYLAND_DISPLAY" "$PZR_UNTILED" "$1" "$2" > "$NEST/uclient-$1.log" 2>&1 \
