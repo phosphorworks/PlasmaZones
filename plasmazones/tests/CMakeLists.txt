@@ -1101,6 +1101,14 @@ if(Python3_Interpreter_FOUND)
     # names.
     add_test(NAME test_qml_i18n_stubs
              COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tools/test_qml_i18n_stubs.py)
+    # tools/nested-kwin/run-nested.sh: the nested session bus, and every service
+    # it starts, get the private environment of the session, never the user's
+    # home, runtime directory, display or terminal. It runs the harness with a
+    # stand-in compositor, so it needs no GPU and no build of the effect.
+    add_test(NAME test_nested_kwin_environment
+             COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tools/nested-kwin/test_run_nested.py)
+    set_tests_properties(test_nested_kwin_environment PROPERTIES TIMEOUT 120)
+    phosphor_apply_command_test_isolation(test_nested_kwin_environment)
 endif()
 
 # The other direction of the same contract. validate-json-schemas.py checks DATA

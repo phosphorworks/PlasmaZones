@@ -37,8 +37,17 @@
 #
 # State (isolated XDG home and env.sh) lives in $PZ_NESTED_DIR (default
 # $XDG_RUNTIME_DIR/pz-nested, or $XDG_RUNTIME_DIR/pz-nested-<session> with
-# PZ_NESTED_SESSION set; private to the user). nest-dir.sh is the one place
-# that default is resolved, and every sibling script sources it. The daemon's
+# PZ_NESTED_SESSION set; private to the user). The session has a private
+# environment from the start of its bus (private-env.sh): HOME is
+# $PZ_NESTED_DIR/home, which also holds the XDG homes, XDG_RUNTIME_DIR is
+# $PZ_NESTED_DIR/run, where the compositor makes its socket, the XDG search
+# paths name no directory in the user's home, and no variable names the host
+# display, bus, terminal or agents. PATH stays as it is. Every service that
+# the nested bus starts inherits this environment, so none is pointed at the
+# host display, the host session bus or the user's home. nest-dir.sh is the
+# one place that default is resolved, and every sibling script sources it.
+# env.sh keeps the host runtime directory in PZ_NESTED_HOST_RUNTIME_DIR, so a
+# shell that sourced it still resolves the same state dir. The daemon's
 # log is $NEST/daemon.log, written by daemon.sh and by a daemon the nested bus
 # activates. The compositor's output stays on this terminal and, unless stderr
 # is already redirected to a regular file (run-shell.sh and the regression
@@ -165,6 +174,7 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 # RUNTIME_DIR and the default NEST, resolved the one way every sibling script
 # resolves them.
 . "$REPO/tools/nested-kwin/nest-dir.sh"
+. "$REPO/tools/nested-kwin/private-env.sh"
 
 # Validate and canonicalize PZ_NESTED_DIR before deriving HOME_N or touching
 # any state: it is deleted under, and it is written into generated files.
@@ -285,6 +295,10 @@ if [ -n "${PZ_NESTED_VISIBLE:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
 fi
 
 HOME_N="$NEST/home"
+# The session's runtime directory: the compositor's socket and whatever the
+# services of the nested bus make in XDG_RUNTIME_DIR go here, not beside the
+# host session's.
+RUNTIME_N="$NEST/run"
 
 # Socket name, so two worktrees can each run a nested session at once (kwin
 # takes a lockfile named after it, and a second session on the same name dies
@@ -304,7 +318,13 @@ case "$PZ_NESTED_SOCKET" in
         exit 1
         ;;
 esac
-SOCK="$RUNTIME_DIR/$PZ_NESTED_SOCKET"
+SOCK="$RUNTIME_N/$PZ_NESTED_SOCKET"
+# A socket path has at most 107 bytes. Past that kwin dies with a bare "could
+# not add wayland socket", so a long PZ_NESTED_DIR is refused here instead.
+if [ "${#SOCK}" -gt 100 ]; then
+    echo "refusing: the compositor socket $SOCK is longer than 100 bytes; use a shorter PZ_NESTED_DIR" >&2
+    exit 1
+fi
 if [ -e "$SOCK" ] && [ ! -S "$SOCK" ]; then
     echo "refusing: $SOCK exists and is not a socket; remove it by hand" >&2
     exit 1
@@ -526,6 +546,8 @@ for log in daemon.log compositor.log; do
     fi
 done
 mkdir -p "$HOME_N/config" "$HOME_N/data" "$HOME_N/cache" "$HOME_N/state"
+mkdir -p "$RUNTIME_N"
+chmod 700 "$RUNTIME_N"
 
 # The layouts, scrolling templates and tiling algorithms are phosphor-engine-libs'
 # data, not this checkout's: they come from the pinned phosphor-engine-libs tree,
@@ -712,7 +734,19 @@ for wallet_service in org.freedesktop.impl.portal.desktop.kwallet org.kde.kwalle
     org.freedesktop.secrets org.kde.secretservicecompat org.kde.secretprompter org.kde.kwalletmanager; do
     printf '[D-BUS Service]\nName=%s\nExec=/bin/false\n' "$wallet_service" > "$SVC_DIR/$wallet_service.service"
 done
-export XDG_DATA_DIRS="$NEST/dbus-services:$REPO_DATA:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+# No document portal either. xdg-desktop-portal starts it, and it mounts a FUSE
+# file system at $XDG_RUNTIME_DIR/doc: one left after a hard stop makes a
+# removal of the state dir fail, and the next document portal cannot mount
+# there. The portal carries on without it.
+printf '[D-BUS Service]\nName=org.freedesktop.portal.Documents\nExec=/bin/false\n' \
+    > "$SVC_DIR/org.freedesktop.portal.Documents.service"
+# The host's search paths, without one in the user's home (a flatpak export,
+# ~/.config/kdedefaults, a Nix profile): the nested bus would read service
+# files there, and every program of the session the user's KDE defaults.
+HOST_DATA_DIRS=$(drop_home_dirs "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}")
+HOST_CONFIG_DIRS=$(drop_home_dirs "${XDG_CONFIG_DIRS:-/etc/xdg}")
+export XDG_DATA_DIRS="$NEST/dbus-services:$REPO_DATA:${HOST_DATA_DIRS:-/usr/local/share:/usr/share}"
+export XDG_CONFIG_DIRS="${HOST_CONFIG_DIRS:-/etc/xdg}"
 
 EXTRA_FLAGS=""
 [ -n "$WIDTH" ] && EXTRA_FLAGS="$EXTRA_FLAGS --width $WIDTH"
@@ -766,6 +800,9 @@ shell_quote() {
 }
 {
     echo "export WAYLAND_DISPLAY=$(shell_quote "$PZ_NESTED_SOCKET")"
+    echo "export XDG_RUNTIME_DIR=$(shell_quote "$RUNTIME_N")"
+    echo "export PZ_NESTED_HOST_RUNTIME_DIR=$(shell_quote "$RUNTIME_DIR")"
+    echo "export XDG_CONFIG_DIRS=$(shell_quote "$XDG_CONFIG_DIRS")"
     echo "export XDG_CONFIG_HOME=$(shell_quote "$XDG_CONFIG_HOME")"
     echo "export XDG_DATA_HOME=$(shell_quote "$XDG_DATA_HOME")"
     echo "export XDG_CACHE_HOME=$(shell_quote "$XDG_CACHE_HOME")"
@@ -800,6 +837,35 @@ shell_quote() {
 COMPOSITOR_TEE=1
 [ -f /dev/stderr ] && COMPOSITOR_TEE=0
 
+# The private environment of the session, set BEFORE the bus starts: a service
+# the bus activates inherits the environment of dbus-daemon, and
+# dbus-update-activation-environment below can only add to it once the bus is
+# up. Without this, a portal, the KWallet backend or the accessibility bus that
+# a test client starts gets the user's HOME and runtime directory, can open the
+# host display, and writes into the user's files. The visible backend still
+# needs the host compositor: only kwin_wayland gets its socket, as an absolute
+# path, in the bash -c below.
+HOST_WAYLAND=""
+if [ -n "${PZ_NESTED_VISIBLE:-}" ]; then
+    # A shell that sourced env.sh names the nested socket, not the host one.
+    if [ "$WAYLAND_DISPLAY" = "$PZ_NESTED_SOCKET" ]; then
+        echo "PZ_NESTED_VISIBLE needs the host WAYLAND_DISPLAY, not the nested $PZ_NESTED_SOCKET (from env.sh)" >&2
+        exit 1
+    fi
+    case "$WAYLAND_DISPLAY" in
+        /*) HOST_WAYLAND="$WAYLAND_DISPLAY" ;;
+        *) HOST_WAYLAND="$RUNTIME_DIR/$WAYLAND_DISPLAY" ;;
+    esac
+    case "$HOST_WAYLAND" in
+        *[!A-Za-z0-9._/-]*)
+            echo "refusing: the host Wayland socket '$HOST_WAYLAND' must match [A-Za-z0-9._/-]+" >&2
+            exit 1
+            ;;
+    esac
+fi
+use_private_environment "$HOME_N"
+export XDG_RUNTIME_DIR="$RUNTIME_N"
+
 exec dbus-run-session -- bash -c "
   # set -e inside the child: the outer set -eu does NOT cross a bash -c, so
   # without this a failed env.sh write (full disk, read-only or unwritable
@@ -812,16 +878,14 @@ exec dbus-run-session -- bash -c "
     cat '$NEST/env.sh.static'
   } > '$NEST/env.sh.tmp'
   mv '$NEST/env.sh.tmp' '$NEST/env.sh'
-  # Services this bus activates inherit dbus-daemon's environment, which is
-  # still the HOST's display: without this they would start on the nested bus
-  # and nested homes and then open their windows on the host desktop. This
-  # changes only the bus's activation environment, not this shell's, so the
-  # visible backend still reaches the host compositor. DISPLAY is emptied for
-  # the same reason; a nested Xwayland's display is not known yet. A failure
-  # does not stop the session, but it is said out loud: activated services
-  # would then reach the host display.
+  # Services this bus activates inherit dbus-daemon's environment, which has
+  # no display: without this they would find no compositor. This gives them
+  # the nested one. It changes only the bus's activation environment, not this
+  # shell's. DISPLAY stays empty: a nested Xwayland's display is not known yet.
+  # A failure does not stop the session, but it is said out loud: activated
+  # services would then have no display.
   dbus-update-activation-environment WAYLAND_DISPLAY='$PZ_NESTED_SOCKET' DISPLAY= \\
-    || echo 'warning: dbus-update-activation-environment failed; services the nested bus activates keep the HOST WAYLAND_DISPLAY and DISPLAY' >&2
+    || echo 'warning: dbus-update-activation-environment failed; services the nested bus activates get no WAYLAND_DISPLAY' >&2
   # \$EXTRA_FLAGS stays unquoted on purpose: it is a flag LIST and needs word
   # splitting. Everything else is quoted.
   # \$BACKEND_FLAGS is a flag list like \$EXTRA_FLAGS and needs the same
@@ -849,7 +913,11 @@ exec dbus-run-session -- bash -c "
   trap : INT TERM HUP
   status=0
   run_kwin() {
-    kwin_wayland $BACKEND_FLAGS$EXTRA_FLAGS --socket '$PZ_NESTED_SOCKET' --no-lockscreen --no-global-shortcuts --no-kactivities
+    if [ -n '$HOST_WAYLAND' ]; then
+      WAYLAND_DISPLAY='$HOST_WAYLAND' kwin_wayland $BACKEND_FLAGS$EXTRA_FLAGS --socket '$PZ_NESTED_SOCKET' --no-lockscreen --no-global-shortcuts --no-kactivities
+    else
+      kwin_wayland $BACKEND_FLAGS$EXTRA_FLAGS --socket '$PZ_NESTED_SOCKET' --no-lockscreen --no-global-shortcuts --no-kactivities
+    fi
   }
   if [ '$COMPOSITOR_TEE' = 1 ]; then
     run_kwin > >(trap '' INT TERM HUP; exec tee -a '$NEST/compositor.log' >&2) 2>&1 || status=\$?

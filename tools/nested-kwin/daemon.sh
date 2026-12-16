@@ -27,8 +27,9 @@ fi
 . "$NEST/env.sh"
 
 # env.sh is written just before kwin_wayland starts, so on a fast follow-up
-# the compositor may not be listening yet. Wait for the socket, bounded.
-SOCK="$RUNTIME_DIR/$WAYLAND_DISPLAY"
+# the compositor may not be listening yet. Wait for the socket, bounded. It is
+# in the session's own runtime directory, which env.sh names.
+SOCK="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
 for _ in $(seq 1 50); do
     [ -S "$SOCK" ] && break
     sleep 0.2
@@ -130,6 +131,16 @@ BUILD="${PZ_NESTED_BUILD:-build}"
 # file open, and with one writer in append mode and one writing from offset 0
 # the second overwrites the head of the first one's log.
 : > "$NEST/daemon.log"
+# The private environment of the session, as a daemon that the nested bus
+# starts gets it (run-nested.sh): the daemon starts the settings app and the
+# editor, which must not reach the user's home or terminal. env.sh set the
+# session's bus, display and runtime dir above. The bus address and the display
+# go with the rest of the session variables, so they are set again.
+. "$(dirname "$0")/private-env.sh"
+SESSION_BUS="$DBUS_SESSION_BUS_ADDRESS"
+SESSION_DISPLAY="$WAYLAND_DISPLAY"
+use_private_environment "$NEST/home"
+export DBUS_SESSION_BUS_ADDRESS="$SESSION_BUS" WAYLAND_DISPLAY="$SESSION_DISPLAY"
 nohup "$PZ_NESTED_REPO/$BUILD/bin/plasmazonesd" >> "$NEST/daemon.log" 2>&1 &
 echo $! > "$NEST/daemon.pid"
 
