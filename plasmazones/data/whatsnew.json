@@ -1,6 +1,22 @@
 {
     "releases": [
         {
+            "version": "3.6.4",
+            "date": "2026-12-16",
+            "highlights": [
+                "Fixed: Desktop switch animations no longer freeze the pointer and the windows",
+                "Fixed: A window opens beside a maximized scrolling column of its app, not as a tab of it",
+                "Fixed: A window no longer opens floating because an earlier window of its app floated",
+                "Fixed: A window that opens maximized keeps its own workspace in scrolling and autotiling",
+                "Fixed: The scrolling strip stays still after you resize a centered column",
+                "Fixed: A floating window that you maximize fills the screen on its own workspace",
+                "Fixed: A window moved to a desktop lands on that desktop when another desktop is removed",
+                "Fixed: Layouts stay with their desktop when a desktop is removed",
+                "Fixed: Saved window state stays with its desktop when a desktop is removed",
+                "Fixed: Unsaved rules stay with their desktop when a desktop is removed"
+            ]
+        },
+        {
             "version": "3.6.3",
             "date": "2026-12-14",
             "highlights": [
