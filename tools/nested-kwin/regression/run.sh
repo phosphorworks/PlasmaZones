@@ -282,6 +282,9 @@ fresize-centred-edge fresize-centred-edge.sh 1 FS
 fresize-symmetric-live fresize-symmetric-live.sh 1 FS
 fresize-symmetric-live-scaled fresize-symmetric-live.sh 1 FS PZ_SYMRESIZE_SCALE=1.25
 fresize-neighbors-follow fresize-neighbors-follow.sh 1 FS
+fresize-release-settle fresize-release-settle.sh 1 FS PZ_SETTLE_JELLY=1
+fresize-release-settle-plain fresize-release-settle.sh 1 FS
+fresize-release-settle-x11 fresize-release-settle.sh 1 FSX PZ_SETTLE_CLIENT=x11
 fresize-then-width-verbs fresize-then-width-verbs.sh 1 FS
 fscale-fixed-device-pixels fscale-fixed-device-pixels.sh 1 S
 fstrip-epoch-seed fstrip-epoch-seed.sh 1 -
