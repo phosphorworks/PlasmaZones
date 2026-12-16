@@ -26,6 +26,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A window that keeps an aspect ratio stays centered in its scrolling column**: a Firefox Picture-in-Picture window alone in a column no longer goes to the top of the column and back to the center. This happened when the focus moved or the strip scrolled. The window also no longer stays at the top of its column after the column changes size.
 - **The shortcut overlay shows the saved shortcuts**: the overlay of Settings (`?`) lists the global shortcuts that are saved, which are the ones that work. Earlier, it showed a shortcut that you changed on a page and did not save yet. A shortcut that you cleared shows as "Unassigned", not as its default.
 
 ## [3.6.4] - 2026-12-16
