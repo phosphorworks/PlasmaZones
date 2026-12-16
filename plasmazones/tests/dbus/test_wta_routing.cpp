@@ -2012,6 +2012,113 @@ private Q_SLOTS:
         QVERIFY(!arrivesMaximized(own));
     }
 
+    void testMoveWindowToOwnWorkspace_unplacedWindowKeepsTheMaximize_data()
+    {
+        QTest::addColumn<bool>("toScroll");
+        QTest::newRow("to autotile") << false;
+        QTest::newRow("to scrolling") << true;
+    }
+
+    // A window that maps maximized takes its own workspace before any engine
+    // adopts it. The tiling engine that runs the own workspace takes the
+    // maximize for the arrival, so its adoption does not end the maximize and
+    // with it the own workspace. The ordinary verb hands no maximize over,
+    // and neither does a move of a window that is not maximized.
+    void testMoveWindowToOwnWorkspace_unplacedWindowKeepsTheMaximize()
+    {
+        QFETCH(bool, toScroll);
+        using Mode = PhosphorZones::AssignmentEntry::Mode;
+        const QString screen = QStringLiteral("DP-1");
+        PhosphorScreens::FakePhysicalScreenSource fake;
+        fake.addScreen(screen, QRect(0, 0, 1920, 1080), screen);
+        PhosphorScreens::ScreenManager screenMgr(
+            PhosphorScreens::ScreenManagerConfig{.physicalScreenSource = &fake, .useGeometrySensors = false});
+        screenMgr.start();
+
+        QObject parent;
+        auto* wta =
+            new WindowTracker(m_layoutManager, m_zoneDetector, &screenMgr, m_settings, nullptr, nullptr, &parent);
+        auto* autotile =
+            new PhosphorTileEngine::AutotileEngine(nullptr, nullptr, nullptr, TestHelpers::testRegistry(), &parent);
+        auto* scroll = new PhosphorScrollEngine::ScrollEngine(nullptr, nullptr, &parent);
+        scroll->setScreenGeometryProviders(
+            [](const QString&) {
+                return QRect(0, 0, 1920, 1080);
+            },
+            [](const QString&) {
+                return QRect(0, 0, 1920, 1080);
+            });
+        PhosphorEngine::WindowRegistry registry;
+        wta->setWindowRegistry(&registry);
+        wta->setEngines(nullptr, autotile, scroll);
+        const auto teardown = qScopeGuard([wta] {
+            wta->setEngines(nullptr, nullptr, nullptr);
+            wta->setWindowRegistry(nullptr);
+        });
+        // The own workspace on desktop 2 autotiles or scrolls.
+        wta->setContextModeResolver([toScroll](const QString&, int, const QString&) {
+            return toScroll ? Mode::Scrolling : Mode::Autotile;
+        });
+        const QString desktopId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        // A new window that no engine has adopted yet.
+        const auto mapWindow = [&](const QString& instance, bool maximized) {
+            PhosphorEngine::WindowMetadata meta;
+            meta.appId = QStringLiteral("app");
+            meta.isMaximized = maximized;
+            registry.upsert(instance, meta);
+            return QStringLiteral("app|") + instance;
+        };
+        // What the destination engine holds for the window's arrival.
+        const auto arrivesMaximized = [&](const QString& windowId) {
+            return toScroll
+                ? scroll->ownWorkspaceHoldJson(windowId).value(QLatin1String("maximizedToEdges")).toBool(false)
+                : autotile->isMaximizedToEdges(windowId);
+        };
+
+        const QString control = mapWindow(QStringLiteral("control"), true);
+        wta->moveWindowToWorkspaceVerb(control, screen, 2, desktopId, QStringLiteral("down"), /*moveOutput=*/false,
+                                       /*subjectOfVerb=*/false);
+        QVERIFY2(!arrivesMaximized(control), "control: the verb hands no maximize over");
+
+        const QString plain = mapWindow(QStringLiteral("plain"), false);
+        wta->moveWindowToOwnWorkspace(plain, screen, 2, desktopId, QStringLiteral("down"), /*moveOutput=*/false);
+        QVERIFY2(!arrivesMaximized(plain), "a window that is not maximized arrives as it is");
+
+        const QString own = mapWindow(QStringLiteral("own"), true);
+        wta->moveWindowToOwnWorkspace(own, screen, 2, desktopId, QStringLiteral("down"), /*moveOutput=*/false);
+        QVERIFY(arrivesMaximized(own));
+        // Only the engine that runs the own workspace keeps the maximize.
+        QVERIFY(toScroll ? !autotile->isMaximizedToEdges(own) : scroll->ownWorkspaceHoldJson(own).isEmpty());
+        // That engine adopts the window on the own workspace maximized to the
+        // edges.
+        if (toScroll) {
+            scroll->setCurrentDesktopForScreen(screen, 2);
+            scroll->setActiveScreens({screen});
+            scroll->windowOpened(own, screen, 0, 0);
+            QVERIFY(QTest::qWaitFor([&] {
+                return scroll->isWindowTracked(own);
+            }));
+            QVERIFY(scroll->isMaximizedToEdges(own));
+        } else {
+            autotile->setCurrentDesktopForScreen(screen, 2);
+            autotile->setAutotileScreens({screen});
+            autotile->windowOpened(own, screen);
+            QVERIFY(QTest::qWaitFor([&] {
+                return autotile->isWindowTracked(own);
+            }));
+            QVERIFY(autotile->isMaximizedToEdges(own));
+        }
+
+        // The arrival does not come, and the window moves on: the maximize
+        // kept for it goes.
+        const QString gone = mapWindow(QStringLiteral("gone"), true);
+        wta->moveWindowToOwnWorkspace(gone, screen, 2, desktopId, QStringLiteral("down"), /*moveOutput=*/false);
+        QVERIFY(arrivesMaximized(gone));
+        wta->moveWindowToWorkspaceVerb(gone, screen, 1, QString(), QStringLiteral("up"), /*moveOutput=*/false,
+                                       /*subjectOfVerb=*/false);
+        QVERIFY(!arrivesMaximized(gone));
+    }
+
     void testMoveWindowToOwnWorkspace_snapSourceKeepsMaximizeAndZone_data()
     {
         QTest::addColumn<bool>("toScroll");

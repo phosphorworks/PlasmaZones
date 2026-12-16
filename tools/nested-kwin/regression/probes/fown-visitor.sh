@@ -5,17 +5,31 @@
 # fown-visitor: a window that opens while the monitor shows an own workspace goes to the workspace
 # the owner came from, and its close brings the monitor back to the own workspace and the owner
 # (#1201, kde-fullscreen-spaces#3). Runner: 1 output, no flags.
+#   PZ_FOWN_STATE picks the state that gives b its own workspace: fullscreen (the default) or
+#   maximize. PZ_FOWN_MODE picks the placement mode of Virtual-0: snap (COLS3, the default) or
+#   scroll (scrolling).
 # Staging: KWin's per-output virtual desktops on, dynamic workspaces and the Workspaces.Behavior
-#   FullscreenOwnWorkspace option on, Virtual-0 COLS3, two windows a and b on desktop D0, and b
-#   fullscreen on its own workspace T. Staging gate: Virtual-0 shows T.
+#   option of the state on, two windows a and b on desktop D0, and b fullscreen or maximized on its
+#   own workspace T. Staging gate: Virtual-0 shows T.
 # Asserts: a new window d opens on D0, not T, and Virtual-0 shows D0 with d active. Closing d shows T
-#   again with b active, still fullscreen.
+#   again with b active, still in its state.
 # A FAIL means: d stayed on the own workspace, or its close left the monitor on D0.
-OPTION=FullscreenOwnWorkspace
 set -u
 NEST="$1"
 LOG="$2"
 . "$(dirname "$0")/../lib.sh"
+STATE="${PZ_FOWN_STATE:-fullscreen}"
+case "$STATE" in
+    fullscreen) OPTION=FullscreenOwnWorkspace ENTER='w[i].fullScreen = true;' PROP='w.fullScreen' WANTP=true WORD=fullscreen ;;
+    maximize) OPTION=MaximizedOwnWorkspace ENTER='w[i].setMaximize(true, true);' PROP='w.maximizeMode' WANTP=3 WORD=maximized ;;
+    *) stage_fail "unknown PZ_FOWN_STATE $STATE" ;;
+esac
+MODE="${PZ_FOWN_MODE:-snap}"
+case "$MODE" in
+    snap) ;;
+    scroll) ;;
+    *) stage_fail "unknown PZ_FOWN_MODE $MODE" ;;
+esac
 kwjs_ok
 cur() { jsread CUR 'workspace.currentDesktopForScreen(workspace.screens[0]).x11DesktopNumber'; }
 count() { jsread CNT 'workspace.desktops.length'; }
@@ -36,7 +50,7 @@ PZ org.phosphor_works.Placement.Settings.reloadSettings >/dev/null
 sleep 3
 dlog "dynamic workspaces active" | grep -q . || stage_fail "the daemon did not start dynamic workspaces"
 setting snapAssistEnabled false
-assign Virtual-0 "$COLS3"
+if [ "$MODE" = scroll ]; then assign Virtual-0 "scrolling:"; else assign Virtual-0 "$COLS3"; fi
 sleep 1.5
 open a
 open b
@@ -49,7 +63,7 @@ echo "a $(geo a) | b $B0 | Virtual-0 shows $(cur) | desktops $(count)"
 [ "$(cur)" = "$D0" ] || stage_fail "Virtual-0 does not show the desktop of a and b"
 N0=$(count)
 
-on b 'w[i].fullScreen = true;'
+on b "$ENTER"
 sleep 4
 T=$(deskof "$(geo b)")
 [ "$T" != "$D0" ] && [ "$(cur)" = "$T" ] || stage_fail "b did not get its own workspace ($(geo b), Virtual-0 shows $(cur))"
@@ -72,5 +86,5 @@ sleep 3
 echo "  Virtual-0 shows $(cur) | active $(activecap) | b $(geo b)"
 check "Virtual-0 shows T again" "$(cur)" = "$T"
 check "b active again" "$(activecap)" = b
-check "b still fullscreen" "$(wprop b 'w.fullScreen')" = true
+check "b still $WORD" "$(wprop b "$PROP")" = "$WANTP"
 finish
