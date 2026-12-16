@@ -89,6 +89,9 @@ void PlasmaZonesEffect::wireUserMoveResizeHandlers(KWin::EffectWindow* w)
             // (resize_follow.cpp).
             beginResizeFollow(window);
         }
+        // A new gesture moves windows again, so a relayout that has not come
+        // yet no longer starts from where the last resize left the strip.
+        m_resizeRelayoutWindow.clear();
         // window.movement.move shader transition: KWin's interactive move is
         // its own animation system (Window::moveResize via pointer drag), but
         // we layer an effect-side shader for visual feedback.
@@ -546,6 +549,9 @@ void PlasmaZonesEffect::drainResizeHold(const QRect& frame)
         return;
     }
     if (GestureEndDecisions::reportsResize(crossing)) {
+        // The strip's relayout of this report moves its view only as far as
+        // the drag did not show (tiling.cpp).
+        noteResizeRelayout(w);
         notifyWindowResized(w, start, frame);
     }
     m_tilingHandler->noteFreeGeometryAfterGesture(w, /*resized=*/true);

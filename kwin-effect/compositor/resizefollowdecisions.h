@@ -4,6 +4,7 @@
 #pragma once
 
 #include <QPointF>
+#include <QRect>
 #include <QRectF>
 #include <QtGlobal>
 
@@ -76,6 +77,37 @@ inline qreal offsetAlong(Side side, const Extent& resizedStart, const Extent& re
         break;
     }
     return 0.0;
+}
+
+/// The view travel that the relayout after an interactive resize still has
+/// to show, for a strip batch whose view travel is @p viewDelta (the strip's
+/// signed travel along its axis: each frame of the strip moves by minus that
+/// much). The resized window is where the drag left it (@p resizedSeen), and
+/// the batch places it at @p resizedTarget.
+///
+/// The drag can already show the travel. The symmetric resize of a column
+/// that the strip centers (centered_resize.cpp) moves both edges, so the
+/// window is at its centered place at the release, and the follow paints the
+/// other columns where the relayout puts them. The batch still carries the
+/// centering as view travel. A view leg for it would add an offset that the
+/// residual legs of the columns then take back. The paint stays still, but
+/// a strip shader pack on the view leg draws the strip as if it moved.
+///
+/// So the view moves only as far as the resized window still has to go: the
+/// leg of the resized window is then empty, and every column moves on from
+/// where it is painted. A one-edge resize that the strip centers after the
+/// release keeps its whole travel. A batch with no view travel keeps none.
+/// A travel within the rounding tolerance is none: on a fractional scale the
+/// frame of the drag and the target can differ by a pixel, and a view leg for
+/// that pixel would still arm a strip shader pack.
+inline int unshownViewTravel(int viewDelta, const QRectF& resizedSeen, const QRect& resizedTarget, bool vertical)
+{
+    if (viewDelta == 0) {
+        return 0;
+    }
+    const int travel =
+        vertical ? qRound(resizedSeen.y()) - resizedTarget.y() : qRound(resizedSeen.x()) - resizedTarget.x();
+    return qAbs(travel) <= kEdgeTolerancePx ? 0 : travel;
 }
 
 /// Whether KWin's request at the end of a resize is the frame where the resize

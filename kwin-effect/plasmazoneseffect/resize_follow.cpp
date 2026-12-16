@@ -225,6 +225,29 @@ void PlasmaZonesEffect::handOverResizeFollow(KWin::EffectWindow* w)
     m_resizeFollow->release(w, leg ? leg->spec().profile : m_windowAnimator->profile(), moved);
 }
 
+void PlasmaZonesEffect::noteResizeRelayout(KWin::EffectWindow* w)
+{
+    ++m_resizeRelayoutGeneration;
+    m_resizeRelayoutWindow.clear();
+    // Only a tiled column of a strip has a relayout that carries view travel.
+    // A floating window, or one that no strip holds, gets no batch for its
+    // resize, and a later batch must not take its mark.
+    const QString windowId = w ? getWindowId(w) : QString();
+    if (windowId.isEmpty() || !m_tilingHandler->hasScrollingScreens()
+        || m_tilingHandler->scrollTrackedScreenFor(windowId).isEmpty()
+        || m_navigationHandler->isWindowFloating(windowId)) {
+        return;
+    }
+    m_resizeRelayoutWindow = w;
+    // A resize that changes nothing in the strip sends no batch: the mark
+    // goes at the hand-over deadline, as the offsets that no batch carries do.
+    QTimer::singleShot(kHandOverDeadlineMs, this, [this, generation = m_resizeRelayoutGeneration]() {
+        if (m_resizeRelayoutGeneration == generation) {
+            m_resizeRelayoutWindow.clear();
+        }
+    });
+}
+
 void PlasmaZonesEffect::armResizeFollowDeadline(int round)
 {
     QTimer::singleShot(kHandOverDeadlineMs, this, [this, round, generation = m_resizeFollowGeneration]() {
