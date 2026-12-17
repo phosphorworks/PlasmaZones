@@ -26,6 +26,21 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 <annotation name="org.gtk.GDBus.DocString" value="Screen to toggle: a screen id or a connector name. A monitor split into virtual screens resolves to the one the cursor is in."/>
             </arg>
         </method>
+        <method name="triggerGestureAction">
+            <annotation name="org.gtk.GDBus.DocString" value="Dispatches a discrete touchpad gesture action on the resolved screen using the PhosphorEngine::TouchpadGestures enum values."/>
+            <arg name="screenId" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Target screen id or connector name. Empty resolves to the cursor's screen. An unknown non-empty screen is ignored."/>
+            </arg>
+            <arg name="mode" type="i" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="PlacementMode enum value (0=None bypasses mode gating, 1=Snap, 2=Autotile, 3=Scroll)."/>
+            </arg>
+            <arg name="action" type="i" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="GestureAction enum value."/>
+            </arg>
+            <arg name="direction" type="i" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="GestureDirection enum value."/>
+            </arg>
+        </method>
         <method name="getFullState">
             <annotation name="org.gtk.GDBus.DocString" value="Get complete daemon state snapshot as JSON."/>
             <arg name="state" type="s" direction="out">

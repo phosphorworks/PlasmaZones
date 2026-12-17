@@ -161,6 +161,8 @@ set(plasmazones_effect_SRCS
     plasmazoneseffect/drag_end.cpp
     plasmazoneseffect/input_filter.cpp
     plasmazoneseffect/input_filter.h
+    plasmazoneseffect/touchpad_gesture_filter.cpp
+    plasmazoneseffect/touchpad_gesture_filter.h
     plasmazoneseffect/paint_pipeline.cpp
     plasmazoneseffect/scroll_clip.cpp
     plasmazoneseffect/paint_shader_window.cpp
@@ -269,11 +271,14 @@ add_library(plasmazones_effect_claims STATIC
     plasmazoneseffect/placementrecord.h
     plasmazoneseffect/windowlayersnapshot.h
     plasmazoneseffect/chordbuttonhold.h
+    plasmazoneseffect/touchpad_gesture_router.cpp
+    plasmazoneseffect/touchpad_gesture_router.h
 )
 set_target_properties(plasmazones_effect_claims PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(plasmazones_effect_claims PUBLIC
     Qt6::Core
     PhosphorCompositor::PhosphorCompositor
+    PhosphorEngine::PhosphorEngine
     PhosphorProtocol::PhosphorProtocol
 )
 target_include_directories(plasmazones_effect_claims PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

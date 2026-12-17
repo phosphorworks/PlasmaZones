@@ -116,6 +116,12 @@ private Q_SLOTS:
     void forgettingAnOutputDropsEveryStripOnIt();
     void repaintFollowsTheStripsOutput();
     void axisIsPerStrip();
+    void interactivePanTracksOffsetAndSpringsBackOnCancel();
+    void interactivePanHandsOffToBatchDeltaWithZeroJump();
+    void interactivePanCapturesInFlightSpringOffset();
+    void interactivePanWorksOnVerticalStrip();
+    void interactivePanHandlesMidPanBatchImmediateAndAxisFlip();
+    void interactivePanEdgeGuardsAndDisabledClocklessRepaint();
 
 private:
     std::unique_ptr<FakeClock> m_clock;
@@ -673,6 +679,182 @@ void TestStripViewAnimator::axisIsPerStrip()
     QCOMPARE(m_animator->axisFor(rightOfA()), PhosphorProtocol::ScrollAxis::Vertical);
     QCOMPARE(m_animator->offsetFor(leftOfA()), QPointF(300.0, 0.0));
     QCOMPARE(m_animator->offsetFor(rightOfA()), QPointF(0.0, 300.0));
+}
+
+void TestStripViewAnimator::interactivePanTracksOffsetAndSpringsBackOnCancel()
+{
+    m_animator->beginInteractivePan(stripA(), fakeOutputA(), PhosphorProtocol::ScrollAxis::Horizontal);
+    QVERIFY(m_animator->isInteractivePanning(stripA()));
+    QVERIFY(m_animator->hasActiveAnimations());
+    QVERIFY(m_animator->isAnimatingOn(stripA()));
+    QVERIFY(m_animator->isAnimatingOnOutput(fakeOutputA()));
+    QCOMPARE(m_animator->offsetFor(stripA()), QPointF(0.0, 0.0));
+
+    const quint64 genBefore = m_animator->viewMotionGeneration();
+    m_animator->updateInteractivePan(stripA(), 120.0);
+    QCOMPARE(m_animator->viewMotionGeneration(), genBefore + 1);
+    QCOMPARE(m_animator->offsetAlongAxis(stripA()), -120.0);
+    QCOMPARE(m_animator->offsetFor(stripA()), QPointF(-120.0, 0.0));
+    QVERIFY(!m_repaintedOutputs.isEmpty());
+
+    // Cancel springs smoothly back from -120 toward 0.
+    m_animator->cancelInteractivePan(stripA(), m_profile);
+    QVERIFY(!m_animator->isInteractivePanning(stripA()));
+    QVERIFY(m_animator->isAnimatingOn(stripA()));
+    latch();
+    QVERIFY(qAbs(m_animator->offsetAlongAxis(stripA()) - (-120.0)) < 1.0);
+    tick(1000);
+    QVERIFY(!m_animator->isAnimatingOn(stripA()));
+    QCOMPARE(m_animator->offsetFor(stripA()), QPointF(0.0, 0.0));
+}
+
+void TestStripViewAnimator::interactivePanHandsOffToBatchDeltaWithZeroJump()
+{
+    m_animator->beginInteractivePan(stripA(), fakeOutputA(), PhosphorProtocol::ScrollAxis::Horizontal);
+    m_animator->updateInteractivePan(stripA(), 150.0);
+    QCOMPARE(m_animator->offsetAlongAxis(stripA()), -150.0);
+
+    // Finger lifts: endInteractivePan seeds a live leg from rendered view (+150).
+    m_animator->endInteractivePan(stripA(), m_profile);
+    latch();
+    QVERIFY(qAbs(m_animator->offsetAlongAxis(stripA()) - (-150.0)) < 1.0);
+
+    // Daemon commits a +600px column advance: viewDelta=+600 puts windows back
+    // where they were before the pan, minus the 150px already panned = +450px!
+    QVERIFY(
+        m_animator->applyBatchDelta(stripA(), fakeOutputA(), 600, PhosphorProtocol::ScrollAxis::Horizontal, m_profile));
+    const qreal offsetRightAfterCommit = m_animator->offsetAlongAxis(stripA());
+    QVERIFY2(qAbs(offsetRightAfterCommit - 450.0) < 2.0,
+             qPrintable(QStringLiteral("Expected ~450px continuous handoff, got %1").arg(offsetRightAfterCommit)));
+    tick(1000);
+    QVERIFY(!m_animator->isAnimatingOn(stripA()));
+    QCOMPARE(m_animator->offsetAlongAxis(stripA()), 0.0);
+}
+
+void TestStripViewAnimator::interactivePanCapturesInFlightSpringOffset()
+{
+    scroll(stripA(), fakeOutputA(), 400);
+    latch();
+    tick(50);
+    const qreal midFlight = m_animator->offsetAlongAxis(stripA());
+    QVERIFY(midFlight > 10.0 && midFlight < 400.0);
+
+    // Grabbing mid-flight cancels the prior spring and preserves exact visual offset.
+    m_animator->beginInteractivePan(stripA(), fakeOutputA(), PhosphorProtocol::ScrollAxis::Horizontal);
+    QVERIFY(m_animator->isInteractivePanning(stripA()));
+    QVERIFY(qAbs(m_animator->offsetAlongAxis(stripA()) - midFlight) < 0.01);
+
+    // Advancing the clock while grabbed must NOT drift (proves prior spring was cancelled).
+    tick(50);
+    QVERIFY(qAbs(m_animator->offsetAlongAxis(stripA()) - midFlight) < 0.01);
+
+    // Incremental pan accumulates cleanly on top of the captured offset.
+    m_animator->updateInteractivePan(stripA(), 40.0);
+    const qreal afterPan = m_animator->offsetAlongAxis(stripA());
+    QVERIFY(qAbs(afterPan - (midFlight - 40.0)) < 0.01);
+
+    // End + batch handoff transitions smoothly without any jump from the old spring.
+    m_animator->endInteractivePan(stripA(), m_profile);
+    latch();
+    QVERIFY(qAbs(m_animator->offsetAlongAxis(stripA()) - afterPan) < 1.0);
+    QVERIFY(
+        m_animator->applyBatchDelta(stripA(), fakeOutputA(), 200, PhosphorProtocol::ScrollAxis::Horizontal, m_profile));
+    QVERIFY(qAbs(m_animator->offsetAlongAxis(stripA()) - (afterPan + 200.0)) < 2.0);
+    tick(1000);
+    QVERIFY(!m_animator->isAnimatingOn(stripA()));
+}
+
+void TestStripViewAnimator::interactivePanWorksOnVerticalStrip()
+{
+    m_animator->beginInteractivePan(stripA(), fakeOutputA(), PhosphorProtocol::ScrollAxis::Vertical);
+    m_animator->updateInteractivePan(stripA(), 80.0);
+    QCOMPARE(m_animator->axisFor(stripA()), PhosphorProtocol::ScrollAxis::Vertical);
+    QCOMPARE(m_animator->offsetFor(stripA()), QPointF(0.0, -80.0));
+}
+
+void TestStripViewAnimator::interactivePanHandlesMidPanBatchImmediateAndAxisFlip()
+{
+    // 1. Direct applyBatchDelta while interactivePan is still active folds residual offset cleanly.
+    m_animator->beginInteractivePan(stripA(), fakeOutputA(), PhosphorProtocol::ScrollAxis::Horizontal);
+    m_animator->updateInteractivePan(stripA(), 100.0);
+    QVERIFY(
+        m_animator->applyBatchDelta(stripA(), fakeOutputA(), 300, PhosphorProtocol::ScrollAxis::Horizontal, m_profile));
+    QVERIFY(!m_animator->isInteractivePanning(stripA()));
+    latch();
+    QVERIFY(qAbs(m_animator->offsetAlongAxis(stripA()) - 200.0) < 2.0);
+    tick(1000);
+
+    // 2. applyImmediateDelta cancels active interactive pan and snaps offset to 0.
+    m_animator->beginInteractivePan(stripA(), fakeOutputA(), PhosphorProtocol::ScrollAxis::Horizontal);
+    m_animator->updateInteractivePan(stripA(), 75.0);
+    m_animator->applyImmediateDelta(stripA(), fakeOutputA(), 120, PhosphorProtocol::ScrollAxis::Horizontal);
+    QVERIFY(!m_animator->isInteractivePanning(stripA()));
+    QCOMPARE(m_animator->offsetAlongAxis(stripA()), 0.0);
+
+    // 3. Axis flip during interactive pan resets offset and switches axis.
+    m_animator->beginInteractivePan(stripA(), fakeOutputA(), PhosphorProtocol::ScrollAxis::Horizontal);
+    m_animator->updateInteractivePan(stripA(), 90.0);
+    m_repaintedOutputs.clear();
+    m_animator->beginInteractivePan(stripA(), fakeOutputA(), PhosphorProtocol::ScrollAxis::Vertical);
+    QCOMPARE(m_animator->axisFor(stripA()), PhosphorProtocol::ScrollAxis::Vertical);
+    QCOMPARE(m_animator->offsetAlongAxis(stripA()), 0.0);
+    QVERIFY(!m_repaintedOutputs.isEmpty());
+}
+
+void TestStripViewAnimator::interactivePanEdgeGuardsAndDisabledClocklessRepaint()
+{
+    // Inactive strip / zero / non-finite deltas are no-ops.
+    m_animator->updateInteractivePan(stripA(), 50.0);
+    QCOMPARE(m_animator->offsetAlongAxis(stripA()), 0.0);
+
+    m_animator->beginInteractivePan(stripA(), fakeOutputA(), PhosphorProtocol::ScrollAxis::Horizontal);
+    const quint64 gen0 = m_animator->viewMotionGeneration();
+    m_animator->updateInteractivePan(stripA(), 0.0);
+    m_animator->updateInteractivePan(stripA(), std::numeric_limits<qreal>::quiet_NaN());
+    m_animator->updateInteractivePan(stripA(), std::numeric_limits<qreal>::infinity());
+    QCOMPARE(m_animator->viewMotionGeneration(), gen0);
+    QCOMPARE(m_animator->offsetAlongAxis(stripA()), 0.0);
+
+    // Clamps to ±kMaxViewDeltaPx.
+    m_animator->updateInteractivePan(stripA(), 1e9);
+    QCOMPARE(m_animator->offsetAlongAxis(stripA()), -static_cast<qreal>(StripViewAnimator::kMaxViewDeltaPx));
+
+    // setEnabled(false) while panning schedules a repaint and clears active pan.
+    m_repaintedOutputs.clear();
+    m_animator->setEnabled(false);
+    QVERIFY(!m_animator->isInteractivePanning(stripA()));
+    QVERIFY(!m_repaintedOutputs.isEmpty());
+
+    // endInteractivePan while disabled still clears interactivePan and repaints.
+    m_animator->beginInteractivePan(stripA(), fakeOutputA(), PhosphorProtocol::ScrollAxis::Horizontal);
+    m_animator->updateInteractivePan(stripA(), 60.0);
+    m_repaintedOutputs.clear();
+    m_animator->endInteractivePan(stripA(), m_profile);
+    QVERIFY(!m_animator->isInteractivePanning(stripA()));
+    QCOMPARE(m_animator->offsetAlongAxis(stripA()), 0.0);
+    QVERIFY(!m_repaintedOutputs.isEmpty());
+
+    // Re-enable and verify endInteractivePan on an output without a clock clears pan and repaints.
+    m_animator->setEnabled(true);
+    const PhosphorCompositor::OutputId clocklessOut{999};
+    m_animator->setOutputClockResolver([](PhosphorCompositor::OutputId) -> PhosphorAnimation::IMotionClock* {
+        return nullptr;
+    });
+    m_animator->beginInteractivePan(stripB(), clocklessOut, PhosphorProtocol::ScrollAxis::Horizontal);
+    m_animator->updateInteractivePan(stripB(), 40.0);
+    m_repaintedOutputs.clear();
+    m_animator->endInteractivePan(stripB(), m_profile);
+    QVERIFY(!m_animator->isInteractivePanning(stripB()));
+    QCOMPARE(m_animator->offsetAlongAxis(stripB()), 0.0);
+    QVERIFY(m_repaintedOutputs.contains(clocklessOut));
+
+    // reset() while panning schedules a repaint and clears pan.
+    m_animator->beginInteractivePan(stripA(), fakeOutputA(), PhosphorProtocol::ScrollAxis::Horizontal);
+    m_animator->updateInteractivePan(stripA(), 40.0);
+    m_repaintedOutputs.clear();
+    m_animator->reset();
+    QVERIFY(!m_animator->isInteractivePanning(stripA()));
+    QVERIFY(!m_repaintedOutputs.isEmpty());
 }
 
 QTEST_MAIN(TestStripViewAnimator)

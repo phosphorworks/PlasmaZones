@@ -726,6 +726,7 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
                 if (!oldDesktop || !newDesktop || oldDesktop == newDesktop) {
                     return;
                 }
+                cancelTouchpadGesture();
                 const auto dropFor = [this](KWin::LogicalOutput* out) {
                     if (!out) {
                         return;
@@ -768,6 +769,7 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
                     return;
                 }
                 lastActivity = newActivity;
+                cancelTouchpadGesture();
                 // Every output's context switched: a tile batch for the old one
                 // must not untile the new one's tiles (F793).
                 m_tilingHandler->noteContextSwitched(QString());
@@ -784,6 +786,14 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
                     KWin::effects->addRepaint(out->geometry());
                 }
             });
+
+    // Cancel any in-flight touchpad gesture when a fullscreen KWin effect
+    // (Overview, Desktop Grid, Present Windows, desktop transition) activates.
+    connect(KWin::effects, &KWin::EffectsHandler::hasActiveFullScreenEffectChanged, this, [this]() {
+        if (KWin::effects && KWin::effects->hasActiveFullScreenEffect()) {
+            cancelTouchpadGesture();
+        }
+    });
 
     // Full-screen desktop-switch TRANSITION (separate from the daemon-reporting
     // connection above). Resolve the `desktop.switch` shader from the profile

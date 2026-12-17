@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "plasmazoneseffect.h"
+#include "touchpad_gesture_filter.h"
 #include "compositor/effectlogging.h"
 #include "compositor/iplacementtransport.h"
 #include "compositor/kwinhost.h"
@@ -1197,6 +1198,9 @@ void PlasmaZonesEffect::onScreenRemoved(KWin::LogicalOutput* output)
     // records its OutputId, so removing it on unplug ensures a re-plugged
     // monitor starts a clean baseline. Runs before the motion-clock early-return
     // so it fires even for an output that never had an animation clock.
+    if (m_touchpadGestureFilter) {
+        m_touchpadGestureFilter->cancelActiveGesture();
+    }
     m_stripViewAnimator->forgetOutput(removedOutputId);
     // The resize follow's entries name the output too, for its clock and its
     // repaint, and a resize on it can no longer be followed.

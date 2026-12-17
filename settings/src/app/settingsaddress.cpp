@@ -32,6 +32,7 @@ const QStringList& placementPages()
         QStringLiteral("snapping"),
         QStringLiteral("tiling"),
         QStringLiteral("scrolling"),
+        QStringLiteral("gestures"),
         QStringLiteral("snapping-simple"),
         QStringLiteral("snapping-layouts"),
         QStringLiteral("snapping-overlay-behavior"),

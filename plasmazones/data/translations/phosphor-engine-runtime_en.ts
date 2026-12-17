@@ -688,6 +688,21 @@
         <source>Dismiss notification</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="251"/>
+        <source>The windows do not fit the columns they would rotate into</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="363"/>
+        <source>The windows do not fit this column as a stack</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="391"/>
+        <source>The column has no room for that window</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PhosphorEngineRuntime</name>
@@ -2147,6 +2162,56 @@
         <location filename="../src/core/utils/unifiedlayoutlist.cpp" line="141"/>
         <source>None</source>
         <comment>@title:group section holding the no-layout row</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/controllers/shortcutmanager_table.cpp" line="609"/>
+        <source>Link with Previous Column</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/controllers/shortcutmanager_table.cpp" line="614"/>
+        <source>Link with Next Column</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/controllers/shortcutmanager_table.cpp" line="619"/>
+        <source>Leave Linked Column Group</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/controllers/shortcutmanager_table.cpp" line="625"/>
+        <source>Dissolve Linked Column Group</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/controllers/shortcutmanager_table.cpp" line="631"/>
+        <source>Equalize Linked Column Widths</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/controllers/shortcutmanager_catalog.cpp" line="462"/>
+        <source>Links the focused column with the previous column so they center and move together.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/controllers/shortcutmanager_catalog.cpp" line="466"/>
+        <source>Links the focused column with the next column so they center and move together.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/controllers/shortcutmanager_catalog.cpp" line="470"/>
+        <source>Removes the focused column from its linked column group.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/controllers/shortcutmanager_catalog.cpp" line="473"/>
+        <source>Unlinks every column in the focused linked column group.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/controllers/shortcutmanager_catalog.cpp" line="547"/>
+        <source>Gives every column in the focused linked column group an equal share of the screen.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

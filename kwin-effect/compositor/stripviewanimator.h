@@ -131,6 +131,33 @@ public:
     void applyImmediateDelta(const QString& strip, PhosphorCompositor::OutputId output, int deltaIn,
                              PhosphorProtocol::ScrollAxis axis);
 
+    /// Begin a 1:1 finger-tracked interactive pan on @p strip along @p axis.
+    /// Captures any in-flight spring offset so grabbing the strip mid-flight
+    /// causes zero visual jump, and cancels the spring for the duration of the
+    /// gesture.
+    void beginInteractivePan(const QString& strip, PhosphorCompositor::OutputId output,
+                             PhosphorProtocol::ScrollAxis axis);
+
+    /// Advance an active interactive pan on @p strip by @p panDeltaAlongAxisPx
+    /// (positive pans the viewport toward later columns, shifting rendered
+    /// windows negatively along the strip axis). Ignores non-finite or zero
+    /// deltas and strips not currently panning.
+    void updateInteractivePan(const QString& strip, qreal panDeltaAlongAxisPx);
+
+    /// End an interactive pan on @p strip and hand off smoothly to a
+    /// velocity-preserving spring toward the committed geometry. When the
+    /// daemon commits a follow-up column snap, applyBatchDelta() retargets the
+    /// live spring continuously with zero jump; when the strip snaps back to
+    /// its starting column, the spring settles the residual offset back to 0.
+    void endInteractivePan(const QString& strip, const PhosphorAnimation::Profile& profile);
+
+    /// Cancel an interactive pan on @p strip and spring the residual offset
+    /// smoothly back to the committed geometry.
+    void cancelInteractivePan(const QString& strip, const PhosphorAnimation::Profile& profile);
+
+    /// True while @p strip is driven by an active interactive touchpad pan.
+    bool isInteractivePanning(const QString& strip) const;
+
     /// Paint translation for a window carried by @p strip's view, in logical
     /// pixels, already resolved onto that strip's own axis so a caller
     /// cannot put it in the wrong component. A null point when nothing is in
@@ -218,6 +245,11 @@ private:
         /// be able to tell an axis FLIP from an ordinary retarget.
         PhosphorProtocol::ScrollAxis axis = PhosphorProtocol::ScrollAxis::Horizontal;
         PhosphorAnimation::AnimatedValue<qreal> animation;
+        /// True while an interactive touchpad pan drives the strip offset directly.
+        bool interactivePan = false;
+        /// Current paint offset along @c axis during an interactive pan (same
+        /// sign convention as committed - animation.value()).
+        qreal interactivePanOffset = 0.0;
     };
 
     PhosphorAnimation::IMotionClock* clockForOutput(PhosphorCompositor::OutputId output) const;

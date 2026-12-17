@@ -708,7 +708,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="242"/>
         <source>scroll</source>
-        <extracomment>control module metadata: a search keyword of page &quot;scrolling-simple&quot;; a search keyword of page &quot;scrolling-templates&quot;; a search keyword of page &quot;scrolling-columns&quot;; a search keyword of page &quot;scrolling-tabs&quot;; a search keyword of page &quot;scrolling-window&quot;; a search keyword of page &quot;scrolling-zoneselector&quot;; a search keyword of page &quot;scrolling-ordering&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDragScrollTriggerWidth&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDragScrollDelayMs&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDragScrollMaxSpeed&quot;; a search keyword of search entry &quot;scrolling-window#scrollingSmartGaps&quot;; a search keyword of search entry &quot;scrolling-window#scrollingViewScrollStep&quot;; a search keyword of search entry &quot;scrolling-window#centerFocusedColumn&quot;; a search keyword of search entry &quot;scrolling-window#scrollingFocusFollowsMouseMaxScroll&quot;; a search keyword of search entry &quot;scrolling-window#wheelFocusEnabled&quot;; a search keyword of search entry &quot;scrolling-simple#scrollingViewScrollStep&quot;; a search keyword of search entry &quot;scrolling-simple#scrollingFocusFollowsMouseMaxScroll&quot;; a search keyword of search entry &quot;snapping-zoneselector#maxVisibleRows&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of page &quot;scrolling-simple&quot;; a search keyword of page &quot;scrolling-templates&quot;; a search keyword of page &quot;scrolling-columns&quot;; a search keyword of page &quot;scrolling-tabs&quot;; a search keyword of page &quot;scrolling-window&quot;; a search keyword of page &quot;scrolling-zoneselector&quot;; a search keyword of page &quot;scrolling-ordering&quot;; a search keyword of search entry &quot;gestures#gesturesNaturalScroll&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDragScrollTriggerWidth&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDragScrollDelayMs&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDragScrollMaxSpeed&quot;; a search keyword of search entry &quot;scrolling-window#scrollingSmartGaps&quot;; a search keyword of search entry &quot;scrolling-window#scrollingViewScrollStep&quot;; a search keyword of search entry &quot;scrolling-window#centerFocusedColumn&quot;; a search keyword of search entry &quot;scrolling-window#scrollingFocusFollowsMouseMaxScroll&quot;; a search keyword of search entry &quot;scrolling-window#wheelFocusEnabled&quot;; a search keyword of search entry &quot;scrolling-simple#scrollingViewScrollStep&quot;; a search keyword of search entry &quot;scrolling-simple#scrollingFocusFollowsMouseMaxScroll&quot;; a search keyword of search entry &quot;snapping-zoneselector#maxVisibleRows&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -864,7 +864,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="294"/>
         <source>speed</source>
-        <extracomment>control module metadata: a search keyword of page &quot;animations-general&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDragScrollMaxSpeed&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of page &quot;animations-general&quot;; a search keyword of search entry &quot;gestures#gesturesPanSensitivity&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDragScrollMaxSpeed&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1596,7 +1596,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="538"/>
         <source>sensitivity</source>
-        <extracomment>control module metadata: a search keyword of search entry &quot;general#audioAutosens&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of search entry &quot;gestures#gesturesSwipeThreshold&quot;; a search keyword of search entry &quot;gestures#gesturesPanSensitivity&quot;; a search keyword of search entry &quot;general#audioAutosens&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1764,7 +1764,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="594"/>
         <source>threshold</source>
-        <extracomment>control module metadata: a search keyword of search entry &quot;general#minimumWindowWidth&quot;; a search keyword of search entry &quot;general#minimumWindowHeight&quot;; a search keyword of search entry &quot;window-appearance#minimumWindowWidth&quot;; a search keyword of search entry &quot;window-appearance#minimumWindowHeight&quot;; a search keyword of search entry &quot;animations-simple#minimumWindowWidth&quot;; a search keyword of search entry &quot;animations-simple#minimumWindowHeight&quot;; a search keyword of search entry &quot;animations-general#minimumDistance&quot;; a search keyword of search entry &quot;animations-general#minimumWindowWidth&quot;; a search keyword of search entry &quot;animations-general#minimumWindowHeight&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of search entry &quot;gestures#gesturesSwipeThreshold&quot;; a search keyword of search entry &quot;gestures#gesturesPinchThreshold&quot;; a search keyword of search entry &quot;general#minimumWindowWidth&quot;; a search keyword of search entry &quot;general#minimumWindowHeight&quot;; a search keyword of search entry &quot;window-appearance#minimumWindowWidth&quot;; a search keyword of search entry &quot;window-appearance#minimumWindowHeight&quot;; a search keyword of search entry &quot;animations-simple#minimumWindowWidth&quot;; a search keyword of search entry &quot;animations-simple#minimumWindowHeight&quot;; a search keyword of search entry &quot;animations-general#minimumDistance&quot;; a search keyword of search entry &quot;animations-general#minimumWindowWidth&quot;; a search keyword of search entry &quot;animations-general#minimumWindowHeight&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2352,7 +2352,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="790"/>
         <source>side</source>
-        <extracomment>control module metadata: a search keyword of search entry &quot;window-appearance#perSideOuterGaps&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of search entry &quot;window-appearance#perSideOuterGaps&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDropSideLinks&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2424,7 +2424,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="814"/>
         <source>drop</source>
-        <extracomment>control module metadata: a search keyword of search entry &quot;snapping-overlay-behavior#releaseGracePeriod&quot;; a search keyword of search entry &quot;snapping-overlay-behavior#zoneSpanReleaseGracePeriod&quot;; a search keyword of search entry &quot;snapping-window-behavior#snapAssistReleaseGracePeriod&quot;; a search keyword of search entry &quot;scrolling-window#scrollingReleaseGracePeriod&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDropIndicatorColor&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDropIndicatorOpacity&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDropIndicatorBorderColor&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDropIndicatorBorderWidth&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDropIndicatorBorderRadius&quot;; a search keyword of search entry &quot;tiling-behavior#releaseGracePeriod&quot;; a search keyword of search entry &quot;snapping-simple#simpleReleaseGracePeriod&quot;; a search keyword of search entry &quot;editor#editorFillOnDropModifier&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of search entry &quot;snapping-overlay-behavior#releaseGracePeriod&quot;; a search keyword of search entry &quot;snapping-overlay-behavior#zoneSpanReleaseGracePeriod&quot;; a search keyword of search entry &quot;snapping-window-behavior#snapAssistReleaseGracePeriod&quot;; a search keyword of search entry &quot;scrolling-window#scrollingReleaseGracePeriod&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDropSideLinks&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDropIndicatorColor&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDropIndicatorOpacity&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDropIndicatorBorderColor&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDropIndicatorBorderWidth&quot;; a search keyword of search entry &quot;scrolling-window#scrollingDropIndicatorBorderRadius&quot;; a search keyword of search entry &quot;tiling-behavior#releaseGracePeriod&quot;; a search keyword of search entry &quot;snapping-simple#simpleReleaseGracePeriod&quot;; a search keyword of search entry &quot;editor#editorFillOnDropModifier&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3240,7 +3240,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="1086"/>
         <source>group</source>
-        <extracomment>control module metadata: a search keyword of search entry &quot;scrolling-window#scrollingGroupSameAppAsTabs&quot;; a search keyword of search entry &quot;scrolling-simple#scrollingGroupSameAppAsTabs&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of search entry &quot;scrolling-window#scrollingDropSideLinks&quot;; a search keyword of search entry &quot;scrolling-window#scrollingGroupSameAppAsTabs&quot;; a search keyword of search entry &quot;scrolling-simple#scrollingGroupSameAppAsTabs&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3360,7 +3360,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="1126"/>
         <source>axis</source>
-        <extracomment>control module metadata: a search keyword of search entry &quot;scrolling-window#stripAxis&quot;; a search keyword of search entry &quot;scrolling-simple#stripAxis&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of search entry &quot;gestures#gesturesAxisLockDeadzone&quot;; a search keyword of search entry &quot;scrolling-window#stripAxis&quot;; a search keyword of search entry &quot;scrolling-simple#stripAxis&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3468,7 +3468,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="1162"/>
         <source>pan</source>
-        <extracomment>control module metadata: a search keyword of search entry &quot;scrolling-window#wheelViewTriggers&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of page &quot;gestures&quot;; a search keyword of search entry &quot;gestures#gesturesNaturalScroll&quot;; a search keyword of search entry &quot;gestures#gesturesPanSensitivity&quot;; a search keyword of search entry &quot;scrolling-window#wheelViewTriggers&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3486,7 +3486,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="1168"/>
         <source>direction</source>
-        <extracomment>control module metadata: a search keyword of search entry &quot;scrolling-window#wheelFocusInverted&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of search entry &quot;gestures#gesturesNaturalScroll&quot;; a search keyword of search entry &quot;scrolling-window#wheelFocusInverted&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3768,7 +3768,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="1262"/>
         <source>columns</source>
-        <extracomment>control module metadata: a search keyword of search entry &quot;snapping-zoneselector#gridColumns&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of search entry &quot;scrolling-window#scrollingDropSideLinks&quot;; a search keyword of search entry &quot;snapping-zoneselector#gridColumns&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4405,6 +4405,138 @@
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="1378"/>
         <source>Applet Popup Hidden</source>
         <extracomment>control module metadata: title of search entry &quot;animations-shell#shell.appletPopup.hide&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="158"/>
+        <source>Gestures</source>
+        <extracomment>control module metadata: name of page &quot;gestures&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="160"/>
+        <source>gesture</source>
+        <extracomment>control module metadata: a search keyword of page &quot;gestures&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="162"/>
+        <source>gestures</source>
+        <extracomment>control module metadata: a search keyword of page &quot;gestures&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="164"/>
+        <source>touchpad</source>
+        <extracomment>control module metadata: a search keyword of page &quot;gestures&quot;; a search keyword of search entry &quot;gestures#gesturesEnabled&quot;; a search keyword of search entry &quot;gestures#gesturesNaturalScroll&quot;; a search keyword of search entry &quot;gestures#gesturesSwipeThreshold&quot;; a search keyword of search entry &quot;gestures#gesturesAxisLockDeadzone&quot;; a search keyword of search entry &quot;gestures#gesturesPinchThreshold&quot;; a search keyword of search entry &quot;gestures#gesturesPanSensitivity&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="166"/>
+        <source>trackpad</source>
+        <extracomment>control module metadata: a search keyword of page &quot;gestures&quot;; a search keyword of search entry &quot;gestures#gesturesEnabled&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="168"/>
+        <source>swipe</source>
+        <extracomment>control module metadata: a search keyword of page &quot;gestures&quot;; a search keyword of search entry &quot;gestures#gesturesEnabled&quot;; a search keyword of search entry &quot;gestures#gesturesSwipeThreshold&quot;; a search keyword of search entry &quot;gestures#gesturesAxisLockDeadzone&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="170"/>
+        <source>pinch</source>
+        <extracomment>control module metadata: a search keyword of page &quot;gestures&quot;; a search keyword of search entry &quot;gestures#gesturesEnabled&quot;; a search keyword of search entry &quot;gestures#gesturesPinchThreshold&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="174"/>
+        <source>natural scroll</source>
+        <extracomment>control module metadata: a search keyword of page &quot;gestures&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="508"/>
+        <source>Touchpad gestures</source>
+        <extracomment>control module metadata: title of search entry &quot;gestures#gesturesGeneral&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="510"/>
+        <source>Enable touchpad gestures</source>
+        <extracomment>control module metadata: title of search entry &quot;gestures#gesturesEnabled&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="512"/>
+        <source>Natural scroll panning</source>
+        <extracomment>control module metadata: title of search entry &quot;gestures#gesturesNaturalScroll&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="516"/>
+        <source>Swipe distance threshold</source>
+        <extracomment>control module metadata: title of search entry &quot;gestures#gesturesSwipeThreshold&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="522"/>
+        <source>Axis-lock deadzone</source>
+        <extracomment>control module metadata: title of search entry &quot;gestures#gesturesAxisLockDeadzone&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="526"/>
+        <source>deadzone</source>
+        <extracomment>control module metadata: a search keyword of search entry &quot;gestures#gesturesAxisLockDeadzone&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="528"/>
+        <source>Pinch scale threshold</source>
+        <extracomment>control module metadata: title of search entry &quot;gestures#gesturesPinchThreshold&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="530"/>
+        <source>Pan sensitivity</source>
+        <extracomment>control module metadata: title of search entry &quot;gestures#gesturesPanSensitivity&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="532"/>
+        <source>Scrolling mode gestures</source>
+        <extracomment>control module metadata: title of search entry &quot;gestures#gesturesScrolling&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="534"/>
+        <source>Tiling mode gestures</source>
+        <extracomment>control module metadata: title of search entry &quot;gestures#gesturesAutotiling&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="536"/>
+        <source>Snapping mode gestures</source>
+        <extracomment>control module metadata: title of search entry &quot;gestures#gesturesSnapping&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="1126"/>
+        <source>Link columns on side drop</source>
+        <extracomment>control module metadata: title of search entry &quot;scrolling-window#scrollingDropSideLinks&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="1128"/>
+        <source>linked</source>
+        <extracomment>control module metadata: a search keyword of search entry &quot;scrolling-window#scrollingDropSideLinks&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="1134"/>
+        <source>band</source>
+        <extracomment>control module metadata: a search keyword of search entry &quot;scrolling-window#scrollingDropSideLinks&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6412,11 +6544,6 @@
     <message>
         <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring_actiondescriptions.cpp" line="157"/>
         <source>Opens a matching window&apos;s column tabbed, or forces it normal where the default is tabbed.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring_actiondescriptions.cpp" line="162"/>
-        <source>Chooses whether a matching window opens its own column or joins the focused one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -17192,18 +17319,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/scrolling/ScrollingFocusCard.qml.cpp" line="47"/>
-        <source>With Never, the strip stays still until the focused column would leave the screen. With Always, the focused column parks in the middle. With On overflow, it centers only once the strip runs past the edge of the screen.</source>
-        <comment>the words Never, Always, and On overflow must match the option labels shown in the picker beside this text</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/scrolling/ScrollingFocusCard.qml.cpp" line="61"/>
-        <source>When the strip holds a single column, center it even when Center the focused column is set to Never.</source>
-        <comment>the quoted phrase Center the focused column and the word Never must match the sibling row&apos;s title and option label</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/scrolling/ScrollingFocusCard.qml.cpp" line="75"/>
         <source>When this is on, a column at the screen edge keeps its full size and is cut off at the edge. When it is off, a column at an edge with another monitor past it shrinks to fit, or slides away once too little of it is left. At an edge with no monitor past it, the column keeps its full size. Cropping stops fullscreen video and games from being sent straight to the screen, so they use more power while any screen uses scrolling.</source>
         <translation type="unfinished"></translation>
@@ -19686,6 +19801,498 @@
     <message>
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/workspaces/WorkspacesShortcutsPage.qml.cpp" line="412"/>
         <source>Shortcut that switches to the workspace at position %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring.cpp" line="528"/>
+        <source>Link with focused column</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring_actiondescriptions.cpp" line="162"/>
+        <source>Chooses whether a matching window opens a standalone column, joins the focused column, or opens linked with the focused column.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring_actiondescriptions.cpp" line="395"/>
+        <source>Links a dragged window dropped in a column&apos;s inner side band with that column on the matched context. When off, side-band drops outside an existing linked column group create a standalone column.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring_actionparams.cpp" line="147"/>
+        <source>Link columns on inner side drop (off = create a standalone column)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring_actions.cpp" line="292"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/scrolling/ScrollingDragInsertCard.qml.cpp" line="112"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/scrolling/ScrollingDragInsertCard.qml.cpp" line="117"/>
+        <source>Link columns on side drop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring_actions.cpp" line="709"/>
+        <source>Link columns on inner side drop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring_actions.cpp" line="710"/>
+        <source>Create a standalone column on side drop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/rulecontroller.cpp" line="363"/>
+        <source>The desktop numbers changed during the save. Save again to store the rules with the new desktop numbers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/scrolling/ScrollingDragInsertCard.qml.cpp" line="114"/>
+        <source>Dropping a window in a column&apos;s inner side band links it with that column so they center and move together. Turn this off to create a standalone column unless you drop inside an existing linked group.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/scrolling/ScrollingFocusCard.qml.cpp" line="47"/>
+        <source>With Never, the strip stays still until the focused column or its linked group would leave the screen. With Always, the focused column or its fitting linked group parks in the middle. With On overflow, it centers only once the strip runs past the edge of the screen.</source>
+        <comment>the words Never, Always, and On overflow must match the option labels shown in the picker beside this text</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/scrolling/ScrollingFocusCard.qml.cpp" line="61"/>
+        <source>When the strip holds a single column or one linked group that fits, center it even when Center the focused column is set to Never.</source>
+        <comment>the quoted phrase Center the focused column and the word Never must match the sibling row&apos;s title and option label</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="60"/>
+        <source>Some bound 3-finger or 4-finger swipe gestures overlap KWin default desktop gestures such as Overview or virtual desktop switching.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="65"/>
+        <source>General</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="72"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="77"/>
+        <source>Enable touchpad gestures</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="74"/>
+        <source>Handle configured touchpad swipe, pinch, and hold gestures. Two-finger gestures always pass through to applications.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="86"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="91"/>
+        <source>Natural scroll panning</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="88"/>
+        <source>Move the scrolling strip in the direction your fingers move during continuous panning.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="100"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="105"/>
+        <source>Swipe distance threshold</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="102"/>
+        <source>Cumulative gesture distance required before a discrete swipe triggers its action.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="116"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="121"/>
+        <source>Axis-lock deadzone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="118"/>
+        <source>Initial movement distance required before locking a swipe to horizontal or vertical motion.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="131"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="136"/>
+        <source>Pinch scale threshold</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="133"/>
+        <source>Scale change required before a pinch triggers its action.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="145"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="150"/>
+        <source>Pan sensitivity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="147"/>
+        <source>Speed multiplier applied to finger motion during continuous scrolling strip panning.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="160"/>
+        <source>Scrolling mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="167"/>
+        <source>3-finger swipe along strip</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="168"/>
+        <source>Action for a 3-finger swipe along the strip axis.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="171"/>
+        <source>Scrolling mode: 3-finger swipe along strip</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="178"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="211"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="244"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="281"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="314"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="355"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="388"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="421"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="454"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="495"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="532"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="561"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="590"/>
+        <source>Unbound</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="182"/>
+        <source>Pan scrolling strip (1:1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="186"/>
+        <source>Step column focus</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="190"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="248"/>
+        <source>Move active column</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="200"/>
+        <source>3-finger swipe across strip</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="201"/>
+        <source>Action for a 3-finger swipe perpendicular to the strip axis.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="204"/>
+        <source>Scrolling mode: 3-finger swipe across strip</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="215"/>
+        <source>Focus window in column</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="219"/>
+        <source>Cycle column tabs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="223"/>
+        <source>Consume or expel window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="233"/>
+        <source>4-finger swipe along strip</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="234"/>
+        <source>Action for a 4-finger swipe along the strip axis.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="237"/>
+        <source>Scrolling mode: 4-finger swipe along strip</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="252"/>
+        <source>Swap active column</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="256"/>
+        <source>Jump to first column</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="260"/>
+        <source>Jump to last column</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="270"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="410"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="550"/>
+        <source>3-finger pinch in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="271"/>
+        <source>Action when pinching inward with 3 fingers in Scrolling mode.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="274"/>
+        <source>Scrolling mode: 3-finger pinch in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="285"/>
+        <source>Cycle narrower column width</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="289"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="322"/>
+        <source>Toggle full-width column</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="293"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="326"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="433"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="466"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="569"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="598"/>
+        <source>Toggle float</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="303"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="443"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="579"/>
+        <source>3-finger pinch out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="304"/>
+        <source>Action when pinching outward with 3 fingers in Scrolling mode.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="307"/>
+        <source>Scrolling mode: 3-finger pinch out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="318"/>
+        <source>Cycle wider column width</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="337"/>
+        <source>Tiling mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="344"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="484"/>
+        <source>3-finger directional swipe</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="345"/>
+        <source>Action for 3-finger left, right, up, and down swipes in Tiling mode.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="348"/>
+        <source>Tiling mode: 3-finger directional swipe</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="359"/>
+        <source>Focus neighboring tile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="363"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="392"/>
+        <source>Swap with neighboring tile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="367"/>
+        <source>Rotate layout</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="377"/>
+        <source>4-finger directional swipe</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="378"/>
+        <source>Action for 4-finger directional swipes in Tiling mode.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="381"/>
+        <source>Tiling mode: 4-finger directional swipe</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="396"/>
+        <source>Cycle tiling algorithm</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="400"/>
+        <source>Move window to master</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="411"/>
+        <source>Action when pinching inward with 3 fingers in Tiling mode.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="414"/>
+        <source>Tiling mode: 3-finger pinch in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="425"/>
+        <source>Decrease master split ratio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="429"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="462"/>
+        <source>Toggle monocle layout</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="444"/>
+        <source>Action when pinching outward with 3 fingers in Tiling mode.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="447"/>
+        <source>Tiling mode: 3-finger pinch out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="458"/>
+        <source>Increase master split ratio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="477"/>
+        <source>Snapping mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="485"/>
+        <source>Action for 3-finger left, right, up, and down swipes in Snapping mode.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="488"/>
+        <source>Snapping mode: 3-finger directional swipe</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="499"/>
+        <source>Focus adjacent zone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="503"/>
+        <source>Move window to adjacent zone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="507"/>
+        <source>Swap window with adjacent zone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="511"/>
+        <source>Expand across neighboring zones</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="521"/>
+        <source>4-finger horizontal swipe</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="522"/>
+        <source>Action for 4-finger horizontal swipes in Snapping mode.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="525"/>
+        <source>Snapping mode: 4-finger horizontal swipe</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="536"/>
+        <source>Cycle windows in active zone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="540"/>
+        <source>Switch zone layout</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="551"/>
+        <source>Action when pinching inward with 3 fingers in Snapping mode.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="554"/>
+        <source>Snapping mode: 3-finger pinch in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="565"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="594"/>
+        <source>Toggle zone overlay</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="580"/>
+        <source>Action when pinching outward with 3 fingers in Snapping mode.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="583"/>
+        <source>Snapping mode: 3-finger pinch out</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

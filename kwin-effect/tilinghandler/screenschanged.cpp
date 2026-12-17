@@ -813,6 +813,9 @@ void TilingHandler::slotScreensChanged(const QStringList& screenIds, bool isDesk
     // Empty ids dropped at this boundary, as the sibling slots drop them
     // (nonEmptyIdSet, F359).
     const QSet<QString> newScreens = ScrollDecisions::nonEmptyIdSet(screenIds);
+    if (isDesktopSwitch || newScreens != m_managedScreens) {
+        m_effect->cancelTouchpadGesture();
+    }
     const QSet<QString> removed = m_managedScreens - newScreens;
     const QSet<QString> added = newScreens - m_managedScreens;
 

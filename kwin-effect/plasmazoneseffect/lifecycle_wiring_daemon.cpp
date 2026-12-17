@@ -6,6 +6,7 @@
 #include "compositor/resizefollow.h"
 #include "compositor/stripviewanimator.h"
 #include "input_filter.h"
+#include "touchpad_gesture_filter.h"
 #include "compositor/effectlogging.h"
 
 #include <PhosphorProtocol/ServiceConstants.h>
@@ -277,6 +278,9 @@ void PlasmaZonesEffect::connectDaemonSubscriptions()
         // reset both wholesale and repaint everything (the last presented
         // frames carry the dying offset/pass and the daemon that would
         // have damaged them is gone).
+        if (m_touchpadGestureFilter) {
+            m_touchpadGestureFilter->cancelActiveGesture();
+        }
         m_stripTransition.reset();
         m_stripViewAnimator->reset();
         // The resize follow's offsets wait for a batch from the daemon that
@@ -507,6 +511,8 @@ void PlasmaZonesEffect::initExistingWindowsAndInput()
     // assignment stands on its own; the unique_ptr uninstalls the filter on
     // effect teardown.
     m_overhangInputFilter = std::make_unique<ScrollOverhangInputFilter>(this);
+    m_touchpadGestureFilter = std::make_unique<TouchpadGestureInputFilter>(this);
+    m_touchpadGestureFilter->setConfig(m_gestureConfig);
 
     // Seed the fullscreen-suppression set from the windows that already exist.
     // Every other path into it is signal-driven, and the settings handler that

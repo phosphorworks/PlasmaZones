@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "plasmazoneseffect.h"
+#include "touchpad_gesture_filter.h"
 
 #include "tilinghandler/tilinghandler.h"
 #include "handlers/snapassisthandler.h"
@@ -19,6 +20,7 @@
 #include <effect/effecthandler.h>
 
 #include <QColor>
+#include <QDBusArgument>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLoggingCategory>
@@ -569,6 +571,9 @@ void PlasmaZonesEffect::loadCachedSettings()
             return;
         }
         m_windowAnimator->setEnabled(v.toBool());
+        if (!v.toBool()) {
+            cancelTouchpadGesture();
+        }
         // The strip view follows the master toggle rather than carrying one of
         // its own: with animations off, a scroll should place the strip
         // outright, which is exactly what a disabled view animator does.
@@ -1068,6 +1073,135 @@ void PlasmaZonesEffect::loadCachedSettings()
         m_snapHandler->setFocusFollowsMouse(v.toBool());
     });
 
+    // Touchpad gesture settings (workspace#130): live-synced into
+    // TouchpadGestureInputFilter so enabling/disabling, threshold edits, and
+    // per-mode binding changes apply immediately without restarting KWin.
+    loadSettingAsync(QStringLiteral("gesturesEnabled"), [this](const QVariant& v) {
+        if (v.typeId() != QMetaType::Bool) {
+            return;
+        }
+        m_gestureConfig.enabled = v.toBool();
+        applyGestureConfig();
+    });
+    loadSettingAsync(QStringLiteral("gesturesNaturalScroll"), [this](const QVariant& v) {
+        if (v.typeId() != QMetaType::Bool) {
+            return;
+        }
+        m_gestureConfig.naturalScroll = v.toBool();
+        applyGestureConfig();
+    });
+    loadSettingAsync(QStringLiteral("gesturesSwipeThreshold"), [this](const QVariant& v) {
+        if (v.typeId() == QMetaType::Bool) {
+            return;
+        }
+        bool ok = false;
+        const double val = v.toDouble(&ok);
+        if (!ok || !qIsFinite(val)) {
+            return;
+        }
+        using GC = PhosphorEngine::TouchpadGestures::GestureConfig;
+        m_gestureConfig.swipeThreshold = qBound(GC::MinSwipeThreshold, val, GC::MaxSwipeThreshold);
+        applyGestureConfig();
+    });
+    loadSettingAsync(QStringLiteral("gesturesPinchThreshold"), [this](const QVariant& v) {
+        if (v.typeId() == QMetaType::Bool) {
+            return;
+        }
+        bool ok = false;
+        const double val = v.toDouble(&ok);
+        if (!ok || !qIsFinite(val)) {
+            return;
+        }
+        using GC = PhosphorEngine::TouchpadGestures::GestureConfig;
+        m_gestureConfig.pinchThreshold = qBound(GC::MinPinchThreshold, val, GC::MaxPinchThreshold);
+        applyGestureConfig();
+    });
+    loadSettingAsync(QStringLiteral("gesturesAxisLockDeadzone"), [this](const QVariant& v) {
+        if (v.typeId() == QMetaType::Bool) {
+            return;
+        }
+        bool ok = false;
+        const double val = v.toDouble(&ok);
+        if (!ok || !qIsFinite(val)) {
+            return;
+        }
+        using GC = PhosphorEngine::TouchpadGestures::GestureConfig;
+        m_gestureConfig.axisLockDeadzone = qBound(GC::MinAxisLockDeadzone, val, GC::MaxAxisLockDeadzone);
+        applyGestureConfig();
+    });
+    loadSettingAsync(QStringLiteral("gesturesPanSensitivity"), [this](const QVariant& v) {
+        if (v.typeId() == QMetaType::Bool) {
+            return;
+        }
+        bool ok = false;
+        const double val = v.toDouble(&ok);
+        if (!ok || !qIsFinite(val)) {
+            return;
+        }
+        using GC = PhosphorEngine::TouchpadGestures::GestureConfig;
+        m_gestureConfig.panSensitivity = qBound(GC::MinPanSensitivity, val, GC::MaxPanSensitivity);
+        applyGestureConfig();
+    });
+    loadSettingAsync(QStringLiteral("gesturesBindings"), [this](const QVariant& v) {
+        // Defensive cap matching ConfigDefaults::gesturesMaxBindings().
+        constexpr int kMaxGestureBindings = 64;
+        auto appendMapElement = [](const QVariant& elem, QVariantList& out) {
+            QVariant unwrapped = elem;
+            if (unwrapped.typeId() == QMetaType::fromType<QDBusVariant>().id()) {
+                unwrapped = qvariant_cast<QDBusVariant>(unwrapped).variant();
+            }
+            if (unwrapped.canConvert<QDBusArgument>()) {
+                const auto elemArg = unwrapped.value<QDBusArgument>();
+                if (elemArg.currentType() == QDBusArgument::MapType
+                    && elemArg.currentSignature() == QLatin1String("a{sv}")) {
+                    out.append(qdbus_cast<QVariantMap>(unwrapped));
+                }
+            } else if (unwrapped.typeId() == QMetaType::QVariantMap) {
+                out.append(unwrapped.toMap());
+            }
+        };
+
+        QVariantList rawList;
+        if (v.canConvert<QDBusArgument>()) {
+            const auto arg = v.value<QDBusArgument>();
+            if (arg.currentType() != QDBusArgument::ArrayType) {
+                return;
+            }
+            const QString sig = arg.currentSignature();
+            if (sig != QLatin1String("av") && sig != QLatin1String("aa{sv}")) {
+                return;
+            }
+            arg.beginArray();
+            while (!arg.atEnd()) {
+                if (sig == QLatin1String("av")) {
+                    QVariant elem;
+                    arg >> elem;
+                    if (rawList.size() < kMaxGestureBindings) {
+                        appendMapElement(elem, rawList);
+                    }
+                } else {
+                    QVariantMap map;
+                    arg >> map;
+                    if (rawList.size() < kMaxGestureBindings) {
+                        rawList.append(map);
+                    }
+                }
+            }
+            arg.endArray();
+        } else if (v.typeId() == QMetaType::QVariantList) {
+            for (const QVariant& elem : v.toList()) {
+                if (rawList.size() >= kMaxGestureBindings) {
+                    break;
+                }
+                appendMapElement(elem, rawList);
+            }
+        } else {
+            return;
+        }
+        m_gestureConfig.bindings = PhosphorEngine::TouchpadGestures::bindingsFromVariantList(rawList);
+        applyGestureConfig();
+    });
+
     // Drag-insert TRIGGER LISTS, cached beside the toggles above: the
     // hold-mode triggers must be visible to shouldForwardDragTicks, or a
     // drag that starts on a snap screen and crosses onto an engine screen
@@ -1119,6 +1253,20 @@ void PlasmaZonesEffect::loadCachedSettings()
     }
 
     qCDebug(lcEffect) << "Loading cached settings asynchronously, using defaults until loaded";
+}
+
+void PlasmaZonesEffect::applyGestureConfig()
+{
+    if (m_touchpadGestureFilter) {
+        m_touchpadGestureFilter->setConfig(m_gestureConfig);
+    }
+}
+
+void PlasmaZonesEffect::cancelTouchpadGesture()
+{
+    if (m_touchpadGestureFilter) {
+        m_touchpadGestureFilter->cancelActiveGesture();
+    }
 }
 
 } // namespace PlasmaZones
