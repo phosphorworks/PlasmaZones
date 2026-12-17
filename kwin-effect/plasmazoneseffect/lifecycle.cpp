@@ -37,6 +37,7 @@
 #include <QVarLengthArray>
 
 #include "input_filter.h"
+#include "touchpad_gesture_filter.h"
 #include "tilinghandler/tilinghandler.h"
 #include "compositor/compositorclock.h"
 #include "handlers/dragtracker.h"
@@ -537,6 +538,7 @@ PlasmaZonesEffect::~PlasmaZonesEffect()
         KWin::effects->ungrabKeyboard();
         m_keyboardGrabbed = false;
     }
+    m_touchpadGestureFilter.reset();
     m_screenChangeHandler->stop();
     // We no longer reserve/unreserve edges; the daemon disables KWin snap via config.
 

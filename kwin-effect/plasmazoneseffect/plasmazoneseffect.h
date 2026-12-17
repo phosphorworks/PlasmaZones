@@ -10,6 +10,7 @@
 #include <PhosphorCompositor/PixelSizeDecisions.h>
 #include <PhosphorCompositor/PlacementStatement.h>
 #include <PhosphorCompositor/WindowContextEdge.h>
+#include <PhosphorEngine/TouchpadGestures.h>
 #include <PhosphorProtocol/DragMarshalling.h>
 #include <PhosphorProtocol/WindowMarshalling.h>
 
@@ -138,6 +139,7 @@ inline constexpr int kSpuriousMinimizePairMs = 75;
 class TilingHandler;
 class SnapHandler;
 class ScrollOverhangInputFilter;
+class TouchpadGestureInputFilter;
 class NavigationHandler;
 class ScreenChangeHandler;
 class SnapAssistHandler;
@@ -1400,6 +1402,7 @@ private:
     friend class TilingHandler;
     friend class SnapHandler;
     friend class ScrollOverhangInputFilter;
+    friend class TouchpadGestureInputFilter;
     friend class NavigationHandler;
     friend class ScreenChangeHandler;
     friend class SnapAssistHandler;
@@ -4015,6 +4018,15 @@ private:
     // (see input_filter.h). Installed once daemon subscriptions are wired;
     // destruction uninstalls it from InputRedirection.
     std::unique_ptr<ScrollOverhangInputFilter> m_overhangInputFilter;
+
+    // Touchpad swipe, pinch, and hold gesture filter across Scrolling,
+    // Autotiling, and Snapping modes (see touchpad_gesture_filter.h).
+    // Installed at GlobalShortcut weight so bound gestures win ahead of KWin's
+    // GlobalShortcutFilter while unbound gestures replay cleanly.
+    std::unique_ptr<TouchpadGestureInputFilter> m_touchpadGestureFilter;
+    PhosphorEngine::TouchpadGestures::GestureConfig m_gestureConfig = PhosphorEngine::TouchpadGestures::defaultConfig();
+    void applyGestureConfig();
+    void cancelTouchpadGesture();
 
     // Windows withheld from compositing until their open reposition lands (see
     // RestoreSuppression). Erased on settle, on a negative resolve with nothing

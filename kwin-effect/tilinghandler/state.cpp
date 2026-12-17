@@ -550,6 +550,7 @@ bool TilingHandler::dropStripMotion(const QString& screenId)
     // were redefined, and stripScreenRect then answers from the new
     // definitions, not the rect the leg drew in (F1115).
     const QString strip = stripKeyFor(screenId);
+    m_effect->cancelTouchpadGesture();
     m_effect->m_stripTransition.stripRemoved(strip);
     m_effect->m_stripViewAnimator->forgetStrip(strip);
     if (KWin::effects) {
@@ -590,6 +591,7 @@ void TilingHandler::setScrollingScreens(const QSet<QString>& newSet, bool announ
     if (newSet == m_scrollingScreens) {
         return;
     }
+    m_effect->cancelTouchpadGesture();
     const QSet<QString> oldSet = m_scrollingScreens;
 
     // Engine-flip re-announce. A screen that changes tiling ENGINE while

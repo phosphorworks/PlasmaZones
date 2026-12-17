@@ -5,6 +5,7 @@
 
 #include <PhosphorAnimation/Curve.h>
 
+#include <cmath>
 #include <utility>
 
 namespace PlasmaZones {
@@ -73,42 +74,31 @@ bool StripViewAnimator::applyBatchDelta(const QString& strip, PhosphorCompositor
         // The accumulator resets too. It is an accumulated coordinate ALONG an
         // axis, so carrying it across a flip would leave the new axis's first
         // leg starting from a distance measured on the old one.
-        if (motion.animation.isAnimating() && m_repaintRequest) {
+        if ((motion.animation.isAnimating() || motion.interactivePan) && m_repaintRequest) {
             m_repaintRequest(output);
         }
         motion.animation.cancel();
+        motion.interactivePan = false;
+        motion.interactivePanOffset = 0.0;
         motion.committed = 0.0;
         motion.axis = axis;
     }
     const qreal previousCommitted = motion.committed;
+    const qreal panResidual = motion.interactivePan ? std::exchange(motion.interactivePanOffset, 0.0) : 0.0;
+    const bool wasPanning = std::exchange(motion.interactivePan, false);
     motion.committed += delta;
 
     if (!m_enabled) {
-        // Animations off: the strip jumps to the committed positions, which is
-        // what the apply path has already done. The accumulator still moves,
-        // but only for bookkeeping symmetry within this disabled episode —
-        // setEnabled(false) clears m_motions outright, so nothing survives the
-        // toggle itself. That costs nothing either way: offsetFor only ever
-        // reads committed MINUS the animated value, so the absolute origin is
-        // arbitrary and only differences are observable.
         motion.animation.cancel();
+        if (wasPanning && !qFuzzyIsNull(panResidual) && m_repaintRequest) {
+            m_repaintRequest(output);
+        }
         return false;
     }
 
     PhosphorAnimation::IMotionClock* clock = clockForOutput(output);
     if (!clock) {
-        // No clock for this output (hotplug race, test harness). Nothing can
-        // drive a leg, and an un-advanced animation would freeze the strip at
-        // a permanent offset, so leave the view at rest on the committed
-        // geometry.
-        //
-        // Damage first if a leg was live: the offset it was contributing
-        // vanishes with the cancel, and nothing else will repaint it away.
-        // advance() was the frame pump, and the columns' committed geometry is
-        // already final, so KWin sees no reason of its own to redraw — the last
-        // presented frame would keep the stale offset until unrelated damage
-        // happened along. setEnabled(false) handles the same case the same way.
-        if (motion.animation.isAnimating() && m_repaintRequest) {
+        if ((motion.animation.isAnimating() || (wasPanning && !qFuzzyIsNull(panResidual))) && m_repaintRequest) {
             m_repaintRequest(output);
         }
         motion.animation.cancel();
@@ -116,23 +106,15 @@ bool StripViewAnimator::applyBatchDelta(const QString& strip, PhosphorCompositor
     }
 
     if (motion.animation.isAnimating()) {
-        // The strip is already sliding and has now been told to slide further.
-        // Because the value is the ABSOLUTE view rather than the offset, this
-        // is an ordinary retarget: the animated position stays exactly where
-        // it is (so the frame on screen does not jump) while the target moves
-        // to the new committed view, and PreserveVelocity carries the
-        // in-flight momentum into the new leg. This is the held-arrow-key and
-        // repeated-wheel-tick case.
         motion.animation.retarget(motion.committed, PhosphorAnimation::RetargetPolicy::PreserveVelocity);
     } else {
         PhosphorAnimation::MotionSpec<qreal> spec;
         spec.profile = profile;
         spec.clock = clock;
         spec.retargetPolicy = PhosphorAnimation::RetargetPolicy::PreserveVelocity;
-        // Start where the strip was RENDERED, not where it now sits: the
-        // committed geometry has already moved by the delta, so the leg has to
-        // begin a delta behind it and catch up.
-        motion.animation.start(previousCommitted, motion.committed, spec);
+        // Start where the strip was RENDERED (including any active interactive
+        // pan offset so a mid-pan layout batch never jumps).
+        motion.animation.start(previousCommitted - panResidual, motion.committed, spec);
     }
 
     if (m_repaintRequest) {
@@ -154,36 +136,131 @@ void StripViewAnimator::applyImmediateDelta(const QString& strip, PhosphorCompos
     ViewMotion& motion = m_motions[strip];
     motion.output = output;
     if (motion.axis != axis) {
-        // Same axis-flip handling as applyBatchDelta, for the same reasons:
-        // the accumulator is a coordinate ALONG an axis and a live leg
-        // describes travel along one this output no longer has. Damage
-        // first so the vanishing offset is repainted away.
-        if (motion.animation.isAnimating() && m_repaintRequest) {
+        if ((motion.animation.isAnimating() || motion.interactivePan) && m_repaintRequest) {
             m_repaintRequest(output);
         }
         motion.animation.cancel();
+        motion.interactivePan = false;
+        motion.interactivePanOffset = 0.0;
         motion.committed = 0.0;
         motion.axis = axis;
     }
-    // Same clamp as applyBatchDelta: the two entry points feed one
-    // accumulator, and an unbounded delta here would poison the origin of
-    // the next discrete leg just the same.
     motion.committed += qBound(-kMaxViewDeltaPx, deltaIn, kMaxViewDeltaPx);
-    if (motion.animation.isAnimating()) {
-        // A discrete leg was mid-flight when the heartbeat took over. Its
-        // offset vanishes with the cancel and nothing else repaints it away
-        // — same reasoning as the no-clock bail in applyBatchDelta.
+    if (motion.animation.isAnimating() || motion.interactivePan) {
         if (m_repaintRequest) {
             m_repaintRequest(output);
         }
         motion.animation.cancel();
+        motion.interactivePan = false;
+        motion.interactivePanOffset = 0.0;
     }
+}
+
+void StripViewAnimator::beginInteractivePan(const QString& strip, PhosphorCompositor::OutputId output,
+                                            PhosphorProtocol::ScrollAxis axis)
+{
+    if (!output.isValid() || strip.isEmpty()) {
+        return;
+    }
+    ViewMotion& motion = m_motions[strip];
+    motion.output = output;
+    if (motion.axis != axis) {
+        if ((motion.animation.isAnimating() || motion.interactivePan) && m_repaintRequest) {
+            m_repaintRequest(output);
+        }
+        motion.animation.cancel();
+        motion.committed = 0.0;
+        motion.interactivePanOffset = 0.0;
+        motion.axis = axis;
+    } else if (motion.animation.isAnimating()) {
+        // Capture current in-flight spring offset so grabbing the strip mid-flight
+        // has zero visual discontinuity.
+        motion.interactivePanOffset = motion.committed - motion.animation.value();
+        motion.animation.cancel();
+    } else if (!motion.interactivePan) {
+        motion.interactivePanOffset = 0.0;
+    }
+    motion.interactivePan = true;
+}
+
+void StripViewAnimator::updateInteractivePan(const QString& strip, qreal panDeltaAlongAxisPx)
+{
+    if (strip.isEmpty() || !std::isfinite(panDeltaAlongAxisPx) || qFuzzyIsNull(panDeltaAlongAxisPx)) {
+        return;
+    }
+    const auto it = m_motions.find(strip);
+    if (it == m_motions.end() || !it->second.interactivePan) {
+        return;
+    }
+    ViewMotion& motion = it->second;
+    const qreal bound = static_cast<qreal>(kMaxViewDeltaPx);
+    motion.interactivePanOffset = qBound(-bound, motion.interactivePanOffset - panDeltaAlongAxisPx, bound);
+    ++m_viewMotionGeneration;
+    if (m_repaintRequest && motion.output.isValid()) {
+        m_repaintRequest(motion.output);
+    }
+}
+
+void StripViewAnimator::endInteractivePan(const QString& strip, const PhosphorAnimation::Profile& profile)
+{
+    const auto it = m_motions.find(strip);
+    if (it == m_motions.end() || !it->second.interactivePan) {
+        return;
+    }
+    ViewMotion& motion = it->second;
+    motion.interactivePan = false;
+    const qreal residual = std::exchange(motion.interactivePanOffset, 0.0);
+    if (qFuzzyIsNull(residual)) {
+        return;
+    }
+    if (!m_enabled) {
+        if (m_repaintRequest && motion.output.isValid()) {
+            m_repaintRequest(motion.output);
+        }
+        return;
+    }
+    PhosphorAnimation::IMotionClock* clock = clockForOutput(motion.output);
+    if (!clock) {
+        if (m_repaintRequest && motion.output.isValid()) {
+            m_repaintRequest(motion.output);
+        }
+        return;
+    }
+    PhosphorAnimation::MotionSpec<qreal> spec;
+    spec.profile = profile;
+    spec.clock = clock;
+    spec.retargetPolicy = PhosphorAnimation::RetargetPolicy::PreserveVelocity;
+    // Start at the current rendered view (committed - residual) targeting
+    // committed: if commitScrollPan snaps back, the strip glides back to 0;
+    // if commitScrollPan commits a column change, applyBatchDelta() retargets
+    // this live leg continuously with zero jump.
+    motion.animation.start(motion.committed - residual, motion.committed, spec);
+    if (m_repaintRequest && motion.output.isValid()) {
+        m_repaintRequest(motion.output);
+    }
+}
+
+void StripViewAnimator::cancelInteractivePan(const QString& strip, const PhosphorAnimation::Profile& profile)
+{
+    endInteractivePan(strip, profile);
+}
+
+bool StripViewAnimator::isInteractivePanning(const QString& strip) const
+{
+    const auto it = m_motions.find(strip);
+    return it != m_motions.end() && it->second.interactivePan;
 }
 
 qreal StripViewAnimator::offsetAlongAxis(const QString& strip) const
 {
     const auto it = m_motions.find(strip);
-    if (it == m_motions.end() || !it->second.animation.isAnimating()) {
+    if (it == m_motions.end()) {
+        return 0.0;
+    }
+    if (it->second.interactivePan) {
+        return it->second.interactivePanOffset;
+    }
+    if (!it->second.animation.isAnimating()) {
         return 0.0;
     }
     return it->second.committed - it->second.animation.value();
@@ -197,29 +274,28 @@ PhosphorProtocol::ScrollAxis StripViewAnimator::axisFor(const QString& strip) co
 
 QPointF StripViewAnimator::offsetFor(const QString& strip) const
 {
-    // ONE map lookup for both halves, deliberately not offsetAlongAxis() +
-    // axisFor(): those would find the same entry twice on every frame of a
-    // live leg (this is a per-frame paint-path call), and the second would
-    // restate axisFor's absent-entry default here, where a divergence between
-    // the two copies would silently put the offset in the wrong component.
     const auto it = m_motions.find(strip);
-    if (it == m_motions.end() || !it->second.animation.isAnimating()) {
+    if (it == m_motions.end()) {
         return {};
     }
-    const qreal along = it->second.committed - it->second.animation.value();
+    qreal along = 0.0;
+    if (it->second.interactivePan) {
+        along = it->second.interactivePanOffset;
+    } else if (it->second.animation.isAnimating()) {
+        along = it->second.committed - it->second.animation.value();
+    } else {
+        return {};
+    }
     if (qFuzzyIsNull(along)) {
         return {};
     }
-    // The axis is resolved HERE rather than at each paint site, so a caller
-    // cannot put the scalar in the wrong component — which is the whole
-    // failure this returns a point to prevent.
     return it->second.axis == PhosphorProtocol::ScrollAxis::Horizontal ? QPointF(along, 0.0) : QPointF(0.0, along);
 }
 
 bool StripViewAnimator::hasActiveAnimations() const
 {
     for (const auto& [strip, motion] : m_motions) {
-        if (motion.animation.isAnimating()) {
+        if (motion.animation.isAnimating() || motion.interactivePan) {
             return true;
         }
     }
@@ -229,7 +305,7 @@ bool StripViewAnimator::hasActiveAnimations() const
 bool StripViewAnimator::isAnimatingOn(const QString& strip) const
 {
     const auto it = m_motions.find(strip);
-    return it != m_motions.end() && it->second.animation.isAnimating();
+    return it != m_motions.end() && (it->second.animation.isAnimating() || it->second.interactivePan);
 }
 
 bool StripViewAnimator::isAnimatingOnOutput(PhosphorCompositor::OutputId output) const
@@ -238,7 +314,7 @@ bool StripViewAnimator::isAnimatingOnOutput(PhosphorCompositor::OutputId output)
         return false;
     }
     for (const auto& [strip, motion] : m_motions) {
-        if (motion.output == output && motion.animation.isAnimating()) {
+        if (motion.output == output && (motion.animation.isAnimating() || motion.interactivePan)) {
             return true;
         }
     }
@@ -326,7 +402,7 @@ void StripViewAnimator::scheduleRepaints() const
         return;
     }
     for (const auto& [strip, motion] : m_motions) {
-        if (motion.animation.isAnimating()) {
+        if (motion.animation.isAnimating() || motion.interactivePan) {
             m_repaintRequest(motion.output);
         }
     }

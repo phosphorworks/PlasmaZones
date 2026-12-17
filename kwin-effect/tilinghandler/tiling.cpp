@@ -700,6 +700,9 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                     m_effect->m_stripTransition.notifyLeg(out, strip, QString(), QVariantMap(), 0, immediateAxis);
                     const auto outputId =
                         m_effect->host() ? m_effect->host()->outputIdFor(out) : PhosphorCompositor::OutputId{};
+                    if (m_effect->m_stripViewAnimator->isInteractivePanning(strip)) {
+                        m_effect->cancelTouchpadGesture();
+                    }
                     m_effect->m_stripViewAnimator->applyImmediateDelta(strip, outputId, s.viewDelta, immediateAxis);
                     immediateViewScreens.insert(s.screenId);
                     immediateStrips.insert(strip);
@@ -731,6 +734,9 @@ void TilingHandler::slotWindowsTileRequested(const PhosphorProtocol::TileRequest
                                                       stripEffectParams, s.viewDelta, batchAxis);
                 const auto outputId =
                     m_effect->host() ? m_effect->host()->outputIdFor(out) : PhosphorCompositor::OutputId{};
+                if (m_effect->m_stripViewAnimator->isInteractivePanning(strip)) {
+                    m_effect->cancelTouchpadGesture();
+                }
                 if (m_effect->m_stripViewAnimator->applyBatchDelta(strip, outputId, s.viewDelta, batchAxis,
                                                                    viewProfile)) {
                     startedViewScreens.insert(s.screenId);
