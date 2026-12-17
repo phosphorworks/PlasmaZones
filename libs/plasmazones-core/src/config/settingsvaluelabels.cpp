@@ -372,6 +372,15 @@ const QHash<QString, ValueDescriptor>& descriptorTable()
         t.insert(pairKey(CD::scrollingDropIndicatorGroup(), CD::widthKey()), number(px));
         t.insert(pairKey(CD::scrollingDropIndicatorGroup(), CD::radiusKey()), number(px));
 
+        // ── Touchpad gestures ───────────────────────────────────────────────
+        // Swipe threshold and axis-lock deadzone are pointer-delta distances in
+        // pixels; pinch threshold (0.05-0.8, default 0.25) and pan sensitivity
+        // (0.25-3.0 multiplier, default 1.0) display as percentages.
+        t.insert(pairKey(CD::gesturesGroup(), CD::gesturesSwipeThresholdKey()), number(px));
+        t.insert(pairKey(CD::gesturesGroup(), CD::gesturesAxisLockDeadzoneKey()), number(px));
+        t.insert(pairKey(CD::gesturesGroup(), CD::gesturesPinchThresholdKey()), number(pct, 100.0));
+        t.insert(pairKey(CD::gesturesGroup(), CD::gesturesPanSensitivityKey()), number(pct, 100.0));
+
         // ── Ids resolved against live runtime data ──────────────────────────
         t.insert(pairKey(CD::snappingBehaviorWindowHandlingGroup(), CD::defaultLayoutIdKey()),
                  idKind(ValueKind::LayoutId));
