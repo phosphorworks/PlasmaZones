@@ -278,13 +278,46 @@ private Q_SLOTS:
         QCOMPARE(ConfigDefaults::scrollingExpandColumnShortcut(), QStringLiteral("Meta+Alt+E"));
 
         // Ships unbound, per the same docs: the edge-stop/wrap focus
-        // variants and the one-way float verbs.
+        // variants, the one-way float verbs and the linked-column verbs.
         QVERIFY(ConfigDefaults::scrollingFocusColumnLeftShortcut().isEmpty());
         QVERIFY(ConfigDefaults::scrollingFocusColumnRightShortcut().isEmpty());
         QVERIFY(ConfigDefaults::scrollingFocusColumnLeftOrLastShortcut().isEmpty());
         QVERIFY(ConfigDefaults::scrollingFocusColumnRightOrFirstShortcut().isEmpty());
         QVERIFY(ConfigDefaults::scrollingMoveToFloatingShortcut().isEmpty());
         QVERIFY(ConfigDefaults::scrollingMoveToTilingShortcut().isEmpty());
+        QVERIFY(ConfigDefaults::scrollingLinkColumnPreviousShortcut().isEmpty());
+        QVERIFY(ConfigDefaults::scrollingLinkColumnNextShortcut().isEmpty());
+        QVERIFY(ConfigDefaults::scrollingUnlinkColumnShortcut().isEmpty());
+        QVERIFY(ConfigDefaults::scrollingDissolveColumnGroupShortcut().isEmpty());
+        QVERIFY(ConfigDefaults::scrollingEqualizeGroupColumnWidthsShortcut().isEmpty());
+    }
+
+    void dropSideLinksDefaultAndRoundTrip()
+    {
+        TestHelpers::IsolatedConfigGuard guard;
+        const PhosphorConfig::Schema schema = buildSettingsSchema();
+        const auto* def = findKey(schema, ConfigDefaults::scrollingBehaviorGroup(), ConfigDefaults::dropSideLinksKey());
+        QVERIFY(def != nullptr);
+        QCOMPARE(def->defaultValue.toBool(), true);
+        QCOMPARE(ConfigDefaults::scrollingDropSideLinks(), true);
+
+        Settings settings;
+        QCOMPARE(settings.scrollingDropSideLinks(), true);
+        QSignalSpy spy(&settings, &Settings::scrollingDropSideLinksChanged);
+        QSignalSpy changedSpy(&settings, &Settings::settingsChanged);
+        QVERIFY(spy.isValid());
+        QVERIFY(changedSpy.isValid());
+        settings.setScrollingDropSideLinks(false);
+        QCOMPARE(settings.scrollingDropSideLinks(), false);
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(changedSpy.count(), 1);
+        settings.setScrollingDropSideLinks(false);
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(changedSpy.count(), 1);
+        QVERIFY(settings.save());
+
+        Settings reloaded;
+        QCOMPARE(reloaded.scrollingDropSideLinks(), false);
     }
 
     /// The scrolling enums fall back to their DEFAULT on out-of-range input

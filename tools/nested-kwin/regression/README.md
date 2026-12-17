@@ -301,6 +301,11 @@ daemon died or was replaced.
 | fchord-button-held | 1, F | a mouse button used as the modifier of the strip's wheel chord (Back) does not reach the window while a chord uses it. A plain click or drag of it does. A click whose motion and release come in one batch leaves the button up, and so does a press whose release a window move consumes. A later wheel turn then does not scroll the strip (#181) |
 | fchord-button-pill | 1, F | a tab indicator does not take the pointer while a mouse button is down. A Back chord across the indicator reaches no window. A left drag that ends on it reaches the window as a press and a release. With the chord on the left button and the right button down, a left click on a tab shows that tab (#181) |
 | fcross-host-placement | 2 | checks layout assignment, autotile tiling, float toggling, zone snapping and workspace switching on both KWin and Phosphor |
+| fgroup-center-always | 1, S | linking two columns under Always centering centers the group bounding box and reports matching positive `link` ids in `stripModelJson` |
+| fgroup-focus-noscroll | 1, S | switching focus between linked group members under Always centering keeps `viewOffsetPx` and window frames unchanged |
+| fgroup-drop-side | 1, FS | dropping into a column's inner side band links on horizontal and vertical strips, while dropping into the outer edge band creates a standalone column |
+| fgroup-resize-centered | 1, FS | interactively resizing a member of a centered linked group keeps the group centered and its neighbor adjacent |
+| fgroup-restore | 1, S | linked column groups survive a daemon restart and re-adoption |
 
 ## Follow-up probes
 

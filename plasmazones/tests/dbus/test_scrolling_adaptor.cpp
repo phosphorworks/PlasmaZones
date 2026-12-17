@@ -1149,6 +1149,131 @@ private Q_SLOTS:
         QCOMPARE(m_engine->lastManagedRect(QStringLiteral("app|a")).width(), wider);
     }
 
+    // Linked-column wire verbs (linkColumn / unlinkColumn), the replay query
+    // (scrollColumnGroups), the per-screen change signal (scrollColumnGroupsChanged,
+    // including the "[]" clear on dissolve and the clearEngine disconnect), and
+    // the optional "link" field on visibleStripJson.
+    void testLinkedColumns_verbsGroupsAndVisibleStripLink()
+    {
+        namespace GroupKey = PhosphorProtocol::Service::ScrollColumnGroupKey;
+        namespace PreviewKey = PhosphorProtocol::Service::StripPreviewKey;
+
+        m_engine->windowOpened(QStringLiteral("app|a"), QStringLiteral("DP-1"), 0, 0);
+        m_engine->windowOpened(QStringLiteral("app|b"), QStringLiteral("DP-1"), 0, 0);
+        m_engine->windowOpened(QStringLiteral("app|c"), QStringLiteral("DP-1"), 0, 0);
+        m_engine->retile(QStringLiteral("DP-1"));
+        QCoreApplication::processEvents();
+
+        // Refusals: strip-edge no-neighbor (app|c is active at the trailing edge),
+        // unknown window, bad delta, unlinked column, and closed context gate.
+        QVERIFY(!m_adaptor->linkColumn(QString(), 1));
+        QVERIFY(!m_adaptor->linkColumn(QStringLiteral("app|missing"), 1));
+        QVERIFY(!m_adaptor->linkColumn(QStringLiteral("app|a"), 0));
+        QVERIFY(!m_adaptor->linkColumn(QStringLiteral("app|a"), 2));
+        QVERIFY(!m_adaptor->unlinkColumn(QString()));
+        QVERIFY(!m_adaptor->unlinkColumn(QStringLiteral("app|a")));
+        QVERIFY(m_adaptor->scrollColumnGroups().isEmpty());
+
+        m_adaptor->setContextGateProvider([](const QString&) {
+            return true;
+        });
+        QVERIFY(!m_adaptor->linkColumn(QStringLiteral("app|a"), 1));
+        m_adaptor->setContextGateProvider([](const QString&) {
+            return false;
+        });
+
+        QSignalSpy groupsSpy(m_adaptor, &ScrollingService::scrollColumnGroupsChanged);
+
+        // Focus app|a so both column 0 (app|a) and column 1 (app|b) are visible
+        // in the 1200 px viewport when linked.
+        m_engine->windowFocused(QStringLiteral("app|a"), QStringLiteral("DP-1"));
+        QCoreApplication::processEvents();
+
+        // Link column 0 (app|a) with its next neighbor (app|b).
+        QVERIFY(m_adaptor->linkColumn(QStringLiteral("app|a"), 1));
+        QCoreApplication::processEvents();
+
+        QVERIFY2(groupsSpy.count() >= 1, "linking two visible columns must emit scrollColumnGroupsChanged");
+        QCOMPARE(groupsSpy.last().at(0).toString(), QStringLiteral("DP-1"));
+        const QJsonArray emittedGroups = QJsonDocument::fromJson(groupsSpy.last().at(1).toString().toUtf8()).array();
+        QCOMPARE(emittedGroups.size(), 1);
+        const QJsonObject emittedGroup = emittedGroups.at(0).toObject();
+        const int linkId = emittedGroup.value(GroupKey::Link).toInt(0);
+        QVERIFY(linkId > 0);
+        QCOMPARE(emittedGroup.value(GroupKey::Axis).toInt(-1), 0);
+        QVERIFY(emittedGroup.value(GroupKey::Width).toInt() > 0);
+        QVERIFY(emittedGroup.value(GroupKey::Height).toInt() > 0);
+        const QJsonArray groupWindows = emittedGroup.value(GroupKey::Windows).toArray();
+        QCOMPARE(groupWindows.size(), 2);
+        QCOMPARE(groupWindows.at(0).toString(), QStringLiteral("app|a"));
+        QCOMPARE(groupWindows.at(1).toString(), QStringLiteral("app|b"));
+
+        // Replay query reports the same group for DP-1.
+        const QVariantMap replay = m_adaptor->scrollColumnGroups();
+        QVERIFY(replay.contains(QStringLiteral("DP-1")));
+        QCOMPARE(QJsonDocument::fromJson(replay.value(QStringLiteral("DP-1")).toString().toUtf8()).array(),
+                 emittedGroups);
+
+        // visibleStripJson carries "link" on linked tiles and omits it on standalone tiles.
+        // Narrow columns so all three fit in the 1200 px viewport simultaneously.
+        for (const char* id : {"app|a", "app|b", "app|c"}) {
+            m_engine->windowFocused(QString::fromLatin1(id), QStringLiteral("DP-1"));
+            m_engine->setColumnWidth(PhosphorScrollEngine::ColumnWidth::makeProportion(0.3), QStringLiteral("DP-1"));
+        }
+        QCoreApplication::processEvents();
+        const QJsonArray visible =
+            QJsonDocument::fromJson(m_adaptor->visibleStripJson(QStringLiteral("DP-1")).toUtf8()).array();
+        QCOMPARE(visible.size(), 3);
+        QVERIFY(visible.at(0).toObject().contains(PreviewKey::Link));
+        QVERIFY(visible.at(1).toObject().contains(PreviewKey::Link));
+        QCOMPARE(visible.at(0).toObject().value(PreviewKey::Link).toInt(), linkId);
+        QCOMPARE(visible.at(1).toObject().value(PreviewKey::Link).toInt(), linkId);
+        QVERIFY(!visible.at(2).toObject().contains(PreviewKey::Link));
+
+        // Closed context gate refuses unlinkColumn while a linked group exists.
+        m_adaptor->setContextGateProvider([](const QString&) {
+            return true;
+        });
+        QVERIFY(!m_adaptor->unlinkColumn(QStringLiteral("app|a")));
+        QVERIFY(m_adaptor->scrollColumnGroups().contains(QStringLiteral("DP-1")));
+        m_adaptor->setContextGateProvider([](const QString&) {
+            return false;
+        });
+
+        // Unlinking dissolves the 2-column group and announces "[]".
+        groupsSpy.clear();
+        QVERIFY(m_adaptor->unlinkColumn(QStringLiteral("app|a")));
+        QCoreApplication::processEvents();
+        QVERIFY2(groupsSpy.count() >= 1, "dissolving the last group must announce the clear");
+        QCOMPARE(groupsSpy.last().at(0).toString(), QStringLiteral("DP-1"));
+        QCOMPARE(groupsSpy.last().at(1).toString(), QStringLiteral("[]"));
+        QVERIFY(m_adaptor->scrollColumnGroups().isEmpty());
+
+        // Empty windowId targets the active column: focus app|c (column 2), link
+        // with previous (-1), then unlink the active column with empty windowId.
+        m_engine->windowFocused(QStringLiteral("app|c"), QStringLiteral("DP-1"));
+        QCoreApplication::processEvents();
+        QVERIFY(m_adaptor->linkColumn(QString(), -1));
+        QCoreApplication::processEvents();
+        QVERIFY(m_adaptor->scrollColumnGroups().contains(QStringLiteral("DP-1")));
+        QVERIFY(m_adaptor->unlinkColumn(QString()));
+        QCoreApplication::processEvents();
+        QVERIFY(m_adaptor->scrollColumnGroups().isEmpty());
+
+        // clearEngine clears cached groups, disconnects the signal, and refuses further calls.
+        QVERIFY(m_adaptor->linkColumn(QStringLiteral("app|a"), 1));
+        QCoreApplication::processEvents();
+        QVERIFY(m_adaptor->scrollColumnGroups().contains(QStringLiteral("DP-1")));
+        groupsSpy.clear();
+        m_adaptor->clearEngine();
+        QVERIFY(!m_adaptor->linkColumn(QStringLiteral("app|a"), 1));
+        QVERIFY(!m_adaptor->unlinkColumn(QStringLiteral("app|a")));
+        QVERIFY(m_adaptor->scrollColumnGroups().isEmpty());
+        QVERIFY(m_engine->unlinkColumnForWindow(QStringLiteral("app|a")));
+        QCoreApplication::processEvents();
+        QCOMPARE(groupsSpy.count(), 0);
+    }
+
 public Q_SLOTS:
     void onPropertiesChanged(const QDBusMessage& msg)
     {

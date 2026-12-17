@@ -43,6 +43,11 @@ In step 6, you can also press `Meta+Shift+T`. It cycles the focused screen throu
 The full reference has the core actions, zone movement, snap, layouts, autotile, scrolling, virtual screens and the
 editor. See **[Keyboard shortcuts](https://phosphor-works.org/plasmazones/shortcuts/)**.
 
+In scrolling mode, adjacent columns can link into a group that centers, moves and fits the viewport as one unit. Drop
+a window in a column's inner side band to link it. Turn side-drop linking off in **Settings → Scrolling → Window → Link
+columns on side drop**. The five linked-column actions ship unbound by default. Bind them in **System Settings →
+Shortcuts → PlasmaZones**.
+
 On KDE, you can change all bindings in **System Settings → Shortcuts → PlasmaZones**. The PlasmaZones settings app
 changes only the shortcuts of the layout editor.
 

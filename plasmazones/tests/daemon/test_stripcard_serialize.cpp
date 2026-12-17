@@ -48,6 +48,7 @@ private Q_SLOTS:
 
         ScrollStripSnapshotColumn tabbedColumn;
         tabbedColumn.tabbed = true;
+        tabbedColumn.linkId = 3;
         tabbedColumn.tiles.append({.windowId = QStringLiteral("c"),
                                    .relRect = QRectF(0, 0, 1, 1),
                                    .minimized = false,
@@ -67,8 +68,8 @@ private Q_SLOTS:
 
         // The exact key sets, so a dropped or renamed insert fails here
         // instead of surviving behind a coercion default.
-        const QStringList columnKeys{QStringLiteral("active"), QStringLiteral("tabbed"), QStringLiteral("tiles"),
-                                     QStringLiteral("widthFraction")};
+        const QStringList columnKeys{QStringLiteral("active"), QStringLiteral("link"), QStringLiteral("tabbed"),
+                                     QStringLiteral("tiles"), QStringLiteral("widthFraction")};
         const QStringList tileKeys{QStringLiteral("activeTab"), QStringLiteral("height"), QStringLiteral("width"),
                                    QStringLiteral("x"), QStringLiteral("y")};
 
@@ -76,6 +77,7 @@ private Q_SLOTS:
         QCOMPARE(first.keys(), columnKeys);
         QCOMPARE(first.value(QStringLiteral("tabbed")).toBool(), false);
         QCOMPARE(first.value(QStringLiteral("active")).toBool(), false);
+        QCOMPARE(first.value(QStringLiteral("link")).toInt(), 0);
         QCOMPARE(first.value(QStringLiteral("widthFraction")).toReal(), 0.4);
         const QVariantList firstTiles = first.value(QStringLiteral("tiles")).toList();
         QCOMPARE(firstTiles.size(), 2);
@@ -99,6 +101,7 @@ private Q_SLOTS:
         QCOMPARE(second.keys(), columnKeys);
         QCOMPARE(second.value(QStringLiteral("tabbed")).toBool(), true);
         QCOMPARE(second.value(QStringLiteral("active")).toBool(), true);
+        QCOMPARE(second.value(QStringLiteral("link")).toInt(), 3);
         const QVariantList secondTiles = second.value(QStringLiteral("tiles")).toList();
         QCOMPARE(secondTiles.size(), 2);
         QCOMPARE(secondTiles.at(0).toMap().value(QStringLiteral("activeTab")).toBool(), true);

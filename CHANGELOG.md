@@ -10,6 +10,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Linked columns in scrolling mode**: adjacent scrolling columns can link into a group that centers, moves and fits the viewport as one unit. Focus changes between members of a fitting group do not scroll the strip. Drop a window in a column's inner side band to link it. Change this behavior with **Link columns on side drop** in Settings → Scrolling → Window. Five unbound shortcuts link with the previous or next column, leave a group, dissolve a group and equalize group widths. `openColumnPlacement` adds `link`, context rules add `setScrollDropSideLinks`, and `org.phosphor_works.Placement.Scrolling` adds `linkColumn`, `unlinkColumn`, `scrollColumnGroups`, `scrollColumnGroupsChanged` and `link` fields on strip JSON payloads.
+
 ### Changed
 
 - **Settings has a host tier**: the deep links, the single-instance claim and the loading of the translations of Settings now use only phosphor-libs and Qt. A build check stops the build when this part uses code of PlasmaZones.
