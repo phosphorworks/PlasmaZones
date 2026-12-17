@@ -330,6 +330,11 @@ fdbus-typed-array-setting fdbus-typed-array-setting.sh 1 -
 fu-dbusctx-drop-proxy-owner fu-dbusctx-drop-proxy-owner.sh 1 F
 ftwin-output-rename ftwin-output-rename.sh 2 T
 fcross-host-placement fcross-host-placement.sh 2 -
+fgroup-center-always fgroup-center-always.sh 1 S
+fgroup-focus-noscroll fgroup-focus-noscroll.sh 1 S
+fgroup-drop-side fgroup-drop-side.sh 1 FS
+fgroup-resize-centered fgroup-resize-centered.sh 1 FS
+fgroup-restore fgroup-restore.sh 1 S
 '
 
 usage() { sed -n '7,19p' "$0" | sed 's/^# \{0,1\}//'; }

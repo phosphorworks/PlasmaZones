@@ -7,6 +7,7 @@
 
 #include "plasmazones_export.h"
 #include <QLatin1String>
+#include <QPair>
 #include <QRect>
 #include <QString>
 #include <QVector>
@@ -82,6 +83,8 @@ public:
 
         bool scrollingEnabled = false;
         QStringList scrollingScreens;
+        /// Linked-column group count for each active scrolling screen.
+        QVector<QPair<QString, int>> scrollingLinkedGroups;
         bool hasScrollEngine = false;
 
         /// Resolved placement mode per screen (ScreenModeRouter::modeFor),

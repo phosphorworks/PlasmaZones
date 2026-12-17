@@ -148,6 +148,37 @@ private Q_SLOTS:
                  last.value(Key::StripPosPx).toInt() + last.value(Key::ExtentPx).toInt());
     }
 
+    void testStripModelJson_carriesLinkField()
+    {
+        for (const char* id : {"app|a", "app|b", "app|c"}) {
+            m_engine->windowOpened(QString::fromLatin1(id), QStringLiteral("DP-1"), 0, 0);
+        }
+        // Standalone columns report link = 0.
+        QJsonArray columns = parse(m_adaptor->stripModelJson(QStringLiteral("DP-1"))).value(Key::Columns).toArray();
+        QCOMPARE(columns.size(), 3);
+        for (int i = 0; i < columns.size(); ++i) {
+            QCOMPARE(columns.at(i).toObject().value(Key::Link).toInt(-1), 0);
+        }
+
+        // Link columns 0 and 1: both report the same positive link id, while
+        // column 2 remains standalone with link = 0.
+        QVERIFY(m_engine->linkColumnForWindow(QStringLiteral("app|a"), 1));
+        columns = parse(m_adaptor->stripModelJson(QStringLiteral("DP-1"))).value(Key::Columns).toArray();
+        QCOMPARE(columns.size(), 3);
+        const int linkId = columns.at(0).toObject().value(Key::Link).toInt(0);
+        QVERIFY(linkId > 0);
+        QCOMPARE(columns.at(1).toObject().value(Key::Link).toInt(0), linkId);
+        QCOMPARE(columns.at(2).toObject().value(Key::Link).toInt(-1), 0);
+
+        // Unlinking resets all columns to link = 0 again.
+        QVERIFY(m_engine->unlinkColumnForWindow(QStringLiteral("app|a")));
+        columns = parse(m_adaptor->stripModelJson(QStringLiteral("DP-1"))).value(Key::Columns).toArray();
+        QCOMPARE(columns.size(), 3);
+        for (int i = 0; i < columns.size(); ++i) {
+            QCOMPARE(columns.at(i).toObject().value(Key::Link).toInt(-1), 0);
+        }
+    }
+
     void testStripModelJson_tabbedColumnAndStack()
     {
         // Two windows in one column: consume b into a's column, then tab it.

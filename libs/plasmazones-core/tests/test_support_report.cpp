@@ -251,11 +251,13 @@ private Q_SLOTS:
         snap.hasScrollEngine = true;
         snap.scrollingEnabled = true;
         snap.scrollingScreens = {QStringLiteral("LG Display:eDP-1")};
+        snap.scrollingLinkedGroups.emplaceBack(QStringLiteral("LG Display:eDP-1"), 2);
         const QString report = SupportReport::generateFromSnapshot(snap, 30);
         QVERIFY(report.contains(QStringLiteral("**LG Display:eDP-1**: scrolling")));
         QVERIFY(report.contains(QStringLiteral("**Tiling engine enabled:** no")));
         QVERIFY(report.contains(QStringLiteral("**Scrolling engine enabled:** yes")));
         QVERIFY(report.contains(QStringLiteral("**Scrolling active screens:** LG Display:eDP-1")));
+        QVERIFY(report.contains(QStringLiteral("**Scrolling linked column groups:** LG Display:eDP-1 (2)")));
     }
 
     void testGenerate_placementModes_routerWithoutScreens()

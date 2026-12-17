@@ -13,6 +13,7 @@
 #include <PhosphorEngineRuntime/ConfigKeys.h>
 #include <PhosphorEngineRuntime/ScreenModeRouter.h>
 #include <PhosphorEngine/IPlacementEngine.h>
+#include <PhosphorScrollEngine/ScrollEngine.h>
 #include <PhosphorZones/AssignmentEntry.h>
 
 #include <QCoreApplication>
@@ -204,6 +205,13 @@ SupportReport::Snapshot SupportReport::collectSnapshot(PhosphorScreens::ScreenMa
         snap.scrollingEnabled = scrollEngine->isEnabled();
         const auto screens = scrollEngine->activeScreens();
         snap.scrollingScreens = QStringList(screens.begin(), screens.end());
+        std::sort(snap.scrollingScreens.begin(), snap.scrollingScreens.end());
+        if (const auto* concreteScroll = dynamic_cast<const PhosphorScrollEngine::ScrollEngine*>(scrollEngine)) {
+            snap.scrollingLinkedGroups.reserve(snap.scrollingScreens.size());
+            for (const QString& screenId : std::as_const(snap.scrollingScreens)) {
+                snap.scrollingLinkedGroups.emplaceBack(screenId, concreteScroll->linkedGroupCount(screenId));
+            }
+        }
     }
 
     return snap;
@@ -417,6 +425,14 @@ QString SupportReport::sectionPlacementModes(const Snapshot& snapshot)
         if (!snapshot.scrollingScreens.isEmpty())
             out += QStringLiteral("**Scrolling active screens:** %1\n")
                        .arg(snapshot.scrollingScreens.join(QStringLiteral(", ")));
+        if (!snapshot.scrollingLinkedGroups.isEmpty()) {
+            QStringList parts;
+            parts.reserve(snapshot.scrollingLinkedGroups.size());
+            for (const auto& entry : std::as_const(snapshot.scrollingLinkedGroups)) {
+                parts.append(QStringLiteral("%1 (%2)").arg(entry.first).arg(entry.second));
+            }
+            out += QStringLiteral("**Scrolling linked column groups:** %1\n").arg(parts.join(QStringLiteral(", ")));
+        }
     } else {
         out += QStringLiteral("*(scrolling engine not available)*\n");
     }
