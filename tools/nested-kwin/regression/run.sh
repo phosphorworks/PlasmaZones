@@ -336,6 +336,8 @@ fgroup-focus-noscroll fgroup-focus-noscroll.sh 1 S
 fgroup-drop-side fgroup-drop-side.sh 1 FS
 fgroup-resize-centered fgroup-resize-centered.sh 1 FS
 fgroup-restore fgroup-restore.sh 1 S
+foverflow-move-autotile foverflow-move-autotile.sh 2 S
+foverflow-move-snapping foverflow-move-snapping.sh 2 S
 '
 
 usage() { sed -n '7,19p' "$0" | sed 's/^# \{0,1\}//'; }

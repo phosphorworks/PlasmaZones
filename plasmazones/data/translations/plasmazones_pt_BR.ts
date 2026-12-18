@@ -3981,5 +3981,28 @@
         <source>On the part that was covered</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="161"/>
+        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="169"/>
+        <source>Move to the next screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="162"/>
+        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="170"/>
+        <source>Move to the next desktop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="164"/>
+        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="172"/>
+        <source>Move to the next screen, then desktop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="168"/>
+        <source>Leave on this screen</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 </TS>

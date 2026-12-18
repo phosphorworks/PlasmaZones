@@ -786,7 +786,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="268"/>
         <source>focus</source>
-        <extracomment>control module metadata: a search keyword of page &quot;scrolling-window&quot;; a search keyword of page &quot;animations-windows&quot;; a search keyword of search entry &quot;window-appearance#decorationAnimateFocusedOnly&quot;; a search keyword of search entry &quot;snapping-window-behavior#focusNewWindows&quot;; a search keyword of search entry &quot;snapping-window-behavior#focusFollowsMouse&quot;; a search keyword of search entry &quot;scrolling-window#centerFocusedColumn&quot;; a search keyword of search entry &quot;scrolling-window#scrollingFocusNewWindows&quot;; a search keyword of search entry &quot;scrolling-window#scrollingFocusFollowsMouse&quot;; a search keyword of search entry &quot;scrolling-window#scrollingFocusFollowsMouseMaxScroll&quot;; a search keyword of search entry &quot;scrolling-window#wheelFocusTriggers&quot;; a search keyword of search entry &quot;tiling-behavior#focusNewWindows&quot;; a search keyword of search entry &quot;tiling-behavior#focusFollowsMouse&quot;; a search keyword of search entry &quot;scrolling-simple#centerFocusedColumn&quot;; a search keyword of search entry &quot;scrolling-simple#scrollingFocusNewWindows&quot;; a search keyword of search entry &quot;scrolling-simple#scrollingFocusFollowsMouse&quot;; a search keyword of search entry &quot;scrolling-simple#scrollingFocusFollowsMouseMaxScroll&quot;; a search keyword of search entry &quot;snapping-simple#focusNewWindows&quot;; a search keyword of search entry &quot;snapping-simple#focusFollowsMouse&quot;; a search keyword of search entry &quot;tiling-simple#focusNewWindows&quot;; a search keyword of search entry &quot;tiling-simple#focusFollowsMouse&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of page &quot;scrolling-window&quot;; a search keyword of page &quot;animations-windows&quot;; a search keyword of search entry &quot;window-appearance#decorationAnimateFocusedOnly&quot;; a search keyword of search entry &quot;snapping-window-behavior#snappingOverflowFollowWindow&quot;; a search keyword of search entry &quot;snapping-window-behavior#focusNewWindows&quot;; a search keyword of search entry &quot;snapping-window-behavior#focusFollowsMouse&quot;; a search keyword of search entry &quot;scrolling-window#centerFocusedColumn&quot;; a search keyword of search entry &quot;scrolling-window#scrollingFocusNewWindows&quot;; a search keyword of search entry &quot;scrolling-window#scrollingFocusFollowsMouse&quot;; a search keyword of search entry &quot;scrolling-window#scrollingFocusFollowsMouseMaxScroll&quot;; a search keyword of search entry &quot;scrolling-window#wheelFocusTriggers&quot;; a search keyword of search entry &quot;tiling-behavior#overflowFollowWindow&quot;; a search keyword of search entry &quot;tiling-behavior#focusNewWindows&quot;; a search keyword of search entry &quot;tiling-behavior#focusFollowsMouse&quot;; a search keyword of search entry &quot;scrolling-simple#centerFocusedColumn&quot;; a search keyword of search entry &quot;scrolling-simple#scrollingFocusNewWindows&quot;; a search keyword of search entry &quot;scrolling-simple#scrollingFocusFollowsMouse&quot;; a search keyword of search entry &quot;scrolling-simple#scrollingFocusFollowsMouseMaxScroll&quot;; a search keyword of search entry &quot;snapping-simple#snappingOverflowFollowWindow&quot;; a search keyword of search entry &quot;snapping-simple#focusNewWindows&quot;; a search keyword of search entry &quot;snapping-simple#focusFollowsMouse&quot;; a search keyword of search entry &quot;tiling-simple#overflowFollowWindow&quot;; a search keyword of search entry &quot;tiling-simple#focusNewWindows&quot;; a search keyword of search entry &quot;tiling-simple#focusFollowsMouse&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -942,7 +942,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="320"/>
         <source>desktop</source>
-        <extracomment>control module metadata: a search keyword of page &quot;animations-desktops&quot;; a search keyword of search entry &quot;animations-simple#desktop.switch&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of page &quot;animations-desktops&quot;; a search keyword of search entry &quot;snapping-window-behavior#snappingOverflowFollowWindow&quot;; a search keyword of search entry &quot;tiling-behavior#overflowFollowWindow&quot;; a search keyword of search entry &quot;animations-simple#desktop.switch&quot;; a search keyword of search entry &quot;snapping-simple#snappingOverflowFollowWindow&quot;; a search keyword of search entry &quot;tiling-simple#overflowFollowWindow&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1014,7 +1014,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="344"/>
         <source>move</source>
-        <extracomment>control module metadata: a search keyword of page &quot;animations-window-dragging&quot;; a search keyword of search entry &quot;animations-simple#window.movement.move&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of page &quot;animations-window-dragging&quot;; a search keyword of search entry &quot;snapping-window-behavior#snappingOverflowBehavior&quot;; a search keyword of search entry &quot;tiling-behavior#overflowBehavior&quot;; a search keyword of search entry &quot;animations-simple#window.movement.move&quot;; a search keyword of search entry &quot;snapping-simple#snappingOverflowBehavior&quot;; a search keyword of search entry &quot;tiling-simple#overflowBehavior&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2562,7 +2562,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="860"/>
         <source>auto-assign</source>
-        <extracomment>control module metadata: a search keyword of search entry &quot;snapping-window-behavior#autoAssignNewWindowsAllLayouts&quot;; a search keyword of search entry &quot;snapping-simple#autoAssignNewWindowsAllLayouts&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of search entry &quot;snapping-window-behavior#autoAssignNewWindowsAllLayouts&quot;; a search keyword of search entry &quot;snapping-window-behavior#snappingOverflowBehavior&quot;; a search keyword of search entry &quot;snapping-simple#autoAssignNewWindowsAllLayouts&quot;; a search keyword of search entry &quot;snapping-simple#snappingOverflowBehavior&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3522,7 +3522,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="1180"/>
         <source>Overflow behavior</source>
-        <extracomment>control module metadata: title of search entry &quot;tiling-behavior#overflowBehavior&quot;; title of search entry &quot;tiling-simple#overflowBehavior&quot;</extracomment>
+        <extracomment>control module metadata: title of search entry &quot;snapping-window-behavior#snappingOverflowBehavior&quot;; title of search entry &quot;tiling-behavior#overflowBehavior&quot;; title of search entry &quot;snapping-simple#snappingOverflowBehavior&quot;; title of search entry &quot;tiling-simple#overflowBehavior&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3600,7 +3600,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="1206"/>
         <source>overflow</source>
-        <extracomment>control module metadata: a search keyword of search entry &quot;tiling-simple#overflowBehavior&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of search entry &quot;snapping-window-behavior#snappingOverflowBehavior&quot;; a search keyword of search entry &quot;snapping-window-behavior#snappingOverflowFollowWindow&quot;; a search keyword of search entry &quot;tiling-behavior#overflowFollowWindow&quot;; a search keyword of search entry &quot;snapping-simple#snappingOverflowBehavior&quot;; a search keyword of search entry &quot;snapping-simple#snappingOverflowFollowWindow&quot;; a search keyword of search entry &quot;tiling-simple#overflowBehavior&quot;; a search keyword of search entry &quot;tiling-simple#overflowFollowWindow&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4537,6 +4537,30 @@
         <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="1134"/>
         <source>band</source>
         <extracomment>control module metadata: a search keyword of search entry &quot;scrolling-window#scrollingDropSideLinks&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="938"/>
+        <source>next screen</source>
+        <extracomment>control module metadata: a search keyword of search entry &quot;snapping-window-behavior#snappingOverflowBehavior&quot;; a search keyword of search entry &quot;tiling-behavior#overflowBehavior&quot;; a search keyword of search entry &quot;snapping-simple#snappingOverflowBehavior&quot;; a search keyword of search entry &quot;tiling-simple#overflowBehavior&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="940"/>
+        <source>next desktop</source>
+        <extracomment>control module metadata: a search keyword of search entry &quot;snapping-window-behavior#snappingOverflowBehavior&quot;; a search keyword of search entry &quot;tiling-behavior#overflowBehavior&quot;; a search keyword of search entry &quot;snapping-simple#snappingOverflowBehavior&quot;; a search keyword of search entry &quot;tiling-simple#overflowBehavior&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="942"/>
+        <source>Show the moved window</source>
+        <extracomment>control module metadata: title of search entry &quot;snapping-window-behavior#snappingOverflowFollowWindow&quot;; title of search entry &quot;tiling-behavior#overflowFollowWindow&quot;; title of search entry &quot;snapping-simple#snappingOverflowFollowWindow&quot;; title of search entry &quot;tiling-simple#overflowFollowWindow&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="944"/>
+        <source>follow</source>
+        <extracomment>control module metadata: a search keyword of search entry &quot;snapping-window-behavior#snappingOverflowFollowWindow&quot;; a search keyword of search entry &quot;tiling-behavior#overflowFollowWindow&quot;; a search keyword of search entry &quot;snapping-simple#snappingOverflowFollowWindow&quot;; a search keyword of search entry &quot;tiling-simple#overflowFollowWindow&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6749,11 +6773,6 @@
     <message>
         <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring_actiondescriptions.cpp" line="323"/>
         <source>Chooses where newly opened windows enter the tiling stack for the matched context.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring_actiondescriptions.cpp" line="326"/>
-        <source>Chooses what happens to windows past the cap for the matched context. They can float, or the cap can be ignored.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -19401,18 +19420,8 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/tiling/TilingWindowHandlingCard.qml.cpp" line="134"/>
-        <source>Float leaves windows beyond the max-windows cap floating. Unlimited tiles every window regardless of count.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/tiling/TilingWindowHandlingCard.qml.cpp" line="137"/>
         <source>Autotile overflow behavior</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/tiling/TilingWindowHandlingCard.qml.cpp" line="138"/>
-        <source>Selects how windows beyond the max-windows cap are handled. Float leaves the excess windows floating and Unlimited tiles every window regardless of count.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -20293,6 +20302,76 @@
     <message>
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="583"/>
         <source>Snapping mode: 3-finger pinch out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="162"/>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="170"/>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring.cpp" line="471"/>
+        <source>Move to the next screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="163"/>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="171"/>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring.cpp" line="474"/>
+        <source>Move to the next desktop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="164"/>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="172"/>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring.cpp" line="477"/>
+        <source>Move to the next screen, then desktop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="169"/>
+        <source>Leave on this screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/snapping/SnappingWindowHandlingCard.qml.cpp" line="79"/>
+        <source>When auto-assign fills every zone, Leave on this screen uses normal fallback. Move choices send the window to another screen or desktop with an empty zone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/snapping/SnappingWindowHandlingCard.qml.cpp" line="82"/>
+        <source>Snapping overflow behavior</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/snapping/SnappingWindowHandlingCard.qml.cpp" line="83"/>
+        <source>Selects what happens to a new window when auto-assign is on and every zone is full.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/snapping/SnappingWindowHandlingCard.qml.cpp" line="95"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/snapping/SnappingWindowHandlingCard.qml.cpp" line="100"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/tiling/TilingWindowHandlingCard.qml.cpp" line="155"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/tiling/TilingWindowHandlingCard.qml.cpp" line="160"/>
+        <source>Show the moved window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/snapping/SnappingWindowHandlingCard.qml.cpp" line="97"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/tiling/TilingWindowHandlingCard.qml.cpp" line="157"/>
+        <source>When a window moves to another desktop, switch that screen to the desktop and focus the window.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/tiling/TilingWindowHandlingCard.qml.cpp" line="139"/>
+        <source>Float excess leaves extra windows floating. Unlimited tiles all windows. Move choices send overflow windows to another screen or desktop, or float them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/tiling/TilingWindowHandlingCard.qml.cpp" line="143"/>
+        <source>Selects what happens to a new window when the layout is full.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring_actiondescriptions.cpp" line="328"/>
+        <source>Chooses what happens to windows past the cap for the matched context. They can float, ignore the cap, or move to another screen or desktop.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

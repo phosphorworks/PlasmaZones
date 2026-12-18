@@ -2214,6 +2214,11 @@
         <source>Gives every column in the focused linked column group an equal share of the screen.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/signals.cpp" line="523"/>
+        <source>Moved to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>RenderNodeOverlayContent</name>
