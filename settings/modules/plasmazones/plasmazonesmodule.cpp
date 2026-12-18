@@ -15,7 +15,7 @@
 
 namespace PlasmaZones {
 
-Q_LOGGING_CATEGORY(lcPlasmaZonesModule, "plasmazones.settings.module")
+Q_LOGGING_CATEGORY(lcPlasmaZonesModule, "plasmazones.settings.module", QtInfoMsg)
 
 PlasmaZonesModule::PlasmaZonesModule(QObject* parent)
     : QObject(parent)

@@ -12,7 +12,7 @@
 
 namespace PlasmaZones {
 namespace {
-Q_LOGGING_CATEGORY(lcCheatsheetBridge, "plasmazones.cheatsheetbridge")
+Q_LOGGING_CATEGORY(lcCheatsheetBridge, "plasmazones.cheatsheetbridge", QtInfoMsg)
 constexpr int ReplyLimit = 64 * 1024;
 }
 

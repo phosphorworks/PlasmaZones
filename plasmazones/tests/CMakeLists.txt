@@ -1034,6 +1034,24 @@ if(TARGET phosphor_engine_runtime_translations)
     add_dependencies(test_runtime_translations phosphor_engine_runtime_translations)
 endif()
 
+# Every program's --help/--version must stay free of phosphorpaths.translations
+# stderr noise and translate when LANGUAGE=de is set.
+if(TARGET plasmazones_translations AND TARGET plasmazones_settings_translations)
+    add_executable(test_cli_translations daemon/test_cli_translations.cpp)
+    target_link_libraries(test_cli_translations PRIVATE Qt6::Test Qt6::Core)
+    target_compile_definitions(test_cli_translations PRIVATE
+        PLASMAZONESD_BIN="$<TARGET_FILE:plasmazonesd>"
+        PLASMAZONES_EDITOR_BIN="$<TARGET_FILE:plasmazones-editor>"
+        PLASMAZONES_SETTINGS_BIN="$<TARGET_FILE:plasmazones-settings>")
+    add_dependencies(test_cli_translations
+        plasmazonesd
+        plasmazones-editor
+        plasmazones-settings
+        plasmazones_translations
+        plasmazones_settings_translations)
+    add_test(NAME test_cli_translations COMMAND test_cli_translations)
+endif()
+
 add_executable(test_kwin_workspace_host
     daemon/test_kwin_workspace_host.cpp
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/kwinworkspacehost.cpp
