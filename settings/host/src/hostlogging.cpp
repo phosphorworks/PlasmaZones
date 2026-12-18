@@ -4,5 +4,5 @@
 #include "hostlogging.h"
 
 namespace Facet {
-Q_LOGGING_CATEGORY(lcHost, "facet.host")
+Q_LOGGING_CATEGORY(lcHost, "facet.host", QtInfoMsg)
 } // namespace Facet
