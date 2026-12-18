@@ -307,6 +307,8 @@ daemon died or was replaced.
 | fgroup-drop-side | 1, FS | dropping into a column's inner side band links on horizontal and vertical strips, while dropping into the outer edge band creates a standalone column |
 | fgroup-resize-centered | 1, FS | interactively resizing a member of a centered linked group keeps the group centered and its neighbor adjacent |
 | fgroup-restore | 1, S | linked column groups survive a daemon restart and re-adoption |
+| foverflow-move-autotile | 2, S | autotile overflow moves open windows to the next screen or desktop, floats in place when full or on cap drop, and follows desktop moves only when enabled |
+| foverflow-move-snapping | 2, S | snapping overflow moves open windows only with auto-assign enabled, snaps on the destination screen or desktop, and follows desktop moves only when enabled |
 
 ## Follow-up probes
 

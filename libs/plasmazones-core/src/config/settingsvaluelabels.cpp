@@ -154,11 +154,23 @@ const QHash<QString, QHash<QString, QString>>& enumLabelTable()
                      {QStringLiteral("float"), PhosphorI18n::tr("Float on drag")},
                      {QStringLiteral("reorder"), PhosphorI18n::tr("Reorder on drag")},
                  });
-        t.insert(pairKey(CD::tilingBehaviorGroup(), CD::overflowBehaviorKey()),
-                 {
-                     {QStringLiteral("float"), PhosphorI18n::tr("Float excess")},
-                     {QStringLiteral("unlimited"), PhosphorI18n::tr("Unlimited")},
-                 });
+        t.insert(
+            pairKey(CD::tilingBehaviorGroup(), CD::overflowBehaviorKey()),
+            {
+                {QStringLiteral("float"), PhosphorI18n::tr("Float excess")},
+                {QStringLiteral("unlimited"), PhosphorI18n::tr("Unlimited")},
+                {QStringLiteral("nextScreen"), PhosphorI18n::tr("Move to the next screen")},
+                {QStringLiteral("nextDesktop"), PhosphorI18n::tr("Move to the next desktop")},
+                {QStringLiteral("nextScreenThenDesktop"), PhosphorI18n::tr("Move to the next screen, then desktop")},
+            });
+        t.insert(
+            pairKey(CD::snappingBehaviorWindowHandlingGroup(), CD::overflowBehaviorKey()),
+            {
+                {QStringLiteral("leave"), PhosphorI18n::tr("Leave on this screen")},
+                {QStringLiteral("nextScreen"), PhosphorI18n::tr("Move to the next screen")},
+                {QStringLiteral("nextDesktop"), PhosphorI18n::tr("Move to the next desktop")},
+                {QStringLiteral("nextScreenThenDesktop"), PhosphorI18n::tr("Move to the next screen, then desktop")},
+            });
 
         // ── Scrolling ──
         // DefaultColumnWidthValue is the one key in this family with no
