@@ -10,6 +10,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.7.0] - 2026-12-19
+
 ### Added
 
 - **Move overflowing windows to the next screen or desktop with room**: new windows can relocate when a tiling layout reaches its window cap, or when a snapping layout with auto-assign enabled has no empty zone. Each window moves to the next same-mode screen, the next virtual desktop, or the next screen then desktop. Configure **Overflow behavior** and **Show the moved window** in Settings → Placement → Tiling → Window and Settings → Placement → Snapping → Window. When follow is off or a window moves to another monitor, an OSD on the source monitor names the destination. Rules also accept `nextScreen`, `nextDesktop`, and `nextScreenThenDesktop` for `setOverflowBehavior`.
@@ -2959,7 +2961,8 @@ Initial packaged release. Wayland-only (X11 support removed). Requires KDE Plasm
 - Session restoration and rotation after login ([#66])
 - Window tracking: snap/restore behavior, zone clearing, startup timing, rotation zone ID matching, floating window exclusion
 
-[Unreleased]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.4...HEAD
+[Unreleased]: https://github.com/phosphorworks/PlasmaZones/compare/v3.7.0...HEAD
+[3.7.0]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.4...v3.7.0
 [3.6.4]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.3...v3.6.4
 [3.6.3]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.2...v3.6.3
 [3.6.2]: https://github.com/phosphorworks/PlasmaZones/compare/v3.6.1...v3.6.2
