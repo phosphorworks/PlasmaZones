@@ -29,7 +29,7 @@ Hold **Alt** (or the modifier that you set) while you drag a window. The zones s
 and the window resizes to fill that zone.
 
 <p align="center">
-  <img src="docs/media/videos/snapping.gif" alt="Drag and Snap" />
+  <img src="docs/media/videos/snapping.webp" alt="You hold Alt and drag a window. The numbered zones show, and the window fills the zone where you drop it." />
 </p>
 
 Zones are named regions that you draw in a visual editor. The editor has drag-to-resize, snap-to-grid and mirroring.
@@ -45,11 +45,11 @@ from PowerToys.
 ### Tiling
 
 <p align="center">
-  <img src="docs/media/videos/tiling.gif" alt="Automatic tiling" />
+  <img src="docs/media/videos/tiling.webp" alt="Windows tile automatically when they open. Then the layout changes from Binary Split to Spiral to Master + Stack." />
 </p>
 
 Windows put themselves in place when they open. You do not drag and you do not draw zones. The included algorithms
-are written in Luau and run in a sandbox. They cover master and stack, BSP, columns, grid, spiral, monocle and
+are written in Luau and run in a sandbox. They cover master and stack, binary split, columns, grid, spiral, monocle and
 other families. You can write your own algorithm in Luau. The daemon reloads it from disk while you edit it.
 
 [Autotile gallery](https://phosphor-works.org/plasmazones/autotile/) ·
@@ -58,7 +58,7 @@ other families. You can write your own algorithm in Luau. The daemon reloads it 
 ### Scrolling
 
 <p align="center">
-  <img src="docs/media/videos/scrolling.gif" alt="Scrolling strip" />
+  <img src="docs/media/videos/scrolling.webp" alt="Windows make columns on an endless strip. The focus moves from column to column, and the view scrolls to show the focused column." />
 </p>
 
 The scrolling mode is modeled on the [niri](https://github.com/YaLTeR/niri) compositor. Windows make columns on an
