@@ -1,6 +1,21 @@
 {
     "releases": [
         {
+            "version": "3.7.0",
+            "date": "2026-12-19",
+            "highlights": [
+                "New: Windows that do not fit move to the next screen or desktop with room",
+                "New: Touchpad gestures for the Scrolling, Autotiling and Snapping modes",
+                "New: Linked columns in the scrolling mode move and fit the screen as one group",
+                "Changed: Settings loads its pages from the control modules, and each page address names its module",
+                "Changed: A second launch stops waiting sooner for a hung editor or Settings",
+                "Changed: Settings discards unsaved changes when it ends without a close of its window",
+                "Changed: The daemon starts only in a KDE Plasma session",
+                "Fixed: A window that keeps an aspect ratio stays centered in its scrolling column",
+                "Fixed: The shortcut overlay shows the saved shortcuts"
+            ]
+        },
+        {
             "version": "3.6.4",
             "date": "2026-12-16",
             "highlights": [
