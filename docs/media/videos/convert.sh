@@ -2,26 +2,30 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Turn a screen recording into a looping README gif.
-#   ./convert.sh ~/Videos/Screencasts/scrolling.mp4
-# Produces scrolling.gif next to this script. Override the defaults with
-# env vars, e.g. WIDTH=800 FPS=12 ./convert.sh input.mp4
+# Make the animated WebP images of the README from screen recordings.
+#   ./convert.sh plasmazones-snapping.mp4 plasmazones-tiling.mp4 plasmazones-scrolling.mp4
+# Each input gives one file next to this script, with the "plasmazones-" prefix
+# removed from its name: snapping.webp, tiling.webp and scrolling.webp.
+#
+# The sources are 1280x720 recordings at 30 frames per second, made in a private
+# headless KWin session with a demo user. The README images use the defaults:
+# 960 pixels wide, 20 frames per second, lossy WebP at quality 80, no metadata.
+# GitHub shows an animated WebP inline in an <img> element. An animated GIF of
+# the same size and frame rate was 4 to 6 times larger, with visible banding.
 set -euo pipefail
 
-INPUT="$1"
-OUTPUT="$(dirname "$0")/$(basename "${INPUT%.*}").gif"
-FPS="${FPS:-10}"
-WIDTH="${WIDTH:-720}"
-COLORS="${COLORS:-96}"
+FPS="${FPS:-20}"
+WIDTH="${WIDTH:-960}"
+QUALITY="${QUALITY:-80}"
 
-ffmpeg -y -i "${INPUT}" \
-        -vf "fps=${FPS},scale=${WIDTH}:-2:flags=lanczos,split[s0][s1];[s0]palettegen=stats_mode=diff:max_colors=${COLORS}[p];[s1][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" \
-        -loop 0 \
+[ "$#" -gt 0 ] || { echo "usage: $0 RECORDING.mp4..." >&2; exit 2; }
+
+for INPUT in "$@"; do
+    NAME="$(basename "${INPUT%.*}")"
+    OUTPUT="$(dirname "$0")/${NAME#plasmazones-}.webp"
+    ffmpeg -y -i "${INPUT}" -map_metadata -1 \
+        -vf "fps=${FPS},scale=${WIDTH}:-2:flags=lanczos" \
+        -c:v libwebp_anim -lossless 0 -quality "${QUALITY}" -compression_level 6 -loop 0 \
         "${OUTPUT}"
-
-# Optional extra squeeze if gifsicle is installed.
-if command -v gifsicle >/dev/null 2>&1; then
-        gifsicle --optimize=3 --batch "${OUTPUT}"
-fi
-
-ls -lh "${OUTPUT}"
+    ls -lh "${OUTPUT}"
+done
