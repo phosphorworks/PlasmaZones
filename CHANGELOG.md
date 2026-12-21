@@ -10,6 +10,21 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **`LayoutRegistry.getScreenStates` reports `activeScrollingTemplateId`**: the scrolling template that the
+  strip of each screen runs, with the default template when the screen names none.
+
+### Fixed
+
+- **The scrolling OSD names the column**: a focus step on a scrolling strip now says "Focus on Column N of M", and a
+  move or a swap names the column too.
+- **The Layouts page marks the layout in use**: the card that a screen runs has the "In use" label, and its tooltip
+  names the screens. Earlier, the page highlighted the default layout or the first card, also when another layout was
+  assigned.
+- **Snap verbs with an instance id**: a Snap verb that gets a bare instance id now acts on the window.
+  `toggleFloatForWindow` floats the window and returns it to its free geometry, and the resnap verbs move the window.
+
 ## [3.7.0] - 2026-12-19
 
 ### Added

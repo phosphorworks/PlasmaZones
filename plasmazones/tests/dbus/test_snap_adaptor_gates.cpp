@@ -593,6 +593,45 @@ private Q_SLOTS:
         QCOMPARE(floated.first().at(2).toString(), kLeft);
     }
 
+    // A bus caller can name a window by its bare instance id. The float
+    // toggle floats the window back to the frame it left the zone from, as
+    // with the full id. It used to set the float bit but look the free frame
+    // up under the bare id, miss it, and leave the window at its zone rect.
+    void floatToggleByInstanceIdRestoresTheFreeFrame()
+    {
+        GateFixture f;
+        const QRect free(100, 100, 400, 300);
+        const QString w = f.registerOn(QStringLiteral("fbare-1"), 1, free);
+        f.adaptor->moveWindowToZoneOnScreen(w, f.zone(0), kLeft);
+        QCOMPARE(f.snap->zoneForWindow(w), f.zone(0));
+        QSignalSpy applies(f.wta, &WindowTracker::applyGeometryRequested);
+        f.adaptor->toggleFloatForWindow(QStringLiteral("fbare-1"), kLeft);
+        QVERIFY(f.snap->isFloating(w));
+        QCOMPARE(applies.count(), 1);
+        QCOMPARE(applies.first().at(0).toString(), w);
+        QCOMPARE(QRect(applies.first().at(1).toInt(), applies.first().at(2).toInt(), applies.first().at(3).toInt(),
+                       applies.first().at(4).toInt()),
+                 free);
+    }
+
+    // The other window verbs of the bus resolve a bare instance id the same
+    // way, so the stores keep one entry per window.
+    void busVerbsResolveAnInstanceId()
+    {
+        GateFixture f;
+        const QString a = f.registerOn(QStringLiteral("ibare-a"), 1);
+        const QString b = f.registerOn(QStringLiteral("ibare-b"), 1);
+        f.adaptor->moveWindowToZoneOnScreen(QStringLiteral("ibare-a"), f.zone(0), kLeft);
+        QCOMPARE(f.snap->zoneForWindow(a), f.zone(0));
+        f.adaptor->moveWindowToZoneNumberOnScreen(QStringLiteral("ibare-b"), 2, kLeft);
+        QCOMPARE(f.snap->zoneForWindow(b), f.zone(1));
+        f.adaptor->swapWindowsById(QStringLiteral("ibare-a"), QStringLiteral("ibare-b"));
+        QCOMPARE(f.snap->zoneForWindow(a), f.zone(1));
+        QCOMPARE(f.snap->zoneForWindow(b), f.zone(0));
+        f.adaptor->setWindowFloat(QStringLiteral("ibare-a"), true);
+        QVERIFY(f.snap->isFloating(a));
+    }
+
     void floatToggleOnAnEmptyIdReportsInvalidWindow()
     {
         GateFixture f;
