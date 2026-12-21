@@ -44,6 +44,11 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   assigned.
 - **Snap verbs with an instance id**: a Snap verb that gets a bare instance id now acts on the window.
   `toggleFloatForWindow` floats the window and returns it to its free geometry, and the resnap verbs move the window.
+- **A pop-out window no longer makes the next window of its app open floating in autotiling**: a browser pop-out that a
+  rule excludes leaves autotiling right after it opens. Earlier, its close left a floating record at the pop-out's size
+  and position. The next window of the app took that record, also after a reboot, and opened floating at that size. Now
+  the record restores only the pop-out itself. A float of a "Float this app" rule also restores only the windows that
+  the rule matches. ([#251](https://github.com/phosphorworks/PlasmaZones/issues/251))
 
 ## [3.7.0] - 2026-12-19
 
