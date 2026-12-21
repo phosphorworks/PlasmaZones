@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "compositor/dmabufthumbnaildecisions.h"
+
 #include <PhosphorProtocol/ServiceConstants.h>
 
 #include <QObject>
@@ -20,6 +22,7 @@
 class QImage;
 
 namespace KWin {
+class DrmDevice;
 class EffectWindow;
 class GLTexture;
 class RectF;
@@ -184,7 +187,8 @@ private:
     /// Single-plane DMA-BUF exported from a rendered thumbnail texture. @c ok
     /// is false when the compositor is not on an EGL/GL backend or the driver
     /// lacks EGL_MESA_image_dma_buf_export. Per-export failures and daemon
-    /// import rejections are counted; after @ref DmabufFailureThreshold
+    /// import rejections are counted (a notReady answer is not, see
+    /// DmabufThumbnailDecisions::countDmabufReply). After @ref DmabufFailureThreshold
     /// consecutive failures the capture switches the whole session back to the
     /// raw-pixel path (@ref countDmabufFailure) so an unsupported setup
     /// degrades to working pixel thumbnails instead of stranding candidates
@@ -200,12 +204,19 @@ private:
         uint64_t modifier = 0;
         uint32_t stride = 0;
         uint32_t offset = 0;
+        /// The export failed because the driver gave an implicit modifier, a
+        /// layout the daemon cannot import. Set only with ok == false.
+        bool implicitLayout = false;
     };
 
     struct Pending
     {
         QUuid internalId;
         QSize maxSize;
+        /// Capture this window as raw pixels once, while the dma-buf path
+        /// stays on. Set when the daemon answered notReady: it did not know
+        /// yet whether it can import, so it could not take the buffer.
+        bool pixels = false;
     };
     /// Per-capture timing sample for the PHOSPHOR_THUMBNAIL_TRACE flag.
     /// Filled by the render functions (stage durations in microseconds, the
@@ -232,15 +243,25 @@ private:
     /// path needs no OutputFrame). This is the raw-pixel path.
     QImage grabWindowImage(KWin::EffectWindow* w, QSize box, TraceSample* trace = nullptr) const;
 
+    /// The texture one dma-buf thumbnail renders into, with the buffer layout
+    /// when the effect allocated it (defined in the .cpp).
+    struct ExportTarget;
+
+    /// A fresh export target of @p size: a LINEAR GBM buffer wrapped as a GL
+    /// texture when the render node and EGL allow it, so the export carries an
+    /// explicit modifier the daemon can import, else a texture of the
+    /// driver's choosing. Needs the compositor context current.
+    ExportTarget allocateExportTarget(QSize size);
+
     /// Render @p w (blit-flipped to top-down orientation) into a FRESH
-    /// GLFramebuffer texture and return it. Used by the dma-buf path: the
-    /// exported buffer aliases the texture's storage, and the exported fd
+    /// export target (@ref allocateExportTarget) and return it. Used by the
+    /// dma-buf path: the exported buffer aliases the texture's storage, and the exported fd
     /// keeps that storage alive on its own, so the caller drops the texture
     /// right after @ref exportTextureToDmabuf. One buffer per export means
     /// no later capture can ever overwrite a buffer the daemon still
     /// displays, and the daemon can sample the import directly instead of
-    /// copying it out of a shared slot. Returns nullptr if the window can't
-    /// be found/rendered.
+    /// copying it out of a shared slot. Returns a target with no texture if
+    /// the window can't be found/rendered.
     ///
     /// Unlike @ref grabWindowImage this does NOT manage GL context currency:
     /// the caller makes the compositor context current before calling and
@@ -248,7 +269,7 @@ private:
     /// (which reads it via @c eglGetCurrentContext) and through the
     /// texture's destruction (glDeleteTextures needs the context too).
     ///
-    /// On a nullptr return, @p candidateNotRenderable distinguishes the two
+    /// On a failed return, @p candidateNotRenderable distinguishes the two
     /// failure domains the caller must treat differently: true = THIS
     /// candidate has nothing to render (degenerate geometry, sliver fit) —
     /// drop it without counting; false = a capability or resource failure
@@ -256,9 +277,8 @@ private:
     /// toward the session fallback so the pixel path can take over.
     /// Collapsing both into a bare nullptr let a blit-less driver drop
     /// every candidate forever with m_dmabufEnabled still true.
-    std::unique_ptr<KWin::GLTexture> renderWindowToExportTexture(KWin::EffectWindow* w, QSize box,
-                                                                 bool* candidateNotRenderable,
-                                                                 TraceSample* trace = nullptr);
+    ExportTarget renderWindowToExportTexture(KWin::EffectWindow* w, QSize box, bool* candidateNotRenderable,
+                                             TraceSample* trace = nullptr);
 
     void postThumbnail(const Pending& p, const QImage& image, TraceSample trace);
     /// @p generation is the queue generation the capture ran under; the
@@ -272,6 +292,11 @@ private:
     /// Shared by onDmabufRejected (fresh failures, which also re-enqueue)
     /// and the stale-generation rejection path (count only).
     void countDmabufFailure();
+    /// Switch this session to the raw-pixel path now and log @p reason once.
+    /// countDmabufFailure calls it at the threshold. The batch calls it
+    /// directly when an export has an implicit modifier, which no later
+    /// export on the same driver can avoid.
+    void disableDmabuf(const QString& reason);
 
     /// Record a dma-buf capture failure (export failure or daemon import
     /// rejection) for @p p. After @ref DmabufFailureThreshold consecutive
@@ -280,13 +305,14 @@ private:
     /// pixels. Pure state mutation — the caller owns kicking @ref processNext.
     void onDmabufRejected(const Pending& p);
 
-    /// Export a rendered thumbnail texture to a single-plane dma-buf via
-    /// EGL_MESA_image_dma_buf_export. Must be called with KWin's GL/EGL
+    /// Export a rendered thumbnail to a single-plane dma-buf: the buffer of
+    /// @p target when the effect allocated it (its fd moves into the result),
+    /// else the texture's storage via EGL_MESA_image_dma_buf_export. Must be called with KWin's GL/EGL
     /// context current (i.e. while @ref renderWindowToExportTexture's context
     /// is still active). Returns {ok=false} on any failure; the caller drops
     /// the candidate. Non-const: its whole purpose is external side effects
     /// (EGLImage + sync creation/destruction, fd duplication).
-    DmabufExport exportTextureToDmabuf(KWin::GLTexture* texture);
+    DmabufExport exportTextureToDmabuf(ExportTarget& target);
 
     /// Render and read back the thumbnail for @p p; on an empty image (null
     /// OR fully transparent — a not-yet-renderable window draws nothing into
@@ -386,6 +412,8 @@ private:
     /// Reset on success; triggers the session fallback at
     /// @ref DmabufFailureThreshold.
     int m_dmabufConsecutiveFailures = 0;
+    /// The run of shows with a notReady answer (DmabufNotReadyThreshold).
+    DmabufThumbnailDecisions::NotReadyRun m_dmabufNotReadyRun;
 
     /// Scratch render target for the dma-buf path's orientation flip: the
     /// window renders here bottom-up (GL origin), then blits flipped into the
@@ -394,6 +422,11 @@ private:
     /// between captures: export textures live exactly as long as their
     /// export (see renderWindowToExportTexture).
     std::unique_ptr<KWin::GLTexture> m_flipScratch;
+
+    /// The render node of the compositor's EGL display, opened at the first
+    /// export to allocate LINEAR export buffers. Null when it cannot open.
+    std::unique_ptr<KWin::DrmDevice> m_exportDevice;
+    bool m_exportDeviceOpened = false;
 
     QQueue<Pending> m_queue;
     /// Bumped by every captureCandidates; in-flight capture timers carry the

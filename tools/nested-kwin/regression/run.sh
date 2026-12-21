@@ -324,7 +324,8 @@ fu-optout2-zone-selector fu-optout2-zone-selector.sh 2 F
 fu-optout2-snap-release fu-optout2-snap-release.sh 1 -
 fu-optout2-strip-release fu-optout2-strip-release.sh 1 -
 fu-dbusctx-thumbnail-admitted fu-dbusctx-thumbnail-admitted.sh 1 F kenv=PHOSPHOR_THUMBNAIL_TRACE=1
-fu-dbusctx-thumbnail-admitted-pixels fu-dbusctx-thumbnail-admitted.sh 1 F kenv=PHOSPHOR_THUMBNAIL_TRACE=1 kenv=PHOSPHOR_DMABUF_THUMBNAILS=0
+fu-dbusctx-thumbnail-admitted-keyboard fu-dbusctx-thumbnail-admitted.sh 1 F kenv=PHOSPHOR_THUMBNAIL_TRACE=1 ORDER=keyboard
+fu-dbusctx-thumbnail-admitted-pixels fu-dbusctx-thumbnail-admitted.sh 1 F kenv=PHOSPHOR_THUMBNAIL_TRACE=1 kenv=PHOSPHOR_DMABUF_THUMBNAILS=0 THUMBNAIL_PATH=pixels
 fu-dbusctx-spoof-refused fu-dbusctx-spoof-refused.sh 1 -
 fu-dbusctx-settings-errors fu-dbusctx-settings-errors.sh 1 -
 fdbus-typed-array-setting fdbus-typed-array-setting.sh 1 -

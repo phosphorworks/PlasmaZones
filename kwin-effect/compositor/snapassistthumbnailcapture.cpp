@@ -4,6 +4,7 @@
 #include "snapassistthumbnailcapture.h"
 
 #include "compositor/iplacementtransport.h"
+#include "compositor/dmabufthumbnaildecisions.h"
 #include "compositor/snapassistcapturehelpers.h"
 #include "kwincompat.h"
 #include "plasmazoneseffect/shader_internal.h"
@@ -16,13 +17,18 @@
 #include <epoxy/gl.h>
 #include <epoxy/egl.h>
 
+#include <core/drm_formats.h>
+#include <core/drmdevice.h>
+#include <core/graphicsbuffer.h>
+#include <core/graphicsbufferallocator.h>
 #include <core/region.h>
 #include <core/rendertarget.h>
 #include <core/renderviewport.h>
 #include <effect/effect.h>
-#include <opengl/eglcontext.h>
 #include <effect/effecthandler.h>
 #include <effect/effectwindow.h>
+#include <opengl/eglcontext.h>
+#include <opengl/egldisplay.h>
 #include <opengl/glframebuffer.h>
 #include <opengl/gltexture.h>
 #include <scene/item.h>
@@ -32,13 +38,15 @@
 #include <cstring>
 #include <vector>
 
+#include <fcntl.h>
+
 #include <QByteArray>
 #include <QDBusUnixFileDescriptor>
 #include <QElapsedTimer>
-#include <QScopeGuard>
 #include <QImage>
 #include <QLoggingCategory>
 #include <QPoint>
+#include <QScopeGuard>
 #include <QTimer>
 #include <QVariant>
 
@@ -50,6 +58,7 @@ Q_LOGGING_CATEGORY(lcSnapAssistTrace, "kwin.effect.plasmazones.snapassist.trace"
 
 namespace PlasmaZones {
 
+using namespace PlasmaZones::DmabufThumbnailDecisions;
 using namespace PlasmaZones::SnapAssistCaptureHelpers;
 
 SnapAssistThumbnailCapture::SnapAssistThumbnailCapture(QObject* parent)
@@ -188,6 +197,7 @@ void SnapAssistThumbnailCapture::rearmDmabufPath()
     }
     m_dmabufEnabled = true;
     m_dmabufConsecutiveFailures = 0;
+    m_dmabufNotReadyRun = {};
 }
 
 bool SnapAssistThumbnailCapture::wasRecentlyPosted(const QUuid& handle, QSize box) const
@@ -390,10 +400,101 @@ QImage SnapAssistThumbnailCapture::grabWindowImage(KWin::EffectWindow* w, QSize 
     return converted;
 }
 
-std::unique_ptr<KWin::GLTexture> SnapAssistThumbnailCapture::renderWindowToExportTexture(KWin::EffectWindow* w,
-                                                                                         QSize box,
-                                                                                         bool* candidateNotRenderable,
-                                                                                         TraceSample* trace)
+/// The texture one dma-buf thumbnail renders into. When the effect allocated
+/// the buffer itself (allocateExportTarget), @c fd and the layout fields
+/// describe it and the export needs no EGL query. Otherwise @c fd is empty and
+/// the export asks EGL for the layout of the texture's storage.
+struct SnapAssistThumbnailCapture::ExportTarget
+{
+    std::shared_ptr<KWin::GLTexture> texture;
+    ScopedFd fd;
+    uint32_t fourcc = 0;
+    uint64_t modifier = 0;
+    uint32_t stride = 0;
+    uint32_t offset = 0;
+};
+
+namespace {
+/// Releases a buffer from KWin's allocator: drop() deletes it once nothing
+/// references it.
+struct GraphicsBufferDrop
+{
+    void operator()(KWin::GraphicsBuffer* buffer) const
+    {
+        buffer->drop();
+    }
+};
+} // namespace
+
+SnapAssistThumbnailCapture::ExportTarget SnapAssistThumbnailCapture::allocateExportTarget(QSize size)
+{
+    ExportTarget target;
+    KWin::EglContext* const context = KWin::EglContext::currentContext();
+    if (context && !m_exportDeviceOpened) {
+        m_exportDeviceOpened = true;
+        const QString renderNode = context->displayObject()->renderNode();
+        if (!renderNode.isEmpty()) {
+            m_exportDevice = KWin::DrmDevice::open(renderNode);
+        }
+        qCDebug(lcSnapAssistCapture) << "export buffers: render node" << renderNode
+                                     << (m_exportDevice ? "opened" : "unavailable");
+    }
+    // A LINEAR buffer from GBM, wrapped as the render target. A GL texture
+    // allocated by the driver has the layout the driver picks, and radeonsi
+    // reports it as an implicit modifier that the daemon's Vulkan import
+    // cannot read. LINEAR has one plane, and every Vulkan driver with dma-buf
+    // import samples it. A thumbnail is a few hundred pixels wide, so the
+    // tiled layouts save nothing that matters here.
+    bool linearOffered = false;
+    if (context && m_exportDevice && m_exportDevice->allocator()) {
+        const KWin::FormatModifierMap& formats = context->displayObject()->nonExternalOnlySupportedDrmFormats();
+        const auto it = formats.constFind(DRM_FORMAT_ARGB8888);
+        linearOffered = it != formats.constEnd() && it->contains(DRM_FORMAT_MOD_LINEAR);
+        if (linearOffered) {
+            const std::unique_ptr<KWin::GraphicsBuffer, GraphicsBufferDrop> buffer(
+                m_exportDevice->allocator()->allocate(KWin::GraphicsBufferOptions{
+                    .size = size,
+                    .format = DRM_FORMAT_ARGB8888,
+                    .modifiers = {DRM_FORMAT_MOD_LINEAR},
+                }));
+            const KWin::DmaBufAttributes* const attributes = buffer ? buffer->dmabufAttributes() : nullptr;
+            if (attributes && attributes->planeCount == 1 && attributes->modifier == DRM_FORMAT_MOD_LINEAR) {
+                // The EGL image and the duplicate fd each hold the memory, so
+                // the GBM buffer object is released when this scope ends.
+                target.texture = context->importDmaBufAsTexture(*attributes);
+                if (target.texture) {
+                    // Close-on-exec, like every fd KWin holds: a child that
+                    // KWin or the effect starts must not inherit the buffer.
+                    target.fd = ScopedFd(::fcntl(attributes->fd[0].get(), F_DUPFD_CLOEXEC, 0));
+                    target.fourcc = attributes->format;
+                    target.modifier = attributes->modifier;
+                    target.stride = attributes->pitch[0];
+                    target.offset = attributes->offset[0];
+                }
+                if (!target.fd.valid()) {
+                    target.texture.reset();
+                }
+            }
+        }
+    }
+    if (!target.texture && linearOffered) {
+        // The device has LINEAR, but this allocation failed (memory pressure,
+        // a lost fd). The capture counts it as a failed export: a texture of
+        // the driver's choosing would report an implicit layout and switch
+        // the whole session to pixels for one transient failure.
+        qCDebug(lcSnapAssistCapture) << "export buffers: LINEAR allocation failed for" << size;
+    } else if (!target.texture) {
+        // No device or no LINEAR support: a texture of the driver's choosing.
+        // Its export reports the layout, and the batch switches to pixels
+        // when that layout is implicit.
+        target.texture = KWin::GLTexture::allocate(GL_RGBA8, size);
+    }
+    return target;
+}
+
+SnapAssistThumbnailCapture::ExportTarget
+SnapAssistThumbnailCapture::renderWindowToExportTexture(KWin::EffectWindow* w, QSize box, bool* candidateNotRenderable,
+                                                        TraceSample* trace)
 {
     if (candidateNotRenderable) {
         *candidateNotRenderable = false;
@@ -405,14 +506,14 @@ std::unique_ptr<KWin::GLTexture> SnapAssistThumbnailCapture::renderWindowToExpor
         if (candidateNotRenderable) {
             *candidateNotRenderable = true;
         }
-        return nullptr;
+        return {};
     }
     const KWin::RectF wg = w->frameGeometry();
     if (wg.width() <= 0 || wg.height() <= 0) {
         if (candidateNotRenderable) {
             *candidateNotRenderable = true;
         }
-        return nullptr;
+        return {};
     }
     qreal scale = 1.0;
     const QSize fbSize = fittedThumbnailSize(wg, box, &scale);
@@ -420,7 +521,7 @@ std::unique_ptr<KWin::GLTexture> SnapAssistThumbnailCapture::renderWindowToExpor
         if (candidateNotRenderable) {
             *candidateNotRenderable = true;
         }
-        return nullptr;
+        return {};
     }
 
     // Framebuffer blits need GL 3.0 / ARB_framebuffer_object; without them
@@ -432,7 +533,7 @@ std::unique_ptr<KWin::GLTexture> SnapAssistThumbnailCapture::renderWindowToExpor
     const KWin::EglContext* const glContext = KWin::EglContext::currentContext();
     if (!glContext || !glContext->supportsBlits()) {
         qCDebug(lcSnapAssistCapture) << "renderWindowToExportTexture: framebuffer blits unsupported";
-        return nullptr;
+        return {};
     }
 
     // Same state-leak guard as grabWindowImage — this path additionally runs
@@ -474,7 +575,7 @@ std::unique_ptr<KWin::GLTexture> SnapAssistThumbnailCapture::renderWindowToExpor
         m_flipScratch = KWin::GLTexture::allocate(GL_RGBA8, fbSize);
     }
     if (!m_flipScratch) {
-        return nullptr;
+        return {};
     }
 
     // A fresh texture per export. The exported fd keeps the underlying
@@ -486,17 +587,17 @@ std::unique_ptr<KWin::GLTexture> SnapAssistThumbnailCapture::renderWindowToExpor
     // The earlier round-robin pool could only offer a best-effort margin
     // here, and candidates are uncapped, so a burst larger than the pool
     // overwrote a slot the daemon had not copied yet.
-    std::unique_ptr<KWin::GLTexture> texture = KWin::GLTexture::allocate(GL_RGBA8, fbSize);
-    if (!texture) {
-        return nullptr;
+    ExportTarget target = allocateExportTarget(fbSize);
+    if (!target.texture) {
+        return {};
     }
 
     KWin::GLFramebuffer scratchFbo(m_flipScratch.get());
-    KWin::GLFramebuffer exportFbo(texture.get());
+    KWin::GLFramebuffer exportFbo(target.texture.get());
     if (!scratchFbo.valid() || !exportFbo.valid()) {
         // Incomplete FBO: the render would be dropped by the driver and a
         // cleared (or stale) buffer exported in its place.
-        return nullptr;
+        return {};
     }
 
     KWin::RenderTarget renderTarget(&scratchFbo);
@@ -539,7 +640,7 @@ std::unique_ptr<KWin::GLTexture> SnapAssistThumbnailCapture::renderWindowToExpor
             *candidateNotRenderable = true;
         }
         qCDebug(lcSnapAssistCapture) << "renderWindowToExportTexture: draw failed, discarding capture";
-        return nullptr;
+        return {};
     }
 
     // Clear the export texture BEFORE the blit: allocate() leaves its content
@@ -562,7 +663,7 @@ std::unique_ptr<KWin::GLTexture> SnapAssistThumbnailCapture::renderWindowToExpor
         trace->renderUs = stage.nsecsElapsed() / 1000;
     }
 
-    return texture;
+    return target;
 }
 
 void SnapAssistThumbnailCapture::processNext()
@@ -572,14 +673,23 @@ void SnapAssistThumbnailCapture::processNext()
         return;
     }
     m_busy = true;
-    if (m_dmabufEnabled) {
+    if (m_dmabufEnabled && !m_queue.head().pixels) {
         // Drain the whole queue into one batch: the settle delay and the GL
-        // context window are paid once for every candidate queued so far.
+        // context window are paid once for every candidate queued so far. A
+        // candidate marked for pixels stays in the queue, in its order, for
+        // the pixel path after the batch.
         QVector<Pending> batch;
         batch.reserve(m_queue.size());
+        QQueue<Pending> pixelCandidates;
         while (!m_queue.isEmpty()) {
-            batch.append(m_queue.dequeue());
+            Pending p = m_queue.dequeue();
+            if (p.pixels) {
+                pixelCandidates.enqueue(p);
+            } else {
+                batch.append(p);
+            }
         }
+        m_queue = pixelCandidates;
         attemptDmabufBatch(batch, RENDER_SETTLE_MS, /*retriesLeft=*/1, m_queueGeneration);
         return;
     }
@@ -645,6 +755,13 @@ void SnapAssistThumbnailCapture::attemptDmabufBatch(const QVector<Pending>& batc
         QVector<Pending> retry;
         const bool haveContext = KWin::effects && KWin::effects->makeOpenGLContextCurrent();
         for (const Pending& p : batch) {
+            // An earlier candidate of this batch switched the session to
+            // pixels: the rest go to the pixel path without a render and an
+            // export that would be thrown away.
+            if (!m_dmabufEnabled) {
+                m_queue.enqueue(p);
+                continue;
+            }
             // Resolve the EffectWindow fresh each attempt: the candidate may
             // have closed between queueing and firing. A closed window is NOT
             // a capture-capability signal — feeding it to onDmabufRejected
@@ -663,17 +780,24 @@ void SnapAssistThumbnailCapture::attemptDmabufBatch(const QVector<Pending>& batc
                 // The texture is destroyed at the end of this iteration, with
                 // the context still current; the exported fd owns the buffer
                 // from here on.
-                const std::unique_ptr<KWin::GLTexture> texture =
-                    renderWindowToExportTexture(w, p.maxSize, &candidateNotRenderable, tracePtr);
-                if (texture) {
+                ExportTarget target = renderWindowToExportTexture(w, p.maxSize, &candidateNotRenderable, tracePtr);
+                if (target.texture) {
                     QElapsedTimer exportTimer;
                     exportTimer.start();
-                    exported = exportTextureToDmabuf(texture.get());
+                    exported = exportTextureToDmabuf(target);
                     trace.exportUs = exportTimer.nsecsElapsed() / 1000;
                 }
             }
             if (exported.ok) {
                 ready.push_back(Ready{p, exported, trace, ScopedFd(exported.fd), ScopedFd(exported.fenceFd)});
+                continue;
+            }
+            if (exported.implicitLayout) {
+                // No later export can do better on this driver: go to the
+                // pixel path now. onDmabufRejected re-enqueues p for it, and
+                // so for every later candidate of this batch.
+                disableDmabuf(QStringLiteral("the driver exports thumbnails with a driver-private layout"));
+                onDmabufRejected(p);
                 continue;
             }
             if (retriesLeft > 0) {
@@ -880,9 +1004,10 @@ void SnapAssistThumbnailCapture::postThumbnail(const Pending& p, const QImage& i
         PhosphorProtocol::Service::SnapAssistThumbnailPostTimeoutMs);
 }
 
-SnapAssistThumbnailCapture::DmabufExport SnapAssistThumbnailCapture::exportTextureToDmabuf(KWin::GLTexture* texture)
+SnapAssistThumbnailCapture::DmabufExport SnapAssistThumbnailCapture::exportTextureToDmabuf(ExportTarget& target)
 {
     DmabufExport result;
+    KWin::GLTexture* const texture = target.texture.get();
     if (!texture) {
         return result;
     }
@@ -907,9 +1032,13 @@ SnapAssistThumbnailCapture::DmabufExport SnapAssistThumbnailCapture::exportTextu
     // EGL_GL_TEXTURE_2D_KHR target passed to eglCreateImageKHR below; without
     // it the call merely fails (image_base ships the entry point), but the
     // wasted attempt would count toward the capability-fallback threshold.
-    if (!epoxy_has_egl_extension(dpy, "EGL_KHR_image_base")
-        || !epoxy_has_egl_extension(dpy, "EGL_KHR_gl_texture_2D_image")
-        || !epoxy_has_egl_extension(dpy, "EGL_MESA_image_dma_buf_export")
+    // A buffer the effect allocated itself needs no export query, only the
+    // fence.
+    const bool queryExport = !target.fd.valid();
+    if ((queryExport
+         && (!epoxy_has_egl_extension(dpy, "EGL_KHR_image_base")
+             || !epoxy_has_egl_extension(dpy, "EGL_KHR_gl_texture_2D_image")
+             || !epoxy_has_egl_extension(dpy, "EGL_MESA_image_dma_buf_export")))
         || !epoxy_has_egl_extension(dpy, "EGL_KHR_fence_sync")
         || !epoxy_has_egl_extension(dpy, "EGL_ANDROID_native_fence_sync")) {
         qCDebug(lcSnapAssistCapture)
@@ -927,44 +1056,67 @@ SnapAssistThumbnailCapture::DmabufExport SnapAssistThumbnailCapture::exportTextu
         qCDebug(lcSnapAssistCapture) << "exportTextureToDmabuf: zero-sized texture" << texture->size();
         return result;
     }
-    // Wrap the GL texture as an EGLImage, then export its backing dma-buf.
-    const EGLImageKHR image =
-        eglCreateImageKHR(dpy, ctx, EGL_GL_TEXTURE_2D_KHR,
-                          reinterpret_cast<EGLClientBuffer>(static_cast<uintptr_t>(texture->texture())), nullptr);
-    if (image == EGL_NO_IMAGE_KHR) {
-        qCDebug(lcSnapAssistCapture) << "exportTextureToDmabuf: eglCreateImageKHR failed";
-        return result;
-    }
-    // Two-call query: the modifiers argument is an ARRAY the driver fills
-    // with num_planes entries, so passing the address of a single stack
-    // uint64 before validating the plane count invites an out-of-bounds
-    // driver write. First learn (and validate) the plane count with
-    // modifiers=nullptr — the spec allows any out-pointer to be null — then
-    // fetch the single modifier once numPlanes == 1 is established.
+    ScopedFd fd;
     int fourcc = 0;
-    int numPlanes = 0;
-    if (!eglExportDMABUFImageQueryMESA(dpy, image, &fourcc, &numPlanes, nullptr) || numPlanes != 1) {
-        qCDebug(lcSnapAssistCapture) << "exportTextureToDmabuf: query failed or unsupported plane count" << numPlanes;
-        eglDestroyImageKHR(dpy, image);
-        return result;
-    }
     EGLuint64KHR modifier = 0;
-    if (!eglExportDMABUFImageQueryMESA(dpy, image, nullptr, nullptr, &modifier)) {
-        qCDebug(lcSnapAssistCapture) << "exportTextureToDmabuf: modifier query failed";
-        eglDestroyImageKHR(dpy, image);
-        return result;
-    }
-    int rawFd = -1;
     EGLint stride = 0;
     EGLint offset = 0;
-    const bool exported = eglExportDMABUFImageMESA(dpy, image, &rawFd, &stride, &offset);
-    // The exported fd holds its own reference to the underlying buffer, so it
-    // outlives the EGLImage — destroy the image regardless of success.
-    eglDestroyImageKHR(dpy, image);
-    ScopedFd fd(rawFd); // owns whatever the driver returned, success or not
-    if (!exported || !fd.valid()) {
-        qCDebug(lcSnapAssistCapture) << "exportTextureToDmabuf: eglExportDMABUFImageMESA failed";
-        return result;
+    if (!queryExport) {
+        fd = std::move(target.fd);
+        fourcc = static_cast<int>(target.fourcc);
+        modifier = target.modifier;
+        stride = static_cast<EGLint>(target.stride);
+        offset = static_cast<EGLint>(target.offset);
+    } else {
+        // Wrap the GL texture as an EGLImage, then export its backing dma-buf.
+        const EGLImageKHR image =
+            eglCreateImageKHR(dpy, ctx, EGL_GL_TEXTURE_2D_KHR,
+                              reinterpret_cast<EGLClientBuffer>(static_cast<uintptr_t>(texture->texture())), nullptr);
+        if (image == EGL_NO_IMAGE_KHR) {
+            qCDebug(lcSnapAssistCapture) << "exportTextureToDmabuf: eglCreateImageKHR failed";
+            return result;
+        }
+        // Two-call query: the modifiers argument is an ARRAY the driver fills
+        // with num_planes entries, so passing the address of a single stack
+        // uint64 before validating the plane count invites an out-of-bounds
+        // driver write. First learn (and validate) the plane count with
+        // modifiers=nullptr — the spec allows any out-pointer to be null — then
+        // fetch the single modifier once numPlanes == 1 is established.
+        int numPlanes = 0;
+        if (!eglExportDMABUFImageQueryMESA(dpy, image, &fourcc, &numPlanes, nullptr) || numPlanes != 1) {
+            qCDebug(lcSnapAssistCapture) << "exportTextureToDmabuf: query failed or unsupported plane count"
+                                         << numPlanes;
+            eglDestroyImageKHR(dpy, image);
+            return result;
+        }
+        if (!eglExportDMABUFImageQueryMESA(dpy, image, nullptr, nullptr, &modifier)) {
+            qCDebug(lcSnapAssistCapture) << "exportTextureToDmabuf: modifier query failed";
+            eglDestroyImageKHR(dpy, image);
+            return result;
+        }
+        if (modifier == DRM_FORMAT_MOD_INVALID) {
+            // An implicit modifier: the buffer layout is private to this driver
+            // (radeonsi exports its tiled textures so), and the daemon's Vulkan
+            // import cannot learn it. It refuses such a buffer. This path runs
+            // only when allocateExportTarget could not get a LINEAR buffer, and
+            // the driver gives every export the same answer, so the caller
+            // switches the session to raw pixels at once instead of spending
+            // the failure threshold.
+            qCDebug(lcSnapAssistCapture) << "exportTextureToDmabuf: implicit modifier (driver-private layout)";
+            eglDestroyImageKHR(dpy, image);
+            result.implicitLayout = true;
+            return result;
+        }
+        int rawFd = -1;
+        const bool exported = eglExportDMABUFImageMESA(dpy, image, &rawFd, &stride, &offset);
+        // The exported fd holds its own reference to the underlying buffer, so it
+        // outlives the EGLImage — destroy the image regardless of success.
+        eglDestroyImageKHR(dpy, image);
+        fd = ScopedFd(rawFd); // owns whatever the driver returned, success or not
+        if (!exported || !fd.valid()) {
+            qCDebug(lcSnapAssistCapture) << "exportTextureToDmabuf: eglExportDMABUFImageMESA failed";
+            return result;
+        }
     }
     // Mandatory render-completion fence for the dma-buf path: a sync_file that
     // signals when the GL render into this buffer finishes, so the daemon waits
@@ -1045,18 +1197,48 @@ void SnapAssistThumbnailCapture::postThumbnailDmabuf(const Pending& p, const Dma
         this, PhosphorProtocol::Service::Interface::Overlay, QStringLiteral("setWindowThumbnailDmabuf"), args,
         [this, p, generation, trace, roundTrip](const TransportReply& reply) {
             const bool replyValid = reply.ok && reply.count() >= 1;
-            const bool accepted = replyValid && reply.argAt<bool>(0, false);
+            const DmabufReply answer = classifyDmabufReply(replyValid, replyValid && reply.argAt<bool>(0, false),
+                                                           reply.count() >= 2, reply.argAt<bool>(1, false));
             if (m_traceEnabled) {
+                const char* result = "rejected";
+                switch (answer) {
+                case DmabufReply::Accepted:
+                    result = "accepted";
+                    break;
+                case DmabufReply::NotReady:
+                    result = "notready";
+                    break;
+                case DmabufReply::Failed:
+                    result = "error";
+                    break;
+                case DmabufReply::Refused:
+                    break;
+                }
                 qCInfo(lcSnapAssistTrace).nospace()
                     << "dmabuf " << p.internalId.toString() << " fitted=" << trace.fitted.width() << "x"
                     << trace.fitted.height() << " render=" << trace.renderUs << "us export=" << trace.exportUs
-                    << "us dbus=" << roundTrip.nsecsElapsed() / 1000
-                    << "us result=" << (!replyValid ? "error" : (accepted ? "accepted" : "rejected"));
+                    << "us dbus=" << roundTrip.nsecsElapsed() / 1000 << "us result=" << result;
             }
-            if (!replyValid) {
+            if (answer == DmabufReply::Failed) {
                 qCDebug(lcSnapAssistCapture) << "setWindowThumbnailDmabuf call failed for" << p.internalId.toString()
                                              << ":" << (reply.ok ? QStringLiteral("empty reply") : reply.errorMessage);
-            } else if (!accepted) {
+            } else if (answer == DmabufReply::NotReady) {
+                // The daemon does not know yet whether it can import, so the
+                // refusal says nothing about dma-buf here. Send this window
+                // as raw pixels, and keep the dma-buf path and the run of
+                // failures as they are. A stale reply re-injects nothing.
+                qCDebug(lcSnapAssistCapture) << "setWindowThumbnailDmabuf: the daemon does not know its device yet,"
+                                             << "sending pixels for" << p.internalId.toString();
+                if (generation == m_queueGeneration) {
+                    Pending pixelCapture = p;
+                    pixelCapture.pixels = true;
+                    m_queue.enqueue(pixelCapture);
+                }
+                if (m_dmabufEnabled && countNotReadyReply(m_dmabufNotReadyRun, answer, generation)) {
+                    disableDmabuf(QStringLiteral("the daemon never learned whether it can import dma-buf thumbnails"));
+                }
+            } else if (answer == DmabufReply::Refused) {
+                countNotReadyReply(m_dmabufNotReadyRun, answer, generation);
                 qCDebug(lcSnapAssistCapture)
                     << "setWindowThumbnailDmabuf rejected by daemon for" << p.internalId.toString();
                 // Honor the queue generation, mirroring attemptCapture's stale
@@ -1072,17 +1254,19 @@ void SnapAssistThumbnailCapture::postThumbnailDmabuf(const Pending& p, const Dma
                     countDmabufFailure();
                 }
             } else {
-                m_dmabufConsecutiveFailures = 0;
+                countDmabufReply(m_dmabufConsecutiveFailures, answer);
+                countNotReadyReply(m_dmabufNotReadyRun, answer, generation);
                 markRecentlyPosted(p.internalId, p.maxSize);
             }
-            // onDmabufRejected may have re-enqueued p; if no capture is in
-            // flight, kick the queue so it isn't left stranded. Latch m_busy
-            // BEFORE posting, mirroring captureCandidates: several rejection
-            // replies can be delivered in ONE event-loop turn (posted D-Bus
-            // events drain before the zero-timers), and without the latch each
-            // reply observed m_busy == false and posted its own kick — forking
-            // one capture chain per reply and destroying the
-            // one-render-at-a-time throttle.
+            // onDmabufRejected or the notReady branch may have re-enqueued p;
+            // if no capture is in flight, kick the queue so it isn't left
+            // stranded. Latch m_busy BEFORE posting, mirroring
+            // captureCandidates: several rejection replies can be delivered
+            // in ONE event-loop turn (posted D-Bus events drain before the
+            // zero-timers), and without the latch each reply observed
+            // m_busy == false and posted its own kick — forking one capture
+            // chain per reply and destroying the one-render-at-a-time
+            // throttle.
             if (!m_busy && !m_queue.isEmpty()) {
                 m_busy = true;
                 QTimer::singleShot(0, this, &SnapAssistThumbnailCapture::processNext);
@@ -1096,20 +1280,27 @@ void SnapAssistThumbnailCapture::countDmabufFailure()
     if (!m_dmabufEnabled) {
         return;
     }
-    ++m_dmabufConsecutiveFailures;
-    if (m_dmabufConsecutiveFailures < DmabufFailureThreshold) {
+    if (!countDmabufReply(m_dmabufConsecutiveFailures, DmabufReply::Refused)) {
         qCDebug(lcSnapAssistCapture) << "dma-buf capture failed (" << m_dmabufConsecutiveFailures
                                      << "consecutive) — will retry dma-buf on the next candidate";
         return;
     }
-    qCWarning(lcSnapAssistCapture)
-        << "dma-buf thumbnails repeatedly unavailable (export or daemon import failing) — falling back to "
-           "raw-pixel thumbnails for the rest of this session.";
-    m_dmabufEnabled = false;
-    m_dmabufConsecutiveFailures = 0;
+    disableDmabuf(QStringLiteral("dma-buf thumbnails are repeatedly unavailable (export or daemon import failing)"));
     // The mode flip is picked up by the next processNext, which routes
     // through the raw-pixel grabWindowImage path; an already-armed dma-buf
     // batch hands its candidates back to the queue when it sees the flip.
+}
+
+void SnapAssistThumbnailCapture::disableDmabuf(const QString& reason)
+{
+    if (!m_dmabufEnabled) {
+        return;
+    }
+    qCWarning(lcSnapAssistCapture).noquote()
+        << reason + QStringLiteral(". Thumbnails use raw pixels for the rest of this session.");
+    m_dmabufEnabled = false;
+    m_dmabufConsecutiveFailures = 0;
+    m_dmabufNotReadyRun = {};
 }
 
 void SnapAssistThumbnailCapture::onDmabufRejected(const Pending& p)

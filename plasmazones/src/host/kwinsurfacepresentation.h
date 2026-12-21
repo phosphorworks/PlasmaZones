@@ -33,12 +33,15 @@ public:
 
     RenderBackend renderBackend() const override;
     void configureQmlEngine(QQmlEngine& engine) override;
+    bool thumbnailImportReady() override;
     bool importThumbnail(const QString& compositorHandle, const DmabufThumbnailDesc& desc,
                          RevealThumbnail reveal) override;
     QString thumbnailUrlFor(const QString& compositorHandle) const override;
     void clearThumbnails() override;
 
 private:
+    /// Let @p provider find the devices of the overlay windows again.
+    static void updateImportDevice(DmabufTextureProvider& provider);
     // The provider is built eagerly so the borrowed pointer is non-null from
     // construction on; configureQmlEngine hands ownership to the QML engine
     // (QQmlEngine::addImageProvider takes it) and the engine's destroyed signal

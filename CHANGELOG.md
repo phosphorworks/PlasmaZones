@@ -19,6 +19,16 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Snap Assist thumbnails on AMD GPUs**: the cards of Snap Assist were empty or showed stripes. The effect exported
+  each thumbnail with a driver-private layout, and the daemon read it as linear. The effect now renders each thumbnail
+  into a linear buffer that it allocates itself, so the thumbnails stay on the GPU. When the device offers no linear
+  buffer, the effect exports a texture whose layout the driver picks. When that export has a driver-private layout, the
+  effect uses raw pixels for the rest of the session. The daemon refuses a buffer that it cannot import. It also refuses
+  every buffer when the Vulkan device of its overlay windows cannot import with a DRM format modifier. After a refusal,
+  the effect captures the window again. A second refusal or failed capture in a row switches the effect to raw pixels
+  for the rest of the session. Until the daemon knows that device, it answers "not ready" instead. The effect then sends
+  raw pixels for that window only, and the answer does not count as a refusal. When 4 Snap Assist shows in a row get
+  such answers, the effect uses raw pixels for the rest of the session.
 - **The scrolling OSD names the column**: a focus step on a scrolling strip now says "Focus on Column N of M", and a
   move or a swap names the column too.
 - **The Layouts page marks the layout in use**: the card that a screen runs has the "In use" label, and its tooltip
