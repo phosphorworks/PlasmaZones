@@ -157,9 +157,9 @@ public:
     {
         return false;
     }
-    bool setWindowThumbnailDmabuf(const QString&, const DmabufThumbnailDesc&) override
+    DmabufThumbnailResult setWindowThumbnailDmabuf(const QString&, const DmabufThumbnailDesc&) override
     {
-        return false;
+        return DmabufThumbnailResult::Refused;
     }
     void hideLayoutPicker() override
     {

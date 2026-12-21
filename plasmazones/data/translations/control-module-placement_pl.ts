@@ -19915,11 +19915,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="60"/>
-        <source>Some bound 3-finger or 4-finger swipe gestures overlap KWin default desktop gestures such as Overview or virtual desktop switching.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="65"/>
         <source>General</source>
         <translation type="unfinished">Ogólne</translation>
@@ -20415,6 +20410,29 @@
     <message>
         <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring_actiondescriptions.cpp" line="328"/>
         <source>Chooses what happens to windows past the cap for the matched context. They can float, ignore the cap, or move to another screen or desktop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/layouts/LayoutGridDelegate.qml.cpp" line="67"/>
+        <source>In use on %1.</source>
+        <comment>@info:tooltip %1 is a list of screen names</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/layouts/LayoutGridDelegate.qml.cpp" line="135"/>
+        <source>%1. %2</source>
+        <comment>@info:accessible %1 describes the card, %2 is the sentence that names the screens it is in use on</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/layouts/LayoutGridDelegate.qml.cpp" line="518"/>
+        <source>In use</source>
+        <comment>@info:status the layout card runs on a screen</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="60"/>
+        <source>Some bound 3-finger or 4-finger swipes or 3-finger pinches overlap KWin defaults for virtual desktops, Overview, and Zoom. Bound gestures override KWin on active screens.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

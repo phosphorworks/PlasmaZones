@@ -77,11 +77,12 @@ public:
         pixelHandles.append(handle);
         return true;
     }
-    bool setWindowThumbnailDmabuf(const QString& handle, const DmabufThumbnailDesc&) override
+    DmabufThumbnailResult setWindowThumbnailDmabuf(const QString& handle, const DmabufThumbnailDesc&) override
     {
         dmabufHandles.append(handle);
-        return true;
+        return dmabufResult;
     }
+    DmabufThumbnailResult dmabufResult = DmabufThumbnailResult::Accepted;
     QStringList pixelHandles;
     QStringList dmabufHandles;
 };
@@ -405,6 +406,17 @@ private Q_SLOTS:
                                               {handle, 2, 2, 0u, qulonglong(0), 8u, 0u, fd, fd});
         QCOMPARE(dmabuf.type(), QDBusMessage::ReplyMessage);
         QCOMPARE(f.overlay.dmabufHandles, QStringList{handle});
+        // Two answers on the bus: accepted, and notReady. Only an importer
+        // that does not know its device yet sets notReady.
+        QCOMPARE(dmabuf.arguments(), (QVariantList{true, false}));
+        f.overlay.dmabufResult = DmabufThumbnailResult::NotReady;
+        const QDBusMessage notReady = peer.call(OverlayInterface, QStringLiteral("setWindowThumbnailDmabuf"),
+                                                {handle, 2, 2, 0u, qulonglong(0), 8u, 0u, fd, fd});
+        QCOMPARE(notReady.arguments(), (QVariantList{false, true}));
+        f.overlay.dmabufResult = DmabufThumbnailResult::Refused;
+        const QDBusMessage refusedBuffer = peer.call(OverlayInterface, QStringLiteral("setWindowThumbnailDmabuf"),
+                                                     {handle, 2, 2, 0u, qulonglong(0), 8u, 0u, fd, fd});
+        QCOMPARE(refusedBuffer.arguments(), (QVariantList{false, false}));
 
         BusPeer second(&f.host, QStringLiteral("Second"));
         QVERIFY(second.ready());
