@@ -27,11 +27,6 @@ inline constexpr int RENDER_SETTLE_MS = 16;
 /// short enough that the user still sees the thumbnail before the eye
 /// notices the fallback icon.
 inline constexpr int RENDER_RETRY_MS = 64;
-/// Consecutive dma-buf capture failures (export failure or daemon import
-/// rejection) before the session permanently falls back to the raw-pixel path.
-/// >1 so a single transient bad frame doesn't disable the zero-copy path,
-/// while a genuine capability gap (every frame fails) trips it quickly.
-inline constexpr int DmabufFailureThreshold = 2;
 /// Smallest useful thumbnail axis. A fit below this (an extreme-aspect
 /// window rounding one axis toward 1px) produces a sliver that passes the
 /// daemon's `width > 0` validation and then latches into the dedup window

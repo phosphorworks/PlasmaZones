@@ -84,6 +84,13 @@ void KWinSurfacePresentation::configureQmlEngine(QQmlEngine& engine)
     });
 }
 
+void KWinSurfacePresentation::updateImportDevice(DmabufTextureProvider& provider)
+{
+    if (qApp) {
+        provider.updateImportDevice(qApp->property(PVulkanInstanceProperty).value<QVulkanInstance*>());
+    }
+}
+
 bool KWinSurfacePresentation::importThumbnail(const QString& compositorHandle, const DmabufThumbnailDesc& desc,
                                               RevealThumbnail reveal)
 {
@@ -114,6 +121,12 @@ bool KWinSurfacePresentation::importThumbnail(const QString& compositorHandle, c
                            << "stride=" << desc.stride << "offset=" << desc.offset << "for" << compositorHandle;
         return false;
     }
+    // The import creates its image with a DRM format modifier, which needs the
+    // modifier extension on the device that the overlay windows render on.
+    // The provider learns that device from the first overlay window whose
+    // scene graph has started, and refuses every buffer until then. The
+    // effect counts such a refusal as any other, and captures again.
+    updateImportDevice(*provider);
     // Store the descriptor (the provider dups the borrowed fd) and resolve the
     // GPU image:// URL. The actual Vulkan import happens lazily on the render
     // thread when QML loads that URL through the texture provider.

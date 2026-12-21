@@ -117,7 +117,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 <annotation name="org.gtk.GDBus.DocString" value="DRM FourCC pixel format of the buffer (e.g. DRM_FORMAT_ABGR8888)."/>
             </arg>
             <arg name="modifier" type="t" direction="in">
-                <annotation name="org.gtk.GDBus.DocString" value="DRM format modifier (DRM_FORMAT_MOD_* or vendor-specific) describing the buffer's tiling/layout."/>
+                <annotation name="org.gtk.GDBus.DocString" value="DRM format modifier (DRM_FORMAT_MOD_* or vendor-specific) that describes the tiling and layout of the buffer. The daemon refuses DRM_FORMAT_MOD_INVALID (an implicit modifier), because the layout of such a buffer is private to the driver of the producer."/>
             </arg>
             <arg name="stride" type="u" direction="in">
                 <annotation name="org.gtk.GDBus.DocString" value="Plane 0 row stride in bytes."/>
