@@ -236,6 +236,7 @@ set(plasmazones_effect_SRCS
     compositor/snapassistthumbnailcapture.cpp
     compositor/snapassistthumbnailcapture.h
     compositor/snapassistcapturehelpers.h
+    compositor/dmabufthumbnaildecisions.h
     compositor/windowanimator.cpp
     compositor/windowanimator.h
     compositor/stripviewanimator.cpp

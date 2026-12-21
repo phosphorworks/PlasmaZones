@@ -84,6 +84,26 @@ void KWinSurfacePresentation::configureQmlEngine(QQmlEngine& engine)
     });
 }
 
+bool KWinSurfacePresentation::thumbnailImportReady()
+{
+    // Only the devices of the overlay windows can be unknown. Without dma-buf
+    // thumbnails or without the provider, a refusal is the answer for good.
+    static const bool dmabufEnabled = PhosphorProtocol::Service::snapAssistDmabufThumbnailsEnabled();
+    auto* provider = m_provider.load(std::memory_order_acquire);
+    if (!dmabufEnabled || !provider) {
+        return true;
+    }
+    updateImportDevice(*provider);
+    return provider->importDeviceKnown();
+}
+
+void KWinSurfacePresentation::updateImportDevice(DmabufTextureProvider& provider)
+{
+    if (qApp) {
+        provider.updateImportDevice(qApp->property(PVulkanInstanceProperty).value<QVulkanInstance*>());
+    }
+}
+
 bool KWinSurfacePresentation::importThumbnail(const QString& compositorHandle, const DmabufThumbnailDesc& desc,
                                               RevealThumbnail reveal)
 {
@@ -114,6 +134,14 @@ bool KWinSurfacePresentation::importThumbnail(const QString& compositorHandle, c
                            << "stride=" << desc.stride << "offset=" << desc.offset << "for" << compositorHandle;
         return false;
     }
+    // The import creates its image with a DRM format modifier, which needs the
+    // modifier extension on the device that the overlay windows render on.
+    // The provider learns that device from the first overlay window whose
+    // scene graph has started, and refuses every buffer until then. In that
+    // time thumbnailImportReady is false, so the overlay service answers
+    // notReady and does not call this. The effect then sends raw pixels for
+    // that window and does not count the refusal.
+    updateImportDevice(*provider);
     // Store the descriptor (the provider dups the borrowed fd) and resolve the
     // GPU image:// URL. The actual Vulkan import happens lazily on the render
     // thread when QML loads that URL through the texture provider.
