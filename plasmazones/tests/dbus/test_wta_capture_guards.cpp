@@ -9,7 +9,8 @@
  *        excluded-window close guard (no new record for a window excluded by
  *        the minimum size or a rule, an own record kept current), and the
  *        never-adopted close guard (no new record for a window that closes on
- *        a scrolling or autotile screen before its engine adopted it).
+ *        a scrolling or autotile screen before its engine adopted it), and the
+ *        engine mark on a float that closed outside its tiling engine.
  *
  * Unlike test_wta_convenience's shared fixture, these tests wire a REAL
  * ScreenManager (FakePhysicalScreenSource): the untracked-window regression only
@@ -55,6 +56,7 @@
 #include "helpers/StubPlacementEngine.h"
 #include "helpers/StubSettings.h"
 #include "helpers/StubZoneDetector.h"
+#include "helpers/WindowPlacementBuilders.h"
 
 using namespace PlasmaZones;
 using namespace PhosphorSnapEngine;
@@ -946,6 +948,113 @@ private Q_SLOTS:
         const auto snapRec = store.peek(snapSplash, snapApp);
         QVERIFY2(snapRec, "an untracked window on a snapping screen still records its float-back at close");
         QCOMPARE(snapRec->freeGeometryFor(snapping), snapFrame);
+    }
+
+    // A window that closes on an autotile screen outside its engine floats no
+    // other window of its app. A browser pop-out tiled at open has a record
+    // that holds only its spawn frame. A title rule excluded it, and the
+    // effect evicted it before a save captured its tile. Its close recorded a
+    // floating autotile slot at the spawn frame, and the app's next window
+    // took it through the reopen's same-app fallback and opened floating at
+    // the pop-out's size. A user float that an exclude rule matches at close
+    // is the engine's too. Two contrasts: the window's own instance still
+    // takes its record, and a user float that no rule matches stays one that
+    // the app's next window takes. Mutation: drop the engineDecided argument
+    // of the fallback's recordFloatingClose and the main window takes the
+    // pop-out's record.
+    void testCloseOutsideTheTilingEngineFloatsNoSibling()
+    {
+        PhosphorScreens::FakePhysicalScreenSource fake;
+        fake.addScreen(QStringLiteral("DP-1"), QRect(0, 0, 1920, 1200), QStringLiteral("DP-1"));
+        PhosphorScreens::ScreenManager screenMgr(
+            PhosphorScreens::ScreenManagerConfig{.physicalScreenSource = &fake, .useGeometrySensors = false});
+        screenMgr.start();
+
+        PhosphorEngine::WindowRegistry registry;
+        for (const auto& [instance, app] : {std::pair{QStringLiteral("popout"), QStringLiteral("browser")},
+                                            std::pair{QStringLiteral("ruled"), QStringLiteral("ruledapp")},
+                                            std::pair{QStringLiteral("user"), QStringLiteral("userapp")}}) {
+            PhosphorEngine::WindowMetadata metadata;
+            metadata.appId = app;
+            metadata.isMinimized = false;
+            registry.upsert(instance, metadata);
+        }
+        PhosphorRules::RuleSet excludeSet;
+        PhosphorRules::Rule rule;
+        rule.id = QUuid::createUuid();
+        rule.name = QStringLiteral("exclude ruledapp");
+        rule.enabled = true;
+        rule.match = PhosphorRules::MatchExpression::makeLeaf(
+            PhosphorRules::Field::AppId, PhosphorRules::Operator::AppIdMatches, QStringLiteral("ruledapp"));
+        PhosphorRules::RuleAction action;
+        action.type = QString(PhosphorEngineRules::ActionType::ExcludePlacement);
+        rule.actions.append(action);
+        QVERIFY(excludeSet.addRule(rule));
+        // Engine before parent — see testMinimizedCapturePreservesPreMinimizePlacement.
+        std::unique_ptr<SnapEngine> snap;
+        QObject parent;
+        auto* wta =
+            new WindowTracker(m_layoutManager, m_zoneDetector, &screenMgr, m_settings, nullptr, nullptr, &parent);
+        wta->setWindowRegistry(&registry);
+        snap = std::make_unique<SnapEngine>(m_layoutManager, wta->service(), m_zoneDetector, nullptr, nullptr);
+        snap->setEngineSettings(m_settings);
+        snap->setExcludeRuleSet(&excludeSet);
+        wta->service()->setSnapState(snap->snapState());
+        wta->service()->setSnapEngine(snap.get());
+        wta->setEngines(snap.get(), nullptr, nullptr);
+        const QString autotile = QString(PhosphorEngine::WindowPlacement::autotileEngineId());
+        wta->service()->setModeEngineIdResolver([autotile](const QString&, const QString&) {
+            return autotile;
+        });
+        const auto teardown = qScopeGuard([wta, &snap] {
+            wta->service()->setModeEngineIdResolver({});
+            wta->setEngines(nullptr, nullptr, nullptr);
+            snap->setExcludeRuleSet(nullptr);
+            wta->service()->setSnapState(nullptr);
+            wta->service()->setSnapEngine(nullptr);
+            snap.reset();
+            wta->setWindowRegistry(nullptr);
+        });
+        auto& store = wta->service()->placementStore();
+        const QString screenId = QStringLiteral("DP-1");
+        const QRect frame(716, 280, 488, 666);
+
+        // The pop-out: a spawn frame and no autotile slot, closed untracked.
+        const QString popout = QStringLiteral("browser|popout");
+        const QString app = wta->service()->currentAppIdFor(popout);
+        wta->storePreTileGeometry(popout, frame.x(), frame.y(), frame.width(), frame.height(), screenId, true);
+        wta->setFrameGeometry(popout, frame.x(), frame.y(), frame.width(), frame.height());
+        wta->windowClosed(popout, screenId);
+        QVERIFY2(!store.takeForReopen(autotile, QStringLiteral("browser|main"), app, screenId,
+                                      /*fallbackUserFloatsOnly=*/true),
+                 "the app's main window must not take the record of the pop-out that closed outside its engine");
+        const auto own = store.takeForReopen(autotile, popout, app, screenId, /*fallbackUserFloatsOnly=*/true);
+        QVERIFY2(own, "the pop-out's own instance still takes its record");
+        QCOMPARE(own->freeGeometryFor(screenId), frame);
+
+        // A user float that an exclude rule matches at close.
+        const QString ruled = QStringLiteral("ruledapp|ruled");
+        const QString ruledApp = wta->service()->currentAppIdFor(ruled);
+        auto ruledRec = PlasmaZones::TestHelpers::makePlacement(
+            ruled, ruledApp, PhosphorEngine::WindowPlacement::stateFloating(), autotile, screenId, frame);
+        QVERIFY(store.record(ruledRec));
+        QVERIFY(snap->isWindowExcluded(ruled, screenId));
+        wta->setFrameGeometry(ruled, frame.x(), frame.y(), frame.width(), frame.height());
+        wta->windowClosed(ruled, screenId);
+        QVERIFY2(!store.takeForReopen(autotile, QStringLiteral("ruledapp|next"), ruledApp, screenId,
+                                      /*fallbackUserFloatsOnly=*/true),
+                 "an excluded window's float must not float the app's next window");
+
+        // A user float that no rule matches stays the user's.
+        const QString user = QStringLiteral("userapp|user");
+        const QString userApp = wta->service()->currentAppIdFor(user);
+        QVERIFY(store.record(PlasmaZones::TestHelpers::makePlacement(
+            user, userApp, PhosphorEngine::WindowPlacement::stateFloating(), autotile, screenId, frame)));
+        wta->setFrameGeometry(user, frame.x(), frame.y(), frame.width(), frame.height());
+        wta->windowClosed(user, screenId);
+        QVERIFY2(store.takeForReopen(autotile, QStringLiteral("userapp|next"), userApp, screenId,
+                                     /*fallbackUserFloatsOnly=*/true),
+                 "a user float still floats the app's next window");
     }
 
     // Close DURING a fullscreen hold: the window's frame is the output rect.
