@@ -285,6 +285,7 @@ fsplash-sibling-size-scroll fsplash-sibling-size.sh 1 S PZ_FSPLASH_MODE=scroll
 fsplash-sibling-size-tile fsplash-sibling-size.sh 1 S PZ_FSPLASH_MODE=tile
 fsplash-sibling-size-snap fsplash-sibling-size.sh 1 S PZ_FSPLASH_MODE=snap
 fengine-float-reopen fengine-float-reopen.sh 1 S
+f251-evicted-popout-reopen f251-evicted-popout-reopen.sh 1 -
 fresize-centred-edge fresize-centred-edge.sh 1 FS
 fresize-symmetric-live fresize-symmetric-live.sh 1 FS
 fresize-symmetric-live-scaled fresize-symmetric-live.sh 1 FS PZ_SYMRESIZE_SCALE=1.25
