@@ -160,4 +160,30 @@ ResolvedWindowAppearance PlasmaZonesEffect::resolveEffectiveWindowAppearance(KWi
     return out;
 }
 
+bool PlasmaZonesEffect::titleBarHiddenWhenFree(KWin::EffectWindow* w, const QString& windowId) const
+{
+    if (!w || isRuleShieldedSurface(w)) {
+        return false;
+    }
+    // The rule slot first, as resolveEffectiveWindowAppearance does, for the
+    // window as a floating one. The rule cache holds the verdict of the
+    // window in its zone, so the free query resolves without it.
+    if (!m_shaderManager.animationRuleSet().isEmpty()) {
+        const PhosphorRules::WindowQuery query = ruleQuery(w, QString(), true);
+        if (query.hasWindow()) {
+            const std::optional<ResolvedWindowAppearance> rules = resolveWindowAppearance(
+                m_shaderManager.animationRuleEvaluator().resolve(query), m_borderAccentColor, m_borderInactiveColor);
+            if (rules && rules->hideTitleBar) {
+                return *rules->hideTitleBar;
+            }
+        }
+    }
+    // The config default. A free window is in no placement, so the tiled
+    // scope does not match it.
+    namespace WAS = PhosphorCompositor::WindowAppearanceScope;
+    const WindowAppearanceDefault& def = m_windowAppearanceDefault;
+    return def.hideTitleBar && def.titleBarScope != WAS::Tiled
+        && windowMatchesAppearanceScope(def.titleBarScope, w, windowId);
+}
+
 } // namespace PlasmaZones

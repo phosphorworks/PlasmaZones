@@ -428,6 +428,8 @@ void PlasmaZonesEffect::wireOutputChangeHandlers(KWin::EffectWindow* w)
         connect(safeW, &QObject::destroyed, this, [this, rawW]() {
             m_trackedScreenPerWindow.remove(rawW);
             m_sizeOnlyFrames.remove(rawW);
+            m_snapHolds.remove(rawW);
+            m_hiddenDecorations.remove(rawW);
             m_ruleScreenOwed.remove(rawW);
         });
     }

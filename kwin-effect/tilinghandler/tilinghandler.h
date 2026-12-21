@@ -1074,6 +1074,18 @@ public:
     {
         m_tileHoldZones.remove(windowId);
     }
+    /**
+     * @brief Declared compositor min-size for @p w as a FRAME size, rounded up to ints.
+     *
+     * The client's declared minimum with the current decoration added
+     * (clientSizeToFrameSize), per declared axis, so it depends on the
+     * decoration and is re-reported when that changes. Returns 0×0 when the
+     * window declares none. Internal windows (our own
+     * overlays) are skipped entirely — KWin's InternalWindow::minSize()
+     * segfaults when the backing QWindow is null (discussion #511).
+     * The snap hold reads it too (PlasmaZonesEffect::holdSnapAgainstSelfResize).
+     */
+    static QSize declaredMinSize(KWin::EffectWindow* w);
     /// Whether any window has a tile hold, so a caller can skip the id lookup.
     bool hasTileHolds() const
     {
@@ -1601,17 +1613,6 @@ private:
     /// detectors muted, KWin's maximize cleared through the ledger, screen re-seeded.
     void applyFreeGeometryRestore(KWin::EffectWindow* w, const QString& windowId, const QRectF& rect);
 
-    /**
-     * @brief Declared compositor min-size for @p w as a FRAME size, rounded up to ints.
-     *
-     * The client's declared minimum with the current decoration added
-     * (clientSizeToFrameSize), per declared axis, so it depends on the
-     * decoration and is re-reported when that changes. Returns 0×0 when the
-     * window declares none. Internal windows (our own
-     * overlays) are skipped entirely — KWin's InternalWindow::minSize()
-     * segfaults when the backing QWindow is null (discussion #511).
-     */
-    static QSize declaredMinSize(KWin::EffectWindow* w);
     void reportMinSizeIfChanged(const QString& windowId, const QSize& declared, bool force = false);
 
     // ═══════════════════════════════════════════════════════════════════

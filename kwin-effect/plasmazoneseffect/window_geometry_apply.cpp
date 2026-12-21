@@ -356,6 +356,10 @@ void PlasmaZonesEffect::applyWindowGeometry(KWin::EffectWindow* window, const QR
     if (!window->isDeleted()) {
         m_tilingHandler->dropCenteringTarget(getWindowId(window));
     }
+    // The same for the snap hold: a command to another rect makes its zone
+    // stale. A command of a size that KWin does not ask yet waits for its
+    // answer. A move alone sends the client no configure. A snap arms its hold again after this apply.
+    noteSnapHoldCommand(window, geometry.normalized(), SnapHoldDecisions::answerDueFor(geo, commandedRectOf(window)));
 
     // A window held invisible until repositioned on open (RestoreSuppression)
     // gets the resolved rect stamped as its settle target, which the frame

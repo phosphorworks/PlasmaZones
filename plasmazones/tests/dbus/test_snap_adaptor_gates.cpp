@@ -632,6 +632,53 @@ private Q_SLOTS:
         QVERIFY(f.snap->isFloating(a));
     }
 
+    // A client that resized itself in its zone (it snapped before it grew)
+    // gives its free frame the new size, so leaving the zone gives back the
+    // size the client asks for. The capture's terminal came back 60 px short.
+    // A window in no zone keeps its free frame, and a stranger on the bus
+    // changes nothing.
+    void selfResizeInZoneResizesTheFreeFrame()
+    {
+        GateFixture f;
+        const QRect free(100, 100, 400, 300);
+        const QString w = f.registerOn(QStringLiteral("grow-1"), 1, free);
+        f.adaptor->moveWindowToZoneOnScreen(w, f.zone(0), kLeft);
+        QCOMPARE(f.snap->zoneForWindow(w), f.zone(0));
+        {
+            PlasmaZones::TestHelpers::BusHost host;
+            auto* exported = new SnapService(f.snap.get(), f.wta, &f.settings, &host);
+            new SnapAdaptor(exported, &host);
+            const auto detach = qScopeGuard([exported] {
+                exported->clearEngine();
+            });
+            PlasmaZones::TestHelpers::BusPeer stranger(&host, QStringLiteral("GrowStranger"));
+            QVERIFY(stranger.ready());
+            const QDBusMessage reply = stranger.call(QStringLiteral("org.phosphor_works.Placement.Snap"),
+                                                     QStringLiteral("windowResizedItselfInZone"), {w, 400, 999});
+            QCOMPARE(reply.type(), QDBusMessage::ErrorMessage);
+            QCOMPARE(reply.errorName(), QStringLiteral("org.freedesktop.DBus.Error.AccessDenied"));
+        }
+        const auto freeSize = [service = f.wta->service(), &w]() {
+            const auto rec = service->placementStore().peekExact(w);
+            return rec ? rec->freeGeometryFor(kLeft).size() : QSize();
+        };
+        QCOMPARE(freeSize(), free.size());
+        f.adaptor->windowResizedItselfInZone(QStringLiteral("grow-1"), 400, 360);
+        QCOMPARE(freeSize(), QSize(400, 360));
+        QSignalSpy applies(f.wta, &WindowTracker::applyGeometryRequested);
+        f.adaptor->toggleFloatForWindow(w, kLeft);
+        QVERIFY(f.snap->isFloating(w));
+        QCOMPARE(applies.count(), 1);
+        QCOMPARE(QRect(applies.first().at(1).toInt(), applies.first().at(2).toInt(), applies.first().at(3).toInt(),
+                       applies.first().at(4).toInt()),
+                 QRect(100, 100, 400, 360));
+
+        // Floating now: a report for it is stale and changes nothing.
+        const QSize floated = freeSize();
+        f.adaptor->windowResizedItselfInZone(w, 400, 500);
+        QCOMPARE(freeSize(), floated);
+    }
+
     void floatToggleOnAnEmptyIdReportsInvalidWindow()
     {
         GateFixture f;
