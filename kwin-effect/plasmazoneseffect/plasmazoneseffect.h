@@ -37,6 +37,7 @@
 #include "placementlockdecisions.h"
 #include "placementrecord.h"
 #include "raisedecisions.h"
+#include "snapholddecisions.h"
 #include "kwincompat.h" // KWinCompat::PaintResult — the paint hooks' return type per KWin version
 #include "shader_resolve.h"
 #include "types.h"
@@ -854,7 +855,10 @@ private:
     /// zone) threaded into the free `ruleQueryFor` builder. Use this at EVERY rule-evaluation site so IsFloating /
     /// IsSnapped / Zone resolve uniformly; the free builder stays KWin-only and can't reach the effect's caches.
     /// @p screenOverride, when set, stands in for the window's screen (a placement leg onto another screen).
-    PhosphorRules::WindowQuery ruleQuery(KWin::EffectWindow* w, const QString& screenOverride = QString()) const;
+    /// @p asFree builds the query of @p w as a floating window in no zone, which is what the window is when it
+    /// leaves its placement (titleBarHiddenWhenFree).
+    PhosphorRules::WindowQuery ruleQuery(KWin::EffectWindow* w, const QString& screenOverride = QString(),
+                                         bool asFree = false) const;
 
     /// Resolve the animation rule-action verdict for @p w, skipping the per-frame
     /// `ruleQuery(w)` build (≈30 KWin accessor reads) when the evaluator
@@ -1279,6 +1283,26 @@ private:
     void scheduleWaylandTileResizeNudge(KWin::EffectWindow* window, const QRect& target, const QSize& committedBefore,
                                         quint64 commandStamp);
     void retryDeferredNudge(KWin::EffectWindow* window); ///< run a nudge that waited for the window to show
+    /// Hold @p window in the zone @p zone it was just snapped to (snapholddecisions.h). Called where the effect
+    /// marks a window snapped. The hold waits for the client's answer unless the window fills the zone already.
+    /// A maximized or fullscreen window gets no hold, and its old hold goes.
+    void armSnapHold(KWin::EffectWindow* window, const QRect& zone);
+    /// The snap hold's frame-change slot: put the zone back over a size the client gave itself, and record that
+    /// size as the window's free size (Snap.windowResizedItselfInZone).
+    void holdSnapAgainstSelfResize(KWin::EffectWindow* window);
+    /// Record @p decoration, the frame margins that a title-bar hide took away from @p window, or forget them for
+    /// empty margins (a restore, or a hide that a KWin rule refused). The snap hold adds them to the size it records
+    /// as free when the title bar is back out of the zone (titleBarHiddenWhenFree).
+    void noteTitleBarHidden(KWin::EffectWindow* window, const QMargins& decoration);
+    /// A command of the effect that does not go through applyWindowGeometry
+    /// gave @p window the frame @p commanded: a raw apply, or a title-bar
+    /// hide or show (the zone of the hold). @p answerDue tells whether the
+    /// command changed what KWin asks of the client. The snap hold then waits
+    /// for the answer to it. It ends when the frame is not its zone
+    /// (SnapHoldDecisions::noteCommand).
+    void noteSnapHoldCommand(KWin::EffectWindow* window, const QRect& commanded, bool answerDue);
+    /// The zone that the snap hold of @p window holds, or an invalid rect.
+    QRect snapHoldZone(KWin::EffectWindow* window) const;
     // The placement lock of the KeepPlacement rule action, the same in every
     // engine mode (placementlockdecisions.h, window_placement_lock.cpp).
     void recordPlacementLock(KWin::EffectWindow* window, const QRect& target); ///< applyWindowGeometry's command
@@ -1553,6 +1577,11 @@ private:
     /// the exception: it is not a decoration slot, and its config filler is
     /// keepFloatingAboveDefault, consulted by reconcileRuleWindowLayer.
     ResolvedWindowAppearance resolveEffectiveWindowAppearance(KWin::EffectWindow* w, const QString& windowId) const;
+    /// Whether the title bar of @p w is hidden when the window is floating and in no zone: the rule appearance of
+    /// that placement, else the config default. A rule that hides the title bar only while snapped says no, and
+    /// one that hides it always says yes. Resolved without the rule cache, which holds the window's verdict as it
+    /// is now. The snap hold reads it for the free size.
+    bool titleBarHiddenWhenFree(KWin::EffectWindow* w, const QString& windowId) const;
 
     // The interactive resize and the context edits being held (effect_state.h ResizeHold, ContextHoldState).
     ResizeHold m_resizeHold;
@@ -3985,6 +4014,12 @@ private:
     // The frame a window's last size-only change produced: the output arm has
     // no old frame to judge one by (F1007). Cleared with the tracked screen.
     QHash<KWin::EffectWindow*, QRectF> m_sizeOnlyFrames;
+    // The snap hold of each window in a zone (armSnapHold). It goes on a
+    // KWin request, an unsnap, the end of the hold and the window's close.
+    QHash<KWin::EffectWindow*, SnapHoldDecisions::Hold> m_snapHolds;
+    // The frame margins that a title-bar hide took away from each window
+    // (noteTitleBarHidden), until the title bar comes back or the window goes.
+    QHash<KWin::EffectWindow*, QMargins> m_hiddenDecorations;
     /// A daemon move to another screen pre-seeds the tracked screen, so neither crossing arm sees a
     /// change: the screen it was sent to, until a frame lands there and its rule verdicts go (F160, F333).
     QHash<KWin::EffectWindow*, QString> m_ruleScreenOwed;

@@ -12,6 +12,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`Snap.windowResizedItselfInZone`**: the KWin effect reports the size that the client of a snapped window gave
+  itself. Only the registered compositor bridge can call it.
 - **`Overlay.setWindowThumbnailDmabuf` returns `notReady`**: a second answer, true when the daemon does not know the
   Vulkan device of its overlay windows yet.
 - **`LayoutRegistry.getScreenStates` reports `activeScrollingTemplateId`**: the scrolling template that the
@@ -29,6 +31,12 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   for the rest of the session. Until the daemon knows that device, it answers "not ready" instead. The effect then sends
   raw pixels for that window only, and the answer does not count as a refusal. When 4 Snap Assist shows in a row get
   such answers, the effect uses raw pixels for the rest of the session.
+- **A window that grows after it is snapped stays in its zone on Wayland**: a terminal that opens short and then grows
+  to its rows left its zone. A drag out of the zone later gave it back its short size. The effect now puts the window
+  back in the zone, and the new size becomes the size of the window when it leaves the zone. A client whose minimum
+  size is larger than the zone keeps its size. The effect puts back a client that keeps resizing itself at most 3
+  times. This also works when a rule hides the title bar of the snapped window. When the title bar comes back out of the
+  zone, the free size of the window includes it.
 - **The scrolling OSD names the column**: a focus step on a scrolling strip now says "Focus on Column N of M", and a
   move or a swap names the column too.
 - **The Layouts page marks the layout in use**: the card that a screen runs has the "In use" label, and its tooltip

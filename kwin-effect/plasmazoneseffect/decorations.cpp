@@ -1083,6 +1083,12 @@ void PlasmaZonesEffect::writePlacement(const PlacementWrite& write)
     if (wasTiled && !m_placement.holds(write.windowId, PlacementMode::Tiled) && m_tilingHandler) {
         m_tilingHandler->clearSharedTiledWindow(write.windowId);
     }
+    // A window that leaves snapping leaves its snap hold too.
+    if (!m_snapHolds.isEmpty() && !m_placement.holds(write.windowId, PlacementMode::Snapped)) {
+        if (KWin::EffectWindow* held = findWindowByIdExact(write.windowId)) {
+            m_snapHolds.remove(held);
+        }
+    }
     switch (actions.decoration) {
     case PlacementEdges::Decoration::Keep:
         break;
