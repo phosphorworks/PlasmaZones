@@ -39,6 +39,8 @@ public:
     void clearThumbnails() override;
 
 private:
+    /// Let @p provider find the devices of the overlay windows again.
+    static void updateImportDevice(DmabufTextureProvider& provider);
     // The provider is built eagerly so the borrowed pointer is non-null from
     // construction on; configureQmlEngine hands ownership to the QML engine
     // (QQmlEngine::addImageProvider takes it) and the engine's destroyed signal

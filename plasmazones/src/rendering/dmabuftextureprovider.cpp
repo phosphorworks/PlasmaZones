@@ -2,29 +2,35 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "dmabuftextureprovider.h"
-#include <PhosphorEngineRuntime/ThumbnailUrl.h>
-#include <PhosphorEngineRuntime/Logging.h>
-#include <PhosphorProtocol/ServiceConstants.h>
-#include <QElapsedTimer>
 
-#include <vulkan/vulkan.h>
+#include <PhosphorEngineRuntime/Logging.h>
+#include <PhosphorEngineRuntime/ThumbnailUrl.h>
+#include <PhosphorProtocol/ServiceConstants.h>
 
 #include <rhi/qrhi.h>
 
+#include <QElapsedTimer>
+#include <QGuiApplication>
 #include <QHash>
+#include <QPlatformSurfaceEvent>
 #include <QQuickWindow>
+#include <QWindow>
 #include <QSGRendererInterface>
 #include <QSGTexture>
 #include <QVulkanDeviceFunctions>
+#include <QVulkanFunctions>
 #include <QVulkanInstance>
+
+#include <vulkan/vulkan.h>
+
+#include <algorithm>
+#include <functional>
+#include <unistd.h>
 
 // The dma-buf import's per-thumbnail timings (PHOSPHOR_THUMBNAIL_TRACE).
 // Its cost is the lazy import below, not a cache insert. The raw-pixel cache
 // is the engine runtime's and traces under phosphor.engineruntime.snapassist.trace.
 Q_LOGGING_CATEGORY(lcDmabufThumbnailTrace, "plasmazones.daemon.dmabufthumbnail.trace", QtInfoMsg)
-
-#include <functional>
-#include <unistd.h>
 
 namespace PlasmaZones {
 
@@ -87,6 +93,64 @@ struct ImportedImage
     }
 };
 
+/// The extension names that @p physDev supports.
+QList<QByteArray> deviceExtensionNames(QVulkanInstance* inst, VkPhysicalDevice physDev)
+{
+    QList<QByteArray> names;
+    if (!inst || physDev == VK_NULL_HANDLE) {
+        return names;
+    }
+    QVulkanFunctions* f = inst->functions();
+    uint32_t count = 0;
+    if (f->vkEnumerateDeviceExtensionProperties(physDev, nullptr, &count, nullptr) != VK_SUCCESS || count == 0) {
+        return names;
+    }
+    QList<VkExtensionProperties> properties(count);
+    if (f->vkEnumerateDeviceExtensionProperties(physDev, nullptr, &count, properties.data()) != VK_SUCCESS) {
+        return names;
+    }
+    names.reserve(count);
+    for (uint32_t i = 0; i < count; ++i) {
+        names.append(QByteArray(properties.at(i).extensionName));
+    }
+    return names;
+}
+
+/// Whether @p physDev can run the import, asked once per physical device.
+/// The GUI thread asks it for the device of the overlay windows before the
+/// D-Bus reply admits a buffer (DmabufTextureProvider::updateImportDevice).
+/// The render thread asks it again before each import, the last guard before
+/// a vkCreateImage that would be invalid without the modifier extension. Both
+/// read the one cached answer. The cache key is the device only, because the
+/// process has one Vulkan instance (the one that main() makes).
+bool cachedDeviceCanImport(QVulkanInstance* inst, VkPhysicalDevice physDev)
+{
+    if (!inst || physDev == VK_NULL_HANDLE) {
+        return false;
+    }
+    static QMutex mutex;
+    static QHash<VkPhysicalDevice, bool> cache;
+    QMutexLocker lock(&mutex);
+    auto it = cache.constFind(physDev);
+    if (it == cache.constEnd()) {
+        it = cache.insert(physDev, DmabufTextureProvider::deviceCanImport(deviceExtensionNames(inst, physDev)));
+    }
+    return it.value();
+}
+
+/// The physical device that @p window renders on, or VK_NULL_HANDLE. Render
+/// thread of @p window only, where its scene graph state is stable.
+VkPhysicalDevice renderThreadPhysicalDevice(QQuickWindow* window)
+{
+    QSGRendererInterface* rif = window->rendererInterface();
+    if (!rif || rif->graphicsApi() != QSGRendererInterface::Vulkan) {
+        return VK_NULL_HANDLE;
+    }
+    auto* physDevPtr =
+        static_cast<VkPhysicalDevice*>(rif->getResource(window, QSGRendererInterface::PhysicalDeviceResource));
+    return physDevPtr ? *physDevPtr : VK_NULL_HANDLE;
+}
+
 /// Resolve vkGetMemoryFdPropertiesKHR once per VkDevice. requestTexture can
 /// run on a different render thread per QQuickWindow, so the tiny cache is
 /// mutex-guarded; the device outlives every import made against it.
@@ -143,22 +207,13 @@ ImportedImage importDmabuf(VkDevice device, VkPhysicalDevice physDev, QVulkanIns
         return out;
     }
 
-    const bool haveModifier = desc.modifier != DrmFormatModInvalid;
-    if (!haveModifier) {
-        // Without an explicit modifier the image is created VK_IMAGE_TILING_LINEAR
-        // and the DRIVER picks the row pitch and start offset — desc.stride and
-        // desc.offset are structurally unrepresentable on this path (the explicit
-        // plane layout below is only chain-able together with a modifier). A
-        // padded producer stride would render skewed and a non-zero offset would
-        // sample the wrong region entirely, so reject anything the implicit
-        // linear layout cannot express and let the consumer fall back.
-        if (desc.stride != static_cast<uint32_t>(desc.width) * 4 || desc.offset != 0) {
-            qCWarning(lcOverlay) << "dmabuf import: modifier-less buffer with padded stride" << desc.stride
-                                 << "or offset" << desc.offset << "cannot be imported as LINEAR — rejecting";
-            return out;
-        }
-    }
-
+    // The layout always comes from the explicit modifier and the plane
+    // layout below. insert() admits only buffers with an explicit modifier
+    // (canImport): an implicit one (DRM_FORMAT_MOD_INVALID) means a
+    // driver-private layout that no import API can learn. radeonsi exports
+    // its tiled GL textures that way, and an import as LINEAR draws them as
+    // stripes. Such a buffer is refused at the D-Bus reply, so the producer
+    // sends raw pixels instead.
     VkSubresourceLayout planeLayout{};
     planeLayout.offset = desc.offset;
     planeLayout.rowPitch = desc.stride;
@@ -172,7 +227,7 @@ ImportedImage importDmabuf(VkDevice device, VkPhysicalDevice physDev, QVulkanIns
     VkExternalMemoryImageCreateInfo externalInfo{};
     externalInfo.sType = VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO;
     externalInfo.handleTypes = VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT;
-    externalInfo.pNext = haveModifier ? &modifierInfo : nullptr;
+    externalInfo.pNext = &modifierInfo;
 
     VkImageCreateInfo imageInfo{};
     imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
@@ -183,7 +238,7 @@ ImportedImage importDmabuf(VkDevice device, VkPhysicalDevice physDev, QVulkanIns
     imageInfo.mipLevels = 1;
     imageInfo.arrayLayers = 1;
     imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
-    imageInfo.tiling = haveModifier ? VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT : VK_IMAGE_TILING_LINEAR;
+    imageInfo.tiling = VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT;
     // SAMPLED is what the scene graph needs: the imported image IS the
     // displayed texture (DmabufQsgTexture samples it directly; the producer
     // never writes the buffer again once exported). TRANSFER_SRC is kept so
@@ -211,8 +266,7 @@ ImportedImage importDmabuf(VkDevice device, VkPhysicalDevice physDev, QVulkanIns
         // the create failure IS the intended support probe for an unsupported
         // (format, modifier, usage) triple — log enough to diagnose which one.
         qCWarning(lcOverlay) << "dmabuf import: vkCreateImage failed (format" << int(format) << "modifier 0x"
-                             << QString::number(desc.modifier, 16) << "tiling"
-                             << (haveModifier ? "modifier-explicit" : "linear") << ")";
+                             << QString::number(desc.modifier, 16) << ")";
         return out;
     }
 
@@ -233,22 +287,13 @@ ImportedImage importDmabuf(VkDevice device, VkPhysicalDevice physDev, QVulkanIns
         df->vkDestroyImage(device, image, nullptr);
         return out;
     }
-    // Diagnosability aid for the LINEAR path: the driver computed its own
-    // layout for the image, and binding an allocation of memReq.size against
-    // a producer buffer that is actually smaller would read past its end on
-    // a permissive driver. The stride/offset reject above keeps the two
-    // layouts equal in practice; if a driver ever disagrees, this line is
-    // the breadcrumb.
-    if (!haveModifier) {
-        qCDebug(lcOverlay) << "dmabuf import (LINEAR): driver memReq.size" << memReq.size << "vs producer bytes"
-                           << (static_cast<qulonglong>(desc.stride) * desc.height);
-    }
     // Prefer a DEVICE_LOCAL memory type; a host-visible/uncached type is
     // still functionally correct but makes every sample of the thumbnail
-    // crawl on some drivers. Fall back to the lowest set bit when the physical device
-    // is unavailable or no device-local type is importable.
+    // crawl on some drivers. Fall back to the lowest set bit when no
+    // device-local type is importable. The caller checked physDev, so it is
+    // never null here.
     uint32_t memoryTypeIndex = UINT32_MAX;
-    if (physDev != VK_NULL_HANDLE) {
+    {
         VkPhysicalDeviceMemoryProperties memProps{};
         inst->functions()->vkGetPhysicalDeviceMemoryProperties(physDev, &memProps);
         for (uint32_t i = 0; i < memProps.memoryTypeCount && i < 32; ++i) {
@@ -465,11 +510,16 @@ public:
             qCWarning(lcOverlay) << "dmabuf import: Vulkan instance/device unavailable from the window";
             return nullptr;
         }
-        // Physical device is optional (used only to prefer DEVICE_LOCAL
-        // memory); a null resource degrades to lowest-set-bit selection.
+        // The physical device tells whether the import can run at all, and
+        // the import prefers its DEVICE_LOCAL memory. With no physical device
+        // there is no way to know, so nothing is imported.
         auto* physDevPtr =
             static_cast<VkPhysicalDevice*>(rif->getResource(window, QSGRendererInterface::PhysicalDeviceResource));
         const VkPhysicalDevice physDev = physDevPtr ? *physDevPtr : VK_NULL_HANDLE;
+        if (!cachedDeviceCanImport(inst, physDev)) {
+            qCWarning(lcOverlay) << "dmabuf import: the Vulkan device cannot import with a DRM format modifier";
+            return nullptr;
+        }
         const ImportedImage imported = importDmabuf(*devicePtr, physDev, inst, m_desc, fmt.vkFormat);
         if (!imported.valid()) {
             return nullptr;
@@ -551,9 +601,103 @@ DmabufTextureProvider::PendingEntry::~PendingEntry()
     }
 }
 
+/// The physical device of each watched window. The thread that renders a
+/// window writes its entry, and the GUI thread reads all of them.
+struct DmabufTextureProvider::WindowDevices
+{
+    QMutex mutex;
+    QHash<const QQuickWindow*, VkPhysicalDevice> devices;
+
+    void set(const QQuickWindow* window, VkPhysicalDevice device)
+    {
+        QMutexLocker lock(&mutex);
+        if (device == VK_NULL_HANDLE) {
+            devices.remove(window);
+        } else {
+            devices.insert(window, device);
+        }
+    }
+
+    QList<VkPhysicalDevice> distinct()
+    {
+        QMutexLocker lock(&mutex);
+        QList<VkPhysicalDevice> out;
+        for (VkPhysicalDevice device : std::as_const(devices)) {
+            if (!out.contains(device)) {
+                out.append(device);
+            }
+        }
+        return out;
+    }
+};
+
 DmabufTextureProvider::DmabufTextureProvider()
     : QQuickImageProvider(QQuickImageProvider::Texture)
+    , m_windowDevices(std::make_shared<WindowDevices>())
 {
+    // The filter sees the creation of each window that comes after the
+    // provider, before its scene graph starts.
+    if (qGuiApp) {
+        qGuiApp->installEventFilter(this);
+    }
+    // A window that had its surface before the provider is watched too, so
+    // its device is not unknown for good. main() sets the basic render loop,
+    // so this thread renders the window and can read a device that its scene
+    // graph already has.
+    const QWindowList windows = QGuiApplication::topLevelWindows();
+    for (QWindow* window : windows) {
+        auto* quickWindow = qobject_cast<QQuickWindow*>(window);
+        if (quickWindow && quickWindow->handle()) {
+            watchWindow(quickWindow);
+            m_windowDevices->set(quickWindow, renderThreadPhysicalDevice(quickWindow));
+        }
+    }
+}
+
+bool DmabufTextureProvider::watchesWindow(const QQuickWindow* window) const
+{
+    return m_watchedWindows.contains(const_cast<QQuickWindow*>(window));
+}
+
+bool DmabufTextureProvider::eventFilter(QObject* watched, QEvent* event)
+{
+    if (event->type() == QEvent::PlatformSurface
+        && static_cast<QPlatformSurfaceEvent*>(event)->surfaceEventType() == QPlatformSurfaceEvent::SurfaceCreated) {
+        if (auto* window = qobject_cast<QQuickWindow*>(watched)) {
+            watchWindow(window);
+        }
+    }
+    return QQuickImageProvider::eventFilter(watched, event);
+}
+
+void DmabufTextureProvider::watchWindow(QQuickWindow* window)
+{
+    if (m_watchedWindows.contains(window)) {
+        return;
+    }
+    m_watchedWindows.insert(window);
+    // Direct connections: the scene graph signals come on the thread that
+    // renders the window. That is the GUI thread with the basic render loop
+    // that main() sets, and a render thread with the threaded loop. The
+    // lambdas hold the records, not the provider, which the QML engine can
+    // destroy first.
+    const std::shared_ptr<WindowDevices> records = m_windowDevices;
+    connect(
+        window, &QQuickWindow::sceneGraphInitialized, this,
+        [records, window]() {
+            records->set(window, renderThreadPhysicalDevice(window));
+        },
+        Qt::DirectConnection);
+    connect(
+        window, &QQuickWindow::sceneGraphInvalidated, this,
+        [records, window]() {
+            records->set(window, VK_NULL_HANDLE);
+        },
+        Qt::DirectConnection);
+    connect(window, &QObject::destroyed, this, [this, records, window]() {
+        records->set(window, VK_NULL_HANDLE);
+        m_watchedWindows.remove(window);
+    });
 }
 
 DmabufTextureProvider::~DmabufTextureProvider()
@@ -561,9 +705,79 @@ DmabufTextureProvider::~DmabufTextureProvider()
     clear();
 }
 
+bool DmabufTextureProvider::canImport(const DmabufThumbnailDesc& desc)
+{
+    return mapDrmFormat(desc.fourcc).ok && desc.modifier != DrmFormatModInvalid;
+}
+
+bool DmabufTextureProvider::deviceCanImport(const QList<QByteArray>& deviceExtensions)
+{
+    return deviceExtensions.contains(QByteArrayLiteral("VK_KHR_external_memory_fd"))
+        && deviceExtensions.contains(QByteArrayLiteral("VK_EXT_external_memory_dma_buf"))
+        && deviceExtensions.contains(QByteArrayLiteral("VK_EXT_image_drm_format_modifier"));
+}
+
+std::optional<bool> DmabufTextureProvider::renderDevicesCanImport(const QList<VkPhysicalDevice>& renderDevices,
+                                                                  const DeviceCheck& canImport)
+{
+    if (renderDevices.isEmpty()) {
+        return std::nullopt;
+    }
+    return std::all_of(renderDevices.cbegin(), renderDevices.cend(), canImport);
+}
+
+void DmabufTextureProvider::updateImportDevice(QVulkanInstance* instance)
+{
+    if (!instance) {
+        return;
+    }
+    updateImportDevice(m_windowDevices->distinct(), [instance](VkPhysicalDevice device) {
+        return cachedDeviceCanImport(instance, device);
+    });
+}
+
+void DmabufTextureProvider::updateImportDevice(const QList<VkPhysicalDevice>& renderDevices,
+                                               const DeviceCheck& canImport)
+{
+    QList<VkPhysicalDevice> devices = renderDevices;
+    std::sort(devices.begin(), devices.end(), std::less<VkPhysicalDevice>());
+    devices.erase(std::unique(devices.begin(), devices.end()), devices.end());
+    if (devices.isEmpty() || devices == m_decidedDevices) {
+        return;
+    }
+    const bool available = renderDevicesCanImport(devices, canImport).value_or(false);
+    m_decidedDevices = devices;
+    if (!available) {
+        qCInfo(lcOverlay) << "dma-buf thumbnails: a Vulkan device of the overlay windows cannot import with a DRM"
+                          << "format modifier, so thumbnails use raw pixels";
+    }
+    setModifierImportAvailable(available);
+}
+
+bool DmabufTextureProvider::importDeviceKnown() const
+{
+    return !m_decidedDevices.isEmpty();
+}
+
+void DmabufTextureProvider::setModifierImportAvailable(bool available)
+{
+    m_modifierImportAvailable = available;
+}
+
 QString DmabufTextureProvider::insert(const QString& compositorHandle, const DmabufThumbnailDesc& desc)
 {
     if (compositorHandle.isEmpty() || desc.fd < 0) {
+        return QString();
+    }
+    if (!m_modifierImportAvailable) {
+        qCDebug(lcOverlay) << "dmabuf provider: refusing a buffer, the device of the overlay windows is not known or"
+                           << "cannot import with a modifier";
+        return QString();
+    }
+    if (!canImport(desc)) {
+        qCDebug(lcOverlay) << "dmabuf provider: refusing a buffer the importer cannot read (fourcc 0x"
+                           << QString::number(desc.fourcc, 16) << "modifier 0x" << QString::number(desc.modifier, 16)
+                           << ")";
         return QString();
     }
     const QString key = ThumbnailUrl::normaliseHandle(compositorHandle);

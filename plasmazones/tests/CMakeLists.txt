@@ -1706,6 +1706,13 @@ target_link_libraries(test_wayland_nudge_decisions PRIVATE Qt6::Test Qt6::Core)
 target_include_directories(test_wayland_nudge_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 add_test(NAME test_wayland_nudge_decisions COMMAND test_wayland_nudge_decisions)
 
+# The answers of the daemon to a dma-buf thumbnail (dmabufthumbnaildecisions.h):
+# only a refusal counts toward the switch to raw pixels, never notReady.
+add_executable(test_dmabuf_thumbnail_decisions ui/effect/test_dmabuf_thumbnail_decisions.cpp)
+target_link_libraries(test_dmabuf_thumbnail_decisions PRIVATE Qt6::Test Qt6::Core)
+target_include_directories(test_dmabuf_thumbnail_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
+add_test(NAME test_dmabuf_thumbnail_decisions COMMAND test_dmabuf_thumbnail_decisions)
+
 # The texcoord orientation of KWin's OffscreenData, from the version of the
 # KWin that runs the effect (offscreenorientation.h, PlasmaZones#110).
 add_executable(test_offscreen_orientation ui/effect/test_offscreen_orientation.cpp)
@@ -2468,6 +2475,22 @@ add_test(NAME test_surface_decoration_orientation COMMAND test_surface_decoratio
 # which ctest reports as SKIPPED rather than Passed — honest status for the
 # GPU gate. In-test QSKIPs still exit 0 via qExec (green, Qt's contract).
 set_tests_properties(test_surface_decoration_orientation PROPERTIES SKIP_RETURN_CODE 77)
+
+# DmabufTextureProvider's store refuses a dma-buf thumbnail that the Vulkan
+# import cannot read. It refuses every thumbnail until it knows the Vulkan
+# device of the overlay windows, and when that device cannot import with a
+# DRM format modifier. The provider source compiles into the test. No GPU
+# runs, because insert only duplicates the fd. The windows of the watch test
+# use the offscreen platform, which the test isolation of this directory sets.
+add_executable(test_dmabuf_texture_provider
+    rendering/test_dmabuf_texture_provider.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/rendering/dmabuftextureprovider.cpp
+)
+target_include_directories(test_dmabuf_texture_provider PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
+find_package(Vulkan REQUIRED)
+target_link_libraries(test_dmabuf_texture_provider PRIVATE Qt6::Test Qt6::Quick Qt6::GuiPrivate Vulkan::Vulkan
+    plasmazones_core)
+add_test(NAME test_dmabuf_texture_provider COMMAND test_dmabuf_texture_provider)
 
 # The tab-indicator layout and raster half is pure Qt (QRect arithmetic and a
 # QPainter pass), with no KWin type in either entry point, so the raster TU
