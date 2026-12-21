@@ -944,6 +944,7 @@ void SnapHandler::slotMoveSpecificWindowToZoneRequested(const QString& windowId,
         if (!screenId.isEmpty() && !isAutotile) {
             const QString wid = m_effect->getWindowId(targetWindow);
             markWindowSnapped(wid, screenId);
+            m_effect->armSnapHold(targetWindow, geometry);
             // Snapped — re-resolve Mode / IsSnapped rules now instead of waiting
             // for the daemon broadcast, consistent with the drag-commit paths.
             m_effect->invalidateRuleCacheForStateChange(wid);

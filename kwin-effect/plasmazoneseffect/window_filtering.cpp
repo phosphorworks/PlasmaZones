@@ -228,17 +228,19 @@ void PlasmaZonesEffect::clearWindowZone(const QString& windowId)
     m_navigationHandler->clearWindowZone(windowId);
 }
 
-PhosphorRules::WindowQuery PlasmaZonesEffect::ruleQuery(KWin::EffectWindow* w, const QString& screenOverride) const
+PhosphorRules::WindowQuery PlasmaZonesEffect::ruleQuery(KWin::EffectWindow* w, const QString& screenOverride,
+                                                        bool asFree) const
 {
     const QString windowId = getWindowId(w);
     // Id-taking overload: the scroll override resolves off the window id this funnel holds.
     // IsFloating reads a tile held out for its own fullscreen as floating (the daemon's bit).
     const QString screenId = screenOverride.isEmpty() ? getWindowScreenId(w, windowId) : screenOverride;
     // A tile is neither snapped nor in a zone, whatever snap mirror a later re-seed left (F488).
-    const bool tiled = isWindowMarkedTiled(windowId);
+    // A free query is a floating window in no zone.
+    const bool tiled = !asFree && isWindowMarkedTiled(windowId);
     PhosphorRules::WindowQuery query =
-        ruleQueryFor(w, screenId, isWindowFloating(windowId), !tiled && isWindowSnapped(windowId), tiled,
-                     tiled ? QString() : zoneForWindow(windowId));
+        ruleQueryFor(w, screenId, asFree || isWindowFloating(windowId), !asFree && !tiled && isWindowSnapped(windowId),
+                     tiled, asFree || tiled ? QString() : zoneForWindow(windowId));
     // Scroll-managed windows ride the same tile-request pipeline as autotile,
     // so ruleQueryFor derives "tiling" from the tiled bit; re-stamp from the
     // per-screen engine discriminator so a `Mode Equals "scrolling"` window

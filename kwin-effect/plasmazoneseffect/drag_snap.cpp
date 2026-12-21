@@ -129,6 +129,7 @@ void PlasmaZonesEffect::tryAsyncSnapCall(const QString& interface, const QString
                     // commit path; idempotent vs the daemon broadcast.
                     m_navigationHandler->setWindowFloating(windowId, false);
                     m_snapHandler->markWindowSnapped(windowId, asyncScr);
+                    armSnapHold(window, geo);
                     // Floating → snapped changes the Mode / IsSnapped rule
                     // match fields. Invalidate the per-window match cache so a
                     // placement-scoped border / opacity rule re-resolves now,

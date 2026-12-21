@@ -670,6 +670,8 @@ void PlasmaZonesEffect::slotWindowClosed(KWin::EffectWindow* w)
     }
     m_trackedScreenPerWindow.remove(w);
     m_sizeOnlyFrames.remove(w);
+    m_snapHolds.remove(w);
+    m_hiddenDecorations.remove(w);
     m_restoreSuppress.remove(w);
     // Drop any pending-but-not-yet-flushed frame geometry for the
     // closing window. The windowDeleted lambda in lifecycle_wiring.cpp

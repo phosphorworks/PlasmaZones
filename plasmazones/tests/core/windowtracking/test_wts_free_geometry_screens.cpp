@@ -292,6 +292,26 @@ private Q_SLOTS:
         QCOMPARE(*origin, kRightGeometry.topLeft());
     }
 
+    // A client that resized itself in its zone gives each free spot its new
+    // size at the same corner, so a drag out of the zone returns the size the
+    // client asks for. The capture's terminal snapped before it grew 60 px
+    // and came back out 60 px short. A spot the new size pushes off its
+    // screen keeps its rect.
+    void resizeFreeGeometry_keepsTheCornerOfEachSpot()
+    {
+        seedFloatBack(kLeft, kLeft, QRect(498, 245, 924, 590));
+        seedFloatBack(kLeft, kRight, QRect(4400, 100, 60, 60));
+        QVERIFY(m_service->resizeFreeGeometry(kWindow, QSize(924, 650)));
+        const auto rec = m_service->placementStore().peekExact(kWindow);
+        QVERIFY(rec.has_value());
+        QCOMPARE(rec->freeGeometryByScreen.value(kLeft), QRect(498, 245, 924, 650));
+        QCOMPARE(rec->freeGeometryByScreen.value(kRight), QRect(4400, 100, 60, 60));
+        // The same size again changes nothing, and no record is made.
+        QVERIFY(!m_service->resizeFreeGeometry(kWindow, QSize(924, 650)));
+        QVERIFY(!m_service->resizeFreeGeometry(QStringLiteral("app|none"), QSize(924, 650)));
+        QVERIFY(!m_service->placementStore().peekExact(QStringLiteral("app|none")).has_value());
+    }
+
 private:
     static PhosphorEngine::WindowPlacementStore::OutputOrigin originsOf(PhosphorPlacement::WindowTrackingService* svc)
     {

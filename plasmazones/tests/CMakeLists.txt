@@ -1713,6 +1713,14 @@ target_link_libraries(test_dmabuf_thumbnail_decisions PRIVATE Qt6::Test Qt6::Cor
 target_include_directories(test_dmabuf_thumbnail_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 add_test(NAME test_dmabuf_thumbnail_decisions COMMAND test_dmabuf_thumbnail_decisions)
 
+# The snap hold (snapholddecisions.h): a window in a zone whose client resizes
+# itself goes back in the zone, once per size, within a bound, and keeps a
+# minimum larger than the zone.
+add_executable(test_snap_hold_decisions ui/effect/test_snap_hold_decisions.cpp)
+target_link_libraries(test_snap_hold_decisions PRIVATE Qt6::Test Qt6::Core PhosphorCompositor::PhosphorCompositor)
+target_include_directories(test_snap_hold_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
+add_test(NAME test_snap_hold_decisions COMMAND test_snap_hold_decisions)
+
 # The texcoord orientation of KWin's OffscreenData, from the version of the
 # KWin that runs the effect (offscreenorientation.h, PlasmaZones#110).
 add_executable(test_offscreen_orientation ui/effect/test_offscreen_orientation.cpp)
