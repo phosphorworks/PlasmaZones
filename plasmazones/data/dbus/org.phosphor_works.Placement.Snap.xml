@@ -220,5 +220,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
             <annotation name="org.gtk.GDBus.DocString" value="Unsnap a window and keep its zone as the pre-float home. It does not float the window, so call setWindowFloat(true) after it. Only the registered compositor bridge may call it, and any other caller is answered with AccessDenied."/>
             <arg name="windowId" type="s" direction="in"/>
         </method>
+        <method name="windowResizedItselfInZone">
+            <annotation name="org.gtk.GDBus.DocString" value="The client of a window in a zone resized itself to a frame of width by height pixels, and the compositor put the window back in the zone. The size becomes the size of the window's free geometry, so a drag out of the zone gives back the size that the client asks for. A window in no zone, a window with no free geometry on record, or a width or height that is not positive or is more than 100000 pixels changes nothing. Only the registered compositor bridge may call it, and any other caller is answered with AccessDenied."/>
+            <arg name="windowId" type="s" direction="in"/>
+            <arg name="width" type="i" direction="in"/>
+            <arg name="height" type="i" direction="in"/>
+        </method>
     </interface>
 </node>

@@ -703,6 +703,36 @@
         <source>The column has no room for that window</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="489"/>
+        <source>Column %1 of %2</source>
+        <comment>@info:status the window moved to a column of the scrolling strip</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="526"/>
+        <source>Focus on Window %1 of %2 in Column %3</source>
+        <comment>@info:status focus moved to a window of a stacked column of the scrolling strip</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="529"/>
+        <source>Focus on Column %1 of %2</source>
+        <comment>@info:status focus moved to a column of the scrolling strip</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="538"/>
+        <source>Column %1 ↔ Column %2</source>
+        <comment>@info:status a column group of the scrolling strip swapped places with its neighbor. %1 is the first column of the moved group, %2 the new column of the other window</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="545"/>
+        <source>Swapped to Column %1 of %2</source>
+        <comment>@info:status the window swapped places with the neighbor column or linked group of columns and is now in this column of the scrolling strip</comment>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PhosphorEngineRuntime</name>
