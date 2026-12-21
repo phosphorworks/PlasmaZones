@@ -331,6 +331,7 @@ shows the change.
 | fu-optout2-snap-release | 1 | a snapping desktop switched to the opt-out announces its snapped windows unsnapped in place, and switching back resnaps them |
 | fu-optout2-strip-release | 1 | a scrolling desktop switched to the opt-out leaves every strip window on screen, a free-spot window back at its spot |
 | fu-dbusctx-thumbnail-admitted / -keyboard / -pixels | 1, F | the effect's snap-assist thumbnail pushes (dma-buf, or raw pixels) are admitted by the compositor trust gate. The dma-buf rows also check that each accepted buffer imports as a GPU texture, with no fallback to pixels. The keyboard row opens Snap Assist with no overlay drawn first |
+| fu-snap-hold-title-bar-snapped / -zone / -always | 1 | a rule that hides the title bar of a snapped window does not end the snap hold, and the free size has the right title bar |
 | fu-dbusctx-spoof-refused | 1 | a thumbnail push from a shell process gets AccessDenied, with one refusal warning |
 | fu-dbusctx-settings-errors | 1 | bad Settings requests get an InvalidArgs error at once |
 | fu-dbusctx-drop-proxy-owner | 1, F | a drop proxy is retired when the process that registered it exits |

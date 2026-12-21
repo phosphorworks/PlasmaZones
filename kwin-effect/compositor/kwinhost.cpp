@@ -632,7 +632,14 @@ void KWinHost::applyGeometry(WindowId id, const QRectF& geometry, GeometryApplyF
     }
     if (hasFlag(flags, GeometryApplyFlags::Raw)) {
         if (KWin::Window* kw = ew->window(); kw && !kw->isInternal()) {
+            // The effect's own command, like every apply: the frame change
+            // must not reach the effect's slots as a KWin request or as a
+            // resize of the client's own (the snap hold, the tile hold).
+            const auto applyGuard = m_effect.geometryApplyScope();
+            const QRect asked = QRectF(kw->moveResizeGeometry()).toRect();
             kw->moveResize(geometry);
+            m_effect.noteSnapHoldCommand(ew, geometry.toRect(),
+                                         SnapHoldDecisions::answerDueFor(geometry.toRect(), asked));
         }
         return;
     }
@@ -732,7 +739,25 @@ void KWinHost::setNoBorder(WindowId id, bool noBorder)
         return;
     }
     if (KWin::Window* kw = ew->window()) {
-        kw->setNoBorder(noBorder);
+        // The decoration the hide takes away: the frame of the window has it
+        // again when the title bar comes back (noteTitleBarHidden). It is
+        // read before the hide, and kept only when the hide took effect. A
+        // KWin rule can force the border to stay.
+        const QMargins decoration = kw->isDecorated() ? kw->frameMargins() : QMargins();
+        const bool hadNoBorder = kw->noBorder();
+        {
+            const auto applyGuard = m_effect.geometryApplyScope();
+            kw->setNoBorder(noBorder);
+        }
+        m_effect.noteTitleBarHidden(ew, noBorder && kw->noBorder() ? decoration : QMargins());
+        // A border change is a command: KWin configures the client again,
+        // and the commit that answers it is not a resize of the client's own.
+        // The window keeps its zone. A call that changed nothing (a KWin rule
+        // that forces the border, or the state that the window has) gets no
+        // answer.
+        if (const QRect zone = m_effect.snapHoldZone(ew); zone.isValid()) {
+            m_effect.noteSnapHoldCommand(ew, zone, kw->noBorder() != hadNoBorder);
+        }
     }
 }
 

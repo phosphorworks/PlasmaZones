@@ -494,6 +494,14 @@ void PlasmaZonesEffect::setupWindowConnections(KWin::EffectWindow* w)
     // read runs.
     connect(w, &KWin::EffectWindow::windowFrameGeometryChanged, m_tilingHandler.get(),
             &TilingHandler::slotWindowFrameGeometryChanged);
+    // The snap hold: a window in a zone whose client resized itself goes back
+    // in the zone (holdSnapAgainstSelfResize).
+    connect(w, &KWin::EffectWindow::windowFrameGeometryChanged, this,
+            [this, safeW = QPointer<KWin::EffectWindow>(w)]() {
+                if (safeW && !m_snapHolds.isEmpty()) {
+                    holdSnapAgainstSelfResize(safeW.data());
+                }
+            });
 
     // A geometry request for the window outside every effect apply: KWin's
     // own (its Expand and Shrink Window verbs, a script setting the frame, an
@@ -538,6 +546,8 @@ void PlasmaZonesEffect::setupWindowConnections(KWin::EffectWindow* w)
                 if (m_tilingHandler->hasTileHolds()) {
                     m_tilingHandler->dropTileHold(getWindowId(safeW.data()));
                 }
+                // The snap hold goes the same way (armSnapHold).
+                m_snapHolds.remove(safeW.data());
                 if (m_scrollOfferedColumn.isEmpty()) {
                     return;
                 }

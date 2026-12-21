@@ -147,6 +147,7 @@ set(plasmazones_effect_SRCS
     plasmazoneseffect/window_moveresize_connections.cpp
     plasmazoneseffect/centered_resize.cpp
     plasmazoneseffect/resize_follow.cpp
+    plasmazoneseffect/snap_hold.cpp
     plasmazoneseffect/window_desktop_connections.cpp
     plasmazoneseffect/window_context_hold.cpp
     plasmazoneseffect/daemon_bringup.cpp

@@ -1034,6 +1034,8 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
         }
         m_trackedScreenPerWindow.remove(w);
         m_sizeOnlyFrames.remove(w);
+        m_snapHolds.remove(w);
+        m_hiddenDecorations.remove(w);
         // Its settle records and deferred crossing, keyed by the same pointer.
         m_screenChangeHandler->forgetWindow(w);
         // The corpse's frozen strip displacement dies with it. This is THE
