@@ -86,11 +86,8 @@ endfunction()
 # directory of this tree, so a tests folder that forgets the isolation fails
 # here too. Call it last in the root CMakeLists.txt.
 function(plasmazones_check_test_isolation)
-    # Tests that are not Qt Test targets: the shader_validate_* gates, which
-    # set their XDG sandbox by hand and never touch D-Bus, and test_ts_update
-    # and test_qml_i18n_stubs, Python tests that write only to their own
-    # temporary directory.
-    phosphor_check_test_isolation(EXCLUDE shader_validate_bundled shader_validate_animations
-                                          shader_validate_surface shader_validate_pointer test_ts_update
-                                          test_qml_i18n_stubs)
+    # Tests that are not Qt Test targets: test_ts_update and
+    # test_qml_i18n_stubs, Python tests that write only to their own temporary
+    # directory.
+    phosphor_check_test_isolation(EXCLUDE test_ts_update test_qml_i18n_stubs)
 endfunction()

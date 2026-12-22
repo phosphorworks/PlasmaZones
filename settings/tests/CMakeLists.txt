@@ -118,8 +118,8 @@ phosphor_apply_test_isolation(plasmazones-settings test_settings_page_check)
 # of that call only some of the time.
 # PHOSPHOR_WORKS_PLUGIN_PATH: the modules of this build tree
 # (settings/CMakeLists.txt copies them there).
-phosphor_append_test_environment(test_settings_page_check "QT_QPA_PLATFORM=offscreen"
-                                 "XDG_DATA_DIRS=${_pz_page_check_data}" "QT_FORCE_STDERR_LOGGING=1"
+phosphor_add_test_data_dirs(test_settings_page_check "${_pz_page_check_data}")
+phosphor_append_test_environment(test_settings_page_check "QT_QPA_PLATFORM=offscreen" "QT_FORCE_STDERR_LOGGING=1"
                                  "QML_DISABLE_DISK_CACHE=1"
                                  "PHOSPHOR_WORKS_PLUGIN_PATH=${PLASMAZONES_SETTINGS_PLUGIN_PATH}")
 
