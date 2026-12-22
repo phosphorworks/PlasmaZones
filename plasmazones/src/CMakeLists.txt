@@ -201,28 +201,15 @@ if(BUILD_TESTING)
     add_test(NAME shader_validate_pointer
              COMMAND phosphor-pack-validate --pointer ${PHOSPHOR_POINTER_PACKS_DIR})
 
-    # The XDG half of the standard isolation, applied by hand: these tests have
-    # no target of their own (they all run the one phosphor-pack-validate
-    # command), and phosphor_apply_test_isolation keys its sandbox on a target
-    # name. The checker walks the directories given and resolves includes
-    # against each pack tree's own shared/, so the sandbox only pins the
-    # `builtin:` buffer fallback of the surface registry, which resolves
-    # through QStandardPaths. The checker never touches D-Bus.
-    set(_pz_shader_validate_xdg "${PROJECT_BINARY_DIR}/test-xdg/shader_validate")
-    file(MAKE_DIRECTORY "${_pz_shader_validate_xdg}/config" "${_pz_shader_validate_xdg}/data"
-                        "${_pz_shader_validate_xdg}/state" "${_pz_shader_validate_xdg}/cache")
-    foreach(_pz_sv shader_validate_bundled shader_validate_animations shader_validate_surface
-                   shader_validate_pointer)
-        set_property(TEST ${_pz_sv} APPEND PROPERTY ENVIRONMENT
-            "XDG_CONFIG_HOME=${_pz_shader_validate_xdg}/config"
-            "XDG_DATA_HOME=${_pz_shader_validate_xdg}/data"
-            "XDG_STATE_HOME=${_pz_shader_validate_xdg}/state"
-            "XDG_CACHE_HOME=${_pz_shader_validate_xdg}/cache"
-            "XDG_DATA_DIRS=${_pz_shader_validate_xdg}/data")
-        # They bypass phosphor_apply_test_isolation, so they get its default
-        # timeout here.
-        set_tests_properties(${_pz_sv} PROPERTIES TIMEOUT 120)
-    endforeach()
+    # These tests run the one phosphor-pack-validate command, which never
+    # touches D-Bus. phosphor_apply_command_test_isolation() gives each test its
+    # XDG folders, XDG_DATA_DIRS, HOME and default timeout. The checker walks
+    # the directories given and resolves includes against each pack tree's own
+    # shared/. The sandbox only pins the `builtin:` buffer fallback of the
+    # surface registry, which resolves through QStandardPaths.
+    include(${PHOSPHOR_LIBS_CMAKE_DIR}/PhosphorTestIsolation.cmake)
+    phosphor_apply_command_test_isolation(shader_validate_bundled shader_validate_animations
+                                          shader_validate_surface shader_validate_pointer)
     phosphor_put_glslang_on_test_path(shader_validate_animations shader_validate_surface shader_validate_pointer)
 endif()
 
