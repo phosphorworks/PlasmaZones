@@ -170,7 +170,7 @@ PhosphorUi.SettingsAppWindow {
                 Layout.alignment: Qt.AlignVCenter
             }
 
-            SettingsSwitch {
+            PhosphorUi.SettingsSwitch {
                 Layout.alignment: Qt.AlignVCenter
                 checked: window.daemon.running
                 enabled: !window.daemon.busy
@@ -451,7 +451,7 @@ PhosphorUi.SettingsAppWindow {
                     elide: Text.ElideRight
                 }
 
-                SettingsSwitch {
+                PhosphorUi.SettingsSwitch {
                     Layout.alignment: Qt.AlignVCenter
                     checked: window.controller.registry.showAdvanced
                     accessibleName: i18n("Toggle advanced settings")
