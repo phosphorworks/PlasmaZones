@@ -232,7 +232,6 @@ qt_add_qml_module(plasmazones-settings
         ${_pz_settings_qml}/Main.qml
         ${_pz_settings_qml}/WhatsNewPage.qml
         ${_pz_settings_qml}/components/GlobalSearchField.qml
-        ${_pz_settings_qml}/components/SettingsSwitch.qml
         ${_pz_settings_qml}/dialogs/ConfirmDialogs.qml
         ${_pz_settings_qml}/dialogs/KeyboardShortcutOverlay.qml
     NO_PLUGIN
