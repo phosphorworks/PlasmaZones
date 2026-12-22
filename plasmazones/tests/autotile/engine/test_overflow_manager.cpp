@@ -70,18 +70,22 @@ private Q_SLOTS:
         // State mutation is NOT done by OverflowManager — caller does it
     }
 
-    void testApplyOverflow_skipsAlreadyOverflowed()
+    void testApplyOverflow_returnsEveryWindowPastTheCount()
     {
         OverflowManager mgr;
         QStringList windows = {kWin1, kWin2, kWin3};
 
         // First apply
         QStringList first = mgr.applyOverflow(kScreen1, windows, 2);
-        QCOMPARE(first.size(), 1);
+        QCOMPARE(first, QStringList{kWin3});
 
-        // Calling again should not re-track the same window
+        // A window past the count is returned again, also with its mark, so
+        // the caller floats it. The mark stays one mark.
         QStringList second = mgr.applyOverflow(kScreen1, windows, 2);
-        QCOMPARE(second.size(), 0);
+        QCOMPARE(second, QStringList{kWin3});
+        QVERIFY(mgr.isOverflow(kWin3));
+        QVERIFY(!mgr.isOverflow(kWin1));
+        QVERIFY(!mgr.isOverflow(kWin2));
     }
 
     void testApplyOverflow_emptyScreenNameIgnored()
