@@ -7,7 +7,7 @@
 # that the image does not have, so a pull request that adds a dependency here
 # builds with it before the image is rebuilt.
 #
-# One package per line; `#` starts a comment. The draft-PKGBUILD job does not
+# One package per line; `#` starts a comment. The draft package workflow does not
 # read this: makepkg resolves the real dependencies from its PKGBUILD.
 
 # Toolchain
