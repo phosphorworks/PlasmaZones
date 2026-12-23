@@ -52,6 +52,9 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Windows moved with KWin's "Window One Desktop" shortcuts stay tiled**: KWin can report a moved window before it
+  switches desktops. PlasmaZones now holds that window until the target desktop shows, then places it in autotiling or
+  scrolling. ([#260](https://github.com/phosphorworks/PlasmaZones/issues/260))
 - **A percentage has no gap before its sign**: the field for a new preset size shows "55%". German and Swedish keep
   their space.
 - **Snap Assist thumbnails on AMD GPUs**: the cards of Snap Assist were empty or showed stripes. The effect exported
