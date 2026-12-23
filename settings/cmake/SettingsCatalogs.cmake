@@ -17,8 +17,8 @@
 # Included from settings/CMakeLists.txt after the module targets.
 
 # The plasmazones module: what only KWin and Plasma have. The list also holds
-# its plugin (modules/plasmazones/), what the app gives the placement module
-# (placementhost/ and the KZones import), and What's New.
+# its plugin (modules/plasmazones/) and what the app gives the placement module
+# (placementhost/ and the KZones import).
 file(GLOB _pz_i18n_plasmazones_module RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/modules/plasmazones/*.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/modules/plasmazones/*.h
@@ -28,9 +28,6 @@ file(GLOB _pz_i18n_plasmazones_module RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFI
 )
 set(PLASMAZONES_SETTINGS_I18N_plasmazones
     ${_pz_i18n_plasmazones_module}
-    qml/WhatsNewPage.qml
-    src/appstate/whatsnewhistory.cpp
-    src/appstate/whatsnewhistory.h
     src/utils/gpudevicelist.cpp
     src/utils/gpudevicelist.h
     src/utils/kzonesimporter.cpp

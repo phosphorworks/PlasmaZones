@@ -219,7 +219,7 @@ int main(int argc, char* argv[])
     // chords that the shortcut overlay lists, read from the saved config.json
     // with a backend of their own, so that a staged edit does not show.
     PlasmaZones::DaemonController daemon;
-    PlasmaZones::WhatsNew whatsNew(PlasmaZones::loadWhatsNewHistory());
+    PlasmaZones::WhatsNew whatsNew;
     const QString configPath = PhosphorEngineRuntime::ConfigDefaults::configFilePath();
     PlasmaZones::ShortcutReference shortcuts(configPath);
 

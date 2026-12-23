@@ -51,11 +51,10 @@ install(DIRECTORY data/placement-hosts/
     FILES_MATCHING PATTERN "*.json"
 )
 
-# Settings embeds whatsnew.json as a Qt resource at build time, so nothing in
-# this repo reads the installed copy. It ships anyway as a packaging
-# convenience: the release notes a distro or a downstream tool wants to quote
-# are here in one file, rather than inside the settings binary's resource
-# bundle.
+# Installed for PhosphorControl::ModuleReleaseNotes (which reads
+# share/phosphor-works/plasmazones/whatsnew.json across the suite) and for
+# downstream packaging. Settings also embeds whatsnew.json as a Qt resource so
+# standalone and build-tree runs always have it.
 install(FILES data/whatsnew.json
     DESTINATION ${KDE_INSTALL_DATADIR}/${PHOSPHOR_SUITE_DIRECTORY_NAME}/${PLASMAZONES_APP_DIRECTORY_NAME}
 )

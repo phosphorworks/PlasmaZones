@@ -309,184 +309,6 @@
         <translation>GPU %1</translation>
     </message>
     <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="99"/>
-        <source>What&apos;s New</source>
-        <comment>@title:window the browsable release history</comment>
-        <translation>Neuigkeiten</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="291"/>
-        <source>All matches</source>
-        <comment>@title the reading pane is showing search results</comment>
-        <translation>Alle Treffer</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="308"/>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="681"/>
-        <source>Since %1</source>
-        <comment>@label %1 is a version number, e.g. 3.4.7</comment>
-        <translation>Seit %1</translation>
-    </message>
-    <message numerus="yes">
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="309"/>
-        <source>%n release</source>
-        <translation>
-            <numerusform>%n Version</numerusform>
-            <numerusform>%n Versionen</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="316"/>
-        <source>Nothing new since version %1.</source>
-        <comment>@info empty state of the digest view</comment>
-        <translation>Nichts Neues seit Version %1.</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="341"/>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="719"/>
-        <source>The release history could not be loaded.</source>
-        <comment>@info shown when whatsnew.json is missing or fails validation</comment>
-        <translation>Der Versionsverlauf konnte nicht geladen werden.</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="382"/>
-        <source>No release has highlights of this kind.</source>
-        <comment>@info empty state when a kind filter matches nothing and no search text is typed</comment>
-        <translation>Keine Version hat Einträge dieser Art.</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="384"/>
-        <source>No new feature matches “%1”.</source>
-        <comment>@info %1 is the user&apos;s search text</comment>
-        <translation>Keine neue Funktion passt zu „%1“.</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="386"/>
-        <source>No change matches “%1”.</source>
-        <comment>@info %1 is the user&apos;s search text</comment>
-        <translation>Keine Änderung passt zu „%1“.</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="388"/>
-        <source>No fix matches “%1”.</source>
-        <comment>@info %1 is the user&apos;s search text</comment>
-        <translation>Keine Fehlerbehebung passt zu „%1“.</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="389"/>
-        <source>Nothing matches “%1”.</source>
-        <comment>@info %1 is the user&apos;s search text</comment>
-        <translation>Nichts passt zu „%1“.</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="394"/>
-        <source>New</source>
-        <comment>@label a release highlight that adds a feature</comment>
-        <translation>Neu</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="396"/>
-        <source>Changed</source>
-        <comment>@label a release highlight that changes existing behavior</comment>
-        <translation>Geändert</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="398"/>
-        <source>Fixed</source>
-        <comment>@label a release highlight that fixes a bug</comment>
-        <translation>Behoben</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="485"/>
-        <source>Search releases…</source>
-        <comment>@info:placeholder</comment>
-        <translation>Versionen durchsuchen …</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="486"/>
-        <source>Search release highlights</source>
-        <comment>@info:whatsthis accessible name of the search field</comment>
-        <translation>Einträge der Versionshinweise durchsuchen</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="499"/>
-        <source>All</source>
-        <comment>@option:radio show every kind of release highlight</comment>
-        <translation>Alle</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="500"/>
-        <source>Show every release highlight</source>
-        <comment>@info:whatsthis accessible name of the All filter chip</comment>
-        <translation>Alle Einträge anzeigen</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="505"/>
-        <source>Show only new features</source>
-        <comment>@info:whatsthis accessible name of the New filter chip</comment>
-        <translation>Nur neue Funktionen anzeigen</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="510"/>
-        <source>Show only changed behavior</source>
-        <comment>@info:whatsthis accessible name of the Changed filter chip</comment>
-        <translation>Nur geändertes Verhalten anzeigen</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="515"/>
-        <source>Show only bug fixes</source>
-        <comment>@info:whatsthis accessible name of the Fixed filter chip</comment>
-        <translation>Nur Fehlerbehebungen anzeigen</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="631"/>
-        <source>Everything since version %1</source>
-        <comment>@info:whatsthis %1 is a version number</comment>
-        <translation>Alles seit Version %1</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="633"/>
-        <source>Every matching highlight</source>
-        <comment>@info:whatsthis accessible name of the All matches rail row</comment>
-        <translation>Alle passenden Einträge</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="635"/>
-        <source>Collapse the %1 releases</source>
-        <comment>@info:whatsthis %1 is a version series, e.g. 3.4</comment>
-        <translation>Die %1-Versionen einklappen</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="635"/>
-        <source>Expand the %1 releases</source>
-        <comment>@info:whatsthis %1 is a version series, e.g. 3.4</comment>
-        <translation>Die %1-Versionen ausklappen</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="636"/>
-        <source>Version %1, released %2</source>
-        <comment>@info:whatsthis %1 is a version number, %2 a release date</comment>
-        <translation>Version %1, veröffentlicht am %2</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="683"/>
-        <source>All matches</source>
-        <comment>@item the rail row that shows every match</comment>
-        <translation>Alle Treffer</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="807"/>
-        <source>Other</source>
-        <comment>@title a digest group of highlights with no New, Changed or Fixed kind</comment>
-        <translation>Sonstiges</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="819"/>
-        <source>Show only version %1</source>
-        <comment>@info:whatsthis %1 is a version number</comment>
-        <translation>Nur Version %1 anzeigen</translation>
-    </message>
-    <message>
         <location filename=".qml-stubs/settings/qml/pages/workspaces/KWinDesktopShortcutsRow.qml.cpp" line="18"/>
         <location filename=".qml-stubs/settings/qml/pages/workspaces/KWinDesktopShortcutsRow.qml.cpp" line="23"/>
         <source>Replace KWin desktop shortcuts</source>
@@ -505,26 +327,6 @@
     <message>
         <location filename=".qml-stubs/settings/qml/pages/workspaces/KWinPerOutputConsentMessage.qml.cpp" line="27"/>
         <source>Turn On KWin Setting</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message numerus="yes">
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="362"/>
-        <source>%n match</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="564"/>
-        <source>Announcement</source>
-        <comment>@info:whatsthis accessible name of a release announcement with no title</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/WhatsNewPage.qml.cpp" line="564"/>
-        <source>Release note</source>
-        <comment>@info:whatsthis accessible name of a release note with no title</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -619,15 +421,6 @@
         <translation>Veröffentlichungen</translation>
     </message>
     <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="73"/>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="89"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="67"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="90"/>
-        <source>What&apos;s New</source>
-        <comment>@action:button opens the release history</comment>
-        <translation>Neuigkeiten</translation>
-    </message>
-    <message>
         <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="110"/>
         <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="111"/>
         <source>Credits</source>
@@ -676,6 +469,18 @@
     <message>
         <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/FocusedModeSection.qml.cpp" line="22"/>
         <source>Choose when the Focused animation plays, and on which part of the window.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="83"/>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="100"/>
+        <source>What is new</source>
+        <comment>@action:button opens the release history</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="84"/>
+        <source>Unseen release notes</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

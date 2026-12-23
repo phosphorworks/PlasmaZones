@@ -17,7 +17,7 @@ pre-commit:
   commands:
     json-schema:
       # Explicit per-type globs mirroring tools/validate-json-schemas.py's
-      # SCHEMA_MAP, plus the app's schema directory and the pin file that picks
+      # SCHEMA_MAP, plus the pin file that picks
       # the phosphor-libs commit the shared schemas come from and the shader
       # packs commit, so editing a schema or bumping a pin re-checks its data,
       # and the gate script and its tree finders, so a change to its rules is
@@ -26,7 +26,6 @@ pre-commit:
       # NOT match reliably in lefthook's matcher, so the paths are enumerated.
       glob:
         - "cmake/PlasmaZonesDependencies.cmake"
-        - "plasmazones/data/schemas/*.json"
         - "plasmazones/data/whatsnew.json"
         - "plasmazones/data/placement-hosts/*.json"
         - "tools/validate-json-schemas.py"

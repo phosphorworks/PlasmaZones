@@ -33,11 +33,14 @@ qt_add_qml_module(plasmazones_control_module_qml
         qml/KWinDesktopShortcutsSection.qml
         qml/RenderingSection.qml
 )
-# The compiler of this QML reads the types of org.phosphor.control from
-# qml_install/ (IMPORT_PATH above), so that module is built first.
-if(TARGET PhosphorControlQmlSharedplugin)
-    add_dependencies(plasmazones_control_module_qml PhosphorControlQmlSharedplugin)
-endif()
+# The compiler of this QML reads the types of org.phosphor.control and
+# Phosphor.Design from qml_install/ (IMPORT_PATH above), so those modules are
+# built first.
+foreach(_pz_qml_shared IN ITEMS PhosphorControlQmlSharedplugin PhosphorDesignQmlSharedplugin)
+    if(TARGET ${_pz_qml_shared})
+        add_dependencies(plasmazones_control_module_qml ${_pz_qml_shared})
+    endif()
+endforeach()
 # The type registration includes the header of each type by its file name.
 target_include_directories(plasmazones_control_module_qml PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -86,6 +89,7 @@ file(GLOB _pz_module_ts CONFIGURE_DEPENDS
 list(FILTER _pz_module_ts EXCLUDE REGEX "_en\\.ts$")
 phosphor_add_control_module_metadata(plasmazones_control_module
     METADATA ${CMAKE_CURRENT_SOURCE_DIR}/plasmazones-module.json
+    VERSION ${PROJECT_VERSION}
     TS_FILES ${_pz_module_ts}
     UNFINISHED)
 

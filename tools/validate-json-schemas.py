@@ -3,9 +3,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Validate bundled data JSON against the committed JSON Schemas.
 
-The schemas live in three trees: data/schemas/ in phosphor-libs holds the
-shared contracts, data/schemas/ in phosphor-engine-libs the layout and
-scrolling-template files', and plasmazones/data/schemas/ the app-only ones. Both library trees are the commits
+The schemas live in two trees: `data/schemas/` and
+`libs/phosphor-fsloader/schemas/` in phosphor-libs hold the shared contracts,
+and `data/schemas/` in phosphor-engine-libs holds the layout and
+scrolling-template files'. Both library trees are the commits
 cmake/PlasmaZonesDependencies.cmake pins, found by
 tools/pinned_phosphor_libs.py (PHOSPHOR_LIBS_DIR and PHOSPHOR_ENGINE_LIBS_DIR
 override them with local checkouts), and a SCHEMA_MAP key written
@@ -94,7 +95,7 @@ SCHEMA_MAP: dict[str, list[str]] = {
     "phosphor-libs:data/schemas/shader-metadata.schema.json": ["shader-packs:packs/overlay/*/metadata.json"],
     "phosphor-libs:data/schemas/surface-metadata.schema.json": ["shader-packs:packs/surface/*/metadata.json"],
     "phosphor-libs:data/schemas/pointer-metadata.schema.json": ["shader-packs:packs/pointer/*/metadata.json"],
-    "plasmazones/data/schemas/whatsnew.schema.json": ["plasmazones/data/whatsnew.json"],
+    "phosphor-libs:libs/phosphor-fsloader/schemas/whatsnew.schema.json": ["plasmazones/data/whatsnew.json"],
     "phosphor-libs:data/schemas/host-descriptor.schema.json": ["plasmazones/data/placement-hosts/*.json"],
 }
 

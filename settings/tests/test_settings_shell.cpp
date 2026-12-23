@@ -37,16 +37,21 @@
 #include "appstate/whatsnewhistory.h"
 #include "appstate/windowgeometry.h"
 #include "common/engineruntimenamespace.h"
+#include "version.h"
 
 #include <PhosphorConfig/IBackend.h>
 #include <PhosphorConfig/JsonBackend.h>
 #include <PhosphorControl/ApplicationController.h>
+#include <PhosphorControl/ModuleMetadata.h>
 #include <PhosphorControl/PageRegistry.h>
 #include <PhosphorControl/SearchController.h>
 #include <PhosphorControl/SearchEntry.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include <PhosphorEngineRuntime/ConfigKeys.h>
+#include <PhosphorFsLoader/ReleaseNotes.h>
 
+#include <QLocale>
+#include <QUrl>
 #include <memory>
 
 using namespace PlasmaZones;
@@ -73,18 +78,9 @@ bool hasSignal(const QMetaObject& meta, const QByteArray& name)
     return false;
 }
 
-QJsonObject release(const QString& version)
+QString bundledWhatsNewPath()
 {
-    return QJsonObject{{QStringLiteral("version"), version}};
-}
-
-QStringList versions(const QVariantList& entries)
-{
-    QStringList out;
-    for (const QVariant& entry : entries) {
-        out << entry.toMap().value(QStringLiteral("version")).toString();
-    }
-    return out;
+    return QStringLiteral(P_SOURCE_DIR "/plasmazones/data/whatsnew.json");
 }
 
 QStringList requiredProperties(const QString& qml)
@@ -134,157 +130,228 @@ class TestSettingsShell : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
-    /// markSeen stores the newest version once, and then nothing is unseen.
-    /// The baseline and the marks stay as they were at the start.
-    void whatsNew_markSeen_storesTheNewestOnce()
+    /// Fresh install loads the bundled whatsnew.json cleanly, clamps unreleased
+    /// entries, and seeds state silently so no unseen badge shows.
+    void whatsNew_loadsBundledReleasesAndSeedsFreshInstallSilently()
     {
-        WhatsNew whatsNew({QVariantList{QVariantMap{{QStringLiteral("version"), QStringLiteral("4.0.0")}},
-                                        QVariantMap{{QStringLiteral("version"), QStringLiteral("3.10.0")}}},
-                           QStringLiteral("3.9.0"), 2, QStringLiteral("4.0.0")});
-        QSignalSpy spy(&whatsNew, &WhatsNew::hasUnseenChanged);
-        QVERIFY(whatsNew.hasUnseen());
-        whatsNew.markSeen();
-        QCOMPARE(spy.count(), 1);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString statePath = dir.filePath(QStringLiteral("state/whatsnew.json"));
+
+        WhatsNew whatsNew(PhosphorFsLoader::ReleaseNotesStoreOptions{
+            .stateFilePath = statePath,
+            .releaseFilePath = bundledWhatsNewPath(),
+            .appVersion = QStringLiteral("3.6.4"),
+        });
+        QVERIFY(!whatsNew.failed());
+        QVERIFY(!whatsNew.releases().isEmpty());
+        QCOMPARE(whatsNew.latestVersion(), QStringLiteral("3.6.4"));
+        QCOMPARE(whatsNew.lastSeenVersion(), QStringLiteral("3.6.4"));
         QVERIFY(!whatsNew.hasUnseen());
-        QCOMPARE(whatsNew.lastSeenVersion(), QStringLiteral("4.0.0"));
-        QCOMPARE(QSettings().value(ConfigDefaults::settingsAppLastSeenWhatsNewVersionKey()).toString(),
-                 QStringLiteral("4.0.0"));
-        QCOMPARE(whatsNew.baselineVersion(), QStringLiteral("3.9.0"));
-        QCOMPARE(whatsNew.unseenReleaseCount(), 2);
-        whatsNew.markSeen();
-        QCOMPARE(spy.count(), 1);
-        // A history with no entry has nothing to mark.
-        WhatsNew empty({{}, QString(), 0, QStringLiteral("4.0.0")});
-        QSignalSpy emptySpy(&empty, &WhatsNew::hasUnseenChanged);
-        QVERIFY(!empty.hasUnseen());
-        empty.markSeen();
-        QCOMPARE(emptySpy.count(), 0);
+        QCOMPARE(whatsNew.unseenCount(), 0);
+        QVERIFY(QFile::exists(statePath));
+        for (const QVariant& entry : whatsNew.releases()) {
+            QVERIFY(!entry.toMap().value(QStringLiteral("unseen")).toBool());
+        }
     }
 
-    /// An entry newer than the app is left out, and an app version that does
-    /// not parse keeps every entry.
-    void whatsNewHistory_leavesOutNewerReleases()
+    /// prepareForOpen() snapshots unseen releases for the open dialog while
+    /// immediately marking the latest release as seen so app-level badges clear.
+    void whatsNew_prepareForOpen_preservesSnapshotAndPersistsMarkSeen()
     {
-        const QJsonArray releases{release(QStringLiteral("4.1.0")), release(QStringLiteral("4.0.0")),
-                                  release(QStringLiteral("3.9.0"))};
-        QCOMPARE(versions(whatsNewHistory(releases, QString(), QStringLiteral("4.0.0")).entries),
-                 (QStringList{QStringLiteral("4.0.0"), QStringLiteral("3.9.0")}));
-        QCOMPARE(whatsNewHistory(releases, QString(), QString()).entries.size(), 3);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString statePath = dir.filePath(QStringLiteral("whatsnew.json"));
+        {
+            QFile stateFile(statePath);
+            QVERIFY(stateFile.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            stateFile.write(R"({"lastSeenVersion":"3.6.3","lastNotifiedVersion":"3.6.3"})");
+        }
+
+        WhatsNew whatsNew(PhosphorFsLoader::ReleaseNotesStoreOptions{
+            .stateFilePath = statePath,
+            .releaseFilePath = bundledWhatsNewPath(),
+            .appVersion = QStringLiteral("3.7.0"),
+        });
+        QVERIFY(!whatsNew.failed());
+        QVERIFY(whatsNew.hasUnseen());
+        QCOMPARE(whatsNew.unseenCount(), 2);
+        QCOMPARE(whatsNew.latestVersion(), QStringLiteral("3.7.0"));
+        QCOMPARE(whatsNew.lastSeenVersion(), QStringLiteral("3.6.3"));
+
+        QSignalSpy unseenSpy(&whatsNew, &WhatsNew::hasUnseenChanged);
+        whatsNew.prepareForOpen();
+        QCOMPARE(unseenSpy.count(), 1);
+        QVERIFY(!whatsNew.hasUnseen());
+        QCOMPARE(whatsNew.unseenCount(), 0);
+        QCOMPARE(whatsNew.lastSeenVersion(), QStringLiteral("3.7.0"));
+
+        // The snapshot stays marked unseen for the currently open dialog.
+        const QVariantList openSnapshot = whatsNew.releases();
+        QVERIFY(openSnapshot.size() >= 3);
+        QCOMPARE(openSnapshot.at(0).toMap().value(QStringLiteral("version")).toString(), QStringLiteral("3.7.0"));
+        QVERIFY(openSnapshot.at(0).toMap().value(QStringLiteral("unseen")).toBool());
+        QCOMPARE(openSnapshot.at(1).toMap().value(QStringLiteral("version")).toString(), QStringLiteral("3.6.4"));
+        QVERIFY(openSnapshot.at(1).toMap().value(QStringLiteral("unseen")).toBool());
+        QCOMPARE(openSnapshot.at(2).toMap().value(QStringLiteral("version")).toString(), QStringLiteral("3.6.3"));
+        QVERIFY(!openSnapshot.at(2).toMap().value(QStringLiteral("unseen")).toBool());
+
+        // Re-opening refreshes the snapshot so previously seen releases lose
+        // their unseen badges, and markSeen() is idempotent.
+        QSignalSpy releasesSpy(&whatsNew, &WhatsNew::releasesChanged);
+        whatsNew.prepareForOpen();
+        QCOMPARE(unseenSpy.count(), 1);
+        QCOMPARE(releasesSpy.count(), 1);
+        QVERIFY(!whatsNew.releases().isEmpty());
+        QVERIFY(!whatsNew.releases().at(0).toMap().value(QStringLiteral("unseen")).toBool());
+
+        // A fresh instance reads the persisted state file.
+        WhatsNew reloaded(PhosphorFsLoader::ReleaseNotesStoreOptions{
+            .stateFilePath = statePath,
+            .releaseFilePath = bundledWhatsNewPath(),
+            .appVersion = QStringLiteral("3.7.0"),
+        });
+        QVERIFY(!reloaded.hasUnseen());
+        QCOMPARE(reloaded.lastSeenVersion(), QStringLiteral("3.7.0"));
     }
 
-    /// Newest first, by version number, with the versions that do not parse
-    /// last in their order.
-    void whatsNewHistory_sortsNewestFirst()
+    /// One-time migration reads the legacy QSettings key only when the shared
+    /// JSON state file does not exist yet.
+    void whatsNew_legacyQSettingsMigration_runsOnce()
     {
-        const QJsonArray releases{release(QStringLiteral("3.9.0")), release(QStringLiteral("x")),
-                                  release(QStringLiteral("4.0.0")), release(QStringLiteral("y")),
-                                  release(QStringLiteral("3.10.0"))};
-        QCOMPARE(versions(whatsNewHistory(releases, QString(), QStringLiteral("5.0.0")).entries),
-                 (QStringList{QStringLiteral("4.0.0"), QStringLiteral("3.10.0"), QStringLiteral("3.9.0"),
-                              QStringLiteral("x"), QStringLiteral("y")}));
+        QSettings().clear();
+        QSettings().setValue(ConfigDefaults::settingsAppLastSeenWhatsNewVersionKey(), QStringLiteral("3.6.3"));
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString statePath = dir.filePath(QStringLiteral("whatsnew.json"));
+
+        QCOMPARE(readLegacyWhatsNewSeedVersion(statePath), QStringLiteral("3.6.3"));
+
+        WhatsNew migrated(PhosphorFsLoader::ReleaseNotesStoreOptions{
+            .stateFilePath = statePath,
+            .releaseFilePath = bundledWhatsNewPath(),
+            .appVersion = QStringLiteral("3.7.0"),
+            .legacySeedVersion = readLegacyWhatsNewSeedVersion(statePath),
+        });
+        QVERIFY(!migrated.failed());
+        QVERIFY(migrated.hasUnseen());
+        QCOMPARE(migrated.lastSeenVersion(), QStringLiteral("3.6.3"));
+        QCOMPARE(migrated.unseenCount(), 2);
+        QVERIFY(QFile::exists(statePath));
+
+        migrated.markSeen();
+        QVERIFY(!migrated.hasUnseen());
+
+        // Once the JSON state file exists, QSettings is ignored even if it
+        // still holds an older version.
+        QSettings().setValue(ConfigDefaults::settingsAppLastSeenWhatsNewVersionKey(), QStringLiteral("3.6.0"));
+        QCOMPARE(readLegacyWhatsNewSeedVersion(statePath), QString());
+
+        WhatsNew afterMigration(PhosphorFsLoader::ReleaseNotesStoreOptions{
+            .stateFilePath = statePath,
+            .releaseFilePath = bundledWhatsNewPath(),
+            .appVersion = QStringLiteral("3.7.0"),
+            .legacySeedVersion = readLegacyWhatsNewSeedVersion(statePath),
+        });
+        QVERIFY(!afterMigration.hasUnseen());
+        QCOMPARE(afterMigration.lastSeenVersion(), QStringLiteral("3.7.0"));
+        QSettings().clear();
     }
 
-    /// The entries after the baseline are new to the user. With no baseline,
-    /// none is.
-    void whatsNewHistory_marksTheEntriesAfterTheBaseline()
+    /// reloadState() picks up cross-process markSeen() written to the shared
+    /// state file.
+    void whatsNew_reloadState_picksUpCrossProcessMarkSeen()
     {
-        const QJsonArray releases{release(QStringLiteral("4.0.0")), release(QStringLiteral("3.10.0")),
-                                  release(QStringLiteral("3.9.0"))};
-        const WhatsNewHistory history = whatsNewHistory(releases, QStringLiteral("3.9.0"), QStringLiteral("4.0.0"));
-        QCOMPARE(history.unseenReleaseCount, 2);
-        QCOMPARE(history.baselineVersion, QStringLiteral("3.9.0"));
-        QCOMPARE(history.appVersion, QStringLiteral("4.0.0"));
-        QVERIFY(history.entries.at(0).toMap().value(QStringLiteral("unseen")).toBool());
-        QVERIFY(history.entries.at(1).toMap().value(QStringLiteral("unseen")).toBool());
-        QVERIFY(!history.entries.at(2).toMap().value(QStringLiteral("unseen")).toBool());
-        const WhatsNewHistory first = whatsNewHistory(releases, QString(), QStringLiteral("4.0.0"));
-        QCOMPARE(first.unseenReleaseCount, 0);
-        const WhatsNewHistory broken = whatsNewHistory(releases, QStringLiteral("abc"), QStringLiteral("4.0.0"));
-        QCOMPARE(broken.unseenReleaseCount, 0);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString statePath = dir.filePath(QStringLiteral("whatsnew.json"));
+        {
+            QFile stateFile(statePath);
+            QVERIFY(stateFile.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            stateFile.write(R"({"lastSeenVersion":"3.6.4","lastNotifiedVersion":"3.6.4"})");
+        }
+
+        WhatsNew first(PhosphorFsLoader::ReleaseNotesStoreOptions{
+            .stateFilePath = statePath,
+            .releaseFilePath = bundledWhatsNewPath(),
+            .appVersion = QStringLiteral("3.7.0"),
+        });
+        WhatsNew otherProcess(PhosphorFsLoader::ReleaseNotesStoreOptions{
+            .stateFilePath = statePath,
+            .releaseFilePath = bundledWhatsNewPath(),
+            .appVersion = QStringLiteral("3.7.0"),
+        });
+        QVERIFY(first.hasUnseen());
+        QVERIFY(otherProcess.hasUnseen());
+
+        otherProcess.markSeen();
+        QVERIFY(!otherProcess.hasUnseen());
+        QVERIFY(first.hasUnseen());
+
+        QSignalSpy unseenSpy(&first, &WhatsNew::hasUnseenChanged);
+        QSignalSpy releasesSpy(&first, &WhatsNew::releasesChanged);
+        first.reloadState();
+        QCOMPARE(unseenSpy.count(), 1);
+        QCOMPARE(releasesSpy.count(), 1);
+        QVERIFY(!first.hasUnseen());
+        QCOMPARE(first.lastSeenVersion(), QStringLiteral("3.7.0"));
+        QVERIFY(!first.releases().isEmpty());
+        QVERIFY(!first.releases().at(0).toMap().value(QStringLiteral("unseen")).toBool());
     }
 
-    /// The series, the date and the kind of each highlight.
-    void whatsNewHistory_splitsTheHighlights()
+    /// whatsNewIssueUrl() and openIssue() accept positive ASCII digits and
+    /// reject malformed issue numbers.
+    void whatsNew_issueUrlValidation()
     {
-        QJsonObject obj = release(QStringLiteral("3.4.13"));
-        obj.insert(QStringLiteral("date"), QStringLiteral("2026-01-02"));
-        obj.insert(QStringLiteral("highlights"),
-                   QJsonArray{QStringLiteral("New: a"), QStringLiteral("Fixed: b: c"), QStringLiteral("Changed: d"),
-                              QStringLiteral("Other text"), QStringLiteral(": e")});
-        const QVariantMap entry =
-            whatsNewHistory(QJsonArray{obj, release(QStringLiteral("7"))}, QString(), QStringLiteral("9.0.0"))
-                .entries.at(1)
-                .toMap();
-        QCOMPARE(entry.value(QStringLiteral("series")).toString(), QStringLiteral("3.4"));
-        QCOMPARE(entry.value(QStringLiteral("date")).toString(), QStringLiteral("2026-01-02"));
-        const QVariantList highlights = entry.value(QStringLiteral("highlights")).toList();
-        QCOMPARE(highlights.size(), 5);
-        const auto kindText = [&highlights](int i) {
-            const QVariantMap h = highlights.at(i).toMap();
-            return h.value(QStringLiteral("kind")).toString() + QLatin1Char('|')
-                + h.value(QStringLiteral("text")).toString();
-        };
-        QCOMPARE(kindText(0), QStringLiteral("new|a"));
-        QCOMPARE(kindText(1), QStringLiteral("fixed|b: c"));
-        QCOMPARE(kindText(2), QStringLiteral("changed|d"));
-        QCOMPARE(kindText(3), QStringLiteral("|Other text"));
-        QCOMPARE(kindText(4), QStringLiteral("|: e"));
-        const QVariantMap single =
-            whatsNewHistory(QJsonArray{release(QStringLiteral("7"))}, QString(), QString()).entries.at(0).toMap();
-        QCOMPARE(single.value(QStringLiteral("series")).toString(), QStringLiteral("7"));
+        QCOMPARE(whatsNewIssueUrl(QStringLiteral("163")),
+                 QUrl(QStringLiteral("https://github.com/phosphorworks/PlasmaZones/issues/163")));
+        QCOMPARE(whatsNewIssueUrl(QStringLiteral("1074")),
+                 QUrl(QStringLiteral("https://github.com/phosphorworks/PlasmaZones/issues/1074")));
+        QVERIFY(!whatsNewIssueUrl(QString()).isValid());
+        QVERIFY(!whatsNewIssueUrl(QStringLiteral("0")).isValid());
+        QVERIFY(!whatsNewIssueUrl(QStringLiteral("0163")).isValid());
+        QVERIFY(!whatsNewIssueUrl(QStringLiteral("#163")).isValid());
+        QVERIFY(!whatsNewIssueUrl(QStringLiteral("163/../../pulls")).isValid());
+        QVERIFY(!whatsNewIssueUrl(QStringLiteral("163?x=1")).isValid());
+        QVERIFY(!whatsNewIssueUrl(QStringLiteral("12345678901")).isValid());
+
+        QList<QUrl> opened;
+        WhatsNew whatsNew(PhosphorFsLoader::ReleaseNotesStoreOptions{
+            .releaseFilePath = bundledWhatsNewPath(),
+            .appVersion = QStringLiteral("3.7.0"),
+        });
+        whatsNew.setUrlOpener([&opened](const QUrl& url) {
+            opened.append(url);
+            return true;
+        });
+        QVERIFY(whatsNew.openIssue(QStringLiteral("163")));
+        QVERIFY(!whatsNew.openIssue(QStringLiteral("../163")));
+        QCOMPARE(opened, QList<QUrl>{QUrl(QStringLiteral("https://github.com/phosphorworks/PlasmaZones/issues/163"))});
     }
 
-    /// The release notes of an entry: the announcements first, then the
-    /// other notes, each in the order of the file. A note of a kind that the
-    /// page does not know is a plain note, and a note with no title has an
-    /// empty one. A release with no notes has an empty list.
-    void whatsNewHistory_readsTheNotes()
+    /// Generated plasmazones module metadata parses with Version, AppDirectory,
+    /// ReleaseNotes and IssuesUrl populated for Facet's ModuleReleaseNotes.
+    void moduleMetadata_parsesReleaseNotesFields()
     {
-        QJsonObject obj = release(QStringLiteral("4.0.0"));
-        obj.insert(QStringLiteral("notes"),
-                   QJsonArray{QJsonObject{{QStringLiteral("kind"), QStringLiteral("note")},
-                                          {QStringLiteral("paragraphs"), QJsonArray{QStringLiteral("p1")}}},
-                              QJsonObject{{QStringLiteral("kind"), QStringLiteral("announcement")},
-                                          {QStringLiteral("title"), QStringLiteral("Big news")},
-                                          {QStringLiteral("paragraphs"),
-                                           QJsonArray{QStringLiteral("a1"), QStringLiteral("a2")}}},
-                              QJsonObject{{QStringLiteral("kind"), QStringLiteral("later")},
-                                          {QStringLiteral("title"), QStringLiteral("Odd")},
-                                          {QStringLiteral("paragraphs"), QJsonArray{QStringLiteral("o1")}}}});
-        const WhatsNewHistory history =
-            whatsNewHistory(QJsonArray{obj, release(QStringLiteral("3.9.0"))}, QString(), QStringLiteral("4.0.0"));
-        const QVariantList notes = history.entries.at(0).toMap().value(QStringLiteral("notes")).toList();
-        QCOMPARE(notes.size(), 3);
-        const auto describe = [&notes](int i) {
-            const QVariantMap note = notes.at(i).toMap();
-            return note.value(QStringLiteral("kind")).toString() + QLatin1Char('|')
-                + note.value(QStringLiteral("title")).toString() + QLatin1Char('|')
-                + note.value(QStringLiteral("paragraphs")).toStringList().join(QLatin1Char('/'));
-        };
-        QCOMPARE(describe(0), QStringLiteral("announcement|Big news|a1/a2"));
-        QCOMPARE(describe(1), QStringLiteral("note||p1"));
-        QCOMPARE(describe(2), QStringLiteral("note|Odd|o1"));
-        const QVariant none = history.entries.at(1).toMap().value(QStringLiteral("notes"));
-        QVERIFY(none.isValid());
-        QVERIFY(none.toList().isEmpty());
-    }
+        QFile file(QStringLiteral(P_PLASMAZONES_MODULE_METADATA_JSON));
+        QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(file.fileName()));
+        QJsonParseError parseError;
+        const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &parseError);
+        QCOMPARE(parseError.error, QJsonParseError::NoError);
+        QVERIFY(doc.isObject());
 
-    /// The page opens when the newest release is newer than the last seen
-    /// one, and on a first launch. A newest release above the app does not
-    /// count.
-    void whatsNewHasUnseen_comparesTheNewest()
-    {
-        const QVariantList entries{QVariantMap{{QStringLiteral("version"), QStringLiteral("bad")}},
-                                   QVariantMap{{QStringLiteral("version"), QStringLiteral("3.10.0")}},
-                                   QVariantMap{{QStringLiteral("version"), QStringLiteral("3.9.0")}}};
-        QCOMPARE(latestWhatsNewVersion(entries), QStringLiteral("3.10.0"));
-        QVERIFY(whatsNewHasUnseen(entries, QString(), QStringLiteral("3.10.0")));
-        QVERIFY(whatsNewHasUnseen(entries, QStringLiteral("3.9.0"), QStringLiteral("3.10.0")));
-        QVERIFY(!whatsNewHasUnseen(entries, QStringLiteral("3.10.0"), QStringLiteral("3.10.0")));
-        QVERIFY(!whatsNewHasUnseen(entries, QString(), QStringLiteral("3.9.5")));
-        QVERIFY(whatsNewHasUnseen(entries, QString(), QString()));
-        QVERIFY(!whatsNewHasUnseen({}, QString(), QString()));
-        QCOMPARE(latestWhatsNewVersion({}), QString());
+        QStringList errors;
+        QStringList warnings;
+        const PhosphorControl::ModuleMetadata metadata =
+            PhosphorControl::ModuleMetadata::parse(doc.object(), QLocale::c(), &errors, &warnings);
+        QVERIFY2(errors.isEmpty(), qPrintable(errors.join(QLatin1Char('\n'))));
+        QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join(QLatin1Char('\n'))));
+        QCOMPARE(metadata.id, QStringLiteral("plasmazones"));
+        QCOMPARE(metadata.version, PlasmaZones::VERSION_STRING);
+        QCOMPARE(metadata.appDirectory, QStringLiteral("plasmazones"));
+        QCOMPARE(metadata.releaseNotes, QStringLiteral("phosphor-works/plasmazones/whatsnew.json"));
+        QCOMPARE(metadata.issuesUrl, QStringLiteral("https://github.com/phosphorworks/PlasmaZones/issues"));
     }
 
     void windowGeometry_roundTripsAndFloorsATinySize()
@@ -510,13 +577,19 @@ private Q_SLOTS:
         QSettings().clear();
     }
 
-    /// The window draws no badge of its own, so the sidebar shows the dirty
-    /// badge of each row, and the rows of the simple mode show the edits of
-    /// the hidden pages that they stand for.
-    void mainQml_badgesTheDirtyRows()
+    /// The sidebar draws dirty badges on its own, uses trailingDelegate only
+    /// for the About unseen release badge, and never auto-opens What is new on
+    /// startup.
+    void mainQml_badgesDirtyRowsAndUnseenAboutWithoutAutoOpen()
     {
-        QVERIFY(readSource("settings/qml/Main.qml").contains(QStringLiteral("sidebar.dirtyBadges: true")));
-        QVERIFY(!readSource("settings/qml/Main.qml").contains(QStringLiteral("sidebar.trailingDelegate")));
+        const QString mainQml = readSource("settings/qml/Main.qml");
+        QVERIFY(mainQml.contains(QStringLiteral("sidebar.dirtyBadges: true")));
+        QVERIFY(mainQml.contains(
+            QStringLiteral("sidebar.trailingDelegate: window.whatsNew.hasUnseen ? unseenAboutBadge : null")));
+        QCOMPARE(mainQml.count(QStringLiteral("whatsNewDialog.open(")), 1);
+        QVERIFY(
+            mainQml.contains(QStringLiteral("function showWhatsNew(): void {\n        whatsNewDialog.open();\n    }")));
+        QVERIFY(!mainQml.contains(QStringLiteral("Timer {")));
     }
 
     /// The search of the window lists the shortcut overlay as an action, and
@@ -577,7 +650,7 @@ private Q_SLOTS:
             {QStringLiteral("GlobalSearchField"),
              "settings/qml/components/GlobalSearchField.qml",
              {QStringLiteral("registry"), QStringLiteral("host")}},
-            {QStringLiteral("WhatsNewPage"), "settings/qml/WhatsNewPage.qml", {QStringLiteral("whatsNew")}},
+            {QStringLiteral("WhatsNewDialog"), "settings/qml/dialogs/WhatsNewDialog.qml", {QStringLiteral("whatsNew")}},
             {QStringLiteral("KeyboardShortcutOverlay"),
              "settings/qml/dialogs/KeyboardShortcutOverlay.qml",
              {QStringLiteral("shortcuts")}},
