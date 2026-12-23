@@ -99,8 +99,8 @@ hand-written file list and qmldir changed differently from the source and broke 
 "X is not a type" occurred only in the settings app.
 
 The settings app links no QML module, so that the process has one copy of each, which a control module loaded as a
-plugin can import too. It loads the SHARED form of `Phosphor.Components`, `org.phosphor.zonerendering`,
-`org.phosphor.control`, `org.phosphor.animation` and `org.phosphor.surface` from
+plugin can import too. It loads the SHARED form of `Phosphor.Components`, `Phosphor.Design`,
+`org.phosphor.zonerendering`, `org.phosphor.control`, `org.phosphor.animation` and `org.phosphor.surface` from
 `<libdir>/phosphor-works/plasmazones/qml`, which the settings host adds to its import path. When PlasmaZones links an installed
 phosphor-libs, the modules of phosphor-libs come from Qt's QML path. The daemon links the static modules with
 `Q_IMPORT_QML_PLUGIN`.

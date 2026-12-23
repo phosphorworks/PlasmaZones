@@ -54,7 +54,7 @@ for r in json.load(sys.stdin).get("rules", []):
         print(" ".join(a.get("type", "") for a in r.get("actions", [])))' "$1"
 }
 layout() { PZ org.phosphor_works.Placement.LayoutRegistry.getLayoutForScreen Virtual-0; }
-osdlines() { dlog "(Preview OSD: layout=|Showing text OSD for layout=)" | wc -l; }
+osdlines() { dlog "Preview OSD: layout=" | wc -l; }
 
 echo "== window rules"
 add "$(rule "$RSNAP" snap "$(app org.pz.rvsnap)" '{"type":"snapToZone","zones":[2]}' 50)"

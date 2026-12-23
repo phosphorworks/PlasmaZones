@@ -226,6 +226,13 @@ int main(int argc, char* argv[])
     QQmlApplicationEngine engine;
     Facet::SettingsHost::addSharedQmlImportDirectory(engine, QStringLiteral(PLASMAZONES_SETTINGS_QML_IMPORT_DIR));
 
+    // The colors of Phosphor.Components: the scheme that the shell of the
+    // desktop publishes, else the palette of this process, both live.
+    if (auto* theme = engine.singletonInstance<QObject*>("Phosphor.Design", "Theme")) {
+        theme->setProperty("scheme", QStringLiteral("system"));
+        theme->setProperty("material", QStringLiteral("solid"));
+    }
+
     auto* localizedContext = new PhosphorLocalizedContext(&engine);
     engine.rootContext()->setContextObject(localizedContext);
     engine.rootContext()->setContextProperty(QStringLiteral("searchController"), &searchController);

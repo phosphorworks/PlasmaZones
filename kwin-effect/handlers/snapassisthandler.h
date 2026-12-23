@@ -80,8 +80,7 @@ public Q_SLOTS:
     void slotSnapAssistThumbnailCacheTrimmed();
 
 private:
-    void captureCandidateThumbnails(const PhosphorProtocol::EmptyZoneList& emptyZones,
-                                    const PhosphorProtocol::SnapAssistCandidateList& candidates, qreal outputScale);
+    void captureCandidateThumbnails(const PhosphorProtocol::SnapAssistCandidateList& candidates, qreal outputScale);
 
     PlasmaZonesEffect* m_effect;
     PhosphorCompositor::PlacementSnapAssistHandler m_shared;

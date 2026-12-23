@@ -50,8 +50,8 @@ private Q_SLOTS:
 
         QPalette pal = qGuiApp->palette();
         pal.setColor(QPalette::Active, QPalette::Highlight, QColor(0x12, 0xAB, 0x34));
-        pal.setColor(QPalette::Active, QPalette::AlternateBase, QColor(0x22, 0x33, 0x44));
-        pal.setColor(QPalette::Active, QPalette::Mid, QColor(0x56, 0x78, 0x9A));
+        pal.setColor(QPalette::Active, QPalette::Window, QColor(0x22, 0x33, 0x44));
+        pal.setColor(QPalette::Active, QPalette::WindowText, QColor(0x56, 0x78, 0x9A));
         pal.setColor(QPalette::Active, QPalette::Text, QColor(0xDE, 0xAD, 0xBE));
         qGuiApp->setPalette(pal);
 
@@ -68,11 +68,11 @@ private Q_SLOTS:
         expectedInactive.setAlpha(::PhosphorZones::ZoneDefaults::InactiveAlpha);
         QCOMPARE(settings.inactiveColor(), expectedInactive);
 
-        // The full resolution contract: borderColor is QPalette::Mid at
-        // ZoneDefaults::BorderAlpha; labelFontColor is QPalette::Text
+        // The full resolution contract: borderColor is
+        // QPalette::WindowText at 28 percent; labelFontColor is QPalette::Text
         // verbatim (no alpha override).
         QColor expectedBorder(0x56, 0x78, 0x9A);
-        expectedBorder.setAlpha(::PhosphorZones::ZoneDefaults::BorderAlpha);
+        expectedBorder.setAlphaF(0.28F);
         QCOMPARE(settings.borderColor(), expectedBorder);
         QCOMPARE(settings.labelFontColor(), QColor(0xDE, 0xAD, 0xBE));
 
@@ -124,8 +124,8 @@ private Q_SLOTS:
 
         QPalette pal = qGuiApp->palette();
         pal.setColor(QPalette::Active, QPalette::Highlight, QColor(0x77, 0x11, 0x99));
-        pal.setColor(QPalette::Active, QPalette::AlternateBase, QColor(0x10, 0x20, 0x30));
-        pal.setColor(QPalette::Active, QPalette::Mid, QColor(0x40, 0x50, 0x60));
+        pal.setColor(QPalette::Active, QPalette::Window, QColor(0x10, 0x20, 0x30));
+        pal.setColor(QPalette::Active, QPalette::WindowText, QColor(0x40, 0x50, 0x60));
         pal.setColor(QPalette::Active, QPalette::Text, QColor(0xE0, 0xE0, 0xE0));
         qGuiApp->setPalette(pal);
 

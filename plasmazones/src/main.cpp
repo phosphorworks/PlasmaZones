@@ -62,6 +62,7 @@
 // Import static QML module for shared components
 Q_IMPORT_QML_PLUGIN(org_phosphor_zonerenderingPlugin)
 Q_IMPORT_QML_PLUGIN(Phosphor_ComponentsPlugin)
+Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
 
 using namespace PlasmaZones;
 

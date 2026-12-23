@@ -15,7 +15,6 @@
 #include "core/platform/supportreport.h"
 #include "host/kwinsurfacepresentation.h"
 #include "host/kwinworkspacehost.h"
-#include "host/plasmasystemosd.h"
 #include "host/plasmazonesapps.h"
 #include "host/shellcheatsheetbridge.h"
 #include "host/waylandidlesource.h"
@@ -76,7 +75,6 @@ Daemon::Daemon(QObject* parent)
     , m_hostSettings(std::make_unique<HostSettings>(m_runtime->settings()))
     , m_workspaceHost(std::make_unique<KWinWorkspaceHost>(m_runtime->shortcutManager(), m_runtime->settings(),
                                                           m_hostSettings.get()))
-    , m_systemOsd(std::make_unique<PlasmaSystemOsd>())
     , m_apps(std::make_unique<PlasmaZonesApps>())
     , m_shellCheatsheet(std::make_unique<ShellCheatsheetBridge>())
 {
@@ -89,7 +87,6 @@ Daemon::Daemon(QObject* parent)
          {&HostSettings::workspacesManageKWinPerOutputChanged, &HostSettings::workspacesRebindKWinShortcutsChanged}) {
         connect(m_hostSettings.get(), changed, m_runtime.get(), &EngineRuntime::workspaceHostPreferencesChanged);
     }
-    m_runtime->setSystemOsd(m_systemOsd.get());
     m_runtime->setHostApps(m_apps.get());
     m_runtime->setShellCheatsheet(m_shellCheatsheet.get());
 
@@ -125,7 +122,6 @@ Daemon::~Daemon()
     // The runtime stops in its own destructor too; release its borrows of the
     // hosts first, which are destroyed before it.
     m_runtime->setWorkspaceHost(nullptr);
-    m_runtime->setSystemOsd(nullptr);
     m_runtime->setHostApps(nullptr);
     m_runtime->setShellCheatsheet(nullptr);
     PhosphorAnimation::QtQuickClockManager::setDefaultManager(nullptr);

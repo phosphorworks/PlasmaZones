@@ -14,22 +14,35 @@
 
 namespace PlasmaZones {
 
-bool PlasmaZonesApps::openSettings()
+namespace {
+bool startInScope(const QString& program, const QStringList& arguments)
 {
     const QProcessEnvironment env = childProcessEnvironment();
     // systemd-run --scope runs the command as a child of this call, so the
-    // environment set here is what the settings app inherits.
+    // environment set here is what the application inherits.
     QProcess scoped;
     scoped.setProgram(QStringLiteral("systemd-run"));
-    scoped.setArguments({QStringLiteral("--user"), QStringLiteral("--scope"), QStringLiteral("plasmazones-settings")});
+    scoped.setArguments(QStringList{QStringLiteral("--user"), QStringLiteral("--scope"), program} + arguments);
     scoped.setProcessEnvironment(env);
     if (scoped.startDetached()) {
         return true;
     }
     QProcess direct;
-    direct.setProgram(QStringLiteral("plasmazones-settings"));
+    direct.setProgram(program);
+    direct.setArguments(arguments);
     direct.setProcessEnvironment(env);
     return direct.startDetached();
+}
+} // namespace
+
+bool PlasmaZonesApps::openSettings()
+{
+    return startInScope(QStringLiteral("plasmazones-settings"), {});
+}
+
+bool PlasmaZonesApps::openDesktopEffects()
+{
+    return startInScope(QStringLiteral("systemsettings"), {QStringLiteral("kcm_kwin_effects")});
 }
 
 bool PlasmaZonesApps::openEditor(const EditorRequest& request)

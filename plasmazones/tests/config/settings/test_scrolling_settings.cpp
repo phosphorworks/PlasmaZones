@@ -599,10 +599,8 @@ private Q_SLOTS:
         QCOMPARE(dropRadius->defaultValue.toInt(), ConfigDefaults::scrollingDropIndicatorBorderRadius());
         QCOMPARE(dropRadius->validator(-5).toInt(), ConfigDefaults::scrollingDropIndicatorBorderRadiusMin());
         QCOMPARE(dropRadius->validator(9999).toInt(), ConfigDefaults::scrollingDropIndicatorBorderRadiusMax());
-        // The radius default is deliberately the zone overlay's, so the drop
-        // highlight and the snap highlight round identically out of the box.
-        // Pinned against the shared constant, not a literal 8, so a change
-        // upstream moves both or fails here.
+        // The highlight takes the place of a window, so it has the radius of a
+        // window and not the one of the zone overlay.
         QCOMPARE(dropRadius->defaultValue.toInt(), int(PhosphorZones::ZoneDefaults::BorderRadius));
 
         // Both colors default EMPTY, which is the "follow the color scheme"

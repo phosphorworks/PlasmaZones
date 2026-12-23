@@ -24,6 +24,7 @@
 #include <PhosphorEngineRuntime/OverlayHelpers.h>
 
 Q_IMPORT_PLUGIN(Phosphor_ComponentsPlugin)
+Q_IMPORT_PLUGIN(Phosphor_DesignPlugin)
 
 using PlasmaZones::collectQmlItemsByName;
 using PlasmaZones::mapVisibleRectToItem;
