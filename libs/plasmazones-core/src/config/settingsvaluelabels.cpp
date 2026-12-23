@@ -48,22 +48,6 @@ const QHash<QString, QHash<QString, QString>>& enumLabelTable()
                      {QStringLiteral("mono-left"), PhosphorI18n::tr("Mono (left)")},
                      {QStringLiteral("mono-right"), PhosphorI18n::tr("Mono (right)")},
                  });
-        // Ten legal tokens, of which the picker offers three. The rest are
-        // reachable only by hand-editing the config, so naming them here is the
-        // only way a reader ever sees what they mean.
-        t.insert(pairKey(CD::shadersAudioGroup(), CD::inputMethodKey()),
-                 {
-                     {QStringLiteral("auto"), PhosphorI18n::tr("Automatic")},
-                     {QStringLiteral("pipewire"), PhosphorI18n::tr("PipeWire")},
-                     {QStringLiteral("pulse"), PhosphorI18n::tr("PulseAudio")},
-                     {QStringLiteral("alsa"), PhosphorI18n::tr("ALSA")},
-                     {QStringLiteral("jack"), PhosphorI18n::tr("JACK")},
-                     {QStringLiteral("sndio"), PhosphorI18n::tr("sndio")},
-                     {QStringLiteral("oss"), PhosphorI18n::tr("OSS")},
-                     {QStringLiteral("portaudio"), PhosphorI18n::tr("PortAudio")},
-                     {QStringLiteral("fifo"), PhosphorI18n::tr("FIFO")},
-                     {QStringLiteral("shmem"), PhosphorI18n::tr("Shared memory")},
-                 });
 
         // ── Window appearance: the three scopes share one token set ──────────
         const QHash<QString, QString> scopeLabels{
@@ -430,18 +414,6 @@ const QHash<QString, ValueDescriptor>& descriptorTable()
 }
 
 } // namespace
-
-QStringList uiChoiceSubset(const QString& group, const QString& key)
-{
-    // Shaders.Audio/InputMethod declares ten legal tokens so a hand-edited
-    // config still resolves to a name in the diff, but the picker offers only
-    // the supported three — the contract configdefaults.h documents. Every
-    // other enum key offers its full legal set.
-    if (group == CD::shadersAudioGroup() && key == CD::inputMethodKey()) {
-        return {QStringLiteral("auto"), QStringLiteral("pipewire"), QStringLiteral("pulse")};
-    }
-    return {};
-}
 
 QString kindName(ValueKind kind)
 {

@@ -15,6 +15,7 @@ For openSUSE Tumbleweed, the release tarball and a build from source, see the
 | Desktop | KDE Plasma 6.7+ on Wayland |
 | Compositor | KWin with OpenGL compositing. The integration runs as a KWin effect. |
 | Vulkan | Vulkan 1.1: the Vulkan loader and a Vulkan driver for the GPU. The PlasmaZones service draws its overlays through Vulkan only, and stops without it. |
+| PipeWire | `libpipewire` 1.0.0+. Native desktop audio capture for audio-reactive shaders and decorations. |
 | Qt | 6.11+ |
 | CMake | 3.23+ |
 | Compiler | C++20 |

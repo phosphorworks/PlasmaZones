@@ -16,9 +16,13 @@
 }:
 
 mkShell {
-  # Inherit every nativeBuildInput / buildInput from the package derivation, so
-  # the shell can build PlasmaZones exactly as the package does.
-  inputsFrom = [ plasmazones ];
+  # Inherit every nativeBuildInput and buildInput from both PlasmaZones and
+  # phosphor-libs so an in-tree configure with PHOSPHOR_LIBS_INSTALLED=OFF
+  # finds libpipewire-0.3 and the other phosphor-libs build inputs.
+  inputsFrom = [
+    plasmazones
+    plasmazones.passthru.phosphorLibs
+  ];
 
   # Developer tools not needed for the build itself:
   packages = [

@@ -99,13 +99,13 @@ void PlasmaZonesEffect::removeWindowDecoration(const QString& windowId, KWin::Ef
         releaseDecorationGl(target, wb.outerPadding);
     }
     m_windowDecorations.erase(it);
-    // The audio-reactive decoration set may have shrunk — re-evaluate whether the
-    // effect's cava instance is still needed. DEFERRED + coalesced: this runs as
-    // the remove-first step of updateWindowDecoration on every focus/snap/rule
-    // refresh, and a synchronous stop() here would block the compositor thread
-    // (cava terminate + waitForFinished) and then respawn when the decoration is
-    // re-added a step later. scheduleEffectAudioSync collapses the remove+readd
-    // to one net decision at event-loop return. Runs unconditionally on every
+    // The audio-reactive decoration set may have shrunk. Re-evaluate whether the
+    // effect's audio capture is still needed. Deferred and coalesced: this runs
+    // as the remove-first step of updateWindowDecoration on every focus, snap,
+    // or rule refresh, and a synchronous stop() here would tear down the
+    // PipeWire stream and then reconnect it when the decoration is re-added a
+    // step later. scheduleEffectAudioSync collapses the remove and re-add to
+    // one net decision at event-loop return. Runs unconditionally on every
     // remove (refresh and genuine teardown), so the run gate stays in sync
     // regardless of whether releaseSurfaceState below skips the FBO erase for a
     // live transition — this function itself has no transition early-return.

@@ -59,7 +59,7 @@ struct CompiledSurfaceBufferPass
     int uBackdropRectLoc = -1;
     int uHasBackdropLoc = -1;
     /// Audio-spectrum locations (surface_audio.glsl): the bar-count int and the
-    /// spectrum sampler. -1 for a buffer pass that never reads the CAVA spectrum
+    /// spectrum sampler. -1 for a buffer pass that never reads the audio spectrum
     /// (the linker drops both). A pass with iAudioSpectrumSizeLoc >= 0 is the
     /// signal that this buffer pass reacts to audio.
     int iAudioSpectrumSizeLoc = -1;
@@ -179,9 +179,9 @@ struct CompiledSurfacePack
     int uHasBackdropLoc = -1;
     /// Audio-spectrum locations (surface_audio.glsl): iAudioSpectrumSize (bar
     /// count int) + the uAudioSpectrum sampler. -1 for a pack that never reads
-    /// the CAVA spectrum (the linker drops both — the common case). A pack with
+    /// the audio spectrum (the linker drops both — the common case). A pack with
     /// iAudioSpectrumSizeLoc >= 0 is audio-reactive at the shader level: it drives
-    /// the per-frame repaint gate (windowSurfaceAnimates) and the bind. The cava
+    /// the per-frame repaint gate (windowSurfaceAnimates) and the bind. The audio
     /// run gate is driven SEPARATELY by the pack's `audio` metadata (see
     /// hasAudioReactiveDecoration), which resolves before a pack's first compile
     /// and so cannot key on this linked location.

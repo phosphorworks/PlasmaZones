@@ -469,55 +469,6 @@ private Q_SLOTS:
                  "the tree fell through to the plain kind, so its diff rows render raw ids");
     }
 
-    /// Every UI-subset token must name a choice its key actually declares —
-    /// a subset that drifts from the schema would silently empty the picker.
-    void uiSubsetTokensAreDeclaredChoices()
-    {
-        const PhosphorConfig::Schema& schema = cachedSettingsSchema();
-        // Accumulate instead of asserting per row so one drifted subset does
-        // not mask the rest.
-        QStringList problems;
-        int checked = 0;
-        for (auto git = schema.groups.constBegin(); git != schema.groups.constEnd(); ++git) {
-            for (const PhosphorConfig::KeyDef& def : git.value()) {
-                const QStringList subset = SettingsValueLabels::uiChoiceSubset(git.key(), def.key);
-                if (subset.isEmpty()) {
-                    continue;
-                }
-                QSet<QString> declared;
-                for (const PhosphorConfig::ChoiceDef& choice : def.choices) {
-                    declared.insert(choice.token);
-                }
-                for (const QString& token : subset) {
-                    if (!declared.contains(token)) {
-                        problems.append(QStringLiteral("%1/%2 subset token \"%3\" is not a declared choice")
-                                            .arg(git.key(), def.key, token));
-                    }
-                }
-                // A subset must actually narrow; equal-or-wider is a mistake.
-                if (subset.size() >= def.choices.size()) {
-                    problems.append(
-                        QStringLiteral("%1/%2 subset does not narrow the choice set").arg(git.key(), def.key));
-                }
-                ++checked;
-            }
-        }
-        problems.sort();
-        QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QLatin1String("\n  "))));
-        QVERIFY2(checked > 0, "no UI subsets found — the walk is broken, not clean");
-    }
-
-    /// The audio input picker offers exactly the supported three backends,
-    /// while all ten stay legal on disk. This is the contract the picker
-    /// migration briefly broke by offering every legal token.
-    void audioInputPickerOffersSupportedSubsetOnly()
-    {
-        using CD = ConfigDefaults;
-        const QStringList subset = SettingsValueLabels::uiChoiceSubset(CD::shadersAudioGroup(), CD::inputMethodKey());
-        QCOMPARE(subset, (QStringList{QStringLiteral("auto"), QStringLiteral("pipewire"), QStringLiteral("pulse")}));
-        QCOMPARE(cachedSettingsSchema().choicesFor(CD::shadersAudioGroup(), CD::inputMethodKey()).size(), 10);
-    }
-
     /// The three "Apply to" pickers of WindowAppearancePage (border, title
     /// bar, opacity/tint) offer the same scopes, so the three scope keys must
     /// declare the identical token set in the identical order. Diverging one

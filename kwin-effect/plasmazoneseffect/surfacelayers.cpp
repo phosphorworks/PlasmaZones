@@ -113,7 +113,7 @@ KWin::GLTexture* PlasmaZonesEffect::renderSurfaceChain(ShaderTransition& transit
 //   surface_capture.cpp    — the fold's INPUT side: target (re)allocation and the raw
 //                            window capture
 //   surface_backdrop.cpp   — captureWindowBackdrop (the scene behind the window)
-//   surface_audio.cpp      — the CAVA spectrum binding
+//   surface_audio.cpp      — the audio spectrum binding
 //   surface_compile.cpp    — pack compilation
 //   surface_gating.cpp     — whether a chain is driven to repaint at all
 //                            (Decorations.Performance), plus windowSurfaceAnimates

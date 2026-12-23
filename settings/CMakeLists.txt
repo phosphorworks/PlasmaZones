@@ -277,13 +277,14 @@ target_link_libraries(plasmazones-settings
 # library of org.phosphor.animation only, for its C++ API. phosphor-libs' own
 # modules come from the system's QML path when PlasmaZones links an installed
 # phosphor-libs (the Nix package).
-set(_pz_settings_shared_qml_modules Phosphor.Components org.phosphor.zonerendering)
+set(_pz_settings_shared_qml_modules Phosphor.Components Phosphor.Design org.phosphor.zonerendering)
 if(NOT PHOSPHOR_LIBS_INSTALLED)
     list(APPEND _pz_settings_shared_qml_modules org.phosphor.control org.phosphor.animation org.phosphor.surface)
 endif()
 # Built before the app, so that the compiler of the app's QML finds their
 # types (IMPORT_PATH above), and a build-tree run finds them in qml_install/.
-foreach(_pz_qml_shared IN ITEMS PhosphorComponentsQmlShared PhosphorZoneRenderingQmlShared
+foreach(_pz_qml_shared IN ITEMS PhosphorComponentsQmlShared PhosphorDesignQmlShared
+                                PhosphorZoneRenderingQmlShared
                                 PhosphorControlQmlShared PhosphorAnimationQmlShared
                                 PhosphorSurfaceQuickQmlShared)
     if(TARGET ${_pz_qml_shared})

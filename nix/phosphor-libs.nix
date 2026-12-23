@@ -24,6 +24,7 @@
   wayland-scanner,
   qt6,
   wayland,
+  pipewire,
   vulkan-headers,
   src,
   version,
@@ -51,6 +52,8 @@ stdenv.mkDerivation {
     qt6.qtsvg
     qt6.qtwayland
     wayland
+    # phosphor-audio captures desktop monitor audio with libpipewire.
+    pipewire
     # Qt declares QVulkanInstance only with the Vulkan headers present.
     vulkan-headers
   ]

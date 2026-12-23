@@ -1510,12 +1510,6 @@
         <translation>Звуковой спектр</translation>
     </message>
     <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="510"/>
-        <source>cava</source>
-        <extracomment>control module metadata: a search keyword of search entry &quot;general#audioSpectrumEnabled&quot;; a search keyword of search entry &quot;general#spectrumBars&quot;; a search keyword of search entry &quot;general#audioNoiseReduction&quot;; a search keyword of search entry &quot;general#audioExtraSmoothing&quot;; a search keyword of search entry &quot;general#audioAutosens&quot;; a search keyword of search entry &quot;general#audioSensitivity&quot;; a search keyword of search entry &quot;general#audioLowerCutoff&quot;; a search keyword of search entry &quot;general#audioHigherCutoff&quot;; a search keyword of search entry &quot;general#audioChannelMode&quot;; a search keyword of search entry &quot;general#audioReverse&quot;; a search keyword of search entry &quot;general#audioMonstercat&quot;; a search keyword of search entry &quot;general#audioWaves&quot;; a search keyword of search entry &quot;general#audioInputMethod&quot;; a search keyword of search entry &quot;general#audioInputSource&quot;</extracomment>
-        <translation>cava</translation>
-    </message>
-    <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="512"/>
         <source>music</source>
         <extracomment>control module metadata: a search keyword of search entry &quot;general#audioSpectrumEnabled&quot;</extracomment>
@@ -1702,27 +1696,15 @@
         <translation>волна</translation>
     </message>
     <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="574"/>
-        <source>Audio backend</source>
-        <extracomment>control module metadata: title of search entry &quot;general#audioInputMethod&quot;</extracomment>
-        <translation>Звуковой движок</translation>
-    </message>
-    <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="576"/>
         <source>pipewire</source>
-        <extracomment>control module metadata: a search keyword of search entry &quot;general#audioInputMethod&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of search entry &quot;general#audioSpectrumEnabled&quot;; a search keyword of search entry &quot;general#audioInputSource&quot;</extracomment>
         <translation>pipewire</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="578"/>
-        <source>pulseaudio</source>
-        <extracomment>control module metadata: a search keyword of search entry &quot;general#audioInputMethod&quot;</extracomment>
-        <translation>pulseaudio</translation>
     </message>
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="580"/>
         <source>capture</source>
-        <extracomment>control module metadata: a search keyword of search entry &quot;general#audioInputMethod&quot;; a search keyword of search entry &quot;general#audioInputSource&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of search entry &quot;general#audioInputSource&quot;</extracomment>
         <translation>захват</translation>
     </message>
     <message>
@@ -4563,6 +4545,12 @@
         <extracomment>control module metadata: a search keyword of search entry &quot;snapping-window-behavior#snappingOverflowFollowWindow&quot;; a search keyword of search entry &quot;tiling-behavior#overflowFollowWindow&quot;; a search keyword of search entry &quot;snapping-simple#snappingOverflowFollowWindow&quot;; a search keyword of search entry &quot;tiling-simple#overflowFollowWindow&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="582"/>
+        <source>audio</source>
+        <extracomment>control module metadata: a search keyword of search entry &quot;general#spectrumBars&quot;; a search keyword of search entry &quot;general#audioNoiseReduction&quot;; a search keyword of search entry &quot;general#audioExtraSmoothing&quot;; a search keyword of search entry &quot;general#audioAutosens&quot;; a search keyword of search entry &quot;general#audioSensitivity&quot;; a search keyword of search entry &quot;general#audioLowerCutoff&quot;; a search keyword of search entry &quot;general#audioHigherCutoff&quot;; a search keyword of search entry &quot;general#audioChannelMode&quot;; a search keyword of search entry &quot;general#audioReverse&quot;; a search keyword of search entry &quot;general#audioMonstercat&quot;; a search keyword of search entry &quot;general#audioWaves&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PhosphorPlacementSettings</name>
@@ -4828,56 +4816,6 @@
         <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="49"/>
         <source>Mono (right)</source>
         <translation>Моно (правый)</translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="56"/>
-        <source>Automatic</source>
-        <translation>Автоматически</translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="57"/>
-        <source>PipeWire</source>
-        <translation>PipeWire</translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="58"/>
-        <source>PulseAudio</source>
-        <translation>PulseAudio</translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="59"/>
-        <source>ALSA</source>
-        <translation>ALSA</translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="60"/>
-        <source>JACK</source>
-        <translation>JACK</translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="61"/>
-        <source>sndio</source>
-        <translation>sndio</translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="62"/>
-        <source>OSS</source>
-        <translation>OSS</translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="63"/>
-        <source>PortAudio</source>
-        <translation>PortAudio</translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="64"/>
-        <source>FIFO</source>
-        <translation>FIFO</translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="65"/>
-        <source>Shared memory</source>
-        <translation>Разделяемая память</translation>
     </message>
     <message>
         <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="70"/>
@@ -10756,21 +10694,6 @@
         <translation>Звуковой спектр</translation>
     </message>
     <message>
-        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/GeneralPage.qml.cpp" line="133"/>
-        <source>Feed audio spectrum data to shaders that support it</source>
-        <translation>Передавать данные звукового спектра шейдерам, которые их поддерживают</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/GeneralPage.qml.cpp" line="140"/>
-        <source>Enable CAVA audio spectrum</source>
-        <translation>Включить звуковой спектр CAVA</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/GeneralPage.qml.cpp" line="152"/>
-        <source>CAVA is not installed. Install the &lt;b&gt;cava&lt;/b&gt; package to enable audio-reactive shader effects.</source>
-        <translation>CAVA не установлена. Установите пакет &lt;b&gt;cava&lt;/b&gt;, чтобы включить звукореактивные эффекты шейдеров.</translation>
-    </message>
-    <message>
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/GeneralPage.qml.cpp" line="173"/>
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/GeneralPage.qml.cpp" line="178"/>
         <source>Spectrum bars</source>
@@ -10909,26 +10832,10 @@
         <translation>Скругляет спектр в мягкие волны</translation>
     </message>
     <message>
-        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/GeneralPage.qml.cpp" line="385"/>
-        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/GeneralPage.qml.cpp" line="390"/>
-        <source>Audio backend</source>
-        <translation>Звуковой движок</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/GeneralPage.qml.cpp" line="387"/>
-        <source>Leave on Automatic unless capture fails with the detected backend</source>
-        <translation>Оставьте значение «Автоматически», если захват не завершается с ошибкой при обнаруженном движке</translation>
-    </message>
-    <message>
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/GeneralPage.qml.cpp" line="400"/>
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/GeneralPage.qml.cpp" line="412"/>
         <source>Audio source</source>
         <translation>Источник звука</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/GeneralPage.qml.cpp" line="402"/>
-        <source>Capture device or monitor source. Keep it set to auto to follow the default output.</source>
-        <translation>Устройство записи или источник мониторинга. Оставьте автоматический выбор, чтобы следовать за выводом по умолчанию.</translation>
     </message>
     <message>
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/GeneralPage.qml.cpp" line="448"/>
@@ -20433,6 +20340,21 @@
     <message>
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/gestures/GesturesPage.qml.cpp" line="60"/>
         <source>Some bound 3-finger or 4-finger swipes or 3-finger pinches overlap KWin defaults for virtual desktops, Overview, and Zoom. Bound gestures override KWin on active screens.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/GeneralPage.qml.cpp" line="130"/>
+        <source>Capture PipeWire audio and feed spectrum data to shaders that support it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/GeneralPage.qml.cpp" line="136"/>
+        <source>Enable audio spectrum</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/GeneralPage.qml.cpp" line="374"/>
+        <source>PipeWire capture node or monitor source. Keep it set to auto to follow the default output.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -859,9 +859,10 @@ void PlasmaZonesEffect::updateWindowDecoration(const QString& windowId, KWin::Ef
     m_windowDecorations.insert(windowId, wb);
 
     // A chain carrying an audio-reactive pack (SurfaceShaderEffect::audio) may
-    // have just appeared — start the effect's cava instance if the audio-viz
-    // toggle is on. DEFERRED + coalesced so this collapses with the remove-first
-    // step's schedule above into one net evaluation (no stop-then-start churn).
+    // have just appeared. Start the effect's audio spectrum provider if the
+    // audio-viz toggle is on. Deferred and coalesced so this collapses with the
+    // remove-first step's schedule above into one net evaluation (no
+    // stop-then-start churn).
     scheduleEffectAudioSync();
 
     // Undecorated→decorated transition: drop any stale focus ramp so

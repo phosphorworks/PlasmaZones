@@ -470,7 +470,7 @@ PlasmaZonesEffect::~PlasmaZonesEffect()
     // the members destroy afterwards.
     ensureGlContextCurrent();
 
-    // Stop the audio-spectrum provider (terminates its cava child process) and
+    // Stop the audio-spectrum provider (closes its PipeWire capture stream) and
     // sever its signal before teardown, so a late spectrumUpdated can't dispatch
     // to onEffectAudioSpectrum against half-destroyed members.
     if (m_audioProvider) {
@@ -480,8 +480,8 @@ PlasmaZonesEffect::~PlasmaZonesEffect()
     // Force the audio run gate off BEFORE the posted-event drain below. Teardown
     // (clearAllDecorations → removeWindowDecoration) posts fresh
     // scheduleEffectAudioSync MetaCalls, and the QEvent::MetaCall drain would run
-    // syncEffectAudioState while decorations still exist — respawning cava moments
-    // before member destruction kills it again. With the toggle forced off,
+    // syncEffectAudioState while decorations still exist, restarting capture moments
+    // before member destruction stops it again. With the toggle forced off,
     // wantRun is false so the drained sync takes the harmless not-wanted branch.
     // Clear the spectrum size too so that branch's `wasLive` is false and it
     // requests no spurious full repaint during shutdown.

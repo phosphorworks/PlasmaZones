@@ -784,7 +784,7 @@ void PlasmaZonesEffect::loadShaderProfileFromDbus()
                                     << "loadShaderProfileFromDbus: tree loaded with" << tree.overriddenPaths().size()
                                     << "overrides — paths=" << tree.overriddenPaths();
                                 // A tree edit can assign or unassign an audio-reactive
-                                // animation pack; re-evaluate the cava run gate so the
+                                // animation pack. Re-evaluate the audio run gate so the
                                 // provider is warm before the first transition needs it.
                                 scheduleEffectAudioSync();
                                 // It can also assign or clear any suppression-owning pack
@@ -1023,8 +1023,8 @@ void PlasmaZonesEffect::fetchAllRulesOnce()
             // the store. Its setter recomputes the OpenFullscreen / ScrollFactor
             // presence gates.
             m_shaderManager.setEffectVerdictRules(std::move(verdictRules));
-            // A rule edit can route transitions to (or away from) an audio-reactive
-            // animation pack via an EffectId payload — re-evaluate the cava run gate.
+            // A rule edit can route transitions to or away from an audio-reactive
+            // animation pack via an EffectId payload. Re-evaluate the audio run gate.
             scheduleEffectAudioSync();
             // The new-state SetOpacity predicate is computed by rebuildAnimationRuleSet
             // (see ShaderTransitionManager::hasOpacityRules) — read it back rather than
@@ -1147,7 +1147,7 @@ void PlasmaZonesEffect::sliceActiveLayoutRulesForUnseededMap()
         m_shaderManager.setRuleAnimationRules(std::move(animationRules));
         removed = true;
         // A dropped rule can be the one routing transitions to an
-        // audio-reactive pack; re-evaluate the cava run gate the same way the
+        // audio-reactive pack. Re-evaluate the audio run gate the same way the
         // admission pass does after its own setRuleAnimationRules. Deferred
         // and coalesced, so pairing it with the callers' later work is safe.
         scheduleEffectAudioSync();

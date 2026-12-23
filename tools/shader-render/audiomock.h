@@ -15,7 +15,7 @@ namespace PlasmaZones::ShaderRender {
 /**
  * @brief Per-frame audio spectrum source for audio-reactive shaders.
  *
- * The runtime pulls a 1D spectrum from CAVA at frame time.  For
+ * The runtime pulls a 1D spectrum from PipeWire at frame time. For
  * deterministic previews, we generate a synthetic spectrum here.
  * Modes:
  *

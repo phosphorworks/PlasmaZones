@@ -10,8 +10,8 @@
 #include <opengl/glshader.h>
 #include <opengl/gltexture.h>
 
-#include <PhosphorAudio/CavaSpectrumProvider.h>
 #include <PhosphorAudio/IAudioSpectrumProvider.h>
+#include <PhosphorAudio/PipeWireSpectrumProvider.h>
 #include <PhosphorRules/Rule.h>
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorEngineRules/ActionParams.h>
@@ -23,9 +23,9 @@
 #include <memory>
 #include <epoxy/gl.h>
 
-// Audio-reactive surface decorations and animation packs (CAVA). The
+// Audio-reactive surface decorations and animation packs (PipeWire). The
 // compositor has no daemon-style audio path, so the effect runs its own
-// CavaSpectrumProvider and feeds the spectrum to audio-reactive decoration
+// PipeWireSpectrumProvider and feeds the spectrum to audio-reactive decoration
 // packs (surface_audio.glsl) and animation packs (the animation family's
 // audio.glsl module, bound from paint_pipeline's transition draw). Split out
 // of surfacelayers.cpp, where the fold itself (which binds the uploaded
@@ -40,6 +40,11 @@ namespace {
 // (onEffectAudioSpectrum). One threshold shared by both so the "still driving"
 // and "was idle" tests are exact complements.
 constexpr qint64 kAudioIdleQuietMs = 200;
+// Monotonic cooldown before retrying PipeWire capture after an error, so
+// repeated focus or decoration syncs do not hammer pw_context_connect while
+// PipeWire is unavailable, and a failing setOptions() reconnect does not
+// immediately retry in the same turn.
+constexpr qint64 kAudioRetryCooldownMs = 5000;
 } // namespace
 
 bool PlasmaZonesEffect::audioActive() const
@@ -66,7 +71,7 @@ bool PlasmaZonesEffect::hasAudioReactiveDecoration() const
     // A decoration entry existing (regardless of shaderApplied, which is set a
     // step later by reconcileDecorationShader) means the window will render this
     // chain — that is the gate; a shaderApplied check here would miss the entry
-    // updateWindowDecoration just inserted and delay cava startup a cycle.
+    // updateWindowDecoration just inserted and delay audio startup a cycle.
     for (auto it = m_windowDecorations.cbegin(); it != m_windowDecorations.cend(); ++it) {
         for (const QString& packId : it->chain) {
             if (m_surfaceShaderRegistry.effect(packId).audio) {
@@ -94,8 +99,8 @@ bool PlasmaZonesEffect::hasAudioReactiveAnimation() const
     // scanned: no built-in default pack declares `audio: true`, so an unset
     // path can never resolve to an audio pack. If a future built-in default
     // ever declares audio, this scan must route through
-    // resolveShaderWithDefault instead of raw overrides or cava never warms
-    // for it.
+    // resolveShaderWithDefault instead of raw overrides or audio capture never
+    // warms for it.
     if (isAudioPack(tree.baseline().effectiveEffectId())) {
         return true;
     }
@@ -130,7 +135,7 @@ void PlasmaZonesEffect::onEffectAudioSpectrum(const QVector<float>& spectrum)
 {
     // Store on the compositor thread; the composite fold uploads it to the GL
     // texture on the next paint (m_audioSpectrumDirty). Skip an identical frame
-    // (cava repeats the last value on a silent track): no upload/repaint churn,
+    // (the analyzer repeats the last value on silence): no upload/repaint churn,
     // and the un-stamped change time lets audioReactiveDriving() settle to idle.
     if (m_audioSpectrum == spectrum) {
         return;
@@ -140,7 +145,7 @@ void PlasmaZonesEffect::onEffectAudioSpectrum(const QVector<float>& spectrum)
     // window)? Only the idle→active EDGE needs a manual kick; steady-state
     // repaints are carried by postPaintScreen's windowSurfaceAnimates loop, which
     // is visibility-gated (isOnCurrentDesktop). Priming every frame would
-    // full-recomposite the screen at the cava framerate even for a minimized or
+    // full-recomposite the screen at the audio framerate even for a minimized or
     // off-desktop audio border — exactly what the visibility gate avoids.
     const bool wasIdle = m_audioSpectrumLastChangeMs < 0 || (now - m_audioSpectrumLastChangeMs) >= kAudioIdleQuietMs;
     m_audioSpectrum = spectrum;
@@ -162,7 +167,7 @@ void PlasmaZonesEffect::scheduleEffectAudioSync()
     m_audioSyncScheduled = true;
     // Defer to event-loop return so a remove-then-readd (focus change removes
     // then re-adds a decoration) or the two async settings replies collapse to
-    // ONE syncEffectAudioState — no blocking cava stop()+respawn on the
+    // ONE syncEffectAudioState — no blocking audio stop()+restart on the
     // synchronous refresh path, and no kill when a decoration is re-added in the
     // same turn. `this` as the context object discards the call if the effect is
     // destroyed before it runs.
@@ -181,31 +186,44 @@ void PlasmaZonesEffect::syncEffectAudioState()
     if (wantRun) {
         if (!m_audioProvider) {
             // Lazily created on first need so a session that never uses an audio
-            // decoration spawns no cava process.
-            auto provider = std::make_unique<PhosphorAudio::CavaSpectrumProvider>();
+            // decoration or animation pack creates no PipeWire capture stream.
+            auto provider = std::make_unique<PhosphorAudio::PipeWireSpectrumProvider>();
             connect(provider.get(), &PhosphorAudio::IAudioSpectrumProvider::spectrumUpdated, this,
                     &PlasmaZonesEffect::onEffectAudioSpectrum);
+            connect(provider.get(), &PhosphorAudio::IAudioSpectrumProvider::errorOccurred, this,
+                    [this](const QString& message) {
+                        // Graceful fallback: clear stale spectrum so visible
+                        // borders settle to static instead of freezing on the
+                        // last pulsed frame, and cool down before retrying.
+                        const bool hadSpectrum = m_audioSpectrumSize > 0;
+                        m_audioSpectrum.clear();
+                        m_audioSpectrumSize = 0;
+                        m_audioSpectrumDirty = false;
+                        m_audioSpectrumLastChangeMs = -1;
+                        m_audioRetryAfterMs = ShaderInternal::shaderClockNowMs() + kAudioRetryCooldownMs;
+                        if (!m_audioUnavailableWarned) {
+                            qCWarning(lcEffect) << "Audio-reactive pack active (decoration or animation) but PipeWire "
+                                                   "capture failed:"
+                                                << message << "(audio-reactive visuals render static)";
+                            m_audioUnavailableWarned = true;
+                        }
+                        if (hadSpectrum && KWin::effects) {
+                            KWin::effects->addRepaintFull();
+                        }
+                    });
             m_audioProvider = std::move(provider);
         }
-        if (!m_audioProvider->isAvailable()) {
-            // Graceful fallback: the pack already renders as a plain static
-            // border when iAudioSpectrumSize stays 0 (no spectrum ever arrives).
-            // Warn ONCE — this path is re-entered on every sync while the audio
-            // pack is present, so an unconditional warn would spam the log.
-            if (!m_audioUnavailableWarned) {
-                qCWarning(lcEffect) << "Audio-reactive pack active (decoration or animation) but cava is not "
-                                       "installed; audio-reactive visuals render static";
-                m_audioUnavailableWarned = true;
-            }
-            return;
-        }
         m_audioProvider->setOptions(m_audioOptions);
-        if (!m_audioProvider->isRunning()) {
+        if (!m_audioProvider->isRunning() && ShaderInternal::shaderClockNowMs() >= m_audioRetryAfterMs) {
             m_audioProvider->start();
-            // Kick one repaint so the first spectrum has a consumer; the
-            // per-window animate loop then keeps the border repainting.
-            if (KWin::effects) {
-                KWin::effects->addRepaintFull();
+            if (m_audioProvider->isRunning()) {
+                m_audioUnavailableWarned = false;
+                m_audioRetryAfterMs = 0;
+                // Kick one repaint so the first spectrum has a consumer; the
+                // per-window animate loop then keeps the border repainting.
+                if (KWin::effects) {
+                    KWin::effects->addRepaintFull();
+                }
             }
         }
         return;
@@ -222,9 +240,10 @@ void PlasmaZonesEffect::syncEffectAudioState()
     m_audioSpectrumSize = 0;
     m_audioSpectrumDirty = false;
     m_audioSpectrumLastChangeMs = -1;
-    // Re-arm the not-installed warning so a later session (cava installed
-    // meanwhile) can report again if it is still missing.
+    // Re-arm the unavailable warning and clear retry cooldown so a later
+    // session retries immediately and reports again if capture still fails.
     m_audioUnavailableWarned = false;
+    m_audioRetryAfterMs = 0;
     // If audio was live, damage the screen once so a visible reactive border
     // repaints to its static (silent) look now. windowSurfaceAnimates returns
     // false the instant audioActive() drops, so without this a pure toggle-off

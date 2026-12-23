@@ -45,12 +45,16 @@ kirigami
 qqc2-desktop-style
 plasma-activities
 
+# Audio
+# Native PipeWire audio capture for phosphor-audio.
+libpipewire
+
 # Rendering
 vulkan-headers
 vulkan-icd-loader
 
 # Test-time tools: xvfb and mesa (llvmpipe) for the tests that need a display
-# or a real GL context, cava and ffmpeg for phosphor-audio. The shader tests'
+# or a real GL context, and ffmpeg for shader-render. The shader tests'
 # glslang is not here: on x86-64 the configure fetches the release
 # cmake/PlasmaZonesDependencies.cmake pins and puts it on those tests' PATH.
 xorg-server-xvfb
@@ -60,7 +64,6 @@ mesa
 # daemon's only backend, and fails on a validation message.
 vulkan-swrast
 vulkan-validation-layers
-cava
 ffmpeg
 
 # Lint: clang ships clang-format; qmlformat comes with qt6-declarative.

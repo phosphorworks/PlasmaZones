@@ -477,6 +477,7 @@ jobs:
             kwin \
             kconfig kconfigwidgets kcmutils kglobalaccel kcolorscheme kirigami \
             plasma-activities \
+            libpipewire \
             vulkan-headers vulkan-icd-loader
 
           # makepkg refuses to run as root.
@@ -614,7 +615,7 @@ jobs:
               'qt6-base' 'qt6-declarative' 'qt6-shadertools' 'qt6-svg'
               'kconfig' 'kconfigwidgets' 'kirigami'
               'kcmutils' 'kglobalaccel' 'kcolorscheme' 'qt6-wayland'
-              'kwin>=6.7.0' 'vulkan-icd-loader'
+              'kwin>=6.7.0' 'libpipewire' 'vulkan-icd-loader'
           )
           makedepends=('cmake' 'extra-cmake-modules' 'qt6-tools' 'ninja' 'kwin' 'wayland' 'vulkan-headers' 'vulkan-icd-loader')
           optdepends=('vulkan-driver: the Vulkan driver for the GPU, which plasmazonesd needs to draw'
@@ -717,7 +718,7 @@ jobs:
               'qt6-base' 'qt6-declarative' 'qt6-shadertools' 'qt6-svg'
               'kconfig' 'kconfigwidgets' 'kirigami'
               'kcmutils' 'kglobalaccel' 'kcolorscheme' 'qt6-wayland'
-              'kwin>=6.7.0' 'vulkan-icd-loader'
+              'kwin>=6.7.0' 'libpipewire' 'vulkan-icd-loader'
           )
           makedepends=('git' 'cmake' 'extra-cmake-modules' 'qt6-tools' 'ninja' 'kwin' 'wayland' 'vulkan-headers' 'vulkan-icd-loader')
           optdepends=('vulkan-driver: the Vulkan driver for the GPU, which plasmazonesd needs to draw'

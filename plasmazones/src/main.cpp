@@ -239,8 +239,8 @@ void restoreInheritedSignalDispositions()
 // incumbent still has to do after Daemon::stop() releases the name. Some of
 // those steps bound their own wait: PersistenceWorker's destructor and
 // PhosphorZones::LayoutComputeService's destructor each wait for a thread,
-// stop() waits for the shader-bake pool, and CavaSpectrumProvider::stop()
-// waits for its process. stop() runs twice, from main() and again from
+// stop() waits for the shader-bake pool, and PipeWireSpectrumProvider::stop()
+// joins its PipeWire thread loop. stop() runs twice, from main() and again from
 // Daemon's destructor, and the pool wait comes before its once-only part, so
 // that wait counts twice. The budget is those bounds added up and rounded up,
 // so it covers the case where each of them runs out. The steps with no bound

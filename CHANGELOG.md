@@ -19,6 +19,19 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`LayoutRegistry.getScreenStates` reports `activeScrollingTemplateId`**: the scrolling template that the
   strip of each screen runs, with the default template when the screen names none.
 
+### Changed
+
+- **Native PipeWire audio spectrum capture**: audio-reactive overlays, window borders, animations, and settings
+  previews now capture desktop audio through `libpipewire` instead of a CAVA child process. You no longer need to
+  install `cava`. All audio smoothing, sensitivity, frequency band, bar count, channel mode, and input source settings
+  stay available.
+
+### Removed
+
+- **`Shaders.Audio/InputMethod` (`audioInputMethod`) setting**: the CAVA audio backend picker and missing-CAVA warning
+  banner are gone because audio capture always uses PipeWire. Existing config files that still hold `InputMethod` load
+  cleanly and ignore the key.
+
 ### Fixed
 
 - **Snap Assist thumbnails on AMD GPUs**: the cards of Snap Assist were empty or showed stripes. The effect exported

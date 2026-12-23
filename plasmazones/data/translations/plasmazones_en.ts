@@ -494,13 +494,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="43"/>
-        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="59"/>
-        <location filename="../../../settings/src/pages/generalpagecontroller.cpp" line="46"/>
-        <source>Automatic</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="49"/>
         <source>Stereo</source>
         <translation type="unfinished"></translation>
@@ -518,51 +511,6 @@
     <message>
         <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="52"/>
         <source>Mono (right)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="60"/>
-        <source>PipeWire</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="61"/>
-        <source>PulseAudio</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="62"/>
-        <source>ALSA</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="63"/>
-        <source>JACK</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="64"/>
-        <source>sndio</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="65"/>
-        <source>OSS</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="66"/>
-        <source>PortAudio</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="67"/>
-        <source>FIFO</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="68"/>
-        <source>Shared memory</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

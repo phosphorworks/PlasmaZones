@@ -2321,23 +2321,24 @@ private:
     /// close / border removal (removeWindowDecoration) to free GPU memory.
     std::unordered_map<QString, SurfaceMultipassState> m_surfaceMultipass;
 
-    // ── Audio-reactive surface decorations (CAVA) ────────────────────────────
-    // The compositor has no daemon-style audio path, so the effect runs its OWN
-    // CavaSpectrumProvider (Qt-Core-only) and uploads the spectrum to a session-
-    // global `bars×1` texture bound as `uAudioSpectrum` (surface_audio.glsl) on
-    // every audio-reactive decoration pass, mirroring the daemon's RGBA8
-    // R-channel layout. A pack opts in purely by including surface_audio.glsl and
-    // reading getBass/audioBar (its compiled iAudioSpectrumSizeLoc then resolves
-    // >= 0). Animation packs share the same texture through their own opt-in
-    // module (packs/animation/shared/audio.glsl) plus an `audio` metadata flag.
-    // Cava is gated by syncEffectAudioState on `enableAudioVisualizer` AND at
-    // least one audio consumer being present — a decorated window carrying an
-    // audio pack, or an audio animation pack assigned where transitions can
-    // resolve it — so capture only spins up when something can actually react.
+    // ── Audio-reactive surface decorations (PipeWire) ────────────────────────
+    // The compositor has no daemon-style audio path, so the effect runs its own
+    // PipeWireSpectrumProvider (Qt-Core-only) and uploads the spectrum to a
+    // session-global `bars×1` texture bound as `uAudioSpectrum`
+    // (surface_audio.glsl) on every audio-reactive decoration pass, mirroring
+    // the daemon's RGBA8 R-channel layout. A pack opts in purely by including
+    // surface_audio.glsl and reading getBass/audioBar (its compiled
+    // iAudioSpectrumSizeLoc then resolves >= 0). Animation packs share the same
+    // texture through their own opt-in module (packs/animation/shared/audio.glsl)
+    // plus an `audio` metadata flag. Capture is gated by syncEffectAudioState on
+    // `enableAudioVisualizer` AND at least one audio consumer being present (a
+    // decorated window carrying an audio pack, or an audio animation pack
+    // assigned where transitions can resolve it), so capture only starts when
+    // something can react.
 
-    /// The effect's own CAVA spectrum source. Constructed lazily on first need
+    /// The effect's own audio spectrum source. Constructed lazily on first need
     /// (syncEffectAudioState) so a session that never uses an audio decoration
-    /// or animation pack pays nothing. Owns a `cava` child process while
+    /// or animation pack pays nothing. Owns a PipeWire capture stream while
     /// running.
     std::unique_ptr<PhosphorAudio::IAudioSpectrumProvider> m_audioProvider;
 
@@ -2391,12 +2392,12 @@ private:
     /// inert for both.
     quint64 m_lastSeenStripMotionGeneration = 0;
 
-    /// The daemon's audio-viz master toggle + the full CAVA parameter set,
-    /// pulled via getSetting in loadCachedSettings exactly like
-    /// snapAssistEnabled. The effect's cava run gate ANDs the toggle with an
-    /// audio decoration or an audio animation pack being present; the options
-    /// are applied wholesale in syncEffectAudioState (the provider no-ops on
-    /// an unchanged set and restarts capture at most once per change).
+    /// The daemon's audio-viz master toggle and the full audio spectrum parameter
+    /// set, pulled via getSetting in loadCachedSettings like snapAssistEnabled.
+    /// The effect's audio run gate ANDs the toggle with an audio decoration or an
+    /// audio animation pack being present. syncEffectAudioState applies the
+    /// options wholesale (the provider no-ops on an unchanged set and reconnects
+    /// capture only when the target source changes).
     bool m_enableAudioVisualizer = false;
     PhosphorAudio::SpectrumOptions m_audioOptions;
 
@@ -2420,19 +2421,24 @@ private:
     /// Coalescing latch for scheduleEffectAudioSync: many decoration/settings
     /// callbacks can fire in one event-loop turn (a focus change removes then re-adds
     /// a decoration), and collapsing them to one syncEffectAudioState keeps the
-    /// blocking cava stop()/start() off the synchronous path.
+    /// audio stop()/start() off the synchronous path.
     bool m_audioSyncScheduled = false;
-    /// Warn once, not every sync, when an audio pack wants CAVA but it is not
-    /// installed. Reset on audio teardown so a later install can re-warn.
+    /// Warn once, not every sync, when an audio pack wants PipeWire capture but
+    /// it fails to start. Reset on audio teardown or successful start.
     bool m_audioUnavailableWarned = false;
+    /// Monotonic shader-clock ms before which syncEffectAudioState skips
+    /// PipeWire start() retries after a capture failure. Cleared on successful
+    /// start, teardown, or an inputSource change.
+    qint64 m_audioRetryAfterMs = 0;
 
     /// Deliver a fresh spectrum from m_audioProvider: store it, stamp the change time,
     /// mark the texture dirty, and prime a repaint so audio-reactive borders see it.
     void onEffectAudioSpectrum(const QVector<float>& spectrum);
 
-    /// Start/stop/reconfigure the effect's cava instance to match the run gate
-    /// (m_enableAudioVisualizer && (hasAudioReactiveDecoration() || hasAudioReactiveAnimation())).
-    /// Lazily creates m_audioProvider; prefer scheduleEffectAudioSync from hot callers.
+    /// Start, stop, or reconfigure the effect's audio spectrum provider to match
+    /// the run gate (m_enableAudioVisualizer && (hasAudioReactiveDecoration() ||
+    /// hasAudioReactiveAnimation())). Lazily creates m_audioProvider; prefer
+    /// scheduleEffectAudioSync from hot callers.
     void syncEffectAudioState();
 
     /// Coalesced, deferred syncEffectAudioState: latch plus one queued evaluation, so a
@@ -2478,10 +2484,10 @@ private:
     /// True when an audio-reactive ANIMATION pack (AnimationShaderEffect::
     /// useAudio) is assigned anywhere transitions can resolve it from: the
     /// shader profile tree's baseline or overrides, or an animation rule's
-    /// effectId payload. Keeps cava warm while such a pack is assigned so a
-    /// transition's FIRST frame already has a spectrum — a lazy start at
-    /// transition begin would eat the whole leg in cava spawn latency. Like
-    /// its decoration sibling, reads pack metadata only.
+    /// effectId payload. Keeps audio capture warm while such a pack is assigned
+    /// so a transition's first frame already has a spectrum. A lazy start at
+    /// transition begin would eat the leg in stream startup latency. Like its
+    /// decoration sibling, reads pack metadata only.
     bool hasAudioReactiveAnimation() const;
 
     /// True when audio is live: the toggle is on, the provider is running, and a
@@ -2502,7 +2508,7 @@ private:
     /// (re)allocation leaves the dirty flag set to retry next frame.
     bool ensureAudioSpectrumTexture();
 
-    /// Bind the session-global CAVA spectrum to kSurfaceAudioUnit and push
+    /// Bind the session-global audio spectrum to kSurfaceAudioUnit and push
     /// iAudioSpectrumSize onto the currently-bound @p shader. Pushes size 0 (and binds
     /// nothing) when audio is not live or the pack declares no audio locations, so
     /// getBass*() reads 0 and the pack renders static. Returns true when it bound the
