@@ -77,6 +77,7 @@ Daemon::Daemon(QObject* parent)
                                                           m_hostSettings.get()))
     , m_apps(std::make_unique<PlasmaZonesApps>())
     , m_shellCheatsheet(std::make_unique<ShellCheatsheetBridge>())
+    , m_effectsNotification(&PlasmaZonesApps::openDesktopEffects)
 {
     // The overlay QML loads in start(), after this.
     PhosphorAnimation::QtQuickClockManager::setDefaultManager(&m_clockManager);

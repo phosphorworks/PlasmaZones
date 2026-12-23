@@ -32,6 +32,9 @@ set(plasmazones_daemon_SRCS
     # Dynamic per-monitor workspaces: KWin's side
     host/kwinworkspacehost.cpp
     host/kwinworkspacehost.h
+    # The notification that the KWin effect does not run
+    host/effectsnotification.cpp
+    host/effectsnotification.h
     # The host's own apps (IHostApps): settings and the layout editor
     host/childprocessenvironment.h
     host/plasmazonesapps.cpp

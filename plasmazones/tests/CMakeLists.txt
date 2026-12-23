@@ -2535,6 +2535,16 @@ if(PLASMAZONES_USE_KDE_FRAMEWORKS)
     add_test(NAME test_workspace_controller COMMAND test_workspace_controller)
 endif()
 
+# The notification that the KWin effect does not run: its button opens the
+# Desktop Effects page. The test plays the notification server on its private bus.
+add_executable(test_effects_notification daemon/test_effects_notification.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/effectsnotification.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/effectsnotification.h
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/plasmazonesapps.cpp)
+target_include_directories(test_effects_notification PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
+target_link_libraries(test_effects_notification PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::DBus plasmazones_core)
+add_test(NAME test_effects_notification COMMAND test_effects_notification)
+
 # ─── ABOVE THIS LINE: ADD NEW TESTS ───
 # The shared sweep: a private-bus TEST_LAUNCHER and a per-target XDG sandbox
 # (XDG_{CONFIG,DATA,STATE,CACHE}_HOME in the build tree) for every test of this

@@ -8,7 +8,6 @@
 
 #include "daemon.h"
 #include "common/engineruntimenamespace.h"
-#include "host/plasmazonesapps.h"
 
 #include <PhosphorEngineRuntime/Logging.h>
 #include <PhosphorPlacementDBus/CompositorBridgeAdaptor.h>
@@ -27,10 +26,6 @@
 namespace PlasmaZones {
 
 namespace {
-const QString kNotificationsService = QStringLiteral("org.freedesktop.Notifications");
-const QString kNotificationsPath = QStringLiteral("/org/freedesktop/Notifications");
-const QString kOpenEffectsAction = QStringLiteral("open-effects");
-
 // Locate the installed PlasmaZones KWin effect plugin and read the KWin
 // version embedded in its plugin interface ID. The KWin effect is a compiled
 // C++ plugin; KWin bakes its exact version into the IID it accepts
@@ -100,8 +95,7 @@ void Daemon::warnCompositorBridgeMissing()
     // Compare the effect's build-time KWin version against the running KWin.
     // supportInformation() is the only reliable D-Bus source for KWin's
     // version; query it asynchronously so this degraded startup path never
-    // blocks the daemon's event loop (mirrors the fire-and-forget notification
-    // call in emitBridgeMissingWarning).
+    // blocks the daemon's event loop.
     QDBusMessage req =
         QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/KWin"),
                                        QStringLiteral("org.kde.KWin"), QStringLiteral("supportInformation"));
@@ -153,54 +147,9 @@ void Daemon::emitBridgeMissingWarning(const QString& diagnosis)
                             << "s of startup — window control is dead." << diagnosis;
     }
 
-    // Without a diagnosis the plugin is there, so the usual cause is that the
-    // user turned the effect off. The button then opens the page that turns it on.
-    const bool canEnable = diagnosis.isEmpty();
-    const QString body = canEnable
-        ? PhosphorI18n::tr("The PlasmaZones effect does not run. Make sure that it is on in Desktop Effects.")
-        : diagnosis;
-    QStringList actions;
-    if (canEnable) {
-        actions = {kOpenEffectsAction, PhosphorI18n::tr("Open Desktop Effects")};
-        QDBusConnection::sessionBus().connect(kNotificationsService, kNotificationsPath, kNotificationsService,
-                                              QStringLiteral("ActionInvoked"), this,
-                                              SLOT(onNotificationAction(uint, QString)));
-    }
-
-    // Raise a desktop notification via the freedesktop spec so the user sees
-    // the problem without having to read the journal. A direct method call
-    // (rather than QDBusInterface) keeps this off the main thread's critical
-    // path: QDBusInterface's constructor does a blocking Introspect round-trip,
-    // whereas createMethodCall + asyncCall is genuinely fire-and-forget. A
-    // missing notification server just makes the async call error out, which
-    // is fine. Mirrors the createMethodCall pattern used elsewhere in daemon.
-    QDBusMessage notify = QDBusMessage::createMethodCall(kNotificationsService, kNotificationsPath,
-                                                         kNotificationsService, QStringLiteral("Notify"));
-    notify << QStringLiteral("PlasmaZones") // app_name
-           << 0u // replaces_id
-           << QStringLiteral("org.phosphor_works.PlasmaZones") // app_icon
-           << PhosphorI18n::tr("PlasmaZones cannot move windows") // summary
-           << body // body
-           << actions // actions
-           << QVariantMap() // hints
-           << -1; // timeout (server default)
-    auto* watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(notify), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher* call) {
-        call->deleteLater();
-        const QDBusPendingReply<uint> reply = *call;
-        m_bridgeNotificationId = reply.isError() ? 0 : reply.value();
-    });
-}
-
-void Daemon::onNotificationAction(uint id, const QString& action)
-{
-    // The signal reports the buttons of all applications.
-    if (id == 0 || id != m_bridgeNotificationId || action != kOpenEffectsAction) {
-        return;
-    }
-    if (!PlasmaZonesApps::openDesktopEffects()) {
-        qCWarning(lcDaemon) << "Could not open the Desktop Effects settings";
-    }
+    // Raise a desktop notification too, so the user sees the problem without
+    // having to read the journal.
+    m_effectsNotification.show(diagnosis);
 }
 
 } // namespace PlasmaZones
