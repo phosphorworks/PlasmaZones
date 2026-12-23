@@ -12,6 +12,7 @@
 #pragma once
 
 #include "common/engineruntimenamespace.h"
+#include "host/effectsnotification.h"
 
 #include <PhosphorAnimation/QtQuickClockManager.h>
 
@@ -85,8 +86,6 @@ private:
     void releasePlasmaWorkspaceSubscription();
 
 private Q_SLOTS:
-    /// The button of the notification that emitBridgeMissingWarning shows.
-    void onNotificationAction(uint id, const QString& action);
     /// logind's PrepareForSleep, passed to the runtime.
     void onPrepareForSleep(bool goingToSleep);
     void onPlasmaWorkspaceTargetPropertiesChanged(const QString& interfaceName, const QVariantMap& changedProperties,
@@ -158,8 +157,8 @@ private:
     /// stay silent once it is.
     bool m_shuttingDown = false;
     bool m_aboutToQuitConnected = false;
-    /// The notification that emitBridgeMissingWarning shows, or 0.
-    uint m_bridgeNotificationId = 0;
+    /// The notification that emitBridgeMissingWarning shows.
+    EffectsNotification m_effectsNotification;
 };
 
 } // namespace PlasmaZones
