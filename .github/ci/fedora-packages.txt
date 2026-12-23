@@ -22,6 +22,8 @@ qt6-qtwayland-devel
 wayland-devel
 wayland-protocols-devel
 plasma-wayland-protocols-devel
+# Native PipeWire audio capture for phosphor-audio.
+pipewire-devel
 vulkan-headers
 vulkan-loader-devel
 libepoxy-devel
@@ -44,7 +46,7 @@ systemd-rpm-macros
 # dbus-run-session, which PhosphorTestIsolation runs each test under.
 dbus-daemon
 # Test-time tools: xvfb and Mesa (llvmpipe) for the tests that need a display
-# or a real GL context, cava and ffmpeg for phosphor-audio.
+# or a real GL context, and ffmpeg for shader-render.
 xorg-x11-server-Xvfb
 mesa-dri-drivers
 mesa-libEGL
@@ -53,5 +55,4 @@ mesa-libEGL
 # daemon's only backend, and fails on a validation message.
 mesa-vulkan-drivers
 vulkan-validation-layers
-cava
 ffmpeg-free

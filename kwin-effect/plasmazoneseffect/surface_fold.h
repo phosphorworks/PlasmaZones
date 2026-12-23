@@ -220,7 +220,7 @@ inline bool allocSurfaceTarget(std::unique_ptr<KWin::GLTexture>& tex, std::uniqu
 ///   PER-FRAME — a different value on literally every frame, so a cached fold is
 ///   stale as soon as it is written and there is nothing to key on:
 ///       iTime            continuous seconds
-///       audio spectrum   the live CAVA bars
+///       audio spectrum   the live audio spectrum bars
 ///       uBackdrop        the scene behind the window (and the uHasBackdrop gate and
 ///                        uBackdropRect sub-rect that describe it, which move on their
 ///                        own as the window crosses outputs)

@@ -153,7 +153,7 @@ PlasmaZonesEffect::ShaderBranchOutcome PlasmaZonesEffect::paintShaderTransitionW
         // ANIMATION-transition path (window open/close/move/…): it needs an
         // FBO chain this path does not build. Audio and the user textures ARE
         // wired, in THIS function: the audio bind reuses the effect's own
-        // CavaSpectrumProvider through bindSurfaceAudio, and the user-texture
+        // PipeWireSpectrumProvider through bindSurfaceAudio, and the user-texture
         // loop binds the declared slots and their iTextureResolution entries
         // below.
         //
@@ -958,9 +958,9 @@ PlasmaZonesEffect::ShaderBranchOutcome PlasmaZonesEffect::paintShaderTransitionW
                 shader->setUniform(cached->uTexture0Loc, retargetUTexture0 ? kSurfaceLayerUnit : 0);
             }
             // Audio spectrum (opt-in via the audio.glsl module + metadata
-            // `"audio": true`). Reuses the surface-decoration CAVA
+            // `"audio": true`). Reuses the surface-decoration PipeWire
             // provider and texture: bindSurfaceAudio pushes the bar count
-            // (0 while the visualizer is off or cava is absent, so the
+            // (0 while the visualizer is off or capture is unavailable, so the
             // pack's helpers render static) and binds the spectrum at
             // kSurfaceAudioUnit, clear of this draw's units 0..5.
             if (cached->iAudioSpectrumSizeLoc >= 0 || cached->uAudioSpectrumLoc >= 0) {

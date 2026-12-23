@@ -68,7 +68,7 @@ target_link_libraries(plasmazonesd
         PhosphorWorkspaces::Plasma  # KWin / Plasma workspace backends
         PhosphorShellPatterns::PhosphorShellPatterns  # axis-2 UI-pattern recipes
         PhosphorShortcuts::PhosphorShortcuts  # ShortcutManager / Registry / backends
-        PhosphorAudio::PhosphorAudio  # audio spectrum provider (CAVA)
+        PhosphorAudio::PhosphorAudio  # audio spectrum provider (PipeWire)
         PhosphorSurfaces::PhosphorSurfaces  # managed surface lifecycle (engine, keep-alive)
         # Named directly, not left to plasmazones_core's PUBLIC edge: daemon TUs
         # include <PhosphorSurface/...> and the engine runtime's overlay

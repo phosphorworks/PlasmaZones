@@ -276,7 +276,7 @@ void PlasmaZonesEffect::initRenderingAndRegistries()
                 // `scrolling.view` pack must recompile on the next scroll).
                 m_stripTransition.invalidateShaderCache();
                 // A pack reload can flip a pack's `audio` metadata flag, which
-                // feeds the cava run gate via hasAudioReactiveAnimation().
+                // feeds the audio run gate via hasAudioReactiveAnimation().
                 scheduleEffectAudioSync();
                 // The registry commit is also the FIRST moment (bringup) and
                 // the ONLY moment (pack install/uninstall) a suppression-owning
@@ -361,8 +361,8 @@ void PlasmaZonesEffect::initRenderingAndRegistries()
         // same after its cache clears, for the same reason.
         updateAllDecorations();
         // A pack reload can flip a decoration pack's `audio` metadata flag,
-        // which feeds the cava run gate via hasAudioReactiveDecoration() —
-        // mirror the animation registry's effectsChanged handler above.
+        // which feeds the audio run gate via hasAudioReactiveDecoration(),
+        // mirroring the animation registry's effectsChanged handler above.
         scheduleEffectAudioSync();
     });
 

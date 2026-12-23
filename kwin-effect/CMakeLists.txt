@@ -412,10 +412,11 @@ target_link_libraries(kwin_effect_plasmazones PRIVATE
     # (kwin-effect/pointer). Fourth pack family alongside animations, overlays
     # and surfaces. GPL->LGPL link is fine.
     PhosphorPointer::PhosphorPointer
-    # PhosphorAudio: the CAVA spectrum provider (Qt-Core-only). The effect runs
-    # its OWN CavaSpectrumProvider to feed audio-reactive surface decorations
-    # (border-audio), since the daemon's spectrum is not exported over the
-    # low-frequency D-Bus config channel. GPL->LGPL link is fine.
+    # PhosphorAudio: native PipeWire audio spectrum provider (Qt-Core-only).
+    # The effect runs its own PipeWireSpectrumProvider to feed audio-reactive
+    # surface decorations (border-audio), because the daemon does not export
+    # the spectrum over the low-frequency D-Bus config channel. GPL->LGPL link
+    # is fine.
     PhosphorAudio::PhosphorAudio
     # libepoxy: EGL dma-buf export entry points for snap-assist thumbnail
     # zero-copy delivery (snapassistthumbnailcapture.cpp). Qt6::DBus's

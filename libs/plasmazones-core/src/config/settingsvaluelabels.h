@@ -119,16 +119,6 @@ PLASMAZONES_EXPORT QString kindName(ValueKind kind);
 /// the two halves from drifting apart.
 PLASMAZONES_EXPORT QVariantList allEnumLabels();
 
-/// The tokens a settings PICKER should offer for @p key, when that is a strict
-/// subset of the key's legal values. Empty means offer every declared choice.
-///
-/// Legal-set and UI-set are different contracts: a key can accept values on
-/// disk that the picker deliberately does not offer (the audio input backends
-/// beyond the supported three stay valid for hand-edited configs). The schema
-/// declares what is LEGAL, so the diff can name any stored value; this narrows
-/// what is OFFERED.
-PLASMAZONES_EXPORT QStringList uiChoiceSubset(const QString& group, const QString& key);
-
 /// Every key carrying a declared presentation, as `{group, key}` maps. Exists so
 /// a test can assert each one names a key the schema actually declares — a
 /// mistyped pair would otherwise never match and silently render raw forever.

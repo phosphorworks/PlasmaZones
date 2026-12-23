@@ -469,13 +469,12 @@ void PlasmaZonesEffect::loadCachedSettings()
         m_snapAssistHandler->setEnabled(m_snapAssistFeatureEnabled && m_snapAssistBehaviorEnabled);
     });
     // Audio-reactive surface decorations and animation packs: the same daemon
-    // audio-viz toggle + parameter set that drive the daemon's overlay audio
-    // also drive the effect's own cava instance (syncEffectAudioState ANDs the
-    // toggle with an audio decoration or an audio animation pack being
-    // present). scheduleEffectAudioSync (deferred + coalesced) so the burst of
-    // independent async replies collapses to ONE sync — otherwise an early
-    // enable-reply could start cava on defaults and each later parameter
-    // reply would immediately restart it.
+    // audio-viz toggle and parameter set that drive the daemon's overlay audio
+    // also drive the effect's own audio spectrum provider (syncEffectAudioState
+    // ANDs the toggle with an audio decoration or an audio animation pack being
+    // present). scheduleEffectAudioSync (deferred + coalesced) collapses the
+    // burst of independent async replies to one sync, so an early enable reply
+    // does not start capture on defaults and reconfigure on every later reply.
     loadSettingAsync(QStringLiteral("enableAudioVisualizer"), [this](const QVariant& v) {
         // Type-guard the assignment but still sync, matching loadAudioBool below:
         // the coalesced sync has to run for the replies that DID land.
@@ -484,7 +483,7 @@ void PlasmaZonesEffect::loadCachedSettings()
         }
         scheduleEffectAudioSync();
     });
-    // The full CAVA parameter set (Shaders.Audio), mirrored into
+    // The full audio spectrum parameter set (Shaders.Audio), mirrored into
     // m_audioOptions field by field. getSetting answers an UNKNOWN key with a
     // valid empty-string variant (an older daemon without the key), so each
     // loader type-checks the reply instead of coercing it — a zero/false/
@@ -520,9 +519,9 @@ void PlasmaZonesEffect::loadCachedSettings()
     loadAudioBool(QStringLiteral("audioMonstercat"), &PhosphorAudio::SpectrumOptions::monstercat);
     loadAudioBool(QStringLiteral("audioWaves"), &PhosphorAudio::SpectrumOptions::waves);
     loadAudioBool(QStringLiteral("audioReverse"), &PhosphorAudio::SpectrumOptions::reverse);
-    // The string-backed fields reject an empty reply: legitimate values are
-    // never empty (the schema normalizes them to non-empty canonical forms),
-    // so empty means unknown-key skew and the seeded default stands.
+    // audioChannelMode rejects an empty reply. Its schema normalizes it to a
+    // non-empty canonical form, so empty means unknown-key skew and the seeded
+    // default stands.
     loadSettingAsync(QStringLiteral("audioChannelMode"), [this](const QVariant& v) {
         const QString mode = v.toString();
         if (!mode.isEmpty()) {
@@ -538,24 +537,20 @@ void PlasmaZonesEffect::loadCachedSettings()
         }
         scheduleEffectAudioSync();
     });
-    loadSettingAsync(QStringLiteral("audioInputMethod"), [this](const QVariant& v) {
-        const QString method = v.toString();
-        if (!method.isEmpty()) {
-            m_audioOptions.inputMethod = PhosphorAudio::inputMethodFromSetting(method);
-        }
-        scheduleEffectAudioSync();
-    });
     loadSettingAsync(QStringLiteral("audioInputSource"), [this](const QVariant& v) {
-        // Unlike its two siblings above, inputSource has NO schema normalizer
-        // and EMPTY is a legitimate stored value (CavaSpectrumProvider maps
-        // it to "auto"). Rejecting empty here latched a stale device string
-        // forever once the user cleared the field back to auto — every
-        // subsequent settingsChanged re-delivered the empty value into the
-        // same rejection. Guard on type instead.
+        // Unlike audioChannelMode above, inputSource has no schema normalizer
+        // and empty is a legitimate stored value (PipeWireSpectrumProvider maps
+        // it to "auto"). Rejecting empty here latched a stale target string
+        // forever once the user cleared the field back to auto. Guard on type
+        // instead.
         if (v.typeId() != QMetaType::QString) {
             return;
         }
-        m_audioOptions.inputSource = v.toString();
+        const QString source = v.toString();
+        if (m_audioOptions.inputSource != source) {
+            m_audioOptions.inputSource = source;
+            m_audioRetryAfterMs = 0;
+        }
         scheduleEffectAudioSync();
     });
     loadSettingAsync(QStringLiteral("animationsEnabled"), [this](const QVariant& v) {
