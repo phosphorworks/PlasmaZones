@@ -24,7 +24,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Two layouts have new names**: "BSP" is "Offset Grid", and "Master + Stack" is "Main and Stack", also in its portrait
   and ultrawide forms. The ids stay the same, so your settings still use them.
 - **"Displays" switch in place of "OSD style"**: the switch turns all on-screen displays on or off. The text style, which
-  Plasma drew, is gone. An old settings file still loads, and the displays are then on.
+  Plasma drew, is gone. If you had the style "None", the switch is off. For each other style it is on.
 - **The notification about the KWin effect has a button** that opens Desktop Effects, when the
   effect does not run.
 

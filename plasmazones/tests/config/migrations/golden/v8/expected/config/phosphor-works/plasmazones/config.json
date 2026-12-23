@@ -154,9 +154,9 @@
             "FlashOnSwitch": false,
             "NavigationOsd": true,
             "OsdOnLayoutSwitch": true,
-            "OsdStyle": 1,
             "OverlayDisplayMode": 0,
-            "ShowNumbers": true
+            "ShowNumbers": true,
+            "ShowOsd": true
         },
         "Enabled": true,
         "Gaps": {
@@ -233,5 +233,5 @@
     "_v8SidecarLifted": [
         "{3f2a6c1e-8b4d-4e7a-9c21-5d6e7f8a9b01}"
     ],
-    "_version": 11
+    "_version": 12
 }

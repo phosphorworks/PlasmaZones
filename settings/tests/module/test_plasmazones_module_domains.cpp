@@ -19,6 +19,7 @@
  */
 
 #include "PlasmaZonesModuleHarness.h"
+#include "config/configmigration.h"
 
 #include "common/engineruntimenamespace.h"
 #include "common/hostsettings.h"
@@ -832,7 +833,8 @@ private Q_SLOTS:
         QFETCH(bool, withHost);
         // The file exists, as it does after the first save, so a write would
         // replace it.
-        auto harness = std::make_unique<PlasmaZonesModuleHarness>(QByteArrayLiteral(R"({"_version": 11})"));
+        auto harness = std::make_unique<PlasmaZonesModuleHarness>(QByteArrayLiteral("{\"_version\": ")
+                                                                  + QByteArray::number(ConfigSchemaVersion) + '}');
         QVERIFY2(harness->loaded, qPrintable(harness->error));
         harness->root.setAutoRemove(false);
         const QString rootPath = harness->root.path();
@@ -886,7 +888,8 @@ private Q_SLOTS:
     void closingAfterADiscard_keepsAnotherWritersChange()
     {
         QFETCH(QString, discard);
-        auto harness = std::make_unique<PlasmaZonesModuleHarness>(QByteArrayLiteral(R"({"_version": 11})"));
+        auto harness = std::make_unique<PlasmaZonesModuleHarness>(QByteArrayLiteral("{\"_version\": ")
+                                                                  + QByteArray::number(ConfigSchemaVersion) + '}');
         QVERIFY2(harness->loaded, qPrintable(harness->error));
         harness->root.setAutoRemove(false);
         const QString rootPath = harness->root.path();

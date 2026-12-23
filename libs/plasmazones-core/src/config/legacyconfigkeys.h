@@ -278,6 +278,13 @@ struct LegacyConfigKeys
     P_CONFIG_KEY(v3AssignmentMode, "Mode")
     P_CONFIG_KEY(v3AssignmentLayout, "SnappingLayout")
     P_CONFIG_KEY(v3AssignmentAlgorithm, "TilingAlgorithm")
+
+    // v11 style of the displays (0 None, 1 Text, 2 Preview), at
+    // `Snapping.Effects`, and the switch that takes its place in v12.
+    P_CONFIG_GROUP(v11SnappingGroup, "Snapping")
+    P_CONFIG_KEY(v11EffectsSegment, "Effects")
+    P_CONFIG_KEY(v11OsdStyleKey, "OsdStyle")
+    P_CONFIG_KEY(v12ShowOsdKey, "ShowOsd")
 };
 
 } // namespace PlasmaZones
