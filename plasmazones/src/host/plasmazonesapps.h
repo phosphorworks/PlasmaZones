@@ -26,6 +26,8 @@ public:
     /// daemon's service does not take the settings app with it; started
     /// directly when systemd-run is unavailable.
     bool openSettings() override;
+    /// The Desktop Effects page of System Settings, started in the same way.
+    static bool openDesktopEffects();
     /// plasmazones-editor from PATH, else beside the daemon's binary.
     bool openEditor(const EditorRequest& request) override;
 };

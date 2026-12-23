@@ -20,6 +20,7 @@
 // this the linker drops the init code as dead and the import fails to resolve.
 // The symbol name is the qmldir's `classname` field.
 Q_IMPORT_PLUGIN(Phosphor_ComponentsPlugin)
+Q_IMPORT_PLUGIN(Phosphor_DesignPlugin)
 
 /**
  * @brief Per-zone highlight semantics of the shared ZonePreview.

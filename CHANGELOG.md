@@ -10,6 +10,24 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **The overlays have the look of the design system**: the displays, the layout picker, the zone selector, Snap Assist
+  and the shortcut list use Phosphor.Design. They follow the Plasma color scheme, and the zones keep the colors that
+  you set. The displays are at the bottom of the screen, and an action whose result you see has no display.
+  Their cards have a thin border and no shadow by default. You can add the shadow pack in the decoration settings.
+- **The default zones are thinner**: the fill, the border and the corners of a zone have new defaults. In a light color
+  scheme the default fill is stronger, so that you can read the names over a dark wallpaper. A value that you saved still
+  applies.
+- **The shortcut list shows only actions that have a key**, with a list of the modes that are on.
+- **The names of the shortcuts use sentence case**, such as "Move window left". Your keys do not change.
+- **Two layouts have new names**: "BSP" is "Offset Grid", and "Master + Stack" is "Main and Stack", also in its portrait
+  and ultrawide forms. The ids stay the same, so your settings still use them.
+- **"Displays" switch in place of "OSD style"**: the switch turns all on-screen displays on or off. The text style, which
+  Plasma drew, is gone. An old settings file still loads, and the displays are then on.
+- **The notification about the KWin effect has a button** that opens Desktop Effects, when the
+  effect does not run.
+
 ### Added
 
 - **`Snap.windowResizedItselfInZone`**: the KWin effect reports the size that the client of a snapped window gave

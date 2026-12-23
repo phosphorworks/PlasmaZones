@@ -76,7 +76,6 @@
             }
         },
         "Effects": {
-            "OsdStyle": 1,
             "ShowNumbers": true
         },
         "Enabled": true,

@@ -88,10 +88,6 @@ private Q_SLOTS:
         QVERIFY(ConfigDefaults::dragActivationGraceMs() >= ConfigDefaults::triggerGraceMsMin());
         QVERIFY(ConfigDefaults::dragActivationGraceMs() <= ConfigDefaults::triggerGraceMsMax());
 
-        // Display
-        QVERIFY(ConfigDefaults::osdStyle() >= ConfigDefaults::osdStyleMin());
-        QVERIFY(ConfigDefaults::osdStyle() <= ConfigDefaults::osdStyleMax());
-
         // Appearance
         QVERIFY(ConfigDefaults::activeOpacity() >= ConfigDefaults::activeOpacityMin());
         QVERIFY(ConfigDefaults::activeOpacity() <= ConfigDefaults::activeOpacityMax());

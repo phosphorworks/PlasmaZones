@@ -201,12 +201,12 @@ void ConfigMigration::migrateV1ToV2(QJsonObject& root)
     // ── Snapping.Effects ────────────────────────────────────────────────────
     QJsonObject effects;
     // v1 "EnableBlur" is intentionally not migrated: the blur setting was
-    // retired (no runtime consumer), so the old value is silently dropped.
+    // retired (no runtime consumer), so the old value is silently dropped. The
+    // same holds for v1 "OsdStyle": the displays have one style.
     moveKey(v1Display, QLatin1String("ShowNumbers"), effects, QLatin1String("ShowNumbers"));
     moveKey(v1Display, QLatin1String("FlashOnSwitch"), effects, QLatin1String("FlashOnSwitch"));
     moveKey(v1Display, QLatin1String("ShowOsdOnLayoutSwitch"), effects, QLatin1String("OsdOnLayoutSwitch"));
     moveKey(v1Display, QLatin1String("ShowNavigationOsd"), effects, QLatin1String("NavigationOsd"));
-    moveKey(v1Display, QLatin1String("OsdStyle"), effects, QLatin1String("OsdStyle"));
     moveKey(v1Display, QLatin1String("OverlayDisplayMode"), effects, QLatin1String("OverlayDisplayMode"));
 
     // ── Snapping.ZoneSelector (keys mostly unchanged) ───────────────────────

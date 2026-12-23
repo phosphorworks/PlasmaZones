@@ -88,8 +88,8 @@ private Q_SLOTS:
     /// rules), but the PopupFrame card surfaces — "osd",
     /// "popup.layoutPicker", "popup.zoneSelector", "popup.cheatsheet" —
     /// each ship the same default
-    /// decoration chain (a crisp neutral frame-contrast border + a real,
-    /// theme-tinted drop shadow) that chromes their cards through the
+    /// decoration chain (a crisp neutral frame-contrast border, and no
+    /// shadow) that chromes their cards through the
     /// surface-decoration pipeline. Snap-assist carries its own anchor, not
     /// PopupFrame, so it is left undecorated.
     void testDecorationProfileTree_defaultShipsCardChains()
@@ -104,19 +104,17 @@ private Q_SLOTS:
                  (QStringList{QStringLiteral("osd"), QStringLiteral("popup.layoutPicker"),
                               QStringLiteral("popup.zoneSelector"), QStringLiteral("popup.cheatsheet")}));
 
-        // Every card surface resolves to the same border + theme-tinted shadow.
+        // Every card surface resolves to the same border, with no shadow.
         const QStringList cardSurfaces{QStringLiteral("osd"), QStringLiteral("popup.layoutPicker"),
                                        QStringLiteral("popup.zoneSelector"), QStringLiteral("popup.cheatsheet")};
         for (const QString& path : cardSurfaces) {
             const auto card = tree.resolve(path);
-            QCOMPARE(card.enabledChain(), (QStringList{QStringLiteral("border"), QStringLiteral("shadow")}));
+            QCOMPARE(card.enabledChain(), QStringList{QStringLiteral("border")});
             const auto borderParams = card.effectiveParameters().value(QStringLiteral("border")).toMap();
             QVERIFY2(borderParams.value(QStringLiteral("useThemeNeutral")).toBool(),
                      qPrintable(QStringLiteral("%1 border must derive a neutral theme color").arg(path)));
             QCOMPARE(borderParams.value(QStringLiteral("borderWidth")).toInt(), 1);
-            const auto shadowParams = card.effectiveParameters().value(QStringLiteral("shadow")).toMap();
-            QVERIFY2(shadowParams.value(QStringLiteral("useThemeTint")).toBool(),
-                     qPrintable(QStringLiteral("%1 shadow must tint with the theme background").arg(path)));
+            QCOMPARE(borderParams.value(QStringLiteral("frameContrast")).toDouble(), 0.1);
         }
 
         // Snap-assist stays undecorated (no PopupFrame chrome to replace).
@@ -317,11 +315,10 @@ private Q_SLOTS:
         const auto reread = a.decorationProfileTree();
         QCOMPARE(reread.directOverride(QStringLiteral("window.tiled")).effectiveChain(),
                  QStringList{QStringLiteral("glow")});
-        QCOMPARE(reread.resolve(QStringLiteral("osd")).enabledChain(),
-                 (QStringList{QStringLiteral("border"), QStringLiteral("shadow")}));
+        QCOMPARE(reread.resolve(QStringLiteral("osd")).enabledChain(), QStringList{QStringLiteral("border")});
         Settings b;
         QCOMPARE(b.decorationProfileTree().resolve(QStringLiteral("osd")).enabledChain(),
-                 (QStringList{QStringLiteral("border"), QStringLiteral("shadow")}));
+                 QStringList{QStringLiteral("border")});
     }
 
     /// The write path strips overrides the seed layer regenerates verbatim, so
@@ -379,7 +376,7 @@ private Q_SLOTS:
         QVERIFY(tree.clearOverride(QStringLiteral("osd")));
         a.setDecorationProfileTree(tree);
         QCOMPARE(a.decorationProfileTree().resolve(QStringLiteral("osd")).enabledChain(),
-                 (QStringList{QStringLiteral("border"), QStringLiteral("shadow")}));
+                 QStringList{QStringLiteral("border")});
 
         // Explicitly undecorated: engaged-but-empty chain survives save + a
         // fresh instance without the seed resurrecting.
@@ -393,6 +390,33 @@ private Q_SLOTS:
         Settings b;
         QVERIFY2(b.decorationProfileTree().resolve(QStringLiteral("osd")).enabledChain().isEmpty(),
                  "an explicit empty chain must persist as undecorated");
+    }
+
+    /// An older version had the shadow pack in the default chain. A file from it
+    /// that has parameters and no chain still loads. It gets the current chain,
+    /// and its shadow parameters stay for a user who adds the pack.
+    void testDecorationProfileTree_oldShadowParametersStillLoad()
+    {
+        IsolatedConfigGuard guard;
+
+        QVariantMap params;
+        params.insert(QStringLiteral("border"), QVariantMap{{QStringLiteral("borderWidth"), 2}});
+        params.insert(QStringLiteral("shadow"), QVariantMap{{QStringLiteral("shadowStrength"), 0.95}});
+        PhosphorSurfaceShaders::DecorationProfile old;
+        old.parameters = params;
+        PhosphorSurfaceShaders::DecorationProfileTree tree;
+        tree.setOverride(QStringLiteral("osd"), old);
+        Settings a;
+        a.setDecorationProfileTree(tree);
+        a.save();
+
+        Settings b;
+        const auto osd = b.decorationProfileTree().resolve(QStringLiteral("osd"));
+        QCOMPARE(osd.enabledChain(), QStringList{QStringLiteral("border")});
+        const QVariantMap loaded = osd.effectiveParameters();
+        QCOMPARE(loaded.value(QStringLiteral("border")).toMap().value(QStringLiteral("borderWidth")).toInt(), 2);
+        QCOMPARE(loaded.value(QStringLiteral("shadow")).toMap().value(QStringLiteral("shadowStrength")).toDouble(),
+                 0.95);
     }
 
     /// A parameters-only retune of a seeded surface persists ONLY the
@@ -411,9 +435,9 @@ private Q_SLOTS:
         PhosphorSurfaceShaders::DecorationProfile osd = tree.directOverride(QStringLiteral("osd"));
         QVERIFY(osd.chain.has_value());
         QVariantMap params = osd.effectiveParameters();
-        QVariantMap shadowParams = params.value(QStringLiteral("shadow")).toMap();
-        shadowParams.insert(QStringLiteral("shadowStrength"), 0.95);
-        params.insert(QStringLiteral("shadow"), shadowParams);
+        QVariantMap borderParams = params.value(QStringLiteral("border")).toMap();
+        borderParams.insert(QStringLiteral("frameContrast"), 0.95);
+        params.insert(QStringLiteral("border"), borderParams);
         osd.parameters = params;
         tree.setOverride(QStringLiteral("osd"), osd);
         a.setDecorationProfileTree(tree);
@@ -436,11 +460,11 @@ private Q_SLOTS:
         // A fresh instance resolves the seed chain with the retuned map.
         Settings b;
         const auto resolved = b.decorationProfileTree().resolve(QStringLiteral("osd"));
-        QCOMPARE(resolved.enabledChain(), (QStringList{QStringLiteral("border"), QStringLiteral("shadow")}));
+        QCOMPARE(resolved.enabledChain(), QStringList{QStringLiteral("border")});
         QCOMPARE(resolved.effectiveParameters()
-                     .value(QStringLiteral("shadow"))
+                     .value(QStringLiteral("border"))
                      .toMap()
-                     .value(QStringLiteral("shadowStrength"))
+                     .value(QStringLiteral("frameContrast"))
                      .toDouble(),
                  0.95);
     }
@@ -516,8 +540,7 @@ private Q_SLOTS:
 
         // OSD seed chrome is back; the popup edit stands.
         const auto merged = a.decorationProfileTree();
-        QCOMPARE(merged.resolve(QStringLiteral("osd")).enabledChain(),
-                 (QStringList{QStringLiteral("border"), QStringLiteral("shadow")}));
+        QCOMPARE(merged.resolve(QStringLiteral("osd")).enabledChain(), QStringList{QStringLiteral("border")});
         QCOMPARE(merged.resolve(QStringLiteral("popup.zoneSelector")).enabledChain(),
                  QStringList{QStringLiteral("glow")});
 

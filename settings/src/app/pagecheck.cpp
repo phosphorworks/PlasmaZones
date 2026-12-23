@@ -325,6 +325,10 @@ void checkZoneColors(QQmlApplicationEngine& engine, PhosphorControl::Application
         || zoneColors->property("settingsSource").value<QObject*>() != settings) {
         failures.append(QStringLiteral("the zone previews of %1 do not read the settings of the user").arg(page));
     }
+    QObject* theme = engine.singletonInstance<QObject*>(QStringLiteral("Phosphor.Design"), QStringLiteral("Theme"));
+    if (theme == nullptr || theme->property("scheme").toString() != QLatin1String("system")) {
+        failures.append(QStringLiteral("the zone previews of %1 do not follow the color scheme").arg(page));
+    }
 }
 
 /// Stages an edit on a page of the placement module and discards that page

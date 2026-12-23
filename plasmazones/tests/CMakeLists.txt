@@ -1397,7 +1397,7 @@ add_test(NAME test_zone_shader_item COMMAND test_zone_shader_item)
 # Phosphor.Components imports org.phosphor.animation, so the three QML tests
 # below link its module too (the daemon and the apps link it themselves).
 add_executable(test_zone_preview_highlight ui/zones/test_zone_preview_highlight.cpp)
-target_link_libraries(test_zone_preview_highlight PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick PhosphorComponentsQmlplugin PhosphorAnimation::PhosphorAnimation PhosphorAnimationQmlplugin)
+target_link_libraries(test_zone_preview_highlight PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick PhosphorComponentsQmlplugin PhosphorDesignQmlplugin PhosphorAnimation::PhosphorAnimation PhosphorAnimationQmlplugin)
 add_test(NAME test_zone_preview_highlight COMMAND test_zone_preview_highlight)
 
 # Component-load canary for the shared QML modules PlasmaZones links:
@@ -1410,7 +1410,7 @@ add_test(NAME test_zone_preview_highlight COMMAND test_zone_preview_highlight)
 # org.phosphor.surface STATIC plugin link, the composition the daemon and the
 # settings app rely on, so that link is pinned from this tier too.
 add_executable(test_shared_module_load ui/test_shared_module_load.cpp)
-target_link_libraries(test_shared_module_load PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick PhosphorComponentsQmlplugin PhosphorAnimation::PhosphorAnimation PhosphorAnimationQmlplugin PhosphorZoneRendering::PhosphorZoneRenderingQml PhosphorZoneRenderingQmlplugin PhosphorSurfaceQuick::PhosphorSurfaceQuickQml PhosphorSurfaceQuickQmlplugin)
+target_link_libraries(test_shared_module_load PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick PhosphorComponentsQmlplugin PhosphorDesignQmlplugin PhosphorAnimation::PhosphorAnimation PhosphorAnimationQmlplugin PhosphorZoneRendering::PhosphorZoneRenderingQml PhosphorZoneRenderingQmlplugin PhosphorSurfaceQuick::PhosphorSurfaceQuickQml PhosphorSurfaceQuickQmlplugin)
 add_test(NAME test_shared_module_load COMMAND test_shared_module_load)
 
 # A zone highlight change animates in place: the daemon re-stamps each overlay
@@ -1419,7 +1419,7 @@ add_test(NAME test_shared_module_load COMMAND test_shared_module_load)
 # QML from the resources of the linked PhosphorEngineRuntime (through
 # plasmazones_core), the copy that the daemon loads.
 add_executable(test_zone_overlay_highlight_motion ui/zones/test_zone_overlay_highlight_motion.cpp)
-target_link_libraries(test_zone_overlay_highlight_motion PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick plasmazones_core PhosphorComponentsQmlplugin PhosphorAnimation::PhosphorAnimation PhosphorAnimationQmlplugin PhosphorZoneRendering::PhosphorZoneRenderingQml PhosphorZoneRenderingQmlplugin)
+target_link_libraries(test_zone_overlay_highlight_motion PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick plasmazones_core PhosphorComponentsQmlplugin PhosphorDesignQmlplugin PhosphorAnimation::PhosphorAnimation PhosphorAnimationQmlplugin PhosphorZoneRendering::PhosphorZoneRenderingQml PhosphorZoneRenderingQmlplugin)
 add_test(NAME test_zone_overlay_highlight_motion COMMAND test_zone_overlay_highlight_motion)
 
 # Pins the C++/QML contract the zone selector's cursor hit test depends on:
@@ -1427,7 +1427,7 @@ add_test(NAME test_zone_overlay_highlight_motion COMMAND test_zone_overlay_highl
 # rendered geometry that tracks LayoutCard's aspect-ratio letterboxing. All of
 # it fails silently at runtime — the highlight just stops following the cursor.
 add_executable(test_zone_selector_hit_geometry ui/zones/test_zone_selector_hit_geometry.cpp)
-target_link_libraries(test_zone_selector_hit_geometry PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick PhosphorComponentsQmlplugin PhosphorAnimation::PhosphorAnimation PhosphorAnimationQmlplugin plasmazones_core)
+target_link_libraries(test_zone_selector_hit_geometry PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick PhosphorComponentsQmlplugin PhosphorDesignQmlplugin PhosphorAnimation::PhosphorAnimation PhosphorAnimationQmlplugin plasmazones_core)
 add_test(NAME test_zone_selector_hit_geometry COMMAND test_zone_selector_hit_geometry)
 
 add_executable(test_shader_node_teardown ui/zones/test_shader_node_teardown.cpp)

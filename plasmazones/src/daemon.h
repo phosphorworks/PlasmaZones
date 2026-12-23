@@ -33,7 +33,6 @@ namespace PlasmaZones {
 
 class HostSettings;
 class KWinWorkspaceHost;
-class PlasmaSystemOsd;
 class PlasmaZonesApps;
 class ShellCheatsheetBridge;
 
@@ -86,6 +85,8 @@ private:
     void releasePlasmaWorkspaceSubscription();
 
 private Q_SLOTS:
+    /// The button of the notification that emitBridgeMissingWarning shows.
+    void onNotificationAction(uint id, const QString& action);
     /// logind's PrepareForSleep, passed to the runtime.
     void onPrepareForSleep(bool goingToSleep);
     void onPlasmaWorkspaceTargetPropertiesChanged(const QString& interfaceName, const QVariantMap& changedProperties,
@@ -118,11 +119,10 @@ private:
     // PlasmaZones' own settings, stored through the runtime's Settings.
     std::unique_ptr<HostSettings> m_hostSettings;
 
-    // The host implementations the runtime reads through IWorkspaceHost,
-    // ISystemOsd and IHostApps. Destroyed before the runtime, which stop() has already
+    // The host implementations the runtime reads through IWorkspaceHost
+    // and IHostApps. Destroyed before the runtime, which stop() has already
     // released them from by then.
     std::unique_ptr<KWinWorkspaceHost> m_workspaceHost;
-    std::unique_ptr<PlasmaSystemOsd> m_systemOsd;
     std::unique_ptr<PlasmaZonesApps> m_apps;
     // The Phosphor shell's cheatsheet, over its local socket.
     std::unique_ptr<ShellCheatsheetBridge> m_shellCheatsheet;
@@ -158,6 +158,8 @@ private:
     /// stay silent once it is.
     bool m_shuttingDown = false;
     bool m_aboutToQuitConnected = false;
+    /// The notification that emitBridgeMissingWarning shows, or 0.
+    uint m_bridgeNotificationId = 0;
 };
 
 } // namespace PlasmaZones

@@ -12,6 +12,7 @@
 
 Q_IMPORT_PLUGIN(org_phosphor_zonerenderingPlugin)
 Q_IMPORT_PLUGIN(Phosphor_ComponentsPlugin)
+Q_IMPORT_PLUGIN(Phosphor_DesignPlugin)
 
 /**
  * @brief Every type in Phosphor.Components, and ZoneShaderRenderer from

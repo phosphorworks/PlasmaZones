@@ -33,7 +33,7 @@ and the window resizes to fill that zone.
 </p>
 
 Zones are named regions that you draw in a visual editor. The editor has drag-to-resize, snap-to-grid and mirroring.
-PlasmaZones includes a library of layouts: grids, BSP, master and stack, fibonacci, and portrait, ultrawide and
+PlasmaZones includes a library of layouts: grids, master and stack, fibonacci, and portrait, ultrawide and
 super-ultrawide variants. After a snap, the remaining zones show as thumbnails, so you can put the next window with
 one click. A window can span zones. From the keyboard, `Meta+Ctrl+1` through `Meta+Ctrl+9` snap a window with no
 drag. The snapping mode is inspired by [FancyZones](https://learn.microsoft.com/en-us/windows/powertoys/fancyzones)

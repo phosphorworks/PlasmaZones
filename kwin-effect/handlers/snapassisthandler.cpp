@@ -37,9 +37,9 @@ SnapAssistHandler::SnapAssistHandler(PlasmaZonesEffect* effect, QObject* parent)
         auto* ew = host ? host->effectWindowFor(snap.id) : nullptr;
         return ew ? ew->internalId().toString() : QString();
     });
-    m_shared.setBeforeShowHook([this](const QString&, const PhosphorProtocol::EmptyZoneList& emptyZones,
+    m_shared.setBeforeShowHook([this](const QString&, const PhosphorProtocol::EmptyZoneList&,
                                       const PhosphorProtocol::SnapAssistCandidateList& candidates, qreal outputScale) {
-        captureCandidateThumbnails(emptyZones, candidates, outputScale);
+        captureCandidateThumbnails(candidates, outputScale);
     });
 }
 
@@ -55,8 +55,7 @@ void SnapAssistHandler::asyncShow(const QString& excludeWindowId, const QString&
     m_shared.asyncShow(excludeWindowId, screenId, emptyZones, requireSnappedWindowId);
 }
 
-void SnapAssistHandler::captureCandidateThumbnails(const PhosphorProtocol::EmptyZoneList& emptyZones,
-                                                   const PhosphorProtocol::SnapAssistCandidateList& candidates,
+void SnapAssistHandler::captureCandidateThumbnails(const PhosphorProtocol::SnapAssistCandidateList& candidates,
                                                    qreal outputScale)
 {
     if (!m_capture) {
@@ -71,11 +70,7 @@ void SnapAssistHandler::captureCandidateThumbnails(const PhosphorProtocol::Empty
         });
     }
 
-    int zoneMinAxis = 0;
-    for (const auto& z : emptyZones) {
-        zoneMinAxis = std::max(zoneMinAxis, std::min(z.width, z.height));
-    }
-    const int boxPx = PhosphorEngine::SnapAssist::thumbnailBoxPx(zoneMinAxis, int(candidates.size()), outputScale);
+    const int boxPx = PhosphorEngine::SnapAssist::thumbnailBoxPx(outputScale);
     QVector<SnapAssistThumbnailCapture::Candidate> captureList;
     captureList.reserve(candidates.size());
     for (const auto& c : candidates) {

@@ -90,8 +90,9 @@ then global (`overlay_data.cpp`, also in `libs/phosphor-engine-runtime` of phosp
 `resolvedSystemColor`, not in QML.
 
 The `applySystemColorScheme()` write path that came before the resolver is removed. It set the inactive fill and
-border to `QPalette::Text` @ alpha, which is the same textColor error in C++. The resolver uses `AlternateBase` and
-`Mid` for these roles.
+border to `QPalette::Text` @ alpha, which is the same textColor error in C++. The resolver uses `Window` for
+the fill and `WindowText` at 28 percent for the border. The border is an exception to the table above: a zone is
+over a wallpaper, where a separator color of the scheme can disappear.
 
 **ZoneColorDefaults flavors:** zone cards in a panel (PopupFrame contents, settings previews) use the opaque
 `preview*` flavor. Only zones drawn directly over the desktop use the alpha overlay flavor.

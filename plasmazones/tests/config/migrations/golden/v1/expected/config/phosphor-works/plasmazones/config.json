@@ -125,7 +125,6 @@
             "FlashOnSwitch": false,
             "NavigationOsd": true,
             "OsdOnLayoutSwitch": true,
-            "OsdStyle": 1,
             "OverlayDisplayMode": 0,
             "ShowNumbers": true
         },
