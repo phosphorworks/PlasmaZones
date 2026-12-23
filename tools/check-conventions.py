@@ -701,7 +701,7 @@ def rule_prose(files: list[str]) -> list[Violation]:
             continue
 
         # The Nix recipe, beside its flake, and .github/workflows too: the draft
-        # PKGBUILD pkgdesc is generated in ci.yml, pacman prints it, and this arm used
+        # PKGBUILD pkgdesc is generated in draft-package.yml, pacman prints it, and this arm used
         # to stop at the recipe prefix so those strings were invisible. The other
         # recipes are in the packaging repository, and the recipe-prose rule reads them
         # through the same recipe_prose().
