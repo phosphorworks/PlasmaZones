@@ -119,6 +119,8 @@ jobs:
         done
         test -f result/share/phosphor-works/placement-hosts/plasmazones.json ||
             { echo "::error::the package has no share/phosphor-works/placement-hosts/plasmazones.json"; exit 1; }
+        test -f result/share/phosphor-works/plasmazones/whatsnew.json ||
+            { echo "::error::the package has no share/phosphor-works/plasmazones/whatsnew.json"; exit 1; }
         # Each catalog of the settings app and its modules has a .qm for each
         # language that has a .ts file. The English .ts is the source template,
         # and the build does not compile it.
@@ -131,8 +133,9 @@ jobs:
 
   # ─── JSON Schema: validate every bundled data file, and the packs and
   # curves of the pinned phosphor-shader-packs commit, against the committed
-  # schemas under data/schemas/ in the pinned phosphor-libs tree and
-  # plasmazones/data/schemas/. The script fetches both pinned trees itself
+  # schemas under data/schemas/ and libs/phosphor-fsloader/schemas/ in the
+  # pinned phosphor-libs tree and data/schemas/ in phosphor-engine-libs. The
+  # script fetches both pinned trees itself
   # (tools/pinned_phosphor_libs.py, tools/pinned_shader_packs.py). Runtime
   # validation compiles some of these schema files too (phosphor-fsloader's
   # SchemaValidator via jsoncons); the others are an author-time contract that

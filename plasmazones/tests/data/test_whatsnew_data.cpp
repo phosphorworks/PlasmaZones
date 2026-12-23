@@ -2,19 +2,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Author-time checks on data/whatsnew.json, read straight out of the source
-// tree. The schema covers shape (the New/Changed/Fixed prefix, the version
-// pattern, the ISO date); what it cannot express is the ORDERING invariant the
-// settings dialog depends on. WhatsNewPage reads entry 0 as the newest
-// release, seeds its version rail from that entry's series, and lists series
-// in array order, while whatsNewHistory() (settings/src/appstate) sorts on load. A
-// release appended to the end of the file is therefore correct at runtime but
-// wrong in the file, and the difference is invisible until someone reads the
-// raw JSON. These cases pin both halves: the file is newest-first as written,
-// and every version in it parses as a QVersionNumber so the sort has something
-// to order by.
+// tree. The canonical schema in phosphor-fsloader covers shape (the
+// New/Changed/Fixed prefix, the version pattern, the ISO date); these checks
+// also pin the newest-first ordering invariant and verify that
+// PhosphorFsLoader::loadReleaseNotes() loads the bundled file cleanly.
 
 #include <QtTest>
 
+#include <PhosphorFsLoader/ReleaseNotes.h>
 #include <PhosphorFsLoader/SchemaValidator.h>
 
 #include <QFile>
@@ -27,6 +22,11 @@
 Q_LOGGING_CATEGORY(lcWhatsNewTest, "plasmazones.test.whatsnew")
 
 namespace {
+
+QString canonicalSchemaResource()
+{
+    return QStringLiteral(":/phosphor/schemas/whatsnew.schema.json");
+}
 
 QJsonObject loadWhatsNew()
 {
@@ -51,6 +51,7 @@ class TestWhatsNewData : public QObject
 private Q_SLOTS:
     void parsesAsJson();
     void validatesAgainstSchema();
+    void loadsViaReleaseNotesLoader();
     void versionsAreParseable();
     void releasesAreNewestFirst();
     void versionsAreUnique();
@@ -69,13 +70,29 @@ void TestWhatsNewData::parsesAsJson()
 
 void TestWhatsNewData::validatesAgainstSchema()
 {
-    const auto validator = PhosphorFsLoader::SchemaValidator::fromResource(
-        QStringLiteral(P_SOURCE_DIR "/plasmazones/data/schemas/whatsnew.schema.json"), lcWhatsNewTest());
+    const auto validator = PhosphorFsLoader::SchemaValidator::fromResource(canonicalSchemaResource(), lcWhatsNewTest());
     const auto errors = validator.validate(loadWhatsNew());
     if (errors) {
         PhosphorFsLoader::logSchemaErrors(lcWhatsNewTest(), *errors);
     }
     QVERIFY(!errors);
+}
+
+void TestWhatsNewData::loadsViaReleaseNotesLoader()
+{
+    const PhosphorFsLoader::ReleaseNotesLoadResult loaded = PhosphorFsLoader::loadReleaseNotes(
+        QStringLiteral(P_SOURCE_DIR "/plasmazones/data/whatsnew.json"), QString(), &lcWhatsNewTest());
+    QVERIFY(!loaded.failed);
+    QCOMPARE(loaded.releases.size(), loadWhatsNew().value(QLatin1String("releases")).toArray().size());
+    QVERIFY(!loaded.releases.isEmpty());
+    QCOMPARE(loaded.releases.first().version,
+             loadWhatsNew()
+                 .value(QLatin1String("releases"))
+                 .toArray()
+                 .first()
+                 .toObject()
+                 .value(QLatin1String("version"))
+                 .toString());
 }
 
 void TestWhatsNewData::versionsAreParseable()
@@ -111,9 +128,9 @@ void TestWhatsNewData::versionsAreUnique()
     }
 }
 
-// The dialog badges and filters on the prefix, so a highlight without one
-// renders as a bare bullet that no kind chip can reach. The schema enforces
-// this too; the case is here so a schema relaxed by accident still fails.
+// The view badges and filters on the prefix, so a highlight without one renders
+// as a bare bullet that no kind filter can reach. The schema enforces this too;
+// the case is here so a schema relaxed by accident still fails.
 void TestWhatsNewData::everyHighlightCarriesAKind()
 {
     const auto releases = loadWhatsNew().value(QLatin1String("releases")).toArray();
@@ -169,8 +186,7 @@ void TestWhatsNewData::schemaAcceptsReleaseNotes()
     QJsonParseError error;
     const auto doc = QJsonDocument::fromJson(R"({"releases": [{)" + release + "}]}", &error);
     QCOMPARE(error.error, QJsonParseError::NoError);
-    const auto validator = PhosphorFsLoader::SchemaValidator::fromResource(
-        QStringLiteral(P_SOURCE_DIR "/plasmazones/data/schemas/whatsnew.schema.json"), lcWhatsNewTest());
+    const auto validator = PhosphorFsLoader::SchemaValidator::fromResource(canonicalSchemaResource(), lcWhatsNewTest());
     const auto errors = validator.validate(doc.object());
     if (errors && valid) {
         PhosphorFsLoader::logSchemaErrors(lcWhatsNewTest(), *errors);

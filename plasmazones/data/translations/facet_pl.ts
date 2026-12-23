@@ -668,6 +668,21 @@
         <source>Discarding here also drops the unsaved changes on the other pages in this feature area, including any that are hidden right now. Changes elsewhere are kept.</source>
         <translation>Odrzucenie tutaj usuwa też niezapisane zmiany na innych stronach w tym obszarze funkcji, w tym na tych, które są obecnie ukryte. Zmiany gdzie indziej zostaną zachowane.</translation>
     </message>
+    <message>
+        <location filename=".qml-stubs/host/settings/qml/Main.qml.cpp" line="419"/>
+        <source>Unseen release notes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/host/settings/qml/dialogs/WhatsNewDialog.qml.cpp" line="71"/>
+        <source>What is new</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/host/settings/qml/dialogs/WhatsNewDialog.qml.cpp" line="72"/>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ColorButton</name>

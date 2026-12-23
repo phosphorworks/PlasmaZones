@@ -42,12 +42,33 @@ add_executable(test_settings_shell
     ${PROJECT_SOURCE_DIR}/settings/src/appstate/windowgeometry.cpp
 )
 target_link_libraries(test_settings_shell PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Qml plasmazones_core
-    PhosphorFsLoader::PhosphorFsLoader PhosphorConfig::PhosphorConfig PhosphorControl::PhosphorControl)
+    PhosphorFsLoader::PhosphorFsLoader PhosphorPaths::PhosphorPaths PhosphorConfig::PhosphorConfig
+    PhosphorControl::PhosphorControl)
+add_dependencies(test_settings_shell plasmazones_control_module_module_metadata)
 # The metadata of the pinned placement module, whose page ids the old deep links
-# must reach.
+# must reach, and the generated metadata of the plasmazones module.
 target_compile_definitions(test_settings_shell PRIVATE "P_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\""
-    "P_PLACEMENT_MODULE_JSON=\"${phosphor-engine-libs_SOURCE_DIR}/libs/phosphor-placement-settings/module/placement-module.json\"")
+    "P_PLACEMENT_MODULE_JSON=\"${phosphor-engine-libs_SOURCE_DIR}/libs/phosphor-placement-settings/module/placement-module.json\""
+    "P_PLASMAZONES_MODULE_METADATA_JSON=\"$<TARGET_PROPERTY:plasmazones_control_module,MODULE_METADATA_FILE>\"")
 add_test(NAME test_settings_shell COMMAND test_settings_shell)
+
+# Offscreen QML test of WhatsNewDialog (Popup + Phosphor.Design.DialogCard +
+# Phosphor.Design.ReleaseNotes): verifies bundled entries render with zero QML
+# warnings, clicks inside the card do not dismiss, Return in SearchField keeps
+# the dialog open, Escape closes cleanly, and issue activation opens the right URL.
+add_executable(test_whatsnew_dialog
+    test_whatsnew_dialog.cpp
+    ${PROJECT_SOURCE_DIR}/settings/src/appstate/whatsnewhistory.cpp
+)
+target_link_libraries(test_whatsnew_dialog PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick
+    Qt6::QuickControls2 plasmazones_core PhosphorFsLoader::PhosphorFsLoader PhosphorPaths::PhosphorPaths)
+if(TARGET PhosphorDesignQmlSharedplugin)
+    add_dependencies(test_whatsnew_dialog PhosphorDesignQmlSharedplugin)
+endif()
+target_compile_definitions(test_whatsnew_dialog PRIVATE
+    "P_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\""
+    "P_QML_IMPORT_DIR=\"${CMAKE_BINARY_DIR}/qml_install\"")
+add_test(NAME test_whatsnew_dialog COMMAND test_whatsnew_dialog)
 
 # The compiled catalogs of the parts of the settings app (settings/cmake/SettingsCatalogs.cmake),
 # read from the build tree, where lrelease writes them.
@@ -187,9 +208,10 @@ foreach(_pz_test test_plasmazones_module_testhost test_plasmazones_module_domain
         PhosphorControl::PhosphorControlTest
         PhosphorRegistry::PhosphorRegistry Qt6::Qml Qt6::Quick)
     add_dependencies(${_pz_test} plasmazones_control_module PhosphorPlacementSettingsModule)
-    # The QML of the module imports org.phosphor.control, which imports
-    # org.phosphor.animation. The test loads both from qml_install/.
-    foreach(_pz_qml_shared IN ITEMS PhosphorControlQmlSharedplugin PhosphorAnimationQmlSharedplugin)
+    # The QML of the module imports org.phosphor.control (which imports
+    # org.phosphor.animation) and Phosphor.Design. The test loads them from qml_install/.
+    foreach(_pz_qml_shared IN ITEMS PhosphorControlQmlSharedplugin PhosphorAnimationQmlSharedplugin
+                                    PhosphorDesignQmlSharedplugin)
         if(TARGET ${_pz_qml_shared})
             add_dependencies(${_pz_test} ${_pz_qml_shared})
         endif()

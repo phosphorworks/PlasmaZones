@@ -27,6 +27,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Plasma drew, is gone. If you had the style "None", the switch is off. For each other style it is on.
 - **The notification about the KWin effect has a button** that opens Desktop Effects, when the
   effect does not run.
+- **What is new uses the shared release notes view and state store**: the settings app no longer opens the dialog
+  automatically after an update. Instead, an unseen badge shows on About and on the What is new button until you open
+  it. Your existing seen version migrates once from QSettings to the shared state file, and the `plasmazones` module
+  declares its release notes metadata for Facet.
 
 ### Added
 

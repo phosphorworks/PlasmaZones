@@ -7,13 +7,14 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.phosphor.animation
 import org.phosphor.control as PhosphorUi
+import Phosphor.Design as PhosphorDesign
 
 // The window of the settings app. The chrome (sidebar, breadcrumbs, the
 // apply and discard footer, the notices of the modules) comes from
 // PhosphorUi.SettingsAppWindow, over the ApplicationController that the
 // modules register their pages into. This file holds only the shell of
 // PlasmaZones around it: the global search, the daemon switch, the shortcut
-// overlay, What's New, the simple or advanced mode, the window geometry, the
+// overlay, What is new, the simple or advanced mode, the window geometry, the
 // page-step shortcuts and the page Reset and Discard.
 PhosphorUi.SettingsAppWindow {
     id: window
@@ -48,7 +49,7 @@ PhosphorUi.SettingsAppWindow {
     // The guard of the page-step shortcuts and the history inputs.
     readonly property bool _navShortcutsEnabled: window.active && !whatsNewDialog.visible && !confirmDialogs.anyOpen && !window._showShortcuts && !window._searchOpen && !pageActionsMenu.visible
 
-    // Called by the About page of the plasmazones module, and after an update.
+    // Called by the About page of the plasmazones module.
     function showWhatsNew(): void {
         whatsNewDialog.open();
     }
@@ -240,6 +241,8 @@ PhosphorUi.SettingsAppWindow {
     Connections {
         function onCurrentPageIdChanged() {
             window._drillIntoActivePage();
+            if (window.controller.currentPageId === "plasmazones:about" && !whatsNewDialog.visible)
+                window.whatsNew.reloadState();
         }
 
         function onDirtyPagesChanged() {
@@ -247,6 +250,11 @@ PhosphorUi.SettingsAppWindow {
         }
 
         target: window.controller
+    }
+
+    onActiveChanged: {
+        if (window.active && !whatsNewDialog.visible)
+            window.whatsNew.reloadState();
     }
 
     Component.onCompleted: {
@@ -320,6 +328,9 @@ PhosphorUi.SettingsAppWindow {
     Shortcut {
         sequence: "?"
         enabled: {
+            if (whatsNewDialog.visible || confirmDialogs.anyOpen || pageActionsMenu.visible)
+                return false;
+
             // `?` is a character in a text field: no overlay while one has
             // the focus. The Accessible.role check catches TextField and
             // TextArea, which report EditableText or PasswordText.
@@ -388,17 +399,25 @@ PhosphorUi.SettingsAppWindow {
         onDismiss: window._showShortcuts = false
     }
 
-    WhatsNewPage {
+    WhatsNewDialog {
         id: whatsNewDialog
 
         whatsNew: window.whatsNew
     }
 
-    // Opens What's New once after an update.
-    Timer {
-        interval: Kirigami.Units.veryLongDuration
-        running: window.whatsNew.hasUnseen
-        onTriggered: whatsNewDialog.open()
+    Component {
+        id: unseenAboutBadge
+
+        PhosphorDesign.Badge {
+            readonly property bool isAbout: parent !== null && parent.modelData !== undefined && parent.modelData !== null && parent.modelData.pageId === "plasmazones:about"
+
+            visible: isAbout && window.whatsNew.hasUnseen
+            shown: visible
+            implicitWidth: visible ? PhosphorDesign.Metrics.space8 : 0
+            implicitHeight: visible ? PhosphorDesign.Metrics.space8 : 0
+            Accessible.role: Accessible.StaticText
+            Accessible.name: i18n("Unseen release notes")
+        }
     }
 
     QtObject {
@@ -411,6 +430,7 @@ PhosphorUi.SettingsAppWindow {
     // A row whose page, or a page under it, has unsaved changes shows a badge.
     // This includes the hidden pages that a row of the simple mode stands for.
     sidebar.dirtyBadges: true
+    sidebar.trailingDelegate: window.whatsNew.hasUnseen ? unseenAboutBadge : null
     sidebar.flattenTree: !window.controller.registry.showAdvanced
     sidebar.flatTitleOverrides: ({
             "placement:window-appearance": flatTitleLabelsObject.windowAppearance

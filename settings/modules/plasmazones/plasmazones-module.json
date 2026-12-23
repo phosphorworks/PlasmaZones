@@ -3,6 +3,9 @@
     "ApiVersion": 1,
     "Name": "PlasmaZones",
     "Icon": "org.phosphor_works.PlasmaZones",
+    "AppDirectory": "plasmazones",
+    "ReleaseNotes": "phosphor-works/plasmazones/whatsnew.json",
+    "IssuesUrl": "https://github.com/phosphorworks/PlasmaZones/issues",
     "Pages": [
         {"Id": "about", "Name": "About", "Icon": "help-about", "Keywords": ["about", "version", "license", "credits"]}
     ],

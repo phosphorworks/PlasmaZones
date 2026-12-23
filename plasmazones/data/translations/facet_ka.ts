@@ -668,6 +668,21 @@
         <source>Discarding here also drops the unsaved changes on the other pages in this feature area, including any that are hidden right now. Changes elsewhere are kept.</source>
         <translation>აქ გაუქმება ასევე შლის ამ ფუნქციური არეალის სხვა გვერდების შეუნახავ ცვლილებებს, მათ შორის ამჟამად დამალულებსაც. სხვაგან ცვლილებები შენარჩუნდება.</translation>
     </message>
+    <message>
+        <location filename=".qml-stubs/host/settings/qml/Main.qml.cpp" line="419"/>
+        <source>Unseen release notes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/host/settings/qml/dialogs/WhatsNewDialog.qml.cpp" line="71"/>
+        <source>What is new</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/host/settings/qml/dialogs/WhatsNewDialog.qml.cpp" line="72"/>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ColorButton</name>

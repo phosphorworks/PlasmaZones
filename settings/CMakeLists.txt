@@ -230,23 +230,21 @@ qt_add_qml_module(plasmazones-settings
         src/appstate/windowgeometry.cpp
     QML_FILES
         ${_pz_settings_qml}/Main.qml
-        ${_pz_settings_qml}/WhatsNewPage.qml
         ${_pz_settings_qml}/components/GlobalSearchField.qml
         ${_pz_settings_qml}/dialogs/ConfirmDialogs.qml
         ${_pz_settings_qml}/dialogs/KeyboardShortcutOverlay.qml
+        ${_pz_settings_qml}/dialogs/WhatsNewDialog.qml
     NO_PLUGIN
 )
 
-# Embed What's New data + its JSON Schema (the committed
-# data/schemas/whatsnew.schema.json, single source of truth shared with CI).
-# whatsnew.json lands at :/whatsnew.json and the schema at
-# :/schemas/whatsnew.schema.json, so loadWhatsNewHistory() can validate it on load.
+# Embed What is new data at :/whatsnew.json for standalone and build-tree runs.
+# PhosphorFsLoader::ReleaseNotesStore validates it on load against the
+# canonical schema embedded in phosphor-fsloader.
 qt_add_resources(plasmazones-settings "whatsnew_data"
     PREFIX "/"
     BASE "${PROJECT_SOURCE_DIR}/plasmazones/data"
     FILES
         ${PROJECT_SOURCE_DIR}/plasmazones/data/whatsnew.json
-        ${PROJECT_SOURCE_DIR}/plasmazones/data/schemas/whatsnew.schema.json
 )
 
 target_link_libraries(plasmazones-settings
@@ -255,7 +253,8 @@ target_link_libraries(plasmazones-settings
         plasmazones_placement_host  # what PlasmaZones gives the placement module, and KZones
         plasmazones_core
         PhosphorShortcuts::PhosphorShortcuts  # releaseStrandedGlobalShortcutBlock
-        PhosphorFsLoader::PhosphorFsLoader  # SchemaValidator — validates whatsnew.json on load
+        PhosphorFsLoader::PhosphorFsLoader  # ReleaseNotesStore — loads and tracks whatsnew.json
+        PhosphorPaths::PhosphorPaths  # appStateDir for shared release notes state
         PhosphorAnimation::PhosphorAnimation  # motion runtime
         # The backing library of the shared org.phosphor.animation module:
         # main.cpp sets the default curve registry and clock manager in it,

@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.phosphor.control
 import org.plasmazones.controlmodule
+import Phosphor.Design as PhosphorDesign
 
 // The About page of the plasmazones module. AboutPageShell shows the
 // standard parts (the icon, the name, the version, the description, the
@@ -25,6 +26,7 @@ AboutPageShell {
     // The application, which PageHost gives every page that it loads.
     required property ApplicationController settingsApp
     readonly property string _version: root.controller ? root.controller.version : ""
+    readonly property bool _hasUnseen: root.hostWindow !== null && root.hostWindow.whatsNew !== undefined && root.hostWindow.whatsNew !== null && root.hostWindow.whatsNew.hasUnseen
 
     appName: PlasmaZonesI18n.i18n("PlasmaZones")
     appIcon: "org.phosphor_works.PlasmaZones"
@@ -78,8 +80,9 @@ AboutPageShell {
                     Layout.fillWidth: true
                     flat: true
                     horizontalPadding: Kirigami.Units.largeSpacing
-                    Accessible.name: PlasmaZonesI18n.i18nc("@action:button opens the release history", "What's New")
-                    // The host window keeps the What's New dialog. A window
+                    Accessible.name: PlasmaZonesI18n.i18nc("@action:button opens the release history", "What is new")
+                    Accessible.description: root._hasUnseen ? PlasmaZonesI18n.i18n("Unseen release notes") : ""
+                    // The host window keeps the What is new dialog. A window
                     // without it shows no button.
                     visible: root.hostWindow !== null && typeof root.hostWindow.showWhatsNew === "function"
                     onClicked: root.hostWindow.showWhatsNew()
@@ -94,13 +97,21 @@ AboutPageShell {
                         }
 
                         Label {
-                            text: PlasmaZonesI18n.i18nc("@action:button opens the release history", "What's New")
+                            text: PlasmaZonesI18n.i18nc("@action:button opens the release history", "What is new")
                             Layout.fillWidth: true
                             // Elide rather than wrap. This label is a button's
                             // contentItem, so wrapping would grow the button
                             // instead of fitting the text to it.
                             elide: Text.ElideRight
                             color: Kirigami.Theme.linkColor
+                        }
+
+                        PhosphorDesign.Badge {
+                            objectName: "whatsNewUnseenBadge"
+                            Layout.alignment: Qt.AlignVCenter
+                            visible: root._hasUnseen
+                            shown: root._hasUnseen
+                            Accessible.ignored: true
                         }
 
                         Kirigami.Icon {
@@ -201,7 +212,7 @@ AboutPageShell {
             Label {
                 text: linkButton.linkText
                 Layout.fillWidth: true
-                // Elide, do not wrap. The What's New label above says why.
+                // Elide, do not wrap. The What is new label above says why.
                 elide: Text.ElideRight
                 color: Kirigami.Theme.linkColor
             }
