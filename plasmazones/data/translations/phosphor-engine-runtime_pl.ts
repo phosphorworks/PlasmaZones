@@ -151,7 +151,7 @@
     </message>
     <message>
         <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="126"/>
-        <source>%1 %</source>
+        <source>%1%</source>
         <comment>@info:status a value in percent</comment>
         <translation type="unfinished"></translation>
     </message>

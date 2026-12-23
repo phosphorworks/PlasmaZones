@@ -16729,12 +16729,6 @@
         <translation>Voreinstellung hinzufügen:</translation>
     </message>
     <message>
-        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/scrolling/PresetListEditor.qml.cpp" line="237"/>
-        <source>%</source>
-        <comment>percent unit suffix in a spin box</comment>
-        <translation>%</translation>
-    </message>
-    <message>
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/scrolling/PresetListEditor.qml.cpp" line="254"/>
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/workspaces/NamedWorkspacesPage.qml.cpp" line="359"/>
         <source>Add</source>
