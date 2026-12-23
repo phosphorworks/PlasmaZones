@@ -19,6 +19,9 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Windows moved with KWin's "Window One Desktop" shortcuts stay tiled**: KWin can report a moved window before it
+  switches desktops. PlasmaZones now holds that window until the target desktop shows, then places it in autotiling or
+  scrolling. ([#260](https://github.com/phosphorworks/PlasmaZones/issues/260))
 - **Snap Assist thumbnails on AMD GPUs**: the cards of Snap Assist were empty or showed stripes. The effect exported
   each thumbnail with a driver-private layout, and the daemon read it as linear. The effect now renders each thumbnail
   into a linear buffer that it allocates itself, so the thumbnails stay on the GPU. When the device offers no linear
