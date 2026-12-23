@@ -26,10 +26,10 @@ private Q_SLOTS:
         QCoreApplication::installTranslator(&translator);
 
         // A RuntimeI18n::tr() string.
-        QCOMPARE(RuntimeI18n::tr("Cancel Zone Overlay"), QStringLiteral("Zonen-Overlay abbrechen"));
+        QCOMPARE(RuntimeI18n::tr("Cancel zone overlay"), QStringLiteral("Zonen-Overlay abbrechen"));
         // A shortcut name marked QT_TRANSLATE_NOOP("PhosphorEngineRuntime", ...)
         // in shortcutmanager_table.cpp and translated by RuntimeI18n::tr().
-        QCOMPARE(RuntimeI18n::tr("Open Settings"), QStringLiteral("Einstellungen öffnen"));
+        QCOMPARE(RuntimeI18n::tr("Open settings"), QStringLiteral("Einstellungen öffnen"));
         // core/'s strings, in the runtime's context like its own: the layout
         // list's section labels and its disambiguated "None" rows.
         QCOMPARE(RuntimeI18n::tr("All Monitors"), QStringLiteral("Alle Bildschirme"));
@@ -49,10 +49,13 @@ private Q_SLOTS:
         QTranslator translator;
         QVERIFY2(translator.load(QStringLiteral(RUNTIME_EN_QM)), RUNTIME_EN_QM);
         QCoreApplication::installTranslator(&translator);
-        QCOMPARE(QCoreApplication::translate("NavigationOsdContent", "Rotated %n window", nullptr, 3),
-                 QStringLiteral("Rotated 3 windows"));
-        QCOMPARE(QCoreApplication::translate("NavigationOsdContent", "Rotated %n window", nullptr, 1),
-                 QStringLiteral("Rotated 1 window"));
+        const char* const comment = "@info:label column window count";
+        QCOMPARE(QCoreApplication::translate("ZoneSelectorStripCard", "%n window", comment, 3),
+                 QStringLiteral("3 windows"));
+        QCOMPARE(QCoreApplication::translate("ZoneSelectorStripCard", "%n window", comment, 1),
+                 QStringLiteral("1 window"));
+        // A text without a count stays as it is in the source.
+        QCOMPARE(QCoreApplication::translate("CheatsheetContent", "No matches"), QStringLiteral("No matches"));
         QCoreApplication::removeTranslator(&translator);
     }
 };

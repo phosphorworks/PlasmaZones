@@ -484,16 +484,6 @@
         <translation>Efekt KWin dla PlasmaZones został zbudowany dla KWin %1, ale uruchomiony jest KWin %2, więc KWin go nie wczyta. Przebuduj i zainstaluj ponownie PlasmaZones dla uruchomionego KWin.</translation>
     </message>
     <message>
-        <location filename="../../src/daemon/bridge_watchdog.cpp" line="147"/>
-        <source>The PlasmaZones KWin effect has not registered with the daemon, so window dragging and shortcuts will not work. Make sure it is enabled in System Settings &gt; Desktop Effects, then restart the Plasma session.</source>
-        <translation>Efekt KWin dla PlasmaZones nie zarejestrował się w demonie, więc przeciąganie okien i skróty nie będą działać. Upewnij się, że jest włączony w Ustawieniach systemowych &gt; Efekty pulpitu, a następnie uruchom ponownie sesję Plasmy.</translation>
-    </message>
-    <message>
-        <location filename="../../src/daemon/bridge_watchdog.cpp" line="166"/>
-        <source>Window manager integration is inactive</source>
-        <translation>Integracja z menedżerem okien jest nieaktywna</translation>
-    </message>
-    <message>
         <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="49"/>
         <source>Stereo</source>
         <translation>Stereo</translation>
@@ -527,16 +517,6 @@
         <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="75"/>
         <source>All windows</source>
         <translation>Wszystkie okna</translation>
-    </message>
-    <message>
-        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="86"/>
-        <source>Text only</source>
-        <translation>Tylko tekst</translation>
-    </message>
-    <message>
-        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="87"/>
-        <source>Visual preview</source>
-        <translation>Podgląd wizualny</translation>
     </message>
     <message>
         <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="91"/>
@@ -688,12 +668,6 @@
         <location filename=".qml-stubs/plasmazones/qml/settings/pages/screens/ZoneSelectorPreviewSizeCard.qml.cpp" line="256"/>
         <source>Auto</source>
         <translation>Automatycznie</translation>
-    </message>
-    <message>
-        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="85"/>
-        <source>None</source>
-        <comment>@item:inlistbox OSD style, show no OSD at all</comment>
-        <translation>Brak</translation>
     </message>
     <message>
         <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="116"/>
@@ -3956,6 +3930,21 @@
     <message>
         <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="168"/>
         <source>Leave on this screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/host/effectsnotification.cpp" line="40"/>
+        <source>The PlasmaZones effect does not run. Make sure that it is on in Desktop Effects.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/host/effectsnotification.cpp" line="44"/>
+        <source>Open Desktop Effects</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/host/effectsnotification.cpp" line="57"/>
+        <source>PlasmaZones cannot move windows</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

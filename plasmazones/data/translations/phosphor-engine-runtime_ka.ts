@@ -29,44 +29,19 @@
         <translation>კლავიატურის მალსახმობები</translation>
     </message>
     <message>
-        <location filename="../src/ui/CheatsheetContent.qml" line="534"/>
-        <source>Filtered for %1 mode on this screen</source>
-        <comment>which placement mode the listed shortcuts belong to</comment>
-        <translation>გაფილტრულია ამ ეკრანზე რეჟიმისთვის %1</translation>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/CheatsheetContent.qml" line="410"/>
+        <source>Search</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ui/CheatsheetContent.qml" line="575"/>
-        <source>No shortcuts apply in the current mode.</source>
-        <translation>ამჟამინდელ რეჟიმში მალსახმობები არ გამოიყენება.</translation>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/CheatsheetContent.qml" line="487"/>
+        <source>No matches</source>
+        <translation>დამთხვევები არაა</translation>
     </message>
     <message>
-        <location filename="../src/ui/CheatsheetContent.qml" line="702"/>
-        <source>Press Escape to close</source>
-        <translation>დასახურად დააჭირეთ Escape-ს</translation>
-    </message>
-</context>
-<context>
-    <name>CheatsheetGroup</name>
-    <message>
-        <location filename="../src/ui/CheatsheetGroup.qml" line="180"/>
-        <source>Hide unassigned actions</source>
-        <translation>მიუნიჭებელი ქმედებების დამალვა</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/ui/CheatsheetGroup.qml" line="180"/>
-        <source>%n unassigned action matches</source>
-        <translation>
-            <numerusform>%n მიუნიჭებელი ქმედება ემთხვევა</numerusform>
-            <numerusform>%n მიუნიჭებელი ქმედება ემთხვევა</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/ui/CheatsheetGroup.qml" line="180"/>
-        <source>%n unassigned action</source>
-        <translation>
-            <numerusform>%n მიუნიჭებელი ქმედება</numerusform>
-            <numerusform>%n მიუნიჭებელი ქმედება</numerusform>
-        </translation>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/CheatsheetContent.qml" line="487"/>
+        <source>No action of this mode has a key</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -76,48 +51,6 @@
         <source>%1, %2</source>
         <comment>shortcut row: action, keys</comment>
         <translation>%1, %2</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/CheatsheetRow.qml" line="159"/>
-        <source>%1, %2</source>
-        <comment>shortcut row: action, state</comment>
-        <translation>%1, %2</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/CheatsheetRow.qml" line="167"/>
-        <source>Match, %1</source>
-        <comment>a shortcut row that answers the current search, then the row itself</comment>
-        <translation>დამთხვევა, %1</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/CheatsheetRow.qml" line="300"/>
-        <source>Unassigned</source>
-        <translation>მიუნიჭებელი</translation>
-    </message>
-</context>
-<context>
-    <name>CheatsheetSearchField</name>
-    <message>
-        <location filename="../src/ui/CheatsheetSearchField.qml" line="105"/>
-        <location filename="../src/ui/CheatsheetSearchField.qml" line="116"/>
-        <source>Filter shortcuts</source>
-        <translation>მალსახმობების გაფილტვრა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/CheatsheetSearchField.qml" line="136"/>
-        <source>Clear the filter</source>
-        <translation>ფილტრის გასუფთავება</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/CheatsheetSearchField.qml" line="159"/>
-        <source>No matches</source>
-        <translation>დამთხვევები არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/CheatsheetSearchField.qml" line="159"/>
-        <source>%1 of %2</source>
-        <comment>matching shortcuts out of the total</comment>
-        <translation>%1 %2-დან</translation>
     </message>
 </context>
 <context>
@@ -129,20 +62,9 @@
         <translation>%1, %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/LayoutOsdContent.qml" line="357"/>
-        <source>Column template — %1</source>
-        <comment>OSD caption, %1 is the template name</comment>
-        <translation>სვეტის ნიმუში — %1</translation>
-    </message>
-    <message>
         <location filename="../src/ui/LayoutOsdContent.qml" line="358"/>
         <source>%1 (Locked)</source>
         <translation>%1 (დაბლოკილია)</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/LayoutOsdContent.qml" line="384"/>
-        <source>Dismiss notification</source>
-        <translation>შეტყობინების დახურვა</translation>
     </message>
 </context>
 <context>
@@ -153,333 +75,23 @@
         <translation>განლაგების ამომრჩევის დახურვა</translation>
     </message>
     <message>
-        <location filename="../src/ui/LayoutPickerContent.qml" line="404"/>
-        <source>Choose Layout</source>
-        <translation>განლაგების არჩევა</translation>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/LayoutPickerContent.qml" line="159"/>
+        <source>Layouts</source>
+        <translation type="unfinished">განლაგებები</translation>
     </message>
     <message>
-        <location filename="../src/ui/LayoutPickerContent.qml" line="530"/>
-        <source>Layout is locked. Unlock the current layout before switching to another one.</source>
-        <comment>@info:whatsthis layout picker lock overlay</comment>
-        <translation>განლაგება დაბლოკილია. სხვაზე გადართვამდე განბლოკეთ ამჟამინდელი განლაგება.</translation>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/LayoutPickerContent.qml" line="169"/>
+        <source>The layout is locked.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>NavigationOsdContent</name>
     <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="93"/>
-        <source>No window is focused</source>
-        <translation>არცერთი ფანჯარა არაა ფოკუსირებული</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="94"/>
-        <source>No zone layout on this screen</source>
-        <translation>ამ ეკრანზე ზონის განლაგება არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="95"/>
-        <source>Zone navigation is unavailable</source>
-        <translation>ზონებში ნავიგაცია ხელმისაწვდომი არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="100"/>
-        <source>This window is excluded from snapping</source>
-        <translation>ეს ფანჯარა გამორიცხულია მიმაგრებიდან</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="116"/>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="215"/>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="257"/>
-        <source>Window is not in a zone</source>
-        <translation>ფანჯარა ზონაში არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="121"/>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="173"/>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="260"/>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="429"/>
-        <source>Window is floating</source>
-        <translation>ფანჯარა მოტივტივეა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="124"/>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="131"/>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="266"/>
-        <source>No window in that direction</source>
-        <translation>იმ მიმართულებით ფანჯარა არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="134"/>
-        <source>Could not move the window</source>
-        <translation>ფანჯრის გადატანა ვერ მოხერხდა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="137"/>
-        <source>Spanning is not available in this mode</source>
-        <translation>გავრცობა ამ რეჟიმში ხელმისაწვდომი არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="142"/>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="269"/>
-        <source>No zone in that direction</source>
-        <translation>იმ მიმართულებით ზონა არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="151"/>
-        <source>Pushing to an empty zone is not available in this mode</source>
-        <translation>ცარიელ ზონაში გაწევა ამ რეჟიმში ხელმისაწვდომი არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="156"/>
-        <source>No empty zone available</source>
-        <translation>ცარიელი ზონა ხელმისაწვდომი არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="165"/>
-        <source>No zone with that number</source>
-        <translation>იმ ნომრით ზონა არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="168"/>
-        <source>Window is already in that position</source>
-        <translation>ფანჯარა უკვე იმ პოზიციაშია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="178"/>
-        <source>No window in that position</source>
-        <translation>ამ პოზიციაზე ფანჯარა არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="189"/>
-        <source>No zone to return to</source>
-        <translation>დასაბრუნებელი ზონა არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="201"/>
-        <source>No window to switch to</source>
-        <translation>გადასართავი ფანჯარა არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="206"/>
-        <source>Floating is unavailable</source>
-        <translation>მოტივტივედ გახდომა ხელმისაწვდომი არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="209"/>
-        <source>No other window in this zone</source>
-        <translation>ამ ზონაში სხვა ფანჯარა არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="212"/>
-        <source>No other window</source>
-        <translation>სხვა ფანჯარა არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="228"/>
-        <source>Nothing to restore</source>
-        <translation>აღსადგენი არაფერია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="233"/>
-        <source>No windows to rearrange</source>
-        <translation>გადასალაგებელი ფანჯარა არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="241"/>
-        <source>Master ratio at limit (%1%)</source>
-        <translation>მთავრების თანაფარდობა ზღვარზეა (%1%)</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="241"/>
-        <source>Master count at limit (%1)</source>
-        <translation>მთავრების რაოდენობა ზღვარზეა (%1)</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="251"/>
-        <source>Nothing to rotate</source>
-        <translation>მოსატრიალებელი არაფერია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="263"/>
-        <source>Could not swap windows</source>
-        <translation>ფანჯრების გაცვლა ვერ მოხერხდა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="274"/>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="431"/>
-        <source>Nothing to swap</source>
-        <translation>გასაცვლელი არაფერია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="278"/>
-        <source>That window is no longer available</source>
-        <translation>ის ფანჯარა აღარ არის ხელმისაწვდომი</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="287"/>
-        <source>All windows are already arranged</source>
-        <translation>ყველა ფანჯარა უკვე დალაგებულია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="289"/>
-        <source>Could not arrange the windows</source>
-        <translation>ფანჯრების დალაგება ვერ მოხერხდა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="292"/>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="310"/>
-        <source>No virtual screen split on this monitor</source>
-        <translation>ამ მონიტორზე ვირტუალური ეკრანის გაყოფა არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="295"/>
-        <source>Virtual screen no longer exists</source>
-        <translation>ვირტუალური ეკრანი აღარ არსებობს</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="300"/>
-        <source>Virtual screen swap failed</source>
-        <translation>ვირტუალური ეკრანის გაცვლა ჩავარდა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="302"/>
-        <source>No adjacent virtual screen</source>
-        <translation>მიმდებარე ვირტუალური ეკრანი არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="314"/>
-        <source>Virtual screen rotation failed</source>
-        <translation>ვირტუალური ეკრანის მოტრიალება ჩავარდა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="316"/>
-        <source>No virtual screens to rotate</source>
-        <translation>მოსატრიალებელი ვირტუალური ეკრანი არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="327"/>
-        <source>No column templates available</source>
-        <translation>სვეტების ნიმუშები ხელმისაწვდომი არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="335"/>
-        <source>That layout is not available on this screen</source>
-        <translation>ეს განლაგება ამ ეკრანზე ხელმისაწვდომი არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="337"/>
-        <source>Layouts are not available in this mode</source>
-        <translation>განლაგებები ამ რეჟიმში ხელმისაწვდომი არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="344"/>
-        <source>Already at that size</source>
-        <translation>უკვე ამ ზომაშია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="349"/>
-        <source>Resizing is unavailable</source>
-        <translation>ზომის შეცვლა ხელმისაწვდომი არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="356"/>
-        <source>Tabbing is unavailable</source>
-        <translation>ჩანართები ხელმისაწვდომი არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="366"/>
-        <source>The focused window is floating, so it has no column to fill</source>
-        <translation>ფოკუსირებული ფანჯარა მოტივტივეა, ამიტომ შესავსები სვეტი არ აქვს</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="374"/>
-        <source>Windowed fullscreen is unavailable</source>
-        <translation>ფანჯრული სრული ეკრანი ხელმისაწვდომი არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="379"/>
-        <source>No window to move between columns</source>
-        <translation>სვეტებს შორის გადასატანი ფანჯარა არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="387"/>
-        <source>Already centered</source>
-        <translation>უკვე ცენტრშია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="395"/>
-        <source>The scroll step is too small to move the view</source>
-        <translation>გადახვევის ბიჯი ძალიან პატარაა ხედის გადასაადგილებლად</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="398"/>
-        <source>Already at the end of the strip</source>
-        <translation>უკვე ზოლის ბოლოშია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="408"/>
-        <source>Columns are already at their default sizes</source>
-        <translation>სვეტები უკვე ნაგულისხმევ ზომებშია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="410"/>
-        <source>Could not refresh the layout</source>
-        <translation>განლაგების განახლება ვერ მოხერხდა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="418"/>
-        <source>No windows to focus</source>
-        <translation>ფოკუსირებადი ფანჯარა არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="421"/>
-        <source>Already in master position</source>
-        <translation>უკვე მთავარ პოზიციაშია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="433"/>
-        <source>Failed</source>
-        <translation>ჩავარდა</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/ui/NavigationOsdContent.qml" line="451"/>
-        <source>Rotated %n window</source>
-        <translation>
-            <numerusform>მოტრიალდა %n ფანჯარა</numerusform>
-            <numerusform>მოტრიალდა %n ფანჯარა</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="453"/>
-        <source>Rotated</source>
-        <translation>მოტრიალდა</translation>
-    </message>
-    <message>
         <location filename="../src/ui/NavigationOsdContent.qml" line="457"/>
         <location filename="../src/ui/NavigationOsdContent.qml" line="502"/>
         <source>Zone %1</source>
         <translation>ზონა %1</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="459"/>
-        <source>Moved</source>
-        <translation>გადატანილია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="466"/>
-        <source>Extended into Zone %1</source>
-        <translation>გავრცობილია ზონაში %1</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="468"/>
-        <source>Span extended</source>
-        <translation>გავრცობა გაფართოვდა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="472"/>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="537"/>
-        <source>Snapped into Zone %1</source>
-        <translation>მიმაგრებულია ზონაში %1</translation>
     </message>
     <message>
         <location filename="../src/ui/NavigationOsdContent.qml" line="474"/>
@@ -490,69 +102,10 @@
         <translation>მიმაგრებული</translation>
     </message>
     <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="476"/>
-        <source>Span reduced</source>
-        <translation>გავრცობა შემცირდა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="481"/>
-        <source>Focus on the master window</source>
-        <translation>ფოკუსი მთავარ ფანჯარაზე</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="487"/>
-        <source>Focus on the tab</source>
-        <comment>@info:status focus moved to a numbered tab</comment>
-        <translation>ფოკუსი ჩანართზე</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="491"/>
-        <source>Focus on Zone %1</source>
-        <translation>ფოკუსი ზონაზე %1</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="493"/>
-        <source>Focus</source>
-        <comment>@info:status focus moved in the pressed direction</comment>
-        <translation>ფოკუსი</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="497"/>
-        <source>Zone %1 ↔ Zone %2</source>
-        <translation>ზონა %1 ↔ ზონა %2</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="499"/>
-        <source>Swapped</source>
-        <translation>გაცვლილია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="504"/>
-        <source>Window pushed</source>
-        <translation>ფანჯარა გადაწეულია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="506"/>
-        <source>Restored</source>
-        <comment>@info:status the window&apos;s previous position was restored</comment>
-        <translation>აღდგენილია</translation>
-    </message>
-    <message>
         <location filename="../src/ui/NavigationOsdContent.qml" line="517"/>
         <source>Tiled</source>
         <comment>@info:status the window is now tiled (adjective, not a verb)</comment>
         <translation>დაფილული</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="526"/>
-        <source>Snapped</source>
-        <comment>@info:status the snapped layer took focus</comment>
-        <translation>მიმაგრებული</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="532"/>
-        <source>Extra windows moved out of the layout</source>
-        <translation>დამატებითი ფანჯრები განლაგებიდან გატანილია</translation>
     </message>
     <message>
         <location filename="../src/ui/NavigationOsdContent.qml" line="534"/>
@@ -561,176 +114,361 @@
         <translation>მოტივტივე</translation>
     </message>
     <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="541"/>
-        <source>Next window</source>
-        <translation>შემდეგი ფანჯარა</translation>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="59"/>
+        <source>%1, %2</source>
+        <comment>accessible name of a level; %1 is its name, %2 its value</comment>
+        <translation type="unfinished">%1, %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="543"/>
-        <source>Focused the master window</source>
-        <translation>მთავარი ფანჯარა ფოკუსირებულია</translation>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="59"/>
+        <source>%1, %2</source>
+        <comment>accessible name of a state; %1 is its name, %2 is On or Off</comment>
+        <translation type="unfinished">%1, %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="545"/>
-        <source>Swapped with master window</source>
-        <translation>გაცვლილია მთავარ ფანჯარასთან</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="550"/>
-        <source>Master ratio → %1%</source>
-        <translation>მთავრების თანაფარდობა → %1%</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="550"/>
-        <source>Master ratio changed</source>
-        <translation>მთავრების თანაფარდობა შეიცვალა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="554"/>
-        <source>Master count → %1</source>
-        <translation>მთავრების რაოდენობა → %1</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="554"/>
-        <source>Master count changed</source>
-        <translation>მთავრების რაოდენობა შეიცვალა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="556"/>
-        <source>Layout refreshed</source>
-        <translation>განლაგება განახლდა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="565"/>
-        <source>Column widths equalized</source>
-        <translation>სვეტების სიგანეები გათანაბრდა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="568"/>
-        <source>Window heights equalized</source>
-        <translation>ფანჯრების სიმაღლეები გათანაბრდა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="570"/>
-        <source>Resized</source>
-        <comment>@info:status the window was resized</comment>
-        <translation>ზომა შეიცვალა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="572"/>
-        <source>Tabbed display toggled</source>
-        <translation>ჩანართებით ჩვენება გადაირთო</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="579"/>
-        <source>Windowed fullscreen off</source>
-        <translation>ფანჯრული სრული ეკრანი გამორთულია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="581"/>
-        <source>Windowed fullscreen on</source>
-        <translation>ფანჯრული სრული ეკრანი ჩართულია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="583"/>
-        <source>Window moved between columns</source>
-        <translation>ფანჯარა სვეტებს შორის გადავიდა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="585"/>
-        <source>Window expelled into its own column</source>
-        <translation>ფანჯარა საკუთარ სვეტში გამოიძევა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="590"/>
-        <source>Visible columns centered</source>
-        <translation>ხილული სვეტები ცენტრშია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="592"/>
-        <source>Column centered</source>
-        <translation>სვეტი ცენტრშია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="597"/>
-        <source>Scrolled</source>
-        <comment>@info:status the strip view was scrolled without moving focus</comment>
-        <translation>გადახვეულია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="600"/>
-        <source>Virtual screens swapped</source>
-        <translation>ვირტუალური ეკრანები გაცვლილია</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="603"/>
-        <source>Virtual screens rotated</source>
-        <translation>ვირტუალური ეკრანები მოტრიალდა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="605"/>
-        <source>Action completed</source>
-        <translation>მოქმედება დასრულდა</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="662"/>
-        <source>%1 %2</source>
-        <comment>@info:status glyph, then the message it labels</comment>
-        <translation>%1 %2</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="699"/>
-        <source>Brief feedback for keyboard window and layout actions</source>
-        <translation>მოკლე უკუკავშირი კლავიატურით შესრულებული ფანჯრისა და განლაგების ქმედებებისთვის</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/NavigationOsdContent.qml" line="802"/>
-        <source>Dismiss notification</source>
-        <translation>შეტყობინების დახურვა</translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="251"/>
-        <source>The windows do not fit the columns they would rotate into</source>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="106"/>
+        <source>On</source>
+        <comment>@info:status a state of the window</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="363"/>
-        <source>The windows do not fit this column as a stack</source>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="106"/>
+        <source>Off</source>
+        <comment>@info:status a state of the window</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="116"/>
+        <source>Main windows</source>
+        <comment>@info:status the number of windows in the main area</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="124"/>
+        <source>Main area</source>
+        <comment>@info:status the size of the main area</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="126"/>
+        <source>%1 %</source>
+        <comment>@info:status a value in percent</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="142"/>
+        <source>Columns %1 and %2</source>
+        <comment>@info:status two columns of the scrolling strip changed places</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="156"/>
+        <source>Zones %1 and %2</source>
+        <comment>@info:status the windows of two zones changed places</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="162"/>
+        <source>Swapped</source>
+        <comment>@info:status two windows changed places</comment>
+        <translation type="unfinished">გაცვლილია</translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="187"/>
+        <source>Moved</source>
+        <comment>@info:status the window moved</comment>
+        <translation type="unfinished">გადატანილია</translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="208"/>
+        <source>The layout has no room for more windows.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="218"/>
+        <source>Full column</source>
+        <comment>@info:status the window fills its column of the scrolling strip</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="224"/>
+        <source>Tabs</source>
+        <comment>@info:status the column of the scrolling strip shows its windows as tabs</comment>
+        <translation type="unfinished">ჩანართები</translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="230"/>
+        <source>Done</source>
+        <comment>@info:status the action is complete</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="259"/>
+        <source>The window did not move.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="262"/>
+        <source>The windows did not change places.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="266"/>
+        <source>The windows did not move.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="269"/>
+        <source>The virtual screens did not change places.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="273"/>
+        <source>The focus did not move.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="276"/>
+        <source>The size did not change.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="278"/>
+        <source>The layout did not change.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="290"/>
+        <source>A rule keeps this window out of zones.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="293"/>
+        <source>This screen has no layout.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="296"/>
+        <source>This window is not in a zone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="299"/>
+        <source>This window floats.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="302"/>
+        <source>No window has the focus.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="303"/>
+        <source>No window is in that direction.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="312"/>
+        <source>A window fills more than one zone only in a layout with zones.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="317"/>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="376"/>
+        <source>No zone is in that direction.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="323"/>
+        <source>This screen has no zones.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="325"/>
+        <source>Every zone has a window.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="331"/>
+        <source>No zone has that number.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="334"/>
+        <source>The window is already in that position.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="337"/>
+        <source>No window is in that position.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="345"/>
+        <source>This window has no zone to go back to.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="348"/>
+        <source>No other window can get the focus.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="350"/>
+        <source>This window cannot float.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="353"/>
+        <source>This zone has no other window.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="356"/>
+        <source>There is no other window.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="360"/>
+        <source>This window has no earlier position.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="362"/>
+        <source>No window needs a new position.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="368"/>
+        <source>The windows do not fit in those columns.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="370"/>
+        <source>There are no windows to rotate.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="380"/>
+        <source>That window closed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="382"/>
+        <source>Every window already has a position.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="382"/>
+        <source>No zone is empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="386"/>
+        <source>This monitor has no virtual screens.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="389"/>
+        <source>That virtual screen is gone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="391"/>
-        <source>The column has no room for that window</source>
+        <source>No virtual screen is in that direction.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="489"/>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="396"/>
+        <source>There are no column templates.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="399"/>
+        <source>This screen cannot use that layout.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="401"/>
+        <source>This screen has no layouts to select.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="403"/>
+        <source>The window already has that size.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="408"/>
+        <source>The windows do not fit in this column without tabs.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="411"/>
+        <source>This window floats, so it has no column to fill.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="419"/>
+        <source>The column has no room for that window.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="419"/>
+        <source>No window can move between the columns.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="421"/>
+        <source>The column is already in the center.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="426"/>
+        <source>The scroll step is too small to move the view.</source>
+        <translation>გადახვევის ბიჯი ძალიან პატარაა ხედის გადასაადგილებლად.</translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="426"/>
+        <source>The strip ends here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="431"/>
+        <source>The columns already have their default sizes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="433"/>
+        <source>There is no window to focus.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="436"/>
+        <source>This window is already the main window.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="438"/>
+        <source>There is no window to change places with.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="444"/>
         <source>Column %1 of %2</source>
-        <comment>@info:status the window moved to a column of the scrolling strip</comment>
+        <comment>@info:status the new column of the window on the scrolling strip</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="526"/>
-        <source>Focus on Window %1 of %2 in Column %3</source>
-        <comment>@info:status focus moved to a window of a stacked column of the scrolling strip</comment>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="477"/>
+        <source>Zones %1 to %2</source>
+        <comment>@info:status the window fills these zones</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="529"/>
-        <source>Focus on Column %1 of %2</source>
-        <comment>@info:status focus moved to a column of the scrolling strip</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="538"/>
-        <source>Column %1 ↔ Column %2</source>
-        <comment>@info:status a column group of the scrolling strip swapped places with its neighbor. %1 is the first column of the moved group, %2 the new column of the other window</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="545"/>
-        <source>Swapped to Column %1 of %2</source>
-        <comment>@info:status the window swapped places with the neighbor column or linked group of columns and is now in this column of the scrolling strip</comment>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/NavigationOsdContent.qml" line="477"/>
+        <source>Zones %1</source>
+        <comment>@info:status the window fills these zones, a list of numbers</comment>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -738,42 +476,42 @@
     <name>PhosphorEngineRuntime</name>
     <message>
         <location filename="../src/runtime/dragresolver/dragresolver.cpp" line="788"/>
-        <source>Cancel Zone Overlay</source>
+        <source>Cancel zone overlay</source>
         <translation>ზონის გადადების გაუქმება</translation>
     </message>
     <message>
         <location filename="../src/runtime/dragresolver/dragresolver.cpp" line="847"/>
-        <source>Layout Picker: Move Left</source>
+        <source>Layout picker: move left</source>
         <translation>განლაგების ამომრჩევი: მარცხნივ გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/dragresolver/dragresolver.cpp" line="851"/>
-        <source>Layout Picker: Move Right</source>
+        <source>Layout picker: move right</source>
         <translation>განლაგების ამომრჩევი: მარჯვნივ გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/dragresolver/dragresolver.cpp" line="855"/>
-        <source>Layout Picker: Move Up</source>
+        <source>Layout picker: move up</source>
         <translation>განლაგების ამომრჩევი: მაღლა გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/dragresolver/dragresolver.cpp" line="859"/>
-        <source>Layout Picker: Move Down</source>
+        <source>Layout picker: move down</source>
         <translation>განლაგების ამომრჩევი: დაბლა გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/dragresolver/dragresolver.cpp" line="863"/>
-        <source>Layout Picker: Confirm</source>
+        <source>Layout picker: confirm</source>
         <translation>განლაგების ამომრჩევი: დადასტურება</translation>
     </message>
     <message>
         <location filename="../src/runtime/dragresolver/dragresolver.cpp" line="864"/>
-        <source>Layout Picker: Confirm (Numpad Enter)</source>
+        <source>Layout picker: confirm (numpad Enter)</source>
         <translation>განლაგების ამომრჩევი: დადასტურება (ციფრული კლავიატურის Enter)</translation>
     </message>
     <message>
         <location filename="../src/runtime/engine/cheatsheet.cpp" line="154"/>
-        <source>Dismiss Shortcut Cheatsheet</source>
+        <source>Dismiss shortcut cheatsheet</source>
         <translation>მალსახმობების ცნობარის დახურვა</translation>
     </message>
     <message>
@@ -801,57 +539,15 @@
         <translation>გადახვევა</translation>
     </message>
     <message>
-        <location filename="../src/runtime/engine/osd.cpp" line="315"/>
-        <source>Layout: %1</source>
-        <translation>განლაგება: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/runtime/engine/osd.cpp" line="342"/>
-        <source>Layout Locked</source>
-        <translation>განლაგება დაბლოკილია</translation>
-    </message>
-    <message>
-        <location filename="../src/runtime/engine/osd.cpp" line="356"/>
-        <source>Layout Unlocked</source>
-        <translation>განლაგება განბლოკილია</translation>
-    </message>
-    <message>
-        <location filename="../src/runtime/engine/osd.cpp" line="432"/>
-        <source>Disabled on this monitor</source>
-        <translation>ამ მონიტორზე გათიშულია</translation>
-    </message>
-    <message>
         <location filename="../src/runtime/engine/osd.cpp" line="455"/>
         <location filename="../src/runtime/services/layoutservice/layoutservice.cpp" line="870"/>
         <source>Desktop %1</source>
         <translation>სამუშაო მაგიდა %1</translation>
     </message>
     <message>
-        <location filename="../src/runtime/engine/osd.cpp" line="457"/>
-        <location filename="../src/runtime/engine/osd.cpp" line="468"/>
-        <source>Disabled on %1</source>
-        <translation>%1-ზე გათიშულია</translation>
-    </message>
-    <message>
-        <location filename="../src/runtime/engine/osd.cpp" line="466"/>
-        <source>Disabled on this activity</source>
-        <translation>ამ აქტივობაზე გათიშულია</translation>
-    </message>
-    <message>
         <location filename="../src/runtime/engine/osd.cpp" line="496"/>
         <source>No layout assigned</source>
         <translation>განლაგება მინიჭებული არაა</translation>
-    </message>
-    <message>
-        <location filename="../src/runtime/engine/osd.cpp" line="662"/>
-        <source>Column template — %1</source>
-        <comment>OSD caption, %1 is the template name</comment>
-        <translation>სვეტის ნიმუში — %1</translation>
-    </message>
-    <message>
-        <location filename="../src/runtime/engine/osd.cpp" line="729"/>
-        <source>Tiling: %1</source>
-        <translation>ფილებად დაწყობა: %1</translation>
     </message>
     <message>
         <location filename="../src/runtime/engine/workspaces.cpp" line="294"/>
@@ -891,543 +587,543 @@
     </message>
     <message>
         <location filename="../src/runtime/engine/workspaces.cpp" line="459"/>
-        <source>Focus Workspace &quot;%1&quot;</source>
+        <source>Focus workspace &quot;%1&quot;</source>
         <comment>named workspace shortcut</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/engine/workspaces.cpp" line="467"/>
-        <source>Move Window to Workspace &quot;%1&quot;</source>
+        <source>Move window to workspace &quot;%1&quot;</source>
         <comment>named workspace shortcut</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager.cpp" line="566"/>
-        <source>Apply Layout %1</source>
+        <source>Apply layout %1</source>
         <translation>განლაგების %1 გადატარება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager.cpp" line="592"/>
-        <source>Move Window to Workspace Slot %1</source>
+        <source>Move window to workspace slot %1</source>
         <comment>single workspace slot number</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager.cpp" line="613"/>
-        <source>Focus Workspace %1</source>
+        <source>Focus workspace %1</source>
         <comment>single workspace slot number</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager.cpp" line="631"/>
-        <source>Snap to Zone %1</source>
+        <source>Snap to zone %1</source>
         <translation>მიმაგრება ზონასთან %1</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager.cpp" line="650"/>
-        <source>Focus Tab %1</source>
+        <source>Focus tab %1</source>
         <comment>single tab ordinal</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="50"/>
-        <source>Focus Workspace Above</source>
+        <source>Focus workspace above</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="56"/>
-        <source>Focus Workspace Below</source>
+        <source>Focus workspace below</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="62"/>
-        <source>Move Window to Workspace Above</source>
+        <source>Move window to workspace above</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="68"/>
-        <source>Move Window to Workspace Below</source>
+        <source>Move window to workspace below</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="74"/>
-        <source>Move Column to Workspace Above</source>
+        <source>Move column to workspace above</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="80"/>
-        <source>Move Column to Workspace Below</source>
+        <source>Move column to workspace below</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="86"/>
-        <source>Move Workspace Up</source>
+        <source>Move workspace up</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="92"/>
-        <source>Move Workspace Down</source>
+        <source>Move workspace down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="99"/>
-        <source>Move Workspace to Monitor on the Left</source>
+        <source>Move workspace to monitor on the left</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="106"/>
-        <source>Move Workspace to Monitor on the Right</source>
+        <source>Move workspace to monitor on the right</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="113"/>
-        <source>Open Zone Editor</source>
+        <source>Open zone editor</source>
         <translation>ზონების რედაქტორის გახსნა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="118"/>
-        <source>Open Settings</source>
+        <source>Open settings</source>
         <translation>პარამეტრების გახსნა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="123"/>
-        <source>Previous Layout</source>
+        <source>Previous layout</source>
         <translation>წინა განლაგება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="128"/>
-        <source>Next Layout</source>
+        <source>Next layout</source>
         <translation>შემდეგი განლაგება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="135"/>
-        <source>Move Window Left</source>
+        <source>Move window left</source>
         <translation>ფანჯრის მარცხნივ გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="140"/>
-        <source>Move Window Right</source>
+        <source>Move window right</source>
         <translation>ფანჯრის მარჯვნივ გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="145"/>
-        <source>Move Window Up</source>
+        <source>Move window up</source>
         <translation>ფანჯრის მაღლა გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="150"/>
-        <source>Move Window Down</source>
+        <source>Move window down</source>
         <translation>ფანჯრის დაბლა გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="157"/>
-        <source>Span Window Left</source>
+        <source>Span window left</source>
         <translation>ფანჯრის მარცხნივ გავრცობა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="162"/>
-        <source>Span Window Right</source>
+        <source>Span window right</source>
         <translation>ფანჯრის მარჯვნივ გავრცობა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="167"/>
-        <source>Span Window Up</source>
+        <source>Span window up</source>
         <translation>ფანჯრის მაღლა გავრცობა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="172"/>
-        <source>Span Window Down</source>
+        <source>Span window down</source>
         <translation>ფანჯრის დაბლა გავრცობა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="179"/>
-        <source>Focus Zone Left</source>
+        <source>Focus zone left</source>
         <translation>მარცხენა ზონაზე ფოკუსი</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="184"/>
-        <source>Focus Zone Right</source>
+        <source>Focus zone right</source>
         <translation>მარჯვენა ზონაზე ფოკუსი</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="189"/>
-        <source>Focus Zone Up</source>
+        <source>Focus zone up</source>
         <translation>ზედა ზონაზე ფოკუსი</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="194"/>
-        <source>Focus Zone Down</source>
+        <source>Focus zone down</source>
         <translation>ქვედა ზონაზე ფოკუსი</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="201"/>
-        <source>Move Window to Empty Zone</source>
+        <source>Move window to empty zone</source>
         <translation>ფანჯრის ცარიელ ზონაში გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="206"/>
-        <source>Restore Window Size</source>
+        <source>Restore window size</source>
         <translation>ფანჯრის ზომის აღდგენა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="211"/>
-        <source>Toggle Window Floating</source>
+        <source>Toggle window floating</source>
         <translation>ფანჯრის მოტივტივეობის გადართვა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="217"/>
-        <source>Switch Focus Between Floating and Placed Windows</source>
+        <source>Switch focus between floating and placed windows</source>
         <translation>ფოკუსის გადართვა მოტივტივე და განთავსებულ ფანჯრებს შორის</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="224"/>
-        <source>Swap Window Left</source>
+        <source>Swap window left</source>
         <translation>მარცხენა ფანჯართან გაცვლა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="229"/>
-        <source>Swap Window Right</source>
+        <source>Swap window right</source>
         <translation>მარჯვენა ფანჯართან გაცვლა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="234"/>
-        <source>Swap Window Up</source>
+        <source>Swap window up</source>
         <translation>ზედა ფანჯართან გაცვლა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="239"/>
-        <source>Swap Window Down</source>
+        <source>Swap window down</source>
         <translation>ქვედა ფანჯართან გაცვლა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="246"/>
-        <source>Swap Virtual Screen Left</source>
+        <source>Swap virtual screen left</source>
         <translation>ვირტუალური ეკრანის მარცხნივ გაცვლა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="251"/>
-        <source>Swap Virtual Screen Right</source>
+        <source>Swap virtual screen right</source>
         <translation>ვირტუალური ეკრანის მარჯვნივ გაცვლა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="256"/>
-        <source>Swap Virtual Screen Up</source>
+        <source>Swap virtual screen up</source>
         <translation>ვირტუალური ეკრანის მაღლა გაცვლა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="261"/>
-        <source>Swap Virtual Screen Down</source>
+        <source>Swap virtual screen down</source>
         <translation>ვირტუალური ეკრანის დაბლა გაცვლა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="269"/>
-        <source>Rotate Virtual Screens Clockwise</source>
+        <source>Rotate virtual screens clockwise</source>
         <translation>ვირტუალური ეკრანების საათის ისრის მიმართულებით მოტრიალება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="275"/>
-        <source>Rotate Virtual Screens Counterclockwise</source>
+        <source>Rotate virtual screens counterclockwise</source>
         <translation>ვირტუალური ეკრანების საათის ისრის საწინააღმდეგოდ მოტრიალება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="282"/>
-        <source>Rotate Windows Clockwise</source>
+        <source>Rotate windows clockwise</source>
         <translation>ფანჯრების საათის ისრის მიმართულებით მოტრიალება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="288"/>
-        <source>Rotate Windows Counterclockwise</source>
+        <source>Rotate windows counterclockwise</source>
         <translation>ფანჯრების საათის ისრის საწინააღმდეგოდ მოტრიალება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="295"/>
-        <source>Cycle Window Forward in Zone</source>
+        <source>Cycle window forward in zone</source>
         <translation>ზონაში ფანჯრების წინ გადართვა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="300"/>
-        <source>Cycle Window Backward in Zone</source>
+        <source>Cycle window backward in zone</source>
         <translation>ზონაში ფანჯრების უკან გადართვა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="307"/>
-        <source>Reapply Layout to Windows</source>
+        <source>Reapply layout to windows</source>
         <translation>განლაგების ფანჯრებზე თავიდან გადატარება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="312"/>
-        <source>Snap All Windows to Zones</source>
+        <source>Snap all windows to zones</source>
         <translation>ყველა ფანჯრის ზონებთან მიმაგრება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="317"/>
-        <source>Open Layout Picker</source>
+        <source>Open layout picker</source>
         <translation>განლაგების ამომრჩევის გახსნა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="322"/>
-        <source>Toggle Layout Lock</source>
+        <source>Toggle layout lock</source>
         <translation>განლაგების ბლოკირების გადართვა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="333"/>
-        <source>Cycle Placement Mode</source>
+        <source>Cycle placement mode</source>
         <translation>განთავსების რეჟიმის გადართვა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="338"/>
-        <source>Focus Master Window</source>
+        <source>Focus master window</source>
         <translation>მთავარ ფანჯარაზე ფოკუსი</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="343"/>
-        <source>Swap with Master</source>
+        <source>Swap with master</source>
         <translation>მთავართან გაცვლა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="348"/>
-        <source>Increase Master Ratio</source>
+        <source>Increase master ratio</source>
         <translation>მთავარი თანაფარდობის გაზრდა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="353"/>
-        <source>Decrease Master Ratio</source>
+        <source>Decrease master ratio</source>
         <translation>მთავარი თანაფარდობის შემცირება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="358"/>
-        <source>Increase Master Count</source>
+        <source>Increase master count</source>
         <translation>მთავრების რაოდენობის გაზრდა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="363"/>
-        <source>Decrease Master Count</source>
+        <source>Decrease master count</source>
         <translation>მთავრების რაოდენობის შემცირება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="371"/>
-        <source>Retile Windows</source>
+        <source>Retile windows</source>
         <translation>ფანჯრების თავიდან დაფილვა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="378"/>
-        <source>Focus First Column</source>
+        <source>Focus first column</source>
         <translation>პირველ სვეტზე ფოკუსი</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="383"/>
-        <source>Focus Last Column</source>
+        <source>Focus last column</source>
         <translation>ბოლო სვეტზე ფოკუსი</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="388"/>
-        <source>Move Column to Start</source>
+        <source>Move column to start</source>
         <translation>სვეტის დასაწყისში გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="393"/>
-        <source>Move Column to End</source>
+        <source>Move column to end</source>
         <translation>სვეტის ბოლოში გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="398"/>
-        <source>Consume Window into Column</source>
+        <source>Consume window into column</source>
         <translation>ფანჯრის სვეტში ჩამატება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="403"/>
-        <source>Expel Window from Column</source>
+        <source>Expel window from column</source>
         <translation>ფანჯრის სვეტიდან გამოძევება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="409"/>
-        <source>Consume or Expel Toward the Strip Start</source>
+        <source>Consume or expel toward the strip start</source>
         <translation>ჩამატება ან გამოძევება ზოლის დასაწყისისკენ</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="415"/>
-        <source>Consume or Expel Toward the Strip End</source>
+        <source>Consume or expel toward the strip end</source>
         <translation>ჩამატება ან გამოძევება ზოლის ბოლოსკენ</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="420"/>
-        <source>Center Column</source>
+        <source>Center column</source>
         <translation>სვეტის ცენტრში მოქცევა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="425"/>
-        <source>Toggle Tabbed Column</source>
+        <source>Toggle tabbed column</source>
         <translation>ჩანართებიანი სვეტის გადართვა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="433"/>
-        <source>Next Tab in Column</source>
+        <source>Next tab in column</source>
         <translation>შემდეგი ჩანართი სვეტში</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="438"/>
-        <source>Previous Tab in Column</source>
+        <source>Previous tab in column</source>
         <translation>წინა ჩანართი სვეტში</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="444"/>
-        <source>Toggle Windowed Fullscreen</source>
+        <source>Toggle windowed fullscreen</source>
         <translation>ფანჯრული სრული ეკრანის გადართვა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="449"/>
-        <source>Cycle Column Width Preset</source>
+        <source>Cycle column width preset</source>
         <translation>სვეტის სიგანის შაბლონების გადართვა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="455"/>
-        <source>Cycle Column Width Preset Back</source>
+        <source>Cycle column width preset back</source>
         <translation>სვეტის სიგანის შაბლონების უკან გადართვა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="460"/>
-        <source>Increase Column Width</source>
+        <source>Increase column width</source>
         <translation>სვეტის სიგანის გაზრდა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="465"/>
-        <source>Decrease Column Width</source>
+        <source>Decrease column width</source>
         <translation>სვეტის სიგანის შემცირება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="470"/>
-        <source>Maximize Column</source>
+        <source>Maximize column</source>
         <translation>სვეტის გადიდება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="475"/>
-        <source>Maximize to Screen Edges</source>
+        <source>Maximize to screen edges</source>
         <translation>ეკრანის კიდეებამდე გადიდება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="484"/>
-        <source>Grow Column into Empty Space</source>
+        <source>Grow column into empty space</source>
         <translation>სვეტის გაზრდა ცარიელ ადგილში</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="489"/>
-        <source>Cycle Window Height Preset</source>
+        <source>Cycle window height preset</source>
         <translation>ფანჯრის სიმაღლის შაბლონების გადართვა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="495"/>
-        <source>Cycle Window Height Preset Back</source>
+        <source>Cycle window height preset back</source>
         <translation>ფანჯრის სიმაღლის შაბლონის უკან გადართვა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="500"/>
-        <source>Increase Window Height</source>
+        <source>Increase window height</source>
         <translation>ფანჯრის სიმაღლის გაზრდა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="505"/>
-        <source>Decrease Window Height</source>
+        <source>Decrease window height</source>
         <translation>ფანჯრის სიმაღლის შემცირება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="510"/>
-        <source>Maximize Window Height</source>
+        <source>Maximize window height</source>
         <translation>ფანჯრის სიმაღლის გადიდება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="518"/>
-        <source>Grow Window into Empty Space</source>
+        <source>Grow window into empty space</source>
         <translation>ფანჯრის გაზრდა ცარიელ ადგილში</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="523"/>
-        <source>Center Visible Columns</source>
+        <source>Center visible columns</source>
         <translation>ხილული სვეტების ცენტრირება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="528"/>
-        <source>Focus First Window in Column</source>
+        <source>Focus first window in column</source>
         <translation>სვეტში პირველი ფანჯრის ფოკუსირება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="533"/>
-        <source>Focus Last Window in Column</source>
+        <source>Focus last window in column</source>
         <translation>სვეტში ბოლო ფანჯრის ფოკუსირება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="539"/>
-        <source>Focus Previous Column, Stopping at the Edge</source>
+        <source>Focus previous column, stopping at the edge</source>
         <translation>წინა სვეტის ფოკუსირება, კიდეზე გაჩერებით</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="545"/>
-        <source>Focus Next Column, Stopping at the Edge</source>
+        <source>Focus next column, stopping at the edge</source>
         <translation>შემდეგი სვეტის ფოკუსირება, კიდეზე გაჩერებით</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="551"/>
-        <source>Focus Previous Column, Wrapping</source>
+        <source>Focus previous column, wrapping</source>
         <translation>წინა სვეტის ფოკუსირება, შემოვლით</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="557"/>
-        <source>Focus Next Column, Wrapping</source>
+        <source>Focus next column, wrapping</source>
         <translation>შემდეგი სვეტის ფოკუსირება, შემოვლით</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="562"/>
-        <source>Move Window to Floating</source>
+        <source>Move window to floating</source>
         <translation>ფანჯრის მოტივტივეში გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="567"/>
-        <source>Move Window to Tiled</source>
+        <source>Move window to tiled</source>
         <translation>ფანჯრის დაფილულში გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="578"/>
-        <source>Scroll View Back a Page</source>
+        <source>Scroll view back a page</source>
         <translation>ხედის ერთი გვერდით უკან გადახვევა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="583"/>
-        <source>Scroll View Forward a Page</source>
+        <source>Scroll view forward a page</source>
         <translation>ხედის ერთი გვერდით წინ გადახვევა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="588"/>
-        <source>Equalize Column Widths</source>
+        <source>Equalize column widths</source>
         <translation>სვეტების სიგანეების გათანაბრება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="593"/>
-        <source>Minimize Column Width</source>
+        <source>Minimize column width</source>
         <translation>სვეტის სიგანის მინიმუმამდე შემცირება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="598"/>
-        <source>Equalize Window Heights</source>
+        <source>Equalize window heights</source>
         <translation>ფანჯრების სიმაღლეების გათანაბრება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="603"/>
-        <source>Minimize Window Height</source>
+        <source>Minimize window height</source>
         <translation>ფანჯრის სიმაღლის მინიმუმამდე შემცირება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_table.cpp" line="610"/>
-        <source>Open Shortcut Cheatsheet</source>
+        <source>Open shortcut cheatsheet</source>
         <translation>მალსახმობების ცნობარის გახსნა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="136"/>
-        <source>Move Up</source>
+        <source>Move up</source>
         <comment>cheatsheet row moving the current workspace earlier in its monitor&apos;s list</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="138"/>
-        <source>Move Down</source>
+        <source>Move down</source>
         <comment>cheatsheet row moving the current workspace later in its monitor&apos;s list</comment>
         <translation type="unfinished"></translation>
     </message>
@@ -1451,13 +1147,13 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="186"/>
-        <source>Column Width</source>
+        <source>Column width</source>
         <comment>scrolling cheatsheet category</comment>
         <translation>სვეტის სიგანე</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="188"/>
-        <source>Window Height</source>
+        <source>Window height</source>
         <comment>scrolling cheatsheet category</comment>
         <translation>ფანჯრის სიმაღლე</translation>
     </message>
@@ -1496,7 +1192,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="234"/>
-        <source>Switch Floating and Placed Focus</source>
+        <source>Switch floating and placed focus</source>
         <translation>ფოკუსის გადართვა მოტივტივესა და განთავსებულს შორის</translation>
     </message>
     <message>
@@ -1562,7 +1258,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="270"/>
-        <source>Arrange All Windows</source>
+        <source>Arrange all windows</source>
         <translation>ყველა ფანჯრის დალაგება</translation>
     </message>
     <message>
@@ -1598,44 +1294,44 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="295"/>
-        <source>Move Focus Left</source>
+        <source>Move focus left</source>
         <translation>ფოკუსის მარცხნივ გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="297"/>
-        <source>Move Focus Right</source>
+        <source>Move focus right</source>
         <translation>ფოკუსის მარჯვნივ გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="299"/>
-        <source>Move Focus Up</source>
+        <source>Move focus up</source>
         <translation>ფოკუსის ზემოთ გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="301"/>
-        <source>Move Focus Down</source>
+        <source>Move focus down</source>
         <translation>ფოკუსის ქვემოთ გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="318"/>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="375"/>
-        <source>Rotate Clockwise</source>
+        <source>Rotate clockwise</source>
         <translation>საათის ისრის მიმართულებით მოტრიალება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="320"/>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="377"/>
-        <source>Rotate Counterclockwise</source>
+        <source>Rotate counterclockwise</source>
         <translation>საათის ისრის საწინააღმდეგოდ მოტრიალება</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="327"/>
-        <source>Cycle Focus Forward</source>
+        <source>Cycle focus forward</source>
         <translation>ფოკუსის წინ გადართვა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="329"/>
-        <source>Cycle Focus Backward</source>
+        <source>Cycle focus backward</source>
         <translation>ფოკუსის უკან გადართვა</translation>
     </message>
     <message>
@@ -1658,27 +1354,27 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="337"/>
-        <source>Focus Above</source>
+        <source>Focus above</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="339"/>
-        <source>Focus Below</source>
+        <source>Focus below</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="341"/>
-        <source>Move Window Above</source>
+        <source>Move window above</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="343"/>
-        <source>Move Window Below</source>
+        <source>Move window below</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="345"/>
-        <source>Move Column Above</source>
+        <source>Move column above</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1688,7 +1384,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="348"/>
-        <source>Move Column Below</source>
+        <source>Move column below</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1708,7 +1404,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="359"/>
-        <source>Move to Left Monitor</source>
+        <source>Move to left monitor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1718,7 +1414,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="363"/>
-        <source>Move to Right Monitor</source>
+        <source>Move to right monitor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1733,27 +1429,27 @@
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="372"/>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="374"/>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="376"/>
-        <source>Virtual Screens</source>
+        <source>Virtual screens</source>
         <translation>ვირტუალური ეკრანები</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="367"/>
-        <source>Swap Screen Left</source>
+        <source>Swap screen left</source>
         <translation>ეკრანის მარცხნივ გაცვლა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="369"/>
-        <source>Swap Screen Right</source>
+        <source>Swap screen right</source>
         <translation>ეკრანის მარჯვნივ გაცვლა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="371"/>
-        <source>Swap Screen Up</source>
+        <source>Swap screen up</source>
         <translation>ეკრანის მაღლა გაცვლა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="373"/>
-        <source>Swap Screen Down</source>
+        <source>Swap screen down</source>
         <translation>ეკრანის დაბლა გაცვლა</translation>
     </message>
     <message>
@@ -1778,7 +1474,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="403"/>
-        <source>Focus Previous Column (Edge Stop)</source>
+        <source>Focus previous column (edge stop)</source>
         <translation>წინა სვეტის ფოკუსირება (კიდეზე გაჩერება)</translation>
     </message>
     <message>
@@ -1788,7 +1484,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="409"/>
-        <source>Focus Next Column (Edge Stop)</source>
+        <source>Focus next column (edge stop)</source>
         <translation>შემდეგი სვეტის ფოკუსირება (კიდეზე გაჩერება)</translation>
     </message>
     <message>
@@ -1798,7 +1494,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="415"/>
-        <source>Focus Previous Column (Wrap)</source>
+        <source>Focus previous column (wrap)</source>
         <translation>წინა სვეტის ფოკუსირება (შემოვლით)</translation>
     </message>
     <message>
@@ -1808,7 +1504,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="421"/>
-        <source>Focus Next Column (Wrap)</source>
+        <source>Focus next column (wrap)</source>
         <translation>შემდეგი სვეტის ფოკუსირება (შემოვლით)</translation>
     </message>
     <message>
@@ -1838,7 +1534,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="443"/>
-        <source>Consume Window</source>
+        <source>Consume window</source>
         <translation>ფანჯრის ჩამატება</translation>
     </message>
     <message>
@@ -1848,7 +1544,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="447"/>
-        <source>Expel Window</source>
+        <source>Expel window</source>
         <translation>ფანჯრის გამოძევება</translation>
     </message>
     <message>
@@ -1893,7 +1589,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="486"/>
-        <source>Cycle Column Width</source>
+        <source>Cycle column width</source>
         <translation>სვეტის სიგანის გადართვა</translation>
     </message>
     <message>
@@ -1903,7 +1599,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="491"/>
-        <source>Cycle Column Width Back</source>
+        <source>Cycle column width back</source>
         <translation>სვეტის სიგანის უკან გადართვა</translation>
     </message>
     <message>
@@ -1948,7 +1644,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="542"/>
-        <source>Cycle Window Height</source>
+        <source>Cycle window height</source>
         <translation>ფანჯრის სიმაღლის გადართვა</translation>
     </message>
     <message>
@@ -1958,7 +1654,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="547"/>
-        <source>Cycle Window Height Back</source>
+        <source>Cycle window height back</source>
         <translation>ფანჯრის სიმაღლის უკან გადართვა</translation>
     </message>
     <message>
@@ -2013,7 +1709,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="600"/>
-        <source>Move to Floating</source>
+        <source>Move to floating</source>
         <translation>მოტივტივეში გადატანა</translation>
     </message>
     <message>
@@ -2023,7 +1719,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="604"/>
-        <source>Move to Tiled</source>
+        <source>Move to tiled</source>
         <translation>დაფილულში გადატანა</translation>
     </message>
     <message>
@@ -2083,7 +1779,7 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="920"/>
-        <source>Apply Layout %1</source>
+        <source>Apply layout %1</source>
         <comment>range of layout slots, e.g. 1-9</comment>
         <translation>განლაგების %1 გადატარება</translation>
     </message>
@@ -2095,45 +1791,45 @@
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="937"/>
-        <source>Move Window to Workspace Slot %1</source>
+        <source>Move window to workspace slot %1</source>
         <comment>range of workspace slots, e.g. 1-9</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="940"/>
-        <source>Focus Workspace %1</source>
+        <source>Focus workspace %1</source>
         <comment>range of workspace slots, e.g. 1-9</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="948"/>
-        <source>Focus Tab %1</source>
+        <source>Focus tab %1</source>
         <comment>range of tab ordinals, e.g. 1-9</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="952"/>
-        <source>Move Window</source>
+        <source>Move window</source>
         <translation>ფანჯრის გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="959"/>
-        <source>Move Focus</source>
+        <source>Move focus</source>
         <translation>ფოკუსის გადატანა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="964"/>
-        <source>Swap Window</source>
+        <source>Swap window</source>
         <translation>ფანჯრის გაცვლა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="969"/>
-        <source>Span Window</source>
+        <source>Span window</source>
         <translation>ფანჯრის გავრცობა</translation>
     </message>
     <message>
         <location filename="../src/runtime/controllers/shortcutmanager_catalog.cpp" line="975"/>
-        <source>Swap Screens</source>
+        <source>Swap screens</source>
         <translation>ეკრანების გაცვლა</translation>
     </message>
     <message>
@@ -2196,27 +1892,27 @@
     </message>
     <message>
         <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/controllers/shortcutmanager_table.cpp" line="609"/>
-        <source>Link with Previous Column</source>
+        <source>Link with previous column</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/controllers/shortcutmanager_table.cpp" line="614"/>
-        <source>Link with Next Column</source>
+        <source>Link with next column</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/controllers/shortcutmanager_table.cpp" line="619"/>
-        <source>Leave Linked Column Group</source>
+        <source>Leave linked column group</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/controllers/shortcutmanager_table.cpp" line="625"/>
-        <source>Dissolve Linked Column Group</source>
+        <source>Dissolve linked column group</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/controllers/shortcutmanager_table.cpp" line="631"/>
-        <source>Equalize Linked Column Widths</source>
+        <source>Equalize linked column widths</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2247,6 +1943,32 @@
     <message>
         <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/signals.cpp" line="523"/>
         <source>Moved to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/osd.cpp" line="308"/>
+        <source>Layout locked</source>
+        <translation>განლაგება დაბლოკილია</translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/osd.cpp" line="316"/>
+        <source>Layout unlocked</source>
+        <translation>განლაგება განბლოკილია</translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/osd.cpp" line="383"/>
+        <source>Off on this screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/osd.cpp" line="408"/>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/osd.cpp" line="419"/>
+        <source>Off on %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/osd.cpp" line="417"/>
+        <source>Off on this activity</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2290,9 +2012,8 @@
 <context>
     <name>ZoneOverlayContent</name>
     <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/ZoneOverlayContent.qml" line="87"/>
-        <source>Zone overlay active
-(no zones defined)</source>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/ZoneOverlayContent.qml" line="83"/>
+        <source>This layout has no zones.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2303,12 +2024,6 @@
         <source>No columns yet. Drop here to start the strip.</source>
         <comment>@info strip selector empty state</comment>
         <translation>ჯერ სვეტები არაა. ჩამოაგდეთ აქ ზოლის დასაწყებად.</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/ZoneSelectorContent.qml" line="645"/>
-        <source>Layout is locked. Switch to this layout before selecting a zone.</source>
-        <comment>@info:whatsthis zone selector lock overlay</comment>
-        <translation>განლაგება დაბლოკილია. ზონის არჩევამდე გადართეთ ამ განლაგებაზე.</translation>
     </message>
     <message>
         <location filename="../src/ui/ZoneSelectorContent.qml" line="750"/>
@@ -2336,6 +2051,22 @@
             <numerusform>%n ფანჯარა</numerusform>
             <numerusform>%n ფანჯარა</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>OsdCard</name>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/OsdCard.qml" line="123"/>
+        <source>Dismiss notification</source>
+        <translation>შეტყობინების დახურვა</translation>
+    </message>
+</context>
+<context>
+    <name>ZoneItem</name>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/ZoneItem.qml" line="35"/>
+        <source>Zone %1</source>
+        <translation type="unfinished">ზონა %1</translation>
     </message>
 </context>
 </TS>
