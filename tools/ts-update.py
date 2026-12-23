@@ -52,7 +52,8 @@ CTX_RE = re.compile(r"(<context>\n\s*<name>(.*?)</name>\n)(.*?)(</context>\n)", 
 LOC_RE = re.compile(r'(<location filename=")([^"]*)(")')
 EXTRA_RE = re.compile(r" *<extracomment>.*?</extracomment>\n", re.S)
 TRANS_RE = re.compile(r" *<translation[^>]*>.*?</translation>\n|<translation[^>]*/>\n", re.S)
-LANG_RE = re.compile(r'<TS [^>]*language="([^"]*)"')
+# Not the "sourcelanguage" attribute, which the engine catalogs have too.
+LANG_RE = re.compile(r'<TS [^>]*\blanguage="([^"]*)"')
 
 
 def field(msg, tag):
