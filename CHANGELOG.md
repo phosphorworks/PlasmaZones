@@ -52,6 +52,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A percentage has no gap before its sign**: the field for a new preset size shows "55%". German and Swedish keep
+  their space.
 - **Snap Assist thumbnails on AMD GPUs**: the cards of Snap Assist were empty or showed stripes. The effect exported
   each thumbnail with a driver-private layout, and the daemon read it as linear. The effect now renders each thumbnail
   into a linear buffer that it allocates itself, so the thumbnails stay on the GPU. When the device offers no linear
