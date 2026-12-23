@@ -181,6 +181,52 @@ class TsUpdateTest(unittest.TestCase):
         self.assertIn("<source>Moved</source>\n        <translation>Verschoben</translation>", merged_b)
         self.assertNotIn("unfinished", merged_b)
 
+    def test_moved_string_takes_the_translation_of_its_own_language(self):
+        # The engine catalogs name the language of the sources too.
+        def catalog(language, context, translation):
+            return """<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="%s" sourcelanguage="en">
+<context>
+    <name>%s</name>
+    <message>
+        <location filename="a.cpp" line="1"/>
+        <source>No matches</source>
+        %s
+    </message>
+</context>
+</TS>
+""" % (language, context, translation)
+
+        empty = '<translation type="unfinished"></translation>'
+        finished = {
+            "de": "<translation>Keine Treffer</translation>",
+            "en": empty,
+            "nl": "<translation>Geen overeenkomsten</translation>",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            catalogs = os.path.join(tmp, "src", "t")
+            work = os.path.join(tmp, "build", "ts-work")
+            os.makedirs(catalogs)
+            os.makedirs(work)
+            paths = {}
+            for language, translation in finished.items():
+                name = "c_%s.ts" % language
+                paths[language] = os.path.join(catalogs, name)
+                with open(paths[language], "w", encoding="utf-8") as f:
+                    f.write(catalog(language, "Old", translation))
+                with open(os.path.join(work, name), "w", encoding="utf-8") as f:
+                    f.write(catalog(language, "New", empty))
+            subprocess.run(
+                [sys.executable, TOOL, "merge", "--work-dir", work, "--source-dir", os.path.join(tmp, "src"),
+                 "--build-dir", os.path.join(tmp, "build")] + list(paths.values()),
+                check=True, stdout=subprocess.DEVNULL)
+            for language, translation in finished.items():
+                with open(paths[language], encoding="utf-8") as f:
+                    merged = f.read()
+                self.assertIn("<name>New</name>", merged)
+                self.assertIn("<source>No matches</source>\n        %s\n" % translation, merged)
+
 
 if __name__ == "__main__":
     unittest.main()
