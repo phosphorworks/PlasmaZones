@@ -748,6 +748,12 @@ target_link_libraries(test_migration_v10_to_v11
     PRIVATE Qt6::Test Qt6::Core plasmazones_core PhosphorRules::PhosphorRules)
 add_test(NAME test_migration_v10_to_v11 COMMAND test_migration_v10_to_v11)
 
+# v11 → v12: the style of the displays becomes the switch ShowOsd.
+# Qt6::Gui for the QTEST_MAIN QGuiApplication the settings model reads under.
+add_executable(test_migration_v11_to_v12 config/migrations/test_migration_v11_to_v12.cpp)
+target_link_libraries(test_migration_v11_to_v12 PRIVATE Qt6::Test Qt6::Core Qt6::Gui plasmazones_core)
+add_test(NAME test_migration_v11_to_v12 COMMAND test_migration_v11_to_v12)
+
 # Retired provider-default rule pruned from rules.json (finalizeV4Conversion cleanup).
 add_executable(test_provider_default_cleanup config/test_provider_default_cleanup.cpp)
 target_link_libraries(test_provider_default_cleanup

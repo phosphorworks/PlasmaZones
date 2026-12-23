@@ -134,9 +134,9 @@
             "FlashOnSwitch": false,
             "NavigationOsd": true,
             "OsdOnLayoutSwitch": true,
-            "OsdStyle": 1,
             "OverlayDisplayMode": 0,
-            "ShowNumbers": true
+            "ShowNumbers": true,
+            "ShowOsd": true
         },
         "Enabled": true,
         "Gaps": {
@@ -196,5 +196,5 @@
         "HideTitleBars": true,
         "ShowBorder": true
     },
-    "_version": 11
+    "_version": 12
 }

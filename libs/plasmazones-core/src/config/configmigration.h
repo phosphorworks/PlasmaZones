@@ -128,7 +128,10 @@ namespace PlasmaZones {
 ///     screenshot and screen-cast tools out of the own workspaces. The step
 ///     leaves a marker key in the root, and seedCaptureOverlayRules adds the
 ///     rules to rules.json once in the finalize pass (see migrateV10ToV11).
-inline constexpr int ConfigSchemaVersion = 11;
+/// v12: the style of the displays becomes a switch. Snapping.Effects.OsdStyle
+///     goes, and Snapping.Effects.ShowOsd is off for the old style "None" and
+///     on for each other style (see migrateV11ToV12).
+inline constexpr int ConfigSchemaVersion = 12;
 
 class PLASMAZONES_EXPORT ConfigMigration
 {
@@ -505,6 +508,15 @@ public:
     /// profile is applied, and bring back a rule the user deleted. Stamps
     /// `_version = 11`.
     static void migrateV10ToV11(QJsonObject& root, bool liveConfig);
+
+    /// v11 → v12: the style of the displays becomes a switch.
+    ///
+    /// Moves Snapping.Effects.OsdStyle to Snapping.Effects.ShowOsd: 0 ("None")
+    /// to false, and each other value to true. It writes true too, because a
+    /// profile delta can turn on the displays that its parent turns off. An
+    /// absent style writes nothing. Pure config → config, so it is correct for
+    /// a sparse profile delta too. Stamps `_version = 12`.
+    static void migrateV11ToV12(QJsonObject& root);
 
     /// Add each premade capture-overlay rule (captureOverlayDefaultRules) that
     /// is not in rules.json, when the config root holds the v11 marker key,

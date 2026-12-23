@@ -84,6 +84,7 @@ PhosphorConfig::Schema makeMigrationSchema(ConfigMigration::ExternalImports impo
          [importFiles](QJsonObject& root) {
              ConfigMigration::migrateV10ToV11(root, importFiles);
          }},
+        {11, &ConfigMigration::migrateV11ToV12},
     };
     // clang-format on
     return s;
@@ -613,12 +614,13 @@ bool ConfigMigration::ensureJsonConfigImpl()
 
     qInfo("ConfigMigration: migration complete");
     // The in-memory chain above ran through migrateV4ToV5 up to
-    // migrateV9ToV10 — pure config→config transforms (v5 folds the per-mode
+    // migrateV11ToV12 — pure config→config transforms (v5 folds the per-mode
     // appearance/gap values into the unified "Windows" / "Gaps" groups; v6
     // converts the snapping zone colors to theme-fallback strings; v7
     // renames the placement animation nodes; v8 only stamps the version; v9
     // turns JSON-encoded structured values native; v10 removes the retired
-    // rendering backend key; v11 only leaves the capture-overlay marker), so
+    // rendering backend key; v11 only leaves the capture-overlay marker;
+    // v12 turns the style of the displays into a switch), so
     // the filesystem-touching finalizers run here: finalizeV4Conversion
     // (which also adopts a legacy windowrules.json as rules.json and prunes
     // the retired provider-default rule), the v8 overlay-shader sidecar

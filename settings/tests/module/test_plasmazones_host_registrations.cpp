@@ -203,6 +203,39 @@ private Q_SLOTS:
         QVERIFY(rulesExclude(QStringLiteral("org.example.Imported")));
     }
 
+    /// A profile stores only what differs from its parent. A child that shows
+    /// the displays writes the switch, so that it wins over a parent with none.
+    void migrateProfile_turnsTheDisplayStyleIntoASwitch()
+    {
+        for (const bool shown : {false, true}) {
+            const QJsonObject effects{{QStringLiteral("OsdStyle"), shown ? 1 : 0}};
+            QJsonObject delta{{ConfigKeys::versionKey(), 11},
+                              {QStringLiteral("Snapping"), QJsonObject{{QStringLiteral("Effects"), effects}}}};
+            QVERIFY(configMigrationHost().migrateProfile(delta, true));
+            QCOMPARE(delta.value(QStringLiteral("Snapping")).toObject().value(QStringLiteral("Effects")).toObject(),
+                     (QJsonObject{{QStringLiteral("ShowOsd"), shown}}));
+        }
+    }
+
+    /// An imported v11 file with the display style "None" keeps the displays off.
+    void migrateImportedConfig_keepsTheDisplaysOff()
+    {
+        IsolatedConfigGuard guard;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("imported.json"));
+        const QJsonObject effects{{QStringLiteral("OsdStyle"), 0}};
+        const QJsonObject v11{{ConfigKeys::versionKey(), 11},
+                              {QStringLiteral("Snapping"), QJsonObject{{QStringLiteral("Effects"), effects}}}};
+        QVERIFY(writeText(path, QJsonDocument(v11).toJson()));
+
+        QVERIFY(configMigrationHost().migrateImportedConfig(path));
+
+        const QJsonObject snapping = readObject(path).value(QStringLiteral("Snapping")).toObject();
+        QCOMPARE(snapping.value(QStringLiteral("Effects")).toObject(),
+                 (QJsonObject{{QStringLiteral("ShowOsd"), false}}));
+    }
+
     /// An imported INI file becomes a JSON config file at the current
     /// version, with its exclusions as rules.
     void convertLegacyConfig_convertsAnIniFile()
