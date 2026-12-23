@@ -132,7 +132,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="50"/>
         <source>osd</source>
-        <extracomment>control module metadata: a search keyword of page &quot;general&quot;; a search keyword of page &quot;animations-osds&quot;; a search keyword of page &quot;decorations-osds&quot;; a search keyword of search entry &quot;workspaces-behavior#workspacesSnapBackOsdHint&quot;; a search keyword of search entry &quot;general#osdOnLayoutSwitch&quot;; a search keyword of search entry &quot;general#osdOnDesktopSwitch&quot;; a search keyword of search entry &quot;general#navigationOsd&quot;; a search keyword of search entry &quot;general#osdStyle&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of page &quot;general&quot;; a search keyword of page &quot;animations-osds&quot;; a search keyword of page &quot;decorations-osds&quot;; a search keyword of search entry &quot;workspaces-behavior#workspacesSnapBackOsdHint&quot;; a search keyword of search entry &quot;general#showOsd&quot;; a search keyword of search entry &quot;general#osdOnLayoutSwitch&quot;; a search keyword of search entry &quot;general#osdOnDesktopSwitch&quot;; a search keyword of search entry &quot;general#navigationOsd&quot;</extracomment>
         <translation>osd</translation>
     </message>
     <message>
@@ -918,7 +918,7 @@
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="312"/>
         <source>notification</source>
-        <extracomment>control module metadata: a search keyword of page &quot;animations-osds&quot;; a search keyword of search entry &quot;general#osdOnLayoutSwitch&quot;; a search keyword of search entry &quot;general#osdOnDesktopSwitch&quot;; a search keyword of search entry &quot;general#navigationOsd&quot;; a search keyword of search entry &quot;general#osdStyle&quot;</extracomment>
+        <extracomment>control module metadata: a search keyword of page &quot;animations-osds&quot;; a search keyword of search entry &quot;general#showOsd&quot;; a search keyword of search entry &quot;general#osdOnLayoutSwitch&quot;; a search keyword of search entry &quot;general#osdOnDesktopSwitch&quot;; a search keyword of search entry &quot;general#navigationOsd&quot;</extracomment>
         <translation>avisering</translation>
     </message>
     <message>
@@ -1448,12 +1448,6 @@
         <source>Keyboard navigation OSD</source>
         <extracomment>control module metadata: title of search entry &quot;general#navigationOsd&quot;</extracomment>
         <translation>OSD för tangentbordsnavigering</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="490"/>
-        <source>OSD style</source>
-        <extracomment>control module metadata: title of search entry &quot;general#osdStyle&quot;</extracomment>
-        <translation>OSD-stil</translation>
     </message>
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_placement_module/module_strings.cpp" line="492"/>
@@ -4551,6 +4545,12 @@
         <extracomment>control module metadata: a search keyword of search entry &quot;general#spectrumBars&quot;; a search keyword of search entry &quot;general#audioNoiseReduction&quot;; a search keyword of search entry &quot;general#audioExtraSmoothing&quot;; a search keyword of search entry &quot;general#audioAutosens&quot;; a search keyword of search entry &quot;general#audioSensitivity&quot;; a search keyword of search entry &quot;general#audioLowerCutoff&quot;; a search keyword of search entry &quot;general#audioHigherCutoff&quot;; a search keyword of search entry &quot;general#audioChannelMode&quot;; a search keyword of search entry &quot;general#audioReverse&quot;; a search keyword of search entry &quot;general#audioMonstercat&quot;; a search keyword of search entry &quot;general#audioWaves&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../../build/_deps/phosphor-engine-libs-build/libs/phosphor-placement-settings/module/PhosphorPlacementSettingsModule_module/module_strings.cpp" line="546"/>
+        <source>Displays</source>
+        <extracomment>control module metadata: title of search entry &quot;general#showOsd&quot;</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PhosphorPlacementSettings</name>
@@ -4831,22 +4831,6 @@
         <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="72"/>
         <source>All windows</source>
         <translation>Alla fönster</translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="82"/>
-        <source>None</source>
-        <comment>@item:inlistbox OSD style, show no OSD at all</comment>
-        <translation>Ingen</translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="83"/>
-        <source>Text only</source>
-        <translation>Endast text</translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="84"/>
-        <source>Visual preview</source>
-        <translation>Visuell förhandsgranskning</translation>
     </message>
     <message>
         <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="88"/>
@@ -5746,82 +5730,8 @@
         <translation>Kunde inte spara valet av aktiv profil.</translation>
     </message>
     <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="41"/>
-        <source>Focus Workspace Above</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="44"/>
-        <source>Focus Workspace Below</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="47"/>
-        <source>Move Window to Workspace Above</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="50"/>
-        <source>Move Window to Workspace Below</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="53"/>
-        <source>Move Column to Workspace Above</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="56"/>
-        <source>Move Column to Workspace Below</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="59"/>
-        <source>Move Workspace Up</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="62"/>
-        <source>Move Workspace Down</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="65"/>
-        <source>Move Workspace to Monitor on the Left</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="68"/>
-        <source>Move Workspace to Monitor on the Right</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="72"/>
-        <source>Focus Workspace %1</source>
-        <comment>single workspace slot number</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="75"/>
-        <source>Move Window to Workspace Slot %1</source>
-        <comment>single workspace slot number</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="146"/>
         <source>another global action</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="162"/>
-        <source>Focus Workspace &quot;%1&quot;</source>
-        <comment>named workspace shortcut</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="163"/>
-        <source>Move Window to Workspace &quot;%1&quot;</source>
-        <comment>named workspace shortcut</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6407,11 +6317,6 @@
         <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring_actiondescriptions.cpp" line="51"/>
         <source>Allows or suppresses the automatic default layout for the matched context. Off means no engine activates there until you assign one yourself.</source>
         <translation>Tillåter eller undertrycker den automatiska standardlayouten för den matchande kontexten. Av innebär att ingen motor aktiveras där förrän du tilldelar en själv.</translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring_actiondescriptions.cpp" line="56"/>
-        <source>Shows or hides on-screen displays for the matched screen, desktop or activity. Off silences the layout and navigation popups there. On shows them even when the global toggles are off, though the None display style still hides everything.</source>
-        <translation>Visar eller döljer skärmvisningar för den matchande skärmen, skrivbordet eller aktiviteten. Av tystar layout- och navigeringspopupperna där. På visar dem även när de globala reglagen är av, även om visningsstilen Ingen fortfarande döljer allt.</translation>
     </message>
     <message>
         <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring_actiondescriptions.cpp" line="62"/>
@@ -13349,17 +13254,6 @@
         <translation>Visa OSD för tangentbordsnavigering</translation>
     </message>
     <message>
-        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/decoration/OsdCard.qml.cpp" line="89"/>
-        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/decoration/OsdCard.qml.cpp" line="98"/>
-        <source>OSD style</source>
-        <translation>OSD-stil</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/decoration/OsdCard.qml.cpp" line="91"/>
-        <source>Visual style of on-screen notifications</source>
-        <translation>Visuell stil för skärmaviseringar</translation>
-    </message>
-    <message>
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/decoration/OsdCard.qml.cpp" line="115"/>
         <source>How zones appear while dragging a window</source>
         <translation>Hur zoner visas medan ett fönster dras</translation>
@@ -14810,11 +14704,6 @@
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/overlays/OverlaysAppearancePage.qml.cpp" line="162"/>
         <source>Opacity of the zone under the cursor</source>
         <translation>Opacitet för zonen under pekaren</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/overlays/OverlaysAppearancePage.qml.cpp" line="176"/>
-        <source>Opacity of zones not under the cursor</source>
-        <translation>Opacitet för zoner som inte är under pekaren</translation>
     </message>
     <message>
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/overlays/OverlaysAppearancePage.qml.cpp" line="199"/>
@@ -20312,6 +20201,50 @@
     <message>
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/GeneralPage.qml.cpp" line="374"/>
         <source>PipeWire capture node or monitor source. Keep it set to auto to follow the default output.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/ruleauthoring_actiondescriptions.cpp" line="56"/>
+        <source>Shows or hides on-screen displays for the matched screen, desktop or activity. Off silences the layout and navigation popups there. On shows them even when the switch for that type of display is off. When all displays are off in the settings, none shows.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/decoration/OsdCard.qml.cpp" line="41"/>
+        <source>Displays</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/decoration/OsdCard.qml.cpp" line="43"/>
+        <source>Show the result of an action for a moment</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/overlays/OverlaysAppearancePage.qml.cpp" line="176"/>
+        <source>Opacity of zones not under the cursor. With the default color, 45% draws as 85% in a light color scheme.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="72"/>
+        <source>Focus workspace %1</source>
+        <comment>single workspace slot number</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="75"/>
+        <source>Move window to workspace slot %1</source>
+        <comment>single workspace slot number</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="162"/>
+        <source>Focus workspace &quot;%1&quot;</source>
+        <comment>named workspace shortcut</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="163"/>
+        <source>Move window to workspace &quot;%1&quot;</source>
+        <comment>named workspace shortcut</comment>
         <translation type="unfinished"></translation>
     </message>
 </context>
