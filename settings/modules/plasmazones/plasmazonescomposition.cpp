@@ -17,9 +17,7 @@
 #include <PhosphorControl/PageRegistry.h>
 #include <PhosphorEngineRuntime/ConfigBackends.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
-#include <PhosphorProtocol/ClientHelpers.h>
 
-#include <QTimer>
 #include <QUrl>
 
 namespace PlasmaZones {
@@ -69,13 +67,6 @@ PlasmaZonesComposition::PlasmaZonesComposition(PhosphorControl::ModuleContext& c
 
     connect(m_daemon, &DaemonWatcher::runningChanged, this, &PlasmaZonesComposition::refreshDaemonNotice);
     refreshDaemonNotice();
-    // The daemon reads the config file only when it is told to. The placement
-    // module tells it after its own save, but an Apply that changes only keys
-    // of this module does not run that save.
-    for (HostKeyDomain* domain : {static_cast<HostKeyDomain*>(m_rendering), static_cast<HostKeyDomain*>(m_consent),
-                                  m_rebind, static_cast<HostKeyDomain*>(m_focusedMode)}) {
-        connect(domain, &HostKeyDomain::fileWritten, this, &PlasmaZonesComposition::scheduleDaemonReload);
-    }
 
     context.registerPage(aboutPageId(), m_about, qmlSource("AboutPage.qml"));
     context.registerExtension(QStringLiteral("rendering"), m_rendering, qmlSource("RenderingSection.qml"));
@@ -86,16 +77,7 @@ PlasmaZonesComposition::PlasmaZonesComposition(PhosphorControl::ModuleContext& c
     context.registerNotice(m_daemonNotice);
 }
 
-PlasmaZonesComposition::~PlasmaZonesComposition()
-{
-    // The application can close in the pass of the Apply, before the timer
-    // fires. The daemon must still read the file, or its next save writes
-    // the old values back. A queued message can be lost when the process
-    // exits, so the call waits for the reply, as the editor does on exit.
-    if (m_reloadScheduled && m_daemon->isRunning()) {
-        PhosphorProtocol::ClientHelpers::reloadDaemonSettingsBlocking();
-    }
-}
+PlasmaZonesComposition::~PlasmaZonesComposition() = default;
 
 bool PlasmaZonesComposition::isBound() const
 {
@@ -109,20 +91,6 @@ void PlasmaZonesComposition::detachFrom(QObject* application)
     for (QObject* child : children) {
         QObject::disconnect(child, nullptr, application, nullptr);
     }
-}
-
-void PlasmaZonesComposition::scheduleDaemonReload()
-{
-    if (!m_daemon->isRunning() || m_reloadScheduled) {
-        return;
-    }
-    m_reloadScheduled = true;
-    QTimer::singleShot(0, this, [this] {
-        m_reloadScheduled = false;
-        if (m_daemon->isRunning()) {
-            PhosphorProtocol::ClientHelpers::reloadDaemonSettings(this, QStringLiteral("plasmazones module"));
-        }
-    });
 }
 
 void PlasmaZonesComposition::refreshDaemonNotice()

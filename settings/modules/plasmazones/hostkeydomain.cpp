@@ -10,8 +10,6 @@
 #include <PhosphorControl/ApplicationController.h>
 #include <PhosphorEngineRuntime/ConfigBackends.h>
 
-#include <QFile>
-
 #include <memory>
 #include <utility>
 
@@ -164,12 +162,8 @@ void HostKeyDomain::apply()
                                             "again."));
         return;
     }
-    const QByteArray before = readFileBytes();
     const bool ok = m_backend != nullptr && m_backend->commit();
     refresh(true);
-    if (ok && readFileBytes() != before) {
-        Q_EMIT fileWritten();
-    }
     Q_EMIT applyResult(ok, ok ? QString() : PhosphorI18n::tr("The settings file cannot be written."));
 }
 
@@ -311,12 +305,6 @@ std::optional<QVariantMap> HostKeyDomain::readFile() const
         values.insert(key.name, normalized(key, readTyped(*group, key)));
     }
     return values;
-}
-
-QByteArray HostKeyDomain::readFileBytes() const
-{
-    QFile file(m_configPath);
-    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
 
 void HostKeyDomain::writeDocument(const Key& key, const QVariant& value)

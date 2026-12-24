@@ -58,10 +58,6 @@ public:
 
 private:
     void refreshDaemonNotice();
-    /// Ask a running daemon to read the config file again, once for all the
-    /// domains whose Apply wrote the file in one pass. The destructor sends a
-    /// reload that is still scheduled.
-    void scheduleDaemonReload();
 
     QPointer<PhosphorControl::ApplicationController> m_app;
     QString m_aboutScopedId;
@@ -72,7 +68,6 @@ private:
     KWinConsentDomain* m_consent = nullptr;
     HostKeyDomain* m_rebind = nullptr;
     FocusedModeDomain* m_focusedMode = nullptr;
-    bool m_reloadScheduled = false;
 };
 
 } // namespace PlasmaZones

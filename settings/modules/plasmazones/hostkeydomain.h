@@ -36,8 +36,7 @@ namespace PlasmaZones {
  * saved one.
  *
  *  - dirty: a key whose value in the document differs from the file.
- *  - apply(): commits the document, then reads the file again. It emits
- *    fileWritten() when the commit changed the file.
+ *  - apply(): commits the document, then reads the file again.
  *  - discard(): writes the values of the file back into the document.
  *  - resetToDefaults(): writes the defaults into the document, except for
  *    a key that acceptsChange() refuses.
@@ -116,10 +115,6 @@ Q_SIGNALS:
     void valuesChanged();
     /// The values of the config file changed.
     void savedValuesChanged();
-    /// The config file changed between the start and the end of apply().
-    /// An Apply that finds its values in the file already, because another
-    /// module saved them, does not emit it.
-    void fileWritten();
 
 protected:
     /// Called after the values or the saved values changed.
@@ -135,8 +130,6 @@ private:
     /// The values of the config file, or nothing when the file exists but
     /// does not parse. Then the last values that did read stay the baseline.
     std::optional<QVariantMap> readFile() const;
-    /// The bytes of the config file, or nothing when it does not read.
-    QByteArray readFileBytes() const;
     void writeDocument(const Key& key, const QVariant& value);
     void armWatch();
 

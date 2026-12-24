@@ -298,10 +298,8 @@ int main(int argc, char* argv[])
     // with deferred-delete processing of QML items that have KDE style helpers,
     // causing a crash in QQmlData::destroyed() (QTBUG-style lifecycle issue).
     QObject::connect(&app, &QGuiApplication::aboutToQuit, &engine, [&engine, &controller]() {
-        // Write any queued editor-settings change first. The pump below can
-        // fire the save timer, whose asynchronous daemon reload might never
-        // leave the process; flushEditorSettingsForShutdown takes the blocking
-        // path and stops the timer.
+        // Write any queued editor-settings change first and stop the save
+        // timer before tearing down QML.
         controller.flushEditorSettingsForShutdown();
         // Process any pending deferred deletes before tearing down the engine
         QCoreApplication::processEvents(QEventLoop::AllEvents);

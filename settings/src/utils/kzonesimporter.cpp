@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "kzonesimporter.h"
-#include "dbusutils.h"
 #include "phosphor_i18n.h"
 
+#include <PhosphorProtocol/ClientHelpers.h>
+#include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorRules/MatchExpression.h>
 #include <PhosphorRules/MatchTypes.h>
 #include <PhosphorRules/RuleAction.h>
@@ -211,8 +212,9 @@ ImportResult importLayouts(const QJsonArray& kzonesArray)
 
         // Send to daemon via createLayoutFromJson D-Bus method.
         const QString layoutJson = QString::fromUtf8(QJsonDocument(pLayout).toJson(QJsonDocument::Compact));
-        const QDBusMessage reply = DaemonDBus::callDaemon(QString(PhosphorProtocol::Service::Interface::LayoutRegistry),
-                                                          QStringLiteral("createLayoutFromJson"), {layoutJson});
+        const QDBusMessage reply =
+            PhosphorProtocol::ClientHelpers::syncCall(QString(PhosphorProtocol::Service::Interface::LayoutRegistry),
+                                                      QStringLiteral("createLayoutFromJson"), {layoutJson});
 
         if (reply.type() == QDBusMessage::ReplyMessage && !reply.arguments().isEmpty()) {
             const QString newId = reply.arguments().first().toString();
@@ -245,7 +247,7 @@ ImportResult importLayouts(const QJsonArray& kzonesArray)
                     rule.actions.append(action);
                     const QString ruleJson =
                         QString::fromUtf8(QJsonDocument(rule.toJson()).toJson(QJsonDocument::Compact));
-                    const QDBusMessage ruleReply = DaemonDBus::callDaemon(
+                    const QDBusMessage ruleReply = PhosphorProtocol::ClientHelpers::syncCall(
                         QString(PhosphorProtocol::Service::Interface::Rules), QStringLiteral("addRule"), {ruleJson});
                     // addRule returns false on daemon-side validation/persistence
                     // failure. Surface a dropped app→zone rule rather than reporting

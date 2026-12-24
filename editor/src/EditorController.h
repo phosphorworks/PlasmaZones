@@ -46,6 +46,10 @@ namespace PhosphorConfig {
 class IBackend;
 }
 
+namespace PhosphorFsLoader {
+class WatchedFileSet;
+}
+
 namespace PhosphorRules {
 // Forward-declared for the std::unique_ptr<RuleStoreWatcher> member.
 // (The complete RuleStore type is pulled in transitively via
@@ -224,13 +228,12 @@ public:
     explicit EditorController(QObject* parent = nullptr);
     ~EditorController() override;
 
-    /// Write any editor-settings change still queued, and tell the daemon with
-    /// a blocking call. main() runs this at aboutToQuit, BEFORE it pumps the
-    /// event loop for the QML teardown: otherwise the save timer can fire in
-    /// that pump, take the asynchronous path, and the daemon's reload request
-    /// may never leave the process. The destructor runs it too, as a no-op
-    /// when nothing is pending. One attempt only: a write that fails or is
-    /// refused here is dropped with a warning, not retried.
+    /// Write any editor-settings change still queued. main() runs this at
+    /// aboutToQuit, BEFORE it pumps the event loop for the QML teardown, so
+    /// pending edits reach config.json before the process exits. The
+    /// destructor runs it too, as a no-op when nothing is pending. One attempt
+    /// only: a write that fails or is refused here is dropped with a warning,
+    /// not retried.
     void flushEditorSettingsForShutdown();
 
     // Preview mode
@@ -504,14 +507,16 @@ public Q_SLOTS:
     bool loadScrollingTemplate(const QString& templateId);
     void createNewScrollingTemplate();
 
-    // Daemon scrollingTemplatesChanged subscriber: the store watches
-    // nothing, so this reload is how other-process writes reach us.
+    // Daemon scrollingTemplatesChanged subscriber. ScrollingTemplateStore also
+    // watches its directories on disk. This immediate rescan keeps the local
+    // view current ahead of the directory watcher debounce.
     void reloadLocalTemplates();
-    /// Daemon settingsChanged and editorSettingsChanged subscriber (debounced
-    /// by m_configReloadTimer): re-snapshots the strip-axis inputs and the
-    /// Editor.* groups, so what the settings app changes while the editor is
-    /// open reaches it without a restart. The global gap and overlay values
-    /// and the label font are still read once, at startup.
+    /// Live config reload handler debounced by m_configReloadTimer. Both
+    /// m_configWatcher on config.json and the daemon's settingsChanged and
+    /// editorSettingsChanged signals trigger it. It re-snapshots strip-axis
+    /// inputs and Editor.* groups so external edits apply without a restart.
+    /// The editor reads global gap, overlay, and label font values once at
+    /// startup.
     void reloadLiveConfig();
     /// Persist the current layout. False = the save did not land
     /// (layoutSaveFailed carries the reason, the unsaved flag stays set); a
@@ -520,15 +525,12 @@ public Q_SLOTS:
     bool saveLayout();
     void discardChanges();
 
-    // D-Bus subscriber slot — wired in the ctor to all of the daemon's
-    // layout-mutation signals (layoutCreated/Deleted/Changed/ListChanged/
-    // PropertyChanged). Forces an in-process PhosphorZones::LayoutRegistry
-    // reload so loadLayout()'s instant-open fast path resolves against the
-    // daemon's view rather than the snapshot scanned at launch. The registry
-    // watches nothing, so this explicit reload is the only way a daemon-side
-    // layout write reaches the editor. saveLayout() also calls it directly,
-    // ahead of the debounced signal, so a load in the same call stack sees
-    // what was just saved.
+    // D-Bus subscriber slot wired in the ctor to the daemon's layout-mutation
+    // signals (layoutCreated, layoutDeleted, layoutChanged, layoutListChanged,
+    // layoutPropertyChanged). PhosphorZones::LayoutRegistry also watches its
+    // directories and sidecars on disk. This explicit reload refreshes the
+    // local view ahead of the watcher debounce. saveLayout() also calls it
+    // directly so a load in the same call stack sees what was just saved.
     void reloadLocalLayouts();
 
     // Zone CRUD operations (using zone IDs)
@@ -955,12 +957,9 @@ private:
     /// Setters call it only for a value that actually moved, because a key
     /// marked here wins over a concurrent settings-app change to it.
     void saveEditorSettings(EditorOwnedConfig::Keys changed);
-    /// Write the edited settings to config.json and tell the daemon to
-    /// reparse. Runs off m_editorSettingsSaveTimer.
+    /// Write the edited settings to config.json. Runs off
+    /// m_editorSettingsSaveTimer and retries transient failures with backoff.
     void flushEditorSettings();
-    /// flushEditorSettings for teardown: same write, but the daemon reload is
-    /// blocking so it is actually delivered before the process goes away.
-    void flushEditorSettingsBlocking();
     /// Outcome of writeEditorSettingsToDisk.
     enum class EditorSettingsWrite {
         Nothing, ///< no edited key, nothing touched
@@ -968,8 +967,9 @@ private:
         Refused, ///< config.json could not be read, so it was not overwritten
         Failed, ///< the write itself failed
     };
-    /// The config write both flush paths share: the edited keys only, onto
-    /// what disk holds now. Clears m_editorKeysEdited only when it landed.
+    /// Shared config write for both timer flush and shutdown: writes the edited
+    /// keys only onto what disk holds now. Clears m_editorKeysEdited only when
+    /// it landed.
     EditorSettingsWrite writeEditorSettingsToDisk();
     /// The editor-owned settings as this process currently holds them.
     EditorOwnedConfig currentEditorOwnedConfig() const;
@@ -996,9 +996,10 @@ private:
     int m_editorMode = ModeLayout;
     /// Edit-state sub-model (child QObject; reaches back for undo + dirty).
     EditorTemplateModel* m_scrollingTemplate = nullptr;
-    /// Local read view of the template files, the template sibling of
-    /// m_localLayoutManager: instant opens without the daemon, offline save
-    /// fallback, reloaded on the daemon's scrollingTemplatesChanged signal.
+    /// Local read view of the template files, matching m_localLayoutManager.
+    /// Provides instant opens without the daemon and an offline save fallback.
+    /// Its directory watcher and the daemon's scrollingTemplatesChanged signal
+    /// keep it current.
     std::unique_ptr<PhosphorZones::ScrollingTemplateStore> m_templateStore;
 
     /// Flip the editing mode, resetting cross-mode UI state (selection).
@@ -1054,10 +1055,9 @@ private:
     /// Coalesces saveEditorSettings() bursts. Every editor-settings setter
     /// calls saveEditorSettings, and ControlBar drives the grid intervals and
     /// the background opacity from Slider.onMoved, one call per mouse-move
-    /// step. Each write rewrites the whole config document, fsyncs it, and
-    /// makes the daemon reparse its entire config, so running that per tick
-    /// is a drag-long stutter. Batch the burst into one write once the value
-    /// settles.
+    /// step. Each write rewrites and fsyncs the config document, so running
+    /// that per tick is a drag-long stutter. Batch the burst into one write
+    /// once the value settles.
     QTimer m_editorSettingsSaveTimer;
     /// Debounce for the editor-settings write, and the base of the retry
     /// backoff after a failed one. Long enough to swallow a slider drag's
@@ -1077,10 +1077,12 @@ private:
     /// Shortcut keys already warned about as invalid, so a broken entry is
     /// reported once rather than on every live reload.
     QStringList m_warnedInvalidShortcuts;
-    /// Debounces the daemon's settingsChanged / editorSettingsChanged into one
-    /// reloadLiveConfig() re-read. A reload can move both, and the editor's own
-    /// write comes back as one.
+    /// Debounces config.json watcher events and the daemon's settingsChanged /
+    /// editorSettingsChanged signals into one reloadLiveConfig() re-read.
     QTimer m_configReloadTimer;
+    /// Watches config.json so out-of-process edits (settings UI saves, hand
+    /// edits) reach the editor live even when the daemon is not running.
+    std::unique_ptr<PhosphorFsLoader::WatchedFileSet> m_configWatcher;
 
     /// Read the Editor.* groups (snapping, shortcuts, fill on drop, canvas
     /// background) from @p backend into the editor's state, announcing only
