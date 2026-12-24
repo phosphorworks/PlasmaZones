@@ -35,6 +35,9 @@ set(plasmazones_daemon_SRCS
     # The notification that the KWin effect does not run
     host/effectsnotification.cpp
     host/effectsnotification.h
+    # Session lock state monitor (ScreenSaver + logind)
+    host/sessionlockmonitor.cpp
+    host/sessionlockmonitor.h
     # The host's own apps (IHostApps): settings and the layout editor
     host/childprocessenvironment.h
     host/plasmazonesapps.cpp

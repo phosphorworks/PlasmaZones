@@ -2552,6 +2552,14 @@ target_include_directories(test_effects_notification PRIVATE ${PROJECT_SOURCE_DI
 target_link_libraries(test_effects_notification PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::DBus plasmazones_core)
 add_test(NAME test_effects_notification COMMAND test_effects_notification)
 
+# Session lock monitor over isolated mock ScreenSaver and login1 services.
+add_executable(test_session_lock_monitor daemon/test_session_lock_monitor.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/sessionlockmonitor.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/sessionlockmonitor.h)
+target_include_directories(test_session_lock_monitor PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
+target_link_libraries(test_session_lock_monitor PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core)
+add_test(NAME test_session_lock_monitor COMMAND test_session_lock_monitor)
+
 # ─── ABOVE THIS LINE: ADD NEW TESTS ───
 # The shared sweep: a private-bus TEST_LAUNCHER and a per-target XDG sandbox
 # (XDG_{CONFIG,DATA,STATE,CACHE}_HOME in the build tree) for every test of this
