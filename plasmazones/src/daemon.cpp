@@ -16,6 +16,7 @@
 #include "host/kwinsurfacepresentation.h"
 #include "host/kwinworkspacehost.h"
 #include "host/plasmazonesapps.h"
+#include "host/sessionlockmonitor.h"
 #include "host/shellcheatsheetbridge.h"
 #include "host/waylandidlesource.h"
 
@@ -78,6 +79,7 @@ Daemon::Daemon(QObject* parent)
     , m_apps(std::make_unique<PlasmaZonesApps>())
     , m_shellCheatsheet(std::make_unique<ShellCheatsheetBridge>())
     , m_effectsNotification(&PlasmaZonesApps::openDesktopEffects)
+    , m_sessionLockMonitor(std::make_unique<SessionLockMonitor>())
 {
     // The overlay QML loads in start(), after this.
     PhosphorAnimation::QtQuickClockManager::setDefaultManager(&m_clockManager);
@@ -154,6 +156,7 @@ void Daemon::start()
     // Detect phantom plasma-restore sessions via systemd's user bus. See
     // queryPlasmaWorkspaceState() for the full rationale.
     queryPlasmaWorkspaceState();
+    m_sessionLockMonitor->start();
 
     m_runtime->start();
 
@@ -172,10 +175,16 @@ void Daemon::stop()
     // every other piece of this teardown severs explicitly rather than
     // relying on an invariant.
     m_bridgeWatchdogTimer.stop();
+    m_sessionLockMonitor->stop();
     releasePlasmaWorkspaceSubscription();
     // The runtime releases the shortcut grabs and the dynamic workspaces, then
     // emits servicesClosing (withdrawFromBus) before it detaches anything.
     m_runtime->stop();
+}
+
+bool Daemon::isSessionLocked() const
+{
+    return m_sessionLockMonitor ? m_sessionLockMonitor->isLocked() : true;
 }
 
 void Daemon::onPrepareForSleep(bool goingToSleep)

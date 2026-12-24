@@ -35,6 +35,7 @@ namespace PlasmaZones {
 class HostSettings;
 class KWinWorkspaceHost;
 class PlasmaZonesApps;
+class SessionLockMonitor;
 class ShellCheatsheetBridge;
 
 /**
@@ -57,6 +58,9 @@ public:
     {
         return m_runtime.get();
     }
+
+    /// Return whether the desktop session is locked. Fails closed until probes settle.
+    [[nodiscard]] bool isSessionLocked() const;
 
 private:
     /// Bind the runtime's freshly built services. Drops the previous cycle's
@@ -159,6 +163,8 @@ private:
     bool m_aboutToQuitConnected = false;
     /// The notification that emitBridgeMissingWarning shows.
     EffectsNotification m_effectsNotification;
+    /// Monitors ScreenSaver and logind lock state for IPC gating.
+    std::unique_ptr<SessionLockMonitor> m_sessionLockMonitor;
 };
 
 } // namespace PlasmaZones
