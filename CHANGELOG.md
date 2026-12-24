@@ -19,6 +19,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A screen reader reads the windows of the daemon**: the layout picker, the shortcut sheet and the other overlays give
+  their contents to a screen reader. Earlier, the daemon started in a way that hid all its windows from it.
 - **Windows moved with KWin's "Window One Desktop" shortcuts stay tiled**: KWin can report a moved window before it
   switches desktops. PlasmaZones now holds that window until the target desktop shows, then places it in autotiling or
   scrolling. ([#260](https://github.com/phosphorworks/PlasmaZones/issues/260))
