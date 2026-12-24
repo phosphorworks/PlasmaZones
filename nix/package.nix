@@ -104,11 +104,11 @@ let
   # reads it there, and fails when a URL, a hex hash or an SRI hash here stops
   # matching the pin. Bump all three together.
   phosphorLibsArchive = {
-    name = "phosphor-libs-9e8134f19deb4ea949dab5a081ffbe257dcc6bfb.tar.gz";
+    name = "phosphor-libs-9f47db628666d3840380017485fc8b3ca40c975e.tar.gz";
     path = fetchurl {
-      url = "https://github.com/phosphorworks/phosphor-libs/archive/9e8134f19deb4ea949dab5a081ffbe257dcc6bfb.tar.gz";
-      # sha256 e4697b935030c416194af6839a9203cbebe54e7f590ad9ff305950310aadd388
-      hash = "sha256-5Gl7k1AwxBYZSvaDmpIDy+vlTn9ZCtn/MFlQMQqt04g=";
+      url = "https://github.com/phosphorworks/phosphor-libs/archive/9f47db628666d3840380017485fc8b3ca40c975e.tar.gz";
+      # sha256 f08a7e5d4693da103820039e61fe62a9c80cf35c1f0f94a9659e9039d91cf3e5
+      hash = "sha256-8Ip+XUaT2hA4IAOeYf5iqcgM81wfD5SpZZ6QOdkc8+U=";
     };
   };
   depsArchives = linkFarm "plasmazones-deps-archives" [
@@ -130,19 +130,19 @@ let
       };
     }
     {
-      name = "phosphor-components-b9cbe1ea95b0b05db99c0977a22f0c9fe359d0b6.tar.gz";
+      name = "phosphor-components-aeb341a02b09df6b1542cb95d53cf5dbfd08ba52.tar.gz";
       path = fetchurl {
-        url = "https://github.com/phosphorworks/phosphor-components/archive/b9cbe1ea95b0b05db99c0977a22f0c9fe359d0b6.tar.gz";
-        # sha256 fb2a1a3e9efc30b58e37cdf3e9614d86a73fbcd2e3d7db0f5891b45efcbb2f5d
-        hash = "sha256-+yoaPp78MLWON83z6WFNhqc/vNLj19sPWJG0Xvy7L10=";
+        url = "https://github.com/phosphorworks/phosphor-components/archive/aeb341a02b09df6b1542cb95d53cf5dbfd08ba52.tar.gz";
+        # sha256 e1b28f500fd3896a75dd539da6056d11c40aa5a7e7159fcc56de3839e318383d
+        hash = "sha256-4bKPUA/TiWp13VOdpgVtEcQKpafnFZ/MVt44OeMYOD0=";
       };
     }
     {
-      name = "phosphor-engine-libs-dd84abce5c614e401b4d474e357c85a6bf520a39.tar.gz";
+      name = "phosphor-engine-libs-8f4fb96a484dc430c6d2e3341b245917fb318e7c.tar.gz";
       path = fetchurl {
-        url = "https://github.com/phosphorworks/phosphor-engine-libs/archive/dd84abce5c614e401b4d474e357c85a6bf520a39.tar.gz";
-        # sha256 14c11cb2ecf4db14e5f2f20a675afac1d8d8180101153a8f9278c837fcefd9d8
-        hash = "sha256-FMEcsuz02xTl8vIKZ1r6wdjYGAEBFTqPknjIN/zv2dg=";
+        url = "https://github.com/phosphorworks/phosphor-engine-libs/archive/8f4fb96a484dc430c6d2e3341b245917fb318e7c.tar.gz";
+        # sha256 7c0804eec1e275d67a600b59a4374b98b114bad937eb0621ab6d260c1a3d90b2
+        hash = "sha256-fAgE7sHiddZ6YAtZpDdLmLEUutk36wYhq20mDBo9kLI=";
       };
     }
   ];

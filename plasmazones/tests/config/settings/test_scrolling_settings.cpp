@@ -432,9 +432,9 @@ private Q_SLOTS:
         const auto* radius = findKey(schema, tabGroup, ConfigDefaults::cornerRadiusKey());
         QVERIFY(radius && radius->validator);
         QCOMPARE(radius->defaultValue.toInt(), ConfigDefaults::scrollingTabIndicatorCornerRadius());
-        // The shipped default is SQUARE (niri's), not the pill sentinel — the
-        // sentinel is a value the user opts into.
-        QCOMPARE(radius->defaultValue.toInt(), 0);
+        // The shipped default is the radius of a bar in the design system, not
+        // the pill sentinel. The sentinel is a value the user opts into.
+        QCOMPARE(radius->defaultValue.toInt(), 2);
         // The pill sentinel survives; nothing below it does.
         QCOMPARE(radius->validator(ConfigDefaults::scrollingTabIndicatorCornerRadiusPill()).toInt(),
                  ConfigDefaults::scrollingTabIndicatorCornerRadiusPill());

@@ -104,10 +104,10 @@ struct ScrollTabIndicatorStyle
     /// the gap against the space the indicator has, so a large gap on a short
     /// indicator draws smaller than it was set rather than pushing the tail
     /// tabs out of the indicator.
-    int gapsBetweenTabs = 0;
+    int gapsBetweenTabs = 4;
     /// Per-tab corner radius. NEGATIVE means fully rounded (half the tab's
     /// short extent), which is how the chips pill has always looked.
-    int cornerRadius = 0;
+    int cornerRadius = 2;
     // Config-tier colors. An invalid QColor means "follow the theme".
     QColor activeColor;
     QColor inactiveColor;

@@ -231,10 +231,8 @@ private Q_SLOTS:
     // setGlobalSplitRatio/setGlobalMasterCount drop the user-tuned flag for
     // EVERY key, on every desktop. The write has to reach just as far. If it
     // stops at the current desktop, a tuned state on another desktop keeps its
-    // tuned VALUE while losing the flag that protected it, and the next
-    // propagateGlobal* to run while that desktop is current silently overwrites
-    // the user's value — a clobber deferred until some unrelated settings
-    // refresh, long after the global set that caused it.
+    // tuned VALUE and loses the flag that keeps it, so the desktop shows a value
+    // that is neither the global one nor a tuned one.
     // =========================================================================
 
     void testSetGlobalSplitRatio_reachesTunedStateOnAnotherDesktop()
@@ -325,9 +323,8 @@ private Q_SLOTS:
 
         engine.setGlobalSplitRatio(0.35);
 
-        // Back on desktop 2, a settings refresh runs propagateGlobalSplitRatio.
-        // Desktop 2 already holds 0.35, so the propagate is a no-op and the value
-        // the user last saw set is the value that survives.
+        // Back on desktop 2, a settings refresh has no new value. Desktop 2
+        // already holds 0.35, the value that the user last saw set, and keeps it.
         engine.setCurrentDesktop(2);
         engine.setAutotileScreens({screen1});
         engine.refreshConfigFromSettings();

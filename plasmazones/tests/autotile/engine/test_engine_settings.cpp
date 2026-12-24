@@ -33,6 +33,18 @@ private:
     std::unique_ptr<IsolatedConfigGuard> m_configGuard;
     PlasmaZones::TestHelpers::ScriptedAlgoTestSetup m_scriptSetup;
 
+private:
+    /// Tiling off and on again, with the two windows of the test.
+    static void toggleTiling(AutotileEngine& engine, const QString& screen)
+    {
+        engine.setAutotileScreens({});
+        QCoreApplication::processEvents();
+        engine.setAutotileScreens({screen});
+        engine.windowOpened(QStringLiteral("win1"), screen, 0, 0);
+        engine.windowOpened(QStringLiteral("win2"), screen, 0, 0);
+        QCoreApplication::processEvents();
+    }
+
 private Q_SLOTS:
 
     void initTestCase()
@@ -369,8 +381,8 @@ private Q_SLOTS:
 
         engine.refreshConfigFromSettings();
 
-        // The per-desktop tuned ratio survives the refresh — propagate skips
-        // user-tuned states. The global config tracks the settings default (0.5),
+        // The per-desktop tuned ratio survives the refresh: a refresh with
+        // no new value changes no state. The global config tracks the settings default (0.5),
         // and the adjustment lives in the state, not the global config.
         QVERIFY2(qFuzzyCompare(state->splitRatio(), adjustedRatio),
                  qPrintable(QStringLiteral("refresh clobbered per-desktop ratio: expected %1, got %2")
@@ -417,8 +429,9 @@ private Q_SLOTS:
     }
 
     // A removed desktop's tuned flag goes with it even when no state held it,
-    // so the desktop that takes its number next follows the settings ratio
-    // instead of inheriting the skip (F1033).
+    // so the desktop that takes its number next does not inherit it (F1033).
+    // The engine keeps a tuned ratio while the tiling is off. A ratio that
+    // nobody tuned does not come back, so the toggle shows the flag.
     void testRemovedDesktop_statelessTunedFlagIsNotInherited()
     {
         AutotileEngine engine(nullptr, nullptr, nullptr, PlasmaZones::TestHelpers::testRegistry());
@@ -443,15 +456,17 @@ private Q_SLOTS:
         QVERIFY(!qFuzzyCompare(engine.config()->splitRatio, 0.7));
         state->setSplitRatio(0.7);
 
-        engine.refreshConfigFromSettings();
+        toggleTiling(engine, screen);
+        state = engine.tilingStateForScreen(screen);
+        QVERIFY(state);
         QVERIFY2(qFuzzyCompare(state->splitRatio(), engine.config()->splitRatio),
                  "the removed desktop's tuned flag shielded the desktop that took its number");
     }
 
     // The identifier of an output flips when a monitor of the same model
     // connects or leaves (workspace#102). A split ratio that the user tuned on
-    // one of its desktops stays tuned under the new id, so a refresh of the
-    // settings does not reset it. FAILS with the tuned flag left under the
+    // one of its desktops stays tuned under the new id, so the ratio comes back
+    // when the tiling goes off and on. FAILS with the tuned flag left under the
     // old id.
     void testScreenRename_tunedRatioFollowsTheOutput()
     {
@@ -476,9 +491,13 @@ private Q_SLOTS:
         engine.setCurrentDesktopForScreen(qualified, 2);
         engine.setAutotileScreens({qualified});
         engine.refreshConfigFromSettings();
-
         QCOMPARE(engine.tilingStateForScreen(qualified), state);
-        QVERIFY2(qFuzzyCompare(state->splitRatio(), 0.7), "the refresh reset the tuned ratio of the renamed output");
+        QVERIFY(qFuzzyCompare(state->splitRatio(), 0.7));
+
+        toggleTiling(engine, qualified);
+        state = engine.tilingStateForScreen(qualified);
+        QVERIFY(state);
+        QVERIFY2(qFuzzyCompare(state->splitRatio(), 0.7), "the renamed output lost its tuned ratio");
     }
 
     // The daemon's prune of a shrunk desktop count reaches only the desktops

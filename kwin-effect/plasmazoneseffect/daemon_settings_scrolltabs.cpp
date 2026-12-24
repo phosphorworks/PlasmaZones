@@ -258,8 +258,8 @@ QFont PlasmaZonesEffect::scrollTabIndicatorFont() const
     // make the setWeight/setItalic below resolve to whatever face that name
     // picks instead. Clearing it puts this font back on the weight-and-flags
     // path the settings expect. On a system whose font names no style this is
-    // a no-op; where it does name one, the shipped 700 finally applies and the
-    // labels render bold.
+    // a no-op; where it does name one, the weight of the setting finally
+    // applies.
     font.setStyleName(QString());
     if (!m_cachedTabIndicatorFontFamily.isEmpty()) {
         font.setFamily(m_cachedTabIndicatorFontFamily);
