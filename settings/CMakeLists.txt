@@ -78,6 +78,7 @@ target_link_libraries(plasmazones_placement_host
         plasmazones_core
     PRIVATE
         plasmazones_mesh_sim
+        PhosphorProtocol::PhosphorProtocol
         PhosphorRules::PhosphorRules
         PhosphorZones::PhosphorZones
         Qt6::Core

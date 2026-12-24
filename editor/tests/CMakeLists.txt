@@ -23,9 +23,8 @@ include_directories(${PROJECT_SOURCE_DIR}/editor/src)
 # the fill and divider undo replay (pixels back verbatim, the relative copy
 # re-derived against the current reference, and a cancel's restore left
 # unclamped and unmarked), and the clipboard's round trip of a fixed zone.
-# ZoneManager, the undo commands and the clipboard helper live in the editor
-# executable rather than a library, so their TUs are compiled into the test
-# directly.
+# Compiles ZoneManager, the undo commands, and the clipboard helper directly
+# to keep the test isolated with a minimal link surface.
 add_executable(test_zone_zorder test_zone_zorder.cpp
                ${PROJECT_SOURCE_DIR}/editor/src/helpers/ZoneSerialization.cpp
                ${PROJECT_SOURCE_DIR}/editor/src/services/ZoneManager.cpp
@@ -45,11 +44,10 @@ add_test(NAME test_zone_zorder COMMAND test_zone_zorder)
 # Scrolling-template edit state: the snapshot/applyState round trip and its
 # per-field signal discipline, the wire payload speaking the library's
 # ScrollingTemplate schema, undo/redo with gesture-scoped merging and the
-# obsolete collapse, and normalizePresetList's floor/sort/dedupe/cap
-# contract. EditorTemplateModel lives in the editor executable rather than a
-# library, so its TU (plus the undo command's) is compiled into the test
-# directly; EditorController is NOT — the test's link stubs cover the two
-# member references the mutation path carries, and every mutation here goes
+# obsolete collapse, and normalizePresetList's floor/sort/dedupe/cap contract.
+# Compiles EditorTemplateModel and its undo command directly for isolation,
+# without linking EditorController. The test's link stubs cover the two
+# member references on the mutation path, and every mutation here goes
 # through hand-built commands against a raw QUndoStack. UndoController.cpp
 # rides along only because pushCommand references its push(); the stubs keep
 # it unreached. Qt6::Gui is explicit for QUndoCommand, same rationale as
@@ -64,9 +62,8 @@ add_test(NAME test_editor_template_model COMMAND test_editor_template_model)
 
 # A desktop renumber moves the allowed desktops that the visibility commands on
 # the undo stack restore, the children of a macro too, so an undo after a
-# desktop was removed restores the same desktops. UndoController and the
-# command live in the editor executable, so their TUs are compiled into the
-# test directly.
+# desktop removal restores the same desktops. Compiles UndoController and
+# UpdateVisibilityCommand directly for isolation with a minimal link surface.
 add_executable(test_editor_visibility_renumber test_editor_visibility_renumber.cpp
                ${PROJECT_SOURCE_DIR}/editor/src/undo/UndoController.cpp
                ${PROJECT_SOURCE_DIR}/editor/src/undo/commands/UpdateVisibilityCommand.cpp)
@@ -81,11 +78,9 @@ add_test(NAME test_editor_visibility_renumber COMMAND test_editor_visibility_ren
 # hard-binds the daemon's bus name, so the stub registry has to claim it — the
 # shared TEST_LAUNCHER's private bus (see the D-Bus isolation block at the
 # bottom) guarantees the name is unowned; when the launcher is unavailable the
-# test skips itself if a real daemon already owns the name. DBusLayoutService
-# lives in the editor executable rather than a library, so its TU is compiled
-# into the test directly. ILayoutService.h declares its Q_OBJECT base entirely
-# in the header, so it is listed explicitly: AUTOMOC has to see it to emit the
-# base's metaobject.
+# test skips itself if a real daemon already owns the name. Compiles
+# DBusLayoutService directly for isolation with a minimal link surface. ILayoutService.h declares its Q_OBJECT base entirely in the header,
+# so it is listed explicitly for AUTOMOC.
 add_executable(test_dbus_layout_service_replies test_dbus_layout_service_replies.cpp
                ${PROJECT_SOURCE_DIR}/editor/src/services/DBusLayoutService.cpp
                ${PROJECT_SOURCE_DIR}/editor/src/services/ILayoutService.h)
@@ -96,12 +91,20 @@ add_test(NAME test_dbus_layout_service_replies COMMAND test_dbus_layout_service_
 
 # The layout editor's own read and write of the Editor.* settings: it must read
 # config.json exactly as the daemon does (schema defaults, clamps, modifier
-# masks) and write only the keys it changed. EditorOwnedConfig lives in the
-# editor executable, so its TU is compiled into the test directly.
+# masks) and write only the keys it changed. Compiles EditorOwnedConfig
+# directly for isolation with a minimal link surface.
 add_executable(test_editor_owned_config test_editor_owned_config.cpp
                ${PROJECT_SOURCE_DIR}/editor/src/helpers/EditorOwnedConfig.cpp)
 target_link_libraries(test_editor_owned_config PRIVATE Qt6::Test Qt6::Core Qt6::Gui plasmazones_core)
 add_test(NAME test_editor_owned_config COMMAND test_editor_owned_config)
+
+# EditorController writes Editor.* settings to config.json without D-Bus
+# reloadSettings() calls (both debounced and at shutdown) and live-reloads
+# external config.json edits through its filesystem watcher.
+add_executable(test_editor_settings_flush test_editor_settings_flush.cpp)
+target_link_libraries(test_editor_settings_flush PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::DBus plasmazones_editor_lib
+                                                         PhosphorProtocol::PhosphorProtocol)
+add_test(NAME test_editor_settings_flush COMMAND test_editor_settings_flush)
 
 # ─── ABOVE THIS LINE: ADD NEW TESTS ───
 # The isolation reads the TESTS of this folder, so a test registered below it

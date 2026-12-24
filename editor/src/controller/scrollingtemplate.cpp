@@ -210,10 +210,9 @@ bool EditorController::saveScrollingTemplateNow()
             return false;
         }
     } else {
-        // Only genuinely-unreachable errors take the offline fallback: a
-        // reachable daemon that ERRORED must surface as a failure, not be
-        // papered over with a local write the daemon's registry never learns
-        // about (nothing watches the template directory).
+        // Only unreachable-daemon errors take the offline fallback. Report
+        // errors from a reachable daemon as failures instead of hiding them
+        // behind a local write.
         const QDBusError error(reply);
         const bool unreachable = error.type() == QDBusError::ServiceUnknown || error.type() == QDBusError::NoReply
             || error.type() == QDBusError::Timeout || error.type() == QDBusError::Disconnected;
@@ -224,11 +223,8 @@ bool EditorController::saveScrollingTemplateNow()
         }
         // Daemon unreachable — write the local store so the editor works
         // standalone (daemon first, local store as the offline fallback).
-        // saveTemplate normalizes the same way the daemon does. A settings
-        // app open at this moment does not learn of the write (no broadcast
-        // without the daemon, and nothing watches the directory); its read
-        // view catches up on the daemon's next start-up rescan. Accepted for
-        // this deliberately narrow offline case.
+        // saveTemplate normalizes the same way the daemon does, and any open
+        // process watching the templates directory picks up the write.
         PhosphorZones::ScrollingTemplate templ = PhosphorZones::ScrollingTemplate::fromJson(payload);
         const QUuid storedId = m_templateStore ? m_templateStore->saveTemplate(templ) : QUuid();
         if (storedId.isNull()) {

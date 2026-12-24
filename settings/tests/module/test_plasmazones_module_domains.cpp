@@ -391,14 +391,14 @@ private Q_SLOTS:
         QCOMPARE(moved.count(), 1);
     }
 
-    void eachDomain_applyAsksTheDaemonToReload_data()
+    void eachDomain_applyWritesWithoutReloadingDaemon_data()
     {
         addDomainRows();
     }
 
-    /// An Apply of a domain that writes the file asks a running daemon to
-    /// read it again.
-    void eachDomain_applyAsksTheDaemonToReload()
+    /// An Apply of a domain writes the file and makes no D-Bus reloadSettings
+    /// call. The daemon watches config.json directly.
+    void eachDomain_applyWritesWithoutReloadingDaemon()
     {
         QFETCH(int, index);
         const DomainKey k = domainKeys().at(index);
@@ -416,11 +416,15 @@ private Q_SLOTS:
         }
         QTRY_VERIFY(daemonRunning(harness));
         domain->apply();
-        QTRY_COMPARE(daemon.settings.reloads, 1);
+        QVERIFY(!domain->isDirty());
+        QCOMPARE(harness.fileValue(k.group, k.key).toVariant(), k.edited);
+        QTest::qWait(50);
+        QCOMPARE(daemon.settings.reloads, 0);
     }
 
-    /// Domains that apply in one pass send one reload.
-    void domainsThatApplyTogether_sendOneReload()
+    /// Domains that apply in one pass write every key to disk and send no
+    /// reloadSettings call.
+    void domainsThatApplyTogether_writeWithoutReloadingDaemon()
     {
         PlasmaZonesModuleHarness harness;
         QVERIFY2(harness.loaded, qPrintable(harness.error));
@@ -434,43 +438,22 @@ private Q_SLOTS:
         }
         QTRY_VERIFY(daemonRunning(harness));
 
-        // Each Apply writes the file in the same pass of the event loop.
-        QSignalSpy consentWrote(consent, SIGNAL(fileWritten()));
-        QSignalSpy rebindWrote(rebind, SIGNAL(fileWritten()));
         stage(consent, QStringLiteral("manageKWinPerOutput"), true);
         consent->apply();
         stage(rebind, QStringLiteral("rebindKWinShortcuts"), false);
         rebind->apply();
-        QCOMPARE(consentWrote.count(), 1);
-        QCOMPARE(rebindWrote.count(), 1);
-        QTRY_COMPARE(daemon.settings.reloads, 1);
-        QTest::qWait(50);
-        QCOMPARE(daemon.settings.reloads, 1);
-    }
-
-    /// An Apply that leaves the file as it is sends no reload.
-    void applyThatWritesNothing_sendsNoReload()
-    {
-        PlasmaZonesModuleHarness harness;
-        QVERIFY2(harness.loaded, qPrintable(harness.error));
-        PhosphorControl::StagingDomain* rebind = harness.extension(QStringLiteral("workspacesRebindKWinShortcuts"));
-        QVERIFY(rebind != nullptr);
-        // The file exists, as it does after the first save.
-        rebind->apply();
-        BusDaemon daemon;
-        if (!daemon.registered()) {
-            QSKIP("The test needs the private session bus of the test isolation.");
-        }
-        QTRY_VERIFY(daemonRunning(harness));
-
-        rebind->apply();
+        QCOMPARE(harness.fileValue(ConfigDefaults::workspacesBehaviorGroup(), HostSettings::manageKWinPerOutputKey()),
+                 QJsonValue(true));
+        QCOMPARE(
+            harness.fileValue(ConfigDefaults::workspacesBehaviorGroup(), HostSettings::rebindKWinDesktopShortcutsKey()),
+            QJsonValue(false));
         QTest::qWait(50);
         QCOMPARE(daemon.settings.reloads, 0);
     }
 
-    /// The application can close before the scheduled reload goes. The
-    /// daemon still gets it.
-    void closeBeforeTheReload_stillSendsIt()
+    /// Closing the settings app right after an Apply keeps the written value
+    /// and sends no reloadSettings call from teardown.
+    void closeAfterApply_sendsNoReload()
     {
         auto harness = std::make_unique<PlasmaZonesModuleHarness>();
         QVERIFY2(harness->loaded, qPrintable(harness->error));
@@ -484,36 +467,17 @@ private Q_SLOTS:
 
         stage(rebind, QStringLiteral("rebindKWinShortcuts"), false);
         rebind->apply();
+        QCOMPARE(harness->fileValue(ConfigDefaults::workspacesBehaviorGroup(),
+                                    HostSettings::rebindKWinDesktopShortcutsKey()),
+                 QJsonValue(false));
         harness.reset();
-        QTRY_COMPARE(daemon.settings.reloads, 1);
-    }
-
-    /// With no daemon, an Apply sends no reload.
-    void applyWithNoDaemon_sendsNoReload()
-    {
-        PlasmaZonesModuleHarness harness;
-        QVERIFY2(harness.loaded, qPrintable(harness.error));
-        PhosphorControl::StagingDomain* rebind = harness.extension(QStringLiteral("workspacesRebindKWinShortcuts"));
-        QVERIFY(rebind != nullptr);
-        BusDaemon daemon;
-        if (!daemon.registered()) {
-            QSKIP("The test needs the private session bus of the test isolation.");
-        }
-        QTRY_VERIFY(daemonRunning(harness));
-        daemon.stop();
-        QTRY_VERIFY(!daemonRunning(harness));
-
-        stage(rebind, QStringLiteral("rebindKWinShortcuts"), false);
-        rebind->apply();
         QTest::qWait(50);
         QCOMPARE(daemon.settings.reloads, 0);
     }
 
-    /// An Apply of all modules that saves a placement change and a staged
-    /// key of a domain sends one reload. The save of the placement module
-    /// sends it and writes the key of the domain too. Then the commit of the
-    /// domain finds the file as it is, and sends no reload.
-    void mixedApply_sendsOneReload()
+    /// An Apply of all modules writes both placement keys and host domain keys
+    /// to disk and sends no reloadSettings call.
+    void mixedApply_writesBothModulesWithoutReloadingDaemon()
     {
         if (!hasDynamicWorkspaces()) {
             QSKIP("The build has no dynamic workspaces, so the host does not show this section.");
@@ -530,12 +494,15 @@ private Q_SLOTS:
         }
         QTRY_VERIFY(daemonRunning(harness));
 
-        toggle->requestChecked(!toggle->isChecked());
+        const bool scrollingWasOn = toggle->isChecked();
+        toggle->requestChecked(!scrollingWasOn);
         stage(rebind, QStringLiteral("rebindKWinShortcuts"), false);
         harness.app.applyAll();
         QTRY_VERIFY(!harness.app.isDirty());
         QTest::qWait(100);
-        QCOMPARE(daemon.settings.reloads, 1);
+        QCOMPARE(daemon.settings.reloads, 0);
+        QCOMPARE(harness.fileValue(ConfigDefaults::scrollingGroup(), ConfigDefaults::enabledKey()).toBool(),
+                 !scrollingWasOn);
         // The default is true, so the file holds the staged false.
         QCOMPARE(
             harness.fileValue(ConfigDefaults::workspacesBehaviorGroup(), HostSettings::rebindKWinDesktopShortcutsKey()),

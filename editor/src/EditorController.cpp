@@ -17,6 +17,7 @@
 #include "undo/commands/UpdateLayoutNameCommand.h"
 #include "undo/commands/ChangeSelectionCommand.h"
 #include "helpers/ZoneSerialization.h"
+#include <PhosphorFsLoader/WatchedFileSet.h>
 #include <PhosphorRules/RuleStore.h>
 #include <PhosphorRules/RuleStoreWatcher.h>
 #include <PhosphorEngineRuntime/GeometryUtils.h>
@@ -53,6 +54,7 @@ EditorController::EditorController(QObject* parent)
     , m_localRuleStoreWatcher(std::make_unique<PhosphorRules::RuleStoreWatcher>(*m_localRuleStore))
     , m_localLayoutManager(
           std::make_unique<PhosphorZones::LayoutRegistry>(m_localRuleStore.get(), ConfigDefaults::layoutsSubdir()))
+    , m_configWatcher(std::make_unique<PhosphorFsLoader::WatchedFileSet>())
 {
     // Install the library-level screen-id resolver before any layout load
     // runs. First call initializes the static; subsequent constructions
@@ -83,32 +85,18 @@ EditorController::EditorController(QObject* parent)
             &EditorController::recalcLocalLayouts);
 
     // Populate the in-process registry from disk on startup so loadLayout()'s
-    // instant-open fast path can resolve a layout by id without the daemon.
-    // PhosphorZones::LayoutRegistry does NOT watch the layout directory: an
-    // explicit loadLayouts() call is the only thing that rescans disk. This
-    // one covers startup, and the D-Bus subscriptions wired below cover every
-    // later change. Do not drop either as redundant.
-    // It emits layoutsChanged unconditionally at the end of every pass, an
-    // empty layouts directory included, so the connect above has already
-    // recomputed fixed-geometry zones when this returns. The settings app
-    // relies on the same emission and makes no second call either.
+    // instant-open fast path resolves a layout by id without the daemon.
+    // loadLayouts() arms the registry's directory and sidecar watchers so
+    // external edits reload automatically. It also emits layoutsChanged on
+    // every pass so recalcLocalLayouts() recomputes fixed-geometry zones
+    // before this returns.
     m_localLayoutManager->loadLayouts();
 
-    // Subscribe to the daemon's layout-change D-Bus signals and force
-    // a local-source reload when any fire. Nothing watches the layout
-    // directory, so this subscription is the ONLY thing that refreshes the
-    // editor's view of another process's writes — it is not a backup for a
-    // file watcher. Dropping it strands the preview surface on whatever disk
-    // held at startup.
-    //
-    // With the daemon down none of these fire. The editor's own edits go
-    // through its in-process registry and are already in memory, so the gap is
-    // narrow: a hand-edit to a layout file made while the editor is open and
-    // the daemon is down is picked up on the next editor start.
-    //
-    // Debounce the 5 signals through a 50 ms single-shot timer so a
-    // typical editor save (layoutChanged + layoutListChanged back-to-back)
-    // only triggers one reloadLocalLayouts() pass. Mirrors the
+    // Subscribe to the daemon's layout-change D-Bus signals so daemon-driven
+    // layout edits refresh the local view ahead of the watcher debounce.
+    // Debounce the 5 signals through a 50 ms single-shot timer so a typical
+    // editor save (layoutChanged + layoutListChanged back-to-back) only
+    // triggers one reloadLocalLayouts() pass. Mirrors the
     // LayoutStore::m_loadTimer pattern of the settings app.
     m_layoutReloadTimer.setSingleShot(true);
     m_layoutReloadTimer.setInterval(50);
@@ -146,23 +134,24 @@ EditorController::EditorController(QObject* parent)
               SLOT(onDaemonDesktopNamesChanged(QStringList)));
 
     // The strip-axis inputs and the Editor.* groups follow the live config.
-    // A daemon reload announces the strip axis on settingsChanged and the
-    // Editor.* groups on editorSettingsChanged, and can fire both, so both feed
-    // one debounced re-read. Without this, what the settings app changed while
-    // the editor was open never reached it until a restart (loadEditorSettings
-    // runs only from this constructor).
+    // m_configWatcher on config.json and the daemon's settingsChanged and
+    // editorSettingsChanged signals feed one debounced re-read. External edits
+    // reach the editor whether or not the daemon runs.
     m_configReloadTimer.setSingleShot(true);
     m_configReloadTimer.setInterval(250);
     connect(&m_configReloadTimer, &QTimer::timeout, this, &EditorController::reloadLiveConfig);
+    connect(m_configWatcher.get(), &PhosphorFsLoader::WatchedFileSet::filesChanged, this, [this](const QStringList&) {
+        m_configReloadTimer.start();
+    });
     const QString settingsIface = QString(PhosphorProtocol::Service::Interface::Settings);
     subscribe(settingsIface, QStringLiteral("settingsChanged"), &m_configReloadTimer, SLOT(start()));
     subscribe(settingsIface, QStringLiteral("editorSettingsChanged"), &m_configReloadTimer, SLOT(start()));
 
     // Local read view of the scrolling templates, the template sibling of
     // m_localLayoutManager: instant template opens without the daemon, plus
-    // the offline save fallback. The store watches nothing, so subscribe to
-    // the daemon's change signal for cross-process writes — no debounce
-    // needed, template CRUD emits once per operation.
+    // the offline save fallback. loadTemplates() arms the store's directory
+    // watcher for external writes, and the daemon signal refreshes ahead of
+    // the debounce when the daemon is up.
     m_templateStore =
         std::make_unique<PhosphorZones::ScrollingTemplateStore>(ConfigDefaults::scrollingTemplatesSubdir());
     m_templateStore->loadTemplates();
@@ -307,7 +296,8 @@ EditorController::EditorController(QObject* parent)
     // Initialize canPaste state
     m_canPaste = canPaste();
 
-    // Load editor settings from the JSON config backend
+    // Load editor settings from the JSON config backend. loadEditorSettings()
+    // arms m_configWatcher right after migration and before reading disk.
     loadEditorSettings();
 }
 
@@ -322,6 +312,11 @@ EditorController::~EditorController()
 
 void EditorController::flushEditorSettingsForShutdown()
 {
+    // Stop live-config reloads and detach the file watcher before teardown.
+    m_configReloadTimer.stop();
+    if (m_configWatcher) {
+        m_configWatcher->setPaths({});
+    }
     // Flush a queued settings write rather than queueing another: the timer
     // will never fire again from here, so a still-pending edit (the user closed
     // the editor within the debounce window of their last change) would be
@@ -329,7 +324,7 @@ void EditorController::flushEditorSettingsForShutdown()
     // that failed earlier leaves its keys edited with no timer running.
     m_editorSettingsSaveTimer.stop();
     if (m_editorKeysEdited) {
-        flushEditorSettingsBlocking();
+        writeEditorSettingsToDisk();
         // One attempt at shutdown. A write that failed or was refused here is
         // reported by writeEditorSettingsToDisk, and trying again from the
         // destructor would only repeat the warning against the same file.

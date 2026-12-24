@@ -156,6 +156,11 @@ private Q_SLOTS:
         IsolatedConfigGuard guard;
         PhosphorRules::RuleStore store(ConfigDefaults::rulesFilePath(), nullptr);
         Settings settings(&store, nullptr);
+        // Settings construction runs ConfigMigration::ensureJsonConfig(), which
+        // seeds default rules into rules.json on a fresh profile. Load them so
+        // store's 3-way merge baseline matches disk.
+        store.load();
+        const int baselineCount = store.count();
 
         PhosphorRules::Rule off = PhosphorEngineRules::ContextRuleBridge::makeDisableRule(
             QStringLiteral("Snapping off · ") + kScreenB, kScreenB, 0, QString(),
@@ -168,7 +173,7 @@ private Q_SLOTS:
 
         PhosphorRules::RuleStore reloaded(ConfigDefaults::rulesFilePath(), nullptr);
         reloaded.load();
-        QCOMPARE(reloaded.count(), 1);
+        QCOMPARE(reloaded.count(), baselineCount + 1);
         const auto revived = reloaded.ruleSet().ruleById(off.id);
         QVERIFY(revived.has_value());
         QVERIFY2(revived->enabled, "ticking the monitor back on left the rule disabled");

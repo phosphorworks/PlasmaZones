@@ -36,6 +36,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   automatically after an update. Instead, an unseen badge shows on About and on the What is new button until you open
   it. Your existing seen version migrates once from QSettings to the shared state file, and the `plasmazones` module
   declares its release notes metadata for Facet.
+- **Configuration, layout, and template files auto-reload from disk**: the daemon and layout editor watch these files
+  directly. The settings app and layout editor no longer call D-Bus `reloadSettings` after saving.
 
 ### Added
 

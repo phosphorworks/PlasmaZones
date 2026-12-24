@@ -6,8 +6,8 @@
  * @brief Unit tests for RuleStore — the daemon-side
  *        rules.json store.
  *
- * Covers: round-trip persistence, malformed-rule drop on load, the
- * canonicalize-on-save contract, the mutation API, and the rulesChanged
+ * Covers: round-trip persistence, malformed-rule drop on load, unknown
+ * top-level key preservation on save, the mutation API, and the rulesChanged
  * signal.
  */
 
@@ -200,15 +200,16 @@ private Q_SLOTS:
         QCOMPARE(store.count(), 0);
     }
 
-    // ─── Canonicalize-on-save ─────────────────────────────────────────────
+    // ─── Preserve unknown top-level keys on save ─────────────────────────
 
-    void testCanonicalizeOnSave()
+    void testPreservesUnknownTopLevelKeysOnSave()
     {
-        // A hand-written file with extra unknown keys and a non-canonical
-        // shape must be rewritten to the canonical form on the next save.
+        // RuleStore::save() performs a locked 3-way merge against disk and
+        // preserves unknown top-level JSON fields while rewriting the
+        // canonical `_version` and `rules` entries.
         const PWR::Rule rule = makeRule(QStringLiteral("DP-1"));
         QJsonObject root;
-        root.insert(QStringLiteral("_version"), 4);
+        root.insert(QStringLiteral("_version"), PWR::RuleSet::SchemaVersion);
         root.insert(QStringLiteral("strayTopLevelKey"), QStringLiteral("noise"));
         QJsonArray rules;
         rules.append(rule.toJson());
@@ -217,15 +218,14 @@ private Q_SLOTS:
 
         RuleStore store(storePath());
         QCOMPARE(store.count(), 1);
-        // Any mutation triggers a save → the file is rewritten canonically.
         QVERIFY(store.addRule(makeRule(QStringLiteral("HDMI-1"))));
 
         QFile f(storePath());
         QVERIFY(f.open(QIODevice::ReadOnly));
         const QJsonObject saved = QJsonDocument::fromJson(f.readAll()).object();
-        // The stray top-level key is gone; only canonical keys remain.
-        QVERIFY(!saved.contains(QStringLiteral("strayTopLevelKey")));
-        QCOMPARE(saved.keys(), (QStringList{QStringLiteral("_version"), QStringLiteral("rules")}));
+        QCOMPARE(saved.value(QStringLiteral("_version")).toInt(), PWR::RuleSet::SchemaVersion);
+        QCOMPARE(saved.value(QStringLiteral("rules")).toArray().size(), 2);
+        QCOMPARE(saved.value(QStringLiteral("strayTopLevelKey")).toString(), QStringLiteral("noise"));
     }
 
     // ─── Mutation API ─────────────────────────────────────────────────────

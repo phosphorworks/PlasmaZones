@@ -9,9 +9,7 @@
 #include <PhosphorEngineRuntime/Constants.h>
 #include <PhosphorEngineRuntime/Logging.h>
 
-#include <PhosphorProtocol/ClientHelpers.h>
 #include <PhosphorProtocol/ScrollAxisEnum.h>
-#include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorScreens/ScreenIdentity.h>
 
 #include "phosphor_i18n.h"
@@ -21,6 +19,7 @@
 #include <PhosphorEngineRuntime/SettingsSchema.h>
 
 #include <PhosphorConfig/Store.h>
+#include <PhosphorFsLoader/WatchedFileSet.h>
 #include <QRegularExpression>
 
 namespace PlasmaZones {
@@ -126,6 +125,13 @@ void EditorController::loadEditorSettings()
     // stays where the backend's write refusal protects it.
     PlasmaZones::ConfigMigration::ensureJsonConfig();
 
+    // Arm the config file watcher after migration and before the initial read.
+    // External edits made during startup then trigger a live reload instead of
+    // slipping through a watch-after-read gap.
+    if (m_configWatcher) {
+        m_configWatcher->setPaths({ConfigDefaults::configFilePath()});
+    }
+
     auto backend = PlasmaZones::createDefaultConfigBackend();
 
     // Note: Per-layout zonePadding/outerGap overrides are loaded from the layout JSON
@@ -157,11 +163,10 @@ void EditorController::loadEditorSettings()
 
     applyEditorOwnedSettings(*backend);
 
-    // Strip axis, read ONLY (the editor never writes a scrolling setting).
-    // Snapshotted from the same backend, and RE-snapshotted while the editor
-    // runs: reloadLiveConfig below is wired to the daemon's settingsChanged
-    // signal, so an axis authored in the settings app while the editor is
-    // open reaches the preview without a restart.
+    // Strip axis is read-only because the editor never writes scrolling
+    // settings. reloadLiveConfig() connects to m_configWatcher and the
+    // daemon's settingsChanged signal. Axis edits from the settings app reach
+    // the preview without a restart.
     refreshScrollingStripAxisSnapshot(*backend);
 }
 
@@ -290,9 +295,8 @@ void EditorController::refreshScrollingStripAxisSnapshot(PhosphorConfig::IBacken
 
 void EditorController::reloadLiveConfig()
 {
-    // The debounced settingsChanged / editorSettingsChanged arm: re-read from a
-    // fresh backend (the daemon just rewrote the file) and let each snapshot's
-    // own change gates decide whether anything is announced.
+    // The debounced live-config reload arm: re-read from a fresh backend and
+    // let each snapshot's own change gates decide whether anything is announced.
     auto backend = PlasmaZones::createDefaultConfigBackend();
     // A file broken mid-session reads as all defaults. Adopting that would
     // reset every editor setting and the strip axis for what is only a bad
@@ -376,12 +380,11 @@ bool EditorController::resolveTemplatePreviewVertical() const
 
 void EditorController::saveEditorSettings(EditorOwnedConfig::Keys changed)
 {
-    // Queue, don't write. Every caller is a property setter, and QML drives some
-    // of them per mouse-move step (ControlBar binds the grid intervals and the
-    // background opacity to Slider.onMoved), so writing here put a
-    // whole-document rewrite, an fsync and a full daemon config reparse on
-    // every tick of a drag. Restarting the timer on each call collapses the
-    // burst into one write once the value settles.
+    // Queue the write instead of flushing immediately. QML property setters
+    // fire on every slider drag step (grid intervals and background opacity).
+    // Immediate writes would rewrite and fsync config.json on every drag tick.
+    // Restarting the timer collapses each drag into one write after the value
+    // settles.
     m_editorKeysEdited |= changed;
     m_editorSettingsWriteFailures = 0;
     m_editorSettingsSaveTimer.start(EditorSettingsSaveDebounceMs);
@@ -414,36 +417,6 @@ void EditorController::flushEditorSettings()
         break;
     }
     m_editorSettingsWriteFailures = 0;
-
-    // Hand the daemon the new on-disk state. Async, and the reply is logged
-    // rather than dropped: if the daemon is up but the reload errors, the editor
-    // would otherwise proceed believing the two agree, and writeEditorSettings-
-    // ToDisk's comment says what happens next — the daemon's following flush
-    // silently reverts the user's settings. A missing daemon is a legitimate
-    // no-op, so the failure is a log line and not a user-facing error.
-    //
-    // Not synchronous. The reason that used to be given here does not hold: the
-    // notification's only consumer is the daemon and nothing in this process is
-    // ordered against the reply (unlike the KCM, which clears a guard on it —
-    // see reloadDaemonSettingsBlocking). Blocking never closed the clobber
-    // window either, since the daemon can flush between the write and the
-    // reparse whether or not this call waits. All it bought was up to 500 ms of
-    // frozen UI on the settings path.
-    PhosphorProtocol::ClientHelpers::reloadDaemonSettings(this, QStringLiteral("editor settings reload"));
-}
-
-void EditorController::flushEditorSettingsBlocking()
-{
-    if (writeEditorSettingsToDisk() != EditorSettingsWrite::Written) {
-        return;
-    }
-
-    // Teardown takes the blocking form. reloadDaemonSettings parents its reply
-    // watcher to `this`, which is about to be destroyed, and the process may
-    // exit before the message is even written to the bus. The reload would be
-    // silently lost, and the daemon would then revert the settings the user
-    // changed on their way out. One bounded call at exit buys delivery.
-    PhosphorProtocol::ClientHelpers::reloadDaemonSettingsBlocking();
 }
 
 EditorOwnedConfig EditorController::currentEditorOwnedConfig() const
@@ -472,21 +445,13 @@ EditorController::EditorSettingsWrite EditorController::writeEditorSettingsToDis
         return EditorSettingsWrite::Nothing;
     }
 
-    // Write-in-process-then-reload, the same contract the settings app follows
-    // (see settings/src/dbusutils.h — nothing in the tree writes a setting over
-    // D-Bus). The ephemeral backend reads config.json fresh off disk, applies
-    // the keys edited here and flushes; the caller's reload then makes the
-    // daemon reparse. Writing only the edited keys onto what disk holds now is
-    // what keeps a settings-app change to any other Editor.* key intact.
-    //
-    // The reload is load-bearing, not a courtesy. The daemon's document is
-    // refreshed only by a reparse. Without the reload, the daemon keeps the
-    // values from before the write and serves them to its clients. A flush of
-    // the daemon writes only its own changes, so it does not put the old
-    // Editor.* values back into the file.
+    // Write in process through a fresh locked backend. The daemon picks up
+    // config.json via its file watcher without a D-Bus reload call. Writing
+    // only the edited keys onto disk keeps settings-app edits to other
+    // Editor.* keys intact.
     auto backend = PlasmaZones::createDefaultConfigBackend();
     if (backend->loadFailed()) {
-        // The backend would refuse the sync anyway. Saying so here keeps the
+        // The backend would refuse the commit anyway. Saying so here keeps the
         // refusal from reading as a transient failure worth retrying. The
         // backend's own warning named the file; this one says what waits.
         qCWarning(lcEditor) << "Editor settings not written: the config file cannot be read. The change is kept "
@@ -496,12 +461,9 @@ EditorController::EditorSettingsWrite EditorController::writeEditorSettingsToDis
 
     currentEditorOwnedConfig().write(*backend, m_editorKeysEdited);
 
-    if (!backend->sync()) {
-        // Nothing reached disk, so there is nothing for the daemon to pick up
-        // and its snapshot is still the truth. Drop the pending write from the
-        // backend before it goes out of scope: its destructor would otherwise
-        // retry the flush, and a write landing there would never be followed
-        // by the daemon reload the caller skips on this result.
+    if (!backend->commit()) {
+        // Drop the pending write from the backend before it goes out of scope:
+        // its destructor would otherwise retry the flush.
         backend->reparseConfiguration();
         qCWarning(lcEditor) << "Failed to write editor settings to" << ConfigDefaults::configFilePath();
         return EditorSettingsWrite::Failed;
