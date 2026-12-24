@@ -79,7 +79,7 @@ every CMake option (`PLASMAZONES_USE_KDE_FRAMEWORKS=OFF` is the portable build).
 python3 tools/check-conventions.py                                                                 # conventions gate (pre-commit runs --staged)
 ```
 
-- Run builds and test runs through `../workspace/tools/run-slot` for the slot lock and 20 GB memory cap.
+- Run builds and test runs through `../workspace/tools/run-slot` for the slot lock and 15 GB memory cap.
 - Follow `phosphor-works:build`, then `plasmazones:build`, for job counts, warning checks, glslang and appstream test
   gates, and the non-unity build check.
 - [docs/BUILD.md](docs/BUILD.md) documents offline CPM archives, staging installs (`DESTDIR=/tmp/stage`), formatters
