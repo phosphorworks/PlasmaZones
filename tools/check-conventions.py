@@ -306,11 +306,11 @@ LICENSE_UNGOVERNED = re.compile(r"^(?:plasmazones|editor|settings|kcm)/data/")
 def expected_license(path: str) -> str | None:
     if LICENSE_UNGOVERNED.search(path):
         return None
-    # The programs (plasmazones/ with the tests, editor/, settings/, kcm/,
+    # The programs (plasmazones/ with the tests, ctl/, editor/, settings/, kcm/,
     # kwin-effect/), their internal libraries in libs/ and the repository
     # tools. The LGPL libraries live in the phosphor-libs repository, which
     # checks its own headers.
-    if path.startswith(("plasmazones/", "editor/", "settings/", "kcm/", "kwin-effect/", "libs/", "tools/")):
+    if path.startswith(("plasmazones/", "ctl/", "editor/", "settings/", "kcm/", "kwin-effect/", "libs/", "tools/")):
         return GPL3
     return None
 

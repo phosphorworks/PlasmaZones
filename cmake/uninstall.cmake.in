@@ -59,6 +59,7 @@ message(STATUS "[2/5] Removing all known PlasmaZones files and directories...")
 # Daemon uses systemd user service, not XDG autostart
 set(KNOWN_FILES
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazonesd"
+    "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazonesctl"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazones-editor"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazones-report"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazones-settings"
