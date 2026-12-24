@@ -18,7 +18,7 @@ For openSUSE Tumbleweed, the release tarball and a build from source, see the
 | PipeWire | `libpipewire` 1.0.0+. Native desktop audio capture for audio-reactive shaders and decorations. |
 | Qt | 6.11+ |
 | CMake | 3.23+ |
-| Compiler | C++20 |
+| Compiler | C++23 |
 | Kirigami | Required for the settings app in every build |
 | KDE Frameworks 6.26+ (the rest) | Optional. Gives the settings KCM and the KGlobalAccel shortcuts. |
 | PlasmaActivities | Optional. Gives layouts for each activity. |

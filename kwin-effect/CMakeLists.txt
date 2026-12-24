@@ -32,7 +32,7 @@
 # project() here would re-run compiler detection and double-include
 # KDECompilerSettings.
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Widgets dropped — no QWidget / QtWidgets usage in kwin-effect/.

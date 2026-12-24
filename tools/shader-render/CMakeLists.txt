@@ -93,7 +93,7 @@ target_compile_definitions(plasmazones-shader-render PRIVATE
     PZ_SHADER_RENDER_ENGINE_DATA_DIR="${PHOSPHOR_ENGINE_LIBS_DATA_DIR}"
 )
 
-target_compile_features(plasmazones-shader-render PRIVATE cxx_std_20)
+target_compile_features(plasmazones-shader-render PRIVATE cxx_std_23)
 
 # Don't install by default — this is a developer tool, not a
 # user-facing binary.  Enable explicitly if a packager wants it.
@@ -126,7 +126,7 @@ if(BUILD_TESTING)
     set_target_properties(test_shader_render_layoutloader PROPERTIES AUTOMOC ON)
     target_link_libraries(test_shader_render_layoutloader PRIVATE
         Qt6::Test Qt6::Core Qt6::Gui)
-    target_compile_features(test_shader_render_layoutloader PRIVATE cxx_std_20)
+    target_compile_features(test_shader_render_layoutloader PRIVATE cxx_std_23)
     # WORKING_DIRECTORY pinned to the source tree so tests that read
     # sample JSON / fixtures via relative paths don't depend on where
     # ctest is invoked.
@@ -146,7 +146,7 @@ if(BUILD_TESTING)
     # numbering can't drift from the p_<id> preamble (T1.1).
     target_link_libraries(test_shader_render_metadataloader PRIVATE
         Qt6::Test Qt6::Core Qt6::Gui PhosphorShaders::PhosphorShaders)
-    target_compile_features(test_shader_render_metadataloader PRIVATE cxx_std_20)
+    target_compile_features(test_shader_render_metadataloader PRIVATE cxx_std_23)
     add_test(
         NAME test_shader_render_metadataloader
         COMMAND test_shader_render_metadataloader
@@ -167,7 +167,7 @@ if(BUILD_TESTING)
         $<TARGET_PROPERTY:plasmazones-shader-render,LINK_LIBRARIES>)
     target_compile_definitions(test_shader_render_pointer_trail PRIVATE
         $<TARGET_PROPERTY:plasmazones-shader-render,COMPILE_DEFINITIONS>)
-    target_compile_features(test_shader_render_pointer_trail PRIVATE cxx_std_20)
+    target_compile_features(test_shader_render_pointer_trail PRIVATE cxx_std_23)
     add_test(
         NAME test_shader_render_pointer_trail
         COMMAND test_shader_render_pointer_trail
@@ -190,7 +190,7 @@ if(BUILD_TESTING)
         $<TARGET_PROPERTY:plasmazones-shader-render,LINK_LIBRARIES>)
     target_compile_definitions(test_shader_render_vulkan_validation PRIVATE
         $<TARGET_PROPERTY:plasmazones-shader-render,COMPILE_DEFINITIONS>)
-    target_compile_features(test_shader_render_vulkan_validation PRIVATE cxx_std_20)
+    target_compile_features(test_shader_render_vulkan_validation PRIVATE cxx_std_23)
     add_test(
         NAME test_shader_render_vulkan_validation
         COMMAND test_shader_render_vulkan_validation

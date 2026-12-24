@@ -20,7 +20,7 @@ fit each prompt.
 ## Overview
 
 PlasmaZones is the window placement app of the phosphor-works suite. It snaps, tiles and scrolls windows in KDE
-Plasma on Wayland. It uses Qt 6, KDE Frameworks 6, Kirigami and C++20, and it builds on phosphor-libs and
+Plasma on Wayland. It uses Qt 6, KDE Frameworks 6, Kirigami and C++23, and it builds on phosphor-libs and
 phosphor-engine-libs (see Other repositories).
 
 | App ID | Program |
