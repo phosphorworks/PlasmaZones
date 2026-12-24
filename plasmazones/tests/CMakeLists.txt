@@ -2560,6 +2560,16 @@ target_include_directories(test_session_lock_monitor PRIVATE ${PROJECT_SOURCE_DI
 target_link_libraries(test_session_lock_monitor PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core)
 add_test(NAME test_session_lock_monitor COMMAND test_session_lock_monitor)
 
+# DaemonInstance single-instance lock and --replace handoff over
+# SingleInstanceSocket in isolated temporary directories.
+add_executable(test_daemon_instance daemon/test_daemon_instance.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/daemoninstance.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/daemoninstance.h)
+target_include_directories(test_daemon_instance PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
+target_link_libraries(test_daemon_instance PRIVATE Qt6::Test Qt6::Core PhosphorIpc::PhosphorIpcCore
+    PhosphorEngineRuntime::PhosphorEngineRuntime)
+add_test(NAME test_daemon_instance COMMAND test_daemon_instance)
+
 # ─── ABOVE THIS LINE: ADD NEW TESTS ───
 # The shared sweep: a private-bus TEST_LAUNCHER and a per-target XDG sandbox
 # (XDG_{CONFIG,DATA,STATE,CACHE}_HOME in the build tree) for every test of this

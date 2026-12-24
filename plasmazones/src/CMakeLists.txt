@@ -10,6 +10,8 @@ qt_policy(SET QTP0004 NEW)
 # Daemon executable
 set(plasmazones_daemon_SRCS
     main.cpp
+    daemoninstance.cpp
+    daemoninstance.h
     rendering/vulkansupport.cpp
     rendering/vulkansupport.h
     daemon.cpp
@@ -88,6 +90,7 @@ target_link_libraries(plasmazonesd
         # Named directly for the same reason: daemon/main.cpp includes
         # <PhosphorConfig/HostDirectory.h> and calls HostDirectory::writeRecord.
         PhosphorConfig::PhosphorConfig  # HostDirectory (the placement host record)
+        PhosphorIpc::PhosphorIpcCore  # SingleInstanceSocket and displaySocketPathForApp
         PhosphorServiceIdle::PhosphorServiceIdle  # ext-idle-notify-v1; the daemon owns session-idle detection and pushes it to the KWin effect (a compositor SERVES that protocol, it cannot consume it)
         PhosphorOverlay::PhosphorOverlay  # per-screen shell-host + slot mechanism (Phase 2 onward)
         # Frozen-snapshot per-screen mode + disable/lock cascade façade.
