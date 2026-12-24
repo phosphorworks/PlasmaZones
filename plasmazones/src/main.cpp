@@ -14,6 +14,7 @@
 #include "phosphor_i18n.h"
 #include "version.h"
 #include "rendering/vulkansupport.h"
+#include "daemoninstance.h"
 #include "earlycommandline.h"
 #include "replaceincumbent.h"
 #include "waylandsessioncheck.h"
@@ -628,7 +629,8 @@ int main(int argc, char* argv[])
         QLoggingCategory::setFilterRules(QStringLiteral("plasmazones.*=true\norg.phosphor.*=true\nphosphor*=true"));
     }
 
-    // Ensure single instance via D-Bus service name registration
+    // Connect to the session bus for KWin detection and dual-stack placement
+    // service registration.
     const QString serviceName = QString(PhosphorProtocol::Service::Name);
     QDBusConnection bus = QDBusConnection::sessionBus();
 
@@ -663,6 +665,26 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+    // Keep daemonInstance alive for the full daemon lifetime so replaceRequested
+    // stays connected until shutdown completes.
+    DaemonInstance daemonInstance;
+    QObject::connect(&daemonInstance, &DaemonInstance::replaceRequested, &app, []() {
+        qCWarning(PlasmaZones::lcDaemon) << "Received --replace request, shutting down";
+        QCoreApplication::quit();
+    });
+    switch (daemonInstance.acquire(parser.isSet(options.replace))) {
+    case DaemonInstance::Outcome::Primary:
+        break;
+    case DaemonInstance::Outcome::AlreadyRunning:
+        return 0;
+    case DaemonInstance::Outcome::Error:
+        return 1;
+    }
+
+    // Dual-stack D-Bus registration and 3.x-to-4.0 upgrade handling.
+    // When DaemonInstance returns Primary yet another process owns the D-Bus
+    // name, an older 3.x daemon without the SingleInstanceSocket lock runs.
+    // This block handles that upgrade cleanly.
     // registerService does not queue: when another process owns the name it
     // fails at once, so this daemon never waits to take a session's placement
     // API over from another host.
@@ -919,12 +941,16 @@ int main(int argc, char* argv[])
     qCInfo(PlasmaZones::lcDaemon) << "Daemon started";
     daemon.start();
 
-    int result = app.exec();
+    // If a --replace request fired during startup before app.exec(), skip the
+    // event loop and proceed directly to clean shutdown.
+    int result = 0;
+    if (!daemonInstance.isReplaceRequested()) {
+        result = app.exec();
+    }
 
     // The notifier slot restores the dispositions only when a signal ended the
-    // loop. Control.quit ends it too, and gets here with signalHandler still
-    // installed, so restore on every exit: the teardown below is the window
-    // the slot's comment describes.
+    // loop. Control.quit and --replace end it too, so restore on every exit:
+    // the teardown below is the window the slot's comment describes.
     restoreInheritedSignalDispositions();
 
     daemon.stop();
