@@ -918,7 +918,7 @@ Rectangle {
                         contentItem: Label {
                             text: modelData
                             color: parent.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
-                            font.bold: parent.highlighted || parent.isCurrentSelection
+                            font.weight: (parent.highlighted || parent.isCurrentSelection) ? Font.DemiBold : Font.Normal
                             elide: Text.ElideRight
                             verticalAlignment: Text.AlignVCenter
                         }
