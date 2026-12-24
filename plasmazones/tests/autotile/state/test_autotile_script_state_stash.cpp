@@ -188,8 +188,8 @@ private Q_SLOTS:
     }
 
     /// A screen pinned to its own algorithm keeps its bag across the toggle too.
-    /// Toggle-off drops the resolver's in-memory overrides, which reads to
-    /// wipeStateBagsOnEffectiveAlgorithmChange as override -> global, and the
+    /// Toggle-off drops the resolver's in-memory overrides, which reads
+    /// as a change from the override to the global algorithm, and the
     /// re-enable reads as global -> override. Both are artifacts of the teardown
     /// rather than user-visible switches: the persisted per-screen settings
     /// survive and re-derive the same algorithm, so the bag must still be there.
@@ -415,7 +415,7 @@ private Q_SLOTS:
     }
 
     /// The eager drop must actually drop. Every other test here asserts a bag
-    /// SURVIVES, so neutering dropStashedScriptStatesForAlgorithmChange makes
+    /// SURVIVES, so neutering settleStash makes
     /// them greener rather than redder and the whole mechanism can be deleted
     /// without a failure. This one asserts the opposite direction: once a
     /// screen's effective algorithm genuinely moves, the entry written under the

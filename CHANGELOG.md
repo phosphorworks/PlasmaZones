@@ -21,6 +21,11 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   applies.
 - **The shortcut list shows only actions that have a key**, with a list of the modes that are on.
 - **The names of the shortcuts use sentence case**, such as "Move window left". Your keys do not change.
+- **Strong texts have the weight 600**, not 700, as in the design system. It is the new default of the zone numbers and
+  of the tab labels. PlasmaZones did not save the weight 700, because it was the default. To keep it, select it again.
+- **The tabs of a scrolling column have the look of the design system**: the gap between two tabs is 4 pixels. The
+  corner radius is 2 pixels for bars and 6 pixels for chips, and it follows a change of the style. A value that you
+  saved stays. If you use chips already, the radius is 2 pixels until you change it or select the style again.
 - **Two layouts have new names**: "BSP" is "Offset Grid", and "Master + Stack" is "Main and Stack", also in its portrait
   and ultrawide forms. The ids stay the same, so your settings still use them.
 - **"Displays" switch in place of "OSD style"**: the switch turns all on-screen displays on or off. The text style, which
@@ -38,6 +43,12 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   itself. Only the registered compositor bridge can call it.
 - **`Overlay.setWindowThumbnailDmabuf` returns `notReady`**: a second answer, true when the daemon does not know the
   Vulkan device of its overlay windows yet.
+- **`WindowTracking.getWindowStatesForDesktop` lists the windows in no zone** of a snapping desktop. It has only the
+  windows of the current activity.
+  `windowStateChanged` tells when such a window opens, changes its desktop or closes, with the change types `opened`,
+  `desktop_changed` and `closed`.
+- **The layout picker shows the shape of a layout for another screen**, such as "21:9", after its name.
+- **The font dialog has a row for the default font**, and you can select the font of the application by name.
 - **`LayoutRegistry.getScreenStates` reports `activeScrollingTemplateId`**: the scrolling template that the
   strip of each screen runs, with the default template when the screen names none.
 
@@ -56,6 +67,13 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Each desktop keeps its own tiling values**: two desktops of one screen can run different algorithms, and each keeps
+  its split ratio and its master count. They also stay when tiling goes off and on again. Earlier, a switch between the
+  desktops or a change of another setting set them back. A new value that you save for an algorithm reaches each screen
+  that runs it, and "Dwindle (Memory)" uses the ratio of a rule from its first window on.
+- **The picture of the layout in a zone shows the zones at their places**.
+- **A new tab style also changes the thickness of the tabs** on the settings pages. Earlier, chips kept the thickness of a
+  bar.
 - **Windows moved with KWin's "Window One Desktop" shortcuts stay tiled**: KWin can report a moved window before it
   switches desktops. PlasmaZones now holds that window until the target desktop shows, then places it in autotiling or
   scrolling. ([#260](https://github.com/phosphorworks/PlasmaZones/issues/260))

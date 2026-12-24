@@ -644,12 +644,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
             </arg>
         </method>
         <signal name="windowStateChanged">
-            <annotation name="org.gtk.GDBus.DocString" value="Unified window state change stream. Emitted on snap, unsnap, float, unfloat, and screen change events. A screen change carries isFloating true for a floating window and false for a snapped one, which has lost its zone."/>
+            <annotation name="org.gtk.GDBus.DocString" value="Unified window state change stream. Emitted on snap, unsnap, float, unfloat, and screen change events. A screen change carries isFloating true for a floating window and false for the others: a snapped one has lost its zone. It is also emitted for a free window, an application window that no engine holds and that is in no zone: when it opens, when its screen, desktop or activity changes, and when it closes."/>
             <arg name="windowId" type="s">
                 <annotation name="org.gtk.GDBus.DocString" value="Window whose state changed."/>
             </arg>
             <arg name="state" type="(sssbsasb)">
-                <annotation name="org.gtk.GDBus.DocString" value="WindowStateEntry: (windowId, zoneId, screenId, isFloating, changeType, zoneIds, isSticky). changeType: snapped, unsnapped, floated, unfloated, screen_changed."/>
+                <annotation name="org.gtk.GDBus.DocString" value="WindowStateEntry: (windowId, zoneId, screenId, isFloating, changeType, zoneIds, isSticky). changeType: snapped, unsnapped, floated, unfloated, screen_changed, opened, desktop_changed, closed. opened and desktop_changed are for a free window. closed is for each window that getWindowStatesForDesktop can have, so also for a dialog that an engine held. desktop_changed also tells of a change of the activity. opened and closed also tell that a window came back to the taskbar or left it, and for a floating window isFloating is true then. The closed of a window that is gone has an empty screenId."/>
                 <annotation name="org.qtproject.QtDBus.QtTypeName.Out1" value="PhosphorProtocol::WindowStateEntry"/>
             </arg>
         </signal>
@@ -708,7 +708,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
             </arg>
         </method>
         <method name="getWindowStatesForDesktop">
-            <annotation name="org.gtk.GDBus.DocString" value="getAllWindowStates filtered to one screen and one virtual desktop, for the Phosphor shell dashboard's per-desktop placement maps. A window is on the desktop when its last setWindowMetadata push named it (virtualDesktop, or any entry of the multi-desktop span list), or when it is sticky (the push's IsSticky flag, a virtualDesktop of 0, or the service's setWindowSticky record), which puts it on every desktop. Windows the compositor never registered through setWindowMetadata are left out, since there is no desktop to compare against. Same WindowStateEntry struct and the same rows as getAllWindowStates, tiled windows on a desktop out of view included, with nothing added or re-shaped."/>
+            <annotation name="org.gtk.GDBus.DocString" value="The windows on one screen and one virtual desktop, for the Phosphor shell dashboard's per-desktop placement maps. A window is on the desktop when its last setWindowMetadata push named it (virtualDesktop, or any entry of the multi-desktop span list), or when it is sticky (the push's IsSticky flag, a virtualDesktop of 0, or the service's setWindowSticky record), which puts it on every desktop. Windows the compositor never registered through setWindowMetadata are left out, since there is no desktop to compare against. The rows are those of getAllWindowStates, tiled windows on a desktop out of view included, without the windows of a different activity and without a floating window that skips the taskbar. A snapping desktop also has one row with no zone for each application window that no engine holds, in the order in which they opened. A dialog, a transient or a window that skips the taskbar has a row only when an engine holds it."/>
             <arg name="screenId" type="s" direction="in">
                 <annotation name="org.gtk.GDBus.DocString" value="Screen identifier the rows must be on (the entry's screenId). Empty means any screen, except that a virtualDesktop of 0 then has no screen to resolve against and answers nothing."/>
             </arg>

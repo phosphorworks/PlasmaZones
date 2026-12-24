@@ -3944,11 +3944,11 @@ private:
     /// scrollingTabIndicatorStyleBar() == 1 (0 = title chips).
     int m_cachedTabIndicatorStyle = 1;
     /// ConfigDefaults::scrollingTabIndicatorGapsBetweenTabs(), logical px.
-    int m_cachedTabIndicatorGapsBetweenTabs = 0;
+    int m_cachedTabIndicatorGapsBetweenTabs = 4;
     /// ConfigDefaults::scrollingTabIndicatorCornerRadius(), logical px, with
     /// scrollingTabIndicatorCornerRadiusPill() == -1 as the "fully rounded"
     /// sentinel the renderer resolves against the tab's short extent.
-    int m_cachedTabIndicatorCornerRadius = 0;
+    int m_cachedTabIndicatorCornerRadius = 2;
     /// ConfigDefaults::scrollingTabIndicator{Active,Inactive,Urgent}Color(),
     /// all empty by default. An EMPTY setting stores an INVALID QColor here,
     /// which is the follow-the-theme sentinel: the painter picks its own

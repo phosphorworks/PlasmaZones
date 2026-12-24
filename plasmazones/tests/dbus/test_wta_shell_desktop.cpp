@@ -174,7 +174,7 @@ private Q_SLOTS:
         QCOMPARE(ids(m_wta->getWindowStatesForDesktop(QString(), 2)), QStringList{windowId(InstanceB)});
         QVERIFY(m_wta->getWindowStatesForDesktop(QString(), 3).isEmpty());
 
-        // The rows are getAllWindowStates rows: same shape, same fields.
+        // A window that an engine holds has its getAllWindowStates row: same shape, same fields.
         const auto rows = m_wta->getWindowStatesForDesktop(QString(), 1);
         QCOMPARE(rows.size(), 1);
         QVERIFY(rows.first().isFloating);
