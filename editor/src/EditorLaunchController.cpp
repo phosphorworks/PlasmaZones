@@ -2,78 +2,199 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "EditorLaunchController.h"
-#include "common/plasmazoneslogging.h"
-#include "common/engineruntimenamespace.h"
 
-#include "EditorAppAdaptor.h"
 #include "EditorController.h"
-#include <PhosphorEngineRuntime/Logging.h>
+#include "common/plasmazoneslogging.h"
 
-#include "common/appidentity.h"
+#include <PhosphorIpc/IpcRouter.h>
+#include <PhosphorScreens/Resolver.h>
+
+#include <QByteArray>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QWindow>
+
+#include <utility>
 
 namespace PlasmaZones {
 
-EditorLaunchController::EditorLaunchController(EditorController* controller, QObject* parent)
-    : QObject(parent)
-    , m_controller(controller)
-    , m_singleInstance(std::make_unique<PhosphorDBus::SingleInstanceService>(
-          PhosphorDBus::SingleInstanceIds::forAppId(PlasmaZones::AppIdentity::EditorAppId), this))
+namespace {
+
+void raiseVisibleWindow(const QString& activationToken)
 {
-    Q_ASSERT(m_controller);
-    // Parent the adaptor to `this`. SingleInstanceService already has `this`
-    // as its export object (set in the init list above), but it only
-    // dereferences the export object later during claim() — by which point
-    // the adaptor created below has been attached as a QObject child, so Qt
-    // D-Bus's ExportAdaptors walk finds it. Destruction is automatic via
-    // QObject parent/child.
-    new EditorAppAdaptor(this);
+    if (!qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
+        return;
+    }
+    QWindow* target = nullptr;
+    QWindow* fallback = nullptr;
+    for (QWindow* window : QGuiApplication::topLevelWindows()) {
+        if (!window || !window->isVisible()) {
+            continue;
+        }
+        if (window->type() == Qt::Window && !window->transientParent()) {
+            target = window;
+            break;
+        }
+        if (!fallback) {
+            fallback = window;
+        }
+    }
+    if (!target) {
+        target = fallback;
+    }
+    if (!target) {
+        return;
+    }
+    // Qt Wayland reads XDG_ACTIVATION_TOKEN during requestActivate(). Clear it
+    // afterward so later child processes do not inherit a stale token.
+    const QByteArray token = activationToken.toUtf8();
+    if (!token.isEmpty()) {
+        qputenv("XDG_ACTIVATION_TOKEN", token);
+    }
+    target->raise();
+    target->requestActivate();
+    if (!token.isEmpty()) {
+        qunsetenv("XDG_ACTIVATION_TOKEN");
+    }
+}
+
+} // namespace
+
+QString EditorLaunchController::defaultSocketPath()
+{
+    return PhosphorIpc::IpcRouter::displaySocketPathForApp(QStringLiteral("plasmazones-editor"));
+}
+
+EditorLaunchController::EditorLaunchController(const QString& socketPath, EditorController* controller, QObject* parent)
+    : QObject(parent)
+    , m_socketPath(socketPath)
+    , m_controller(controller)
+    , m_screenResolver([]() {
+        return PhosphorScreens::ScreenResolver::effectiveScreenAtCursor();
+    })
+    , m_singleInstance(std::make_unique<PhosphorIpc::SingleInstanceSocket>(socketPath))
+{
+    connect(m_singleInstance.get(), &PhosphorIpc::SingleInstanceSocket::activated, this,
+            &EditorLaunchController::handleActivated);
 }
 
 EditorLaunchController::~EditorLaunchController() = default;
 
-bool EditorLaunchController::registerDBusService()
+void EditorLaunchController::setController(EditorController* controller)
 {
-    return m_singleInstance->claim();
+    m_controller = controller;
+    if ((m_controller || m_launchHandler) && m_pendingActivation) {
+        const PendingActivation pending = *std::exchange(m_pendingActivation, std::nullopt);
+        deliverActivation(pending.options, pending.activationToken);
+    }
 }
 
-void EditorLaunchController::applyLaunchArgs(const QString& screenId, const QString& layoutId, bool createNew,
-                                             bool preview, const QString& templateId, bool newTemplate)
+void EditorLaunchController::setLaunchHandler(LaunchHandler handler)
 {
-    // Normalize conflicting shapes with the SAME precedence the CLI parser
-    // enforces (main.cpp warns and strips): the interface XML documents the
-    // template shapes as mutually exclusive with the layout shapes, and this
-    // is the one chokepoint both the CLI and the bus path cross, so a direct
-    // bus caller cannot smuggle a combination the contract forbids.
-    const bool effectiveNewTemplate = newTemplate;
-    const QString effectiveTemplateId = newTemplate ? QString() : templateId;
-    const bool templateLaunch = effectiveNewTemplate || !effectiveTemplateId.isEmpty();
-    const bool effectiveCreateNew = !templateLaunch && createNew;
-    const QString effectiveLayoutId = (templateLaunch || effectiveCreateNew) ? QString() : layoutId;
-    const bool effectivePreview = preview && !templateLaunch && !effectiveCreateNew;
-    if (templateLaunch && (!layoutId.isEmpty() || createNew)) {
-        qCWarning(lcEditor) << "Launch combined template and layout shapes; the template shape wins";
+    m_launchHandler = std::move(handler);
+    if ((m_controller || m_launchHandler) && m_pendingActivation) {
+        const PendingActivation pending = *std::exchange(m_pendingActivation, std::nullopt);
+        deliverActivation(pending.options, pending.activationToken);
+    }
+}
+
+void EditorLaunchController::setScreenResolver(ScreenResolver resolver)
+{
+    m_screenResolver = std::move(resolver);
+}
+
+void EditorLaunchController::setActivationHandler(ActivationHandler handler)
+{
+    m_activationHandler = std::move(handler);
+}
+
+EditorLaunchController::AcquireResult
+EditorLaunchController::acquireOrForward(const QStringList& arguments, const QString& activationToken, int retryWaitMs)
+{
+    if (m_socketPath.startsWith(QLatin1Char('/'))) {
+        const QDir parentDir = QFileInfo(m_socketPath).dir();
+        if (!parentDir.exists() && !parentDir.mkpath(QStringLiteral("."))) {
+            qCWarning(lcEditor) << "Cannot create parent directory for single-instance socket:" << parentDir.path();
+        }
     }
 
-    // Beyond that, translation only — the controller owns what the args MEAN
-    // and whether they can be applied right now. A forwarded launch can land
-    // on an editor holding unsaved edits, and every object-naming shape
-    // replaces the loaded object, so requestLaunch parks the request and has
-    // the UI ask rather than destroying the work. An initial launch has a
-    // freshly constructed controller with nothing unsaved, so it applies
-    // immediately.
-    m_controller->requestLaunch(screenId, effectiveLayoutId, effectiveCreateNew, effectivePreview, effectiveTemplateId,
-                                effectiveNewTemplate);
+    using Result = PhosphorIpc::SingleInstanceSocket::Result;
+    Result result = m_singleInstance->acquire();
+    if (result == Result::Secondary) {
+        if (m_singleInstance->activate(arguments, activationToken)) {
+            return AcquireResult::Forwarded;
+        }
+        result = m_singleInstance->acquire(retryWaitMs);
+    }
+    if (result == Result::Primary) {
+        return AcquireResult::Primary;
+    }
+    return AcquireResult::Failed;
 }
 
-void EditorLaunchController::handleLaunchRequest(const QString& screenId, const QString& layoutId, bool createNew,
-                                                 bool preview, const QString& templateId, bool newTemplate)
+void EditorLaunchController::applyLaunchOptions(const EditorLaunchOptions& options)
 {
-    // Apply the forwarded CLI args to the running editor. Screen and layout
-    // changes propagate through targetScreenChanged / layoutIdChanged signals,
-    // which QML observes and reacts to (EditorWindow.qml calls
-    // showFullScreenOnTargetScreen on screen changes, which handles the
-    // destroy-and-remap dance for cross-monitor moves on Wayland).
-    applyLaunchArgs(screenId, layoutId, createNew, preview, templateId, newTemplate);
+    const EditorLaunchOptions normalized = normalizeEditorLaunchOptions(options);
+    const bool templateLaunch = normalized.newTemplate || !normalized.templateId.isEmpty();
+    if (templateLaunch && (!options.layoutId.isEmpty() || options.createNew)) {
+        qCWarning(lcEditor) << "Launch combined template and layout shapes. The template shape wins.";
+    }
+
+    if (m_launchHandler) {
+        m_launchHandler(normalized);
+        return;
+    }
+    if (m_controller) {
+        m_controller->requestLaunch(normalized.screenId, normalized.layoutId, normalized.createNew, normalized.preview,
+                                    normalized.templateId, normalized.newTemplate);
+    }
+}
+
+void EditorLaunchController::handleActivated(const QStringList& arguments, const QString& activationToken)
+{
+    EditorCommandLine commandLine;
+    if (!commandLine.parse(arguments)) {
+        qCWarning(lcEditor) << "Ignoring invalid forwarded editor arguments:" << commandLine.errorText();
+        return;
+    }
+    if (commandLine.isHelpOrVersion()) {
+        qCWarning(lcEditor) << "Ignoring forwarded --help or --version request.";
+        return;
+    }
+
+    EditorLaunchOptions parsed = commandLine.options();
+    if (parsed.screenId.isEmpty() && m_screenResolver) {
+        parsed.screenId = m_screenResolver();
+    }
+
+    if (!m_controller && !m_launchHandler) {
+        m_pendingActivation = PendingActivation{parsed, activationToken};
+        return;
+    }
+    deliverActivation(parsed, activationToken);
+}
+
+void EditorLaunchController::deliverActivation(const EditorLaunchOptions& options, const QString& activationToken)
+{
+    applyLaunchOptions(options);
+    // When applyLaunchOptions() queues a screen remap, pass the activation
+    // token to EditorController so the recreated Wayland surface receives it.
+    if (!m_activationHandler && m_controller && m_controller->hasPendingWindowRemap()) {
+        m_controller->setPendingActivationToken(activationToken);
+        return;
+    }
+    raiseWindow(activationToken);
+}
+
+void EditorLaunchController::raiseWindow(const QString& activationToken)
+{
+    if (m_activationHandler) {
+        m_activationHandler(activationToken);
+        return;
+    }
+    raiseVisibleWindow(activationToken);
 }
 
 } // namespace PlasmaZones

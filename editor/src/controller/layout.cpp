@@ -20,6 +20,7 @@
 
 #include "phosphor_i18n.h"
 #include <utility>
+#include <QByteArray>
 #include <QDBusMessage>
 #include <QGuiApplication>
 #include <QJsonArray>
@@ -374,10 +375,9 @@ void EditorController::applyLaunch(const PendingLaunch& launch)
         } else {
             if (m_layoutId.isEmpty()) {
                 // Initial launch named a template that no longer exists, and
-                // the failure signal has no receiver yet (the QML engine
-                // loads after applyLaunchArgs) — without a fallback the user
-                // gets a blank layout-mode editor. Open the target screen's
-                // assigned layout instead.
+                // the failure signal has no receiver yet because the QML
+                // engine loads after controller.requestLaunch(). Open the
+                // target screen's assigned layout instead of a blank editor.
                 applyTargetScreen(m_targetScreen, /*forceLayoutMode*/ true);
             } else {
                 // A live session survives the failed load; put its screen
@@ -524,6 +524,19 @@ void applyEditorWindowPlan(QQuickWindow* win, const EditorWindowPlan& plan)
     }
 }
 
+void raiseWindowWithActivationToken(QQuickWindow* win, const QString& activationToken)
+{
+    const QByteArray token = activationToken.toUtf8();
+    if (!token.isEmpty()) {
+        qputenv("XDG_ACTIVATION_TOKEN", token);
+    }
+    win->raise();
+    win->requestActivate();
+    if (!token.isEmpty()) {
+        qunsetenv("XDG_ACTIVATION_TOKEN");
+    }
+}
+
 } // anonymous namespace
 
 void EditorController::showFullScreenOnTargetScreen(QQuickWindow* window)
@@ -539,10 +552,15 @@ void EditorController::showFullScreenOnTargetScreen(QQuickWindow* window)
     // return below trust window->screen(), which a still-queued remap would
     // be about to change.
     const quint64 generation = ++m_windowPlanGeneration;
+    m_pendingWindowRemap = false;
 
-    // No target screen → plain fullscreen on whatever output Qt picks.
+    // No target screen -> plain fullscreen on whatever output Qt picks.
     if (m_targetScreen.isEmpty()) {
+        const QString token = std::exchange(m_pendingActivationToken, QString());
         window->showFullScreen();
+        if (!token.isEmpty()) {
+            raiseWindowWithActivationToken(window, token);
+        }
         return;
     }
 
@@ -572,49 +590,81 @@ void EditorController::showFullScreenOnTargetScreen(QQuickWindow* window)
         }
     }
     if (!plan.isValid()) {
-        // Unknown target — fall back to plain fullscreen.
+        // Unknown target -> fall back to plain fullscreen.
+        const QString token = std::exchange(m_pendingActivationToken, QString());
         window->setFlag(Qt::FramelessWindowHint, false);
         window->showFullScreen();
+        if (!token.isEmpty()) {
+            raiseWindowWithActivationToken(window, token);
+        }
         return;
     }
 
     qCDebug(lcEditor) << "Editor window plan — screen:" << plan.screen->name() << "geometry:" << plan.geometry
                       << "fullScreen:" << plan.fullScreen << "frameless:" << plan.frameless;
 
-    // Already shown the way the plan asks → nothing to do. No Wayland
-    // workaround reliably brings an already-mapped fullscreen xdg_toplevel to
-    // the front from a programmatic caller, so we don't even try. Same
-    // screen alone is not enough: two virtual screens of one monitor, or a
-    // virtual screen and its whole monitor, share the QScreen and differ in
-    // geometry and in the fullscreen and frameless state.
+    // Already shown the way the plan asks -> raise only if a superseded remap
+    // left a staged activation token. Same screen alone is not enough because
+    // virtual screens share the physical QScreen and differ in geometry and
+    // window flags.
     const bool shownAsPlanned = plan.fullScreen
         ? window->visibility() == QWindow::FullScreen
         : (window->visibility() != QWindow::FullScreen && window->geometry() == plan.geometry
            && window->flags().testFlag(Qt::FramelessWindowHint) == plan.frameless);
     if (window->screen() == plan.screen && shownAsPlanned && window->isVisible() && window->isExposed()) {
+        const QString token = std::exchange(m_pendingActivationToken, QString());
+        if (!token.isEmpty()) {
+            raiseWindowWithActivationToken(window, token);
+        }
         return;
     }
 
     // Visible but needs relayout (screen switch or VS/physical toggle): Wayland
     // binds wl_output at surface-creation time, so we must destroy the native
     // window and let Qt recreate it with the new output. Defer to the next
-    // event-loop tick so we don't tear down the platform surface from inside
-    // a paint or D-Bus dispatch.
+    // event-loop tick so we do not tear down the platform surface mid-dispatch.
     if (window->isVisible()) {
+        m_pendingWindowRemap = true;
         QPointer<QQuickWindow> safeWindow(window);
         QPointer<EditorController> self(this);
         QTimer::singleShot(0, window, [safeWindow, self, plan, generation]() {
-            if (!safeWindow || !self || !plan.screen || generation != self->m_windowPlanGeneration) {
+            if (!self || generation != self->m_windowPlanGeneration) {
+                return;
+            }
+            self->m_pendingWindowRemap = false;
+            const QString token = std::exchange(self->m_pendingActivationToken, QString());
+            if (!safeWindow || !plan.screen) {
                 return;
             }
             safeWindow->destroy();
+            // Set XDG_ACTIVATION_TOKEN before recreating the surface so Qt
+            // Wayland activates the new surface on the target output.
+            const QByteArray tokenBytes = token.toUtf8();
+            if (!tokenBytes.isEmpty()) {
+                qputenv("XDG_ACTIVATION_TOKEN", tokenBytes);
+            }
             applyEditorWindowPlan(safeWindow.data(), plan);
+            safeWindow->raise();
+            safeWindow->requestActivate();
+            if (!tokenBytes.isEmpty()) {
+                qunsetenv("XDG_ACTIVATION_TOKEN");
+            }
         });
         return;
     }
 
-    // Not yet visible — apply directly, no remap needed.
+    // Not yet visible -> apply directly, no remap needed.
+    const QString token = std::exchange(m_pendingActivationToken, QString());
+    const QByteArray tokenBytes = token.toUtf8();
+    if (!tokenBytes.isEmpty()) {
+        qputenv("XDG_ACTIVATION_TOKEN", tokenBytes);
+    }
     applyEditorWindowPlan(window, plan);
+    if (!tokenBytes.isEmpty()) {
+        window->raise();
+        window->requestActivate();
+        qunsetenv("XDG_ACTIVATION_TOKEN");
+    }
 }
 
 void EditorController::setTargetScreenDirect(const QString& screenName)

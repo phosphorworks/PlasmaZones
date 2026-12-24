@@ -37,12 +37,10 @@ struct HostOptions
     QStringList commonCatalogs;
 };
 
-/// The host tier of the settings app: what Facet needs whatever modules it
-/// shows. It holds the navigation of the window through the
-/// ApplicationController of phosphor-control, the ModuleHost over it, the
-/// deep links (from the command line and from a second launch through the
-/// org.phosphor_works.Facet adaptor), the single-instance claim, the
-/// translations and the setup of the window's QML engine.
+/// The host tier of the settings app. It holds navigation through
+/// ApplicationController, the ModuleHost, and deep links from the command line
+/// or single-instance socket. It also owns the single-instance claim,
+/// translations, and QML engine setup.
 ///
 /// The host links only phosphor-libs and Qt, and loads the shared QML modules
 /// from the app's import directory. The host firewall
@@ -127,12 +125,14 @@ public:
     /// event loop no longer runs to finish it.
     void discardStagedEdits();
 
-    /// Claims the single-instance D-Bus name and exports the deep-link
-    /// adaptor, which calls navigateTo(). Returns false when another process
-    /// holds the name: then call forwardToRunningInstance() and exit. A later
-    /// call claims again with the same adaptor, and returns true while the
-    /// name is held.
-    bool claimInstance();
+    /// Acquires the single-instance socket or forwards @p arguments and
+    /// @p activationToken to the running primary instance. When @p socketPath
+    /// is empty, derives the path from QCoreApplication::applicationName(). A
+    /// later call on the same host reuses the same controller and returns
+    /// Primary while this process holds the lock.
+    [[nodiscard]] HostLaunchController::AcquireResult claimInstance(const QStringList& arguments = {},
+                                                                    const QString& activationToken = QString(),
+                                                                    const QString& socketPath = QString());
 
 private:
     void navigateController(const QString& address);

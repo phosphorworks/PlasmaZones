@@ -3,101 +3,99 @@
 
 #pragma once
 
-#include <PhosphorDBus/SingleInstanceService.h>
+#include "EditorCommandLine.h"
+
+#include <PhosphorIpc/SingleInstanceSocket.h>
 
 #include <QObject>
+#include <QPointer>
 #include <QString>
+#include <QStringList>
+
+#include <functional>
 #include <memory>
+#include <optional>
 
 namespace PlasmaZones {
 
 class EditorController;
 
-/**
- * @brief Owns the editor's D-Bus single-instance lifecycle.
- *
- * Split out of EditorController to keep the domain model (zones, layouts,
- * undo, selection) separate from transport/launch concerns. This
- * class owns:
- *
- *   - The `SingleInstanceService` RAII handle for `org.phosphor_works.PlasmaZones.Editor`
- *     on the session bus.
- *   - `applyLaunchArgs()` — the shared launch-args entry point for the
- *     initial launch (main.cpp) and forwarded launches
- *     (`handleLaunchRequest()` via D-Bus). It normalizes conflicting shapes
- *     and forwards; the controller owns what the args mean.
- *   - `handleLaunchRequest()`, the method `EditorAppAdaptor` forwards a
- *     second launcher's D-Bus call to (the adaptor carries the bus-facing
- *     slot so this class needs no D-Bus annotations).
- *
- * Holds a non-owning pointer to the real `EditorController`. The controller
- * must outlive this object (main.cpp guarantees this — it constructs the
- * controller first, then the launch controller).
- *
- * Deliberately does NOT try to raise/activate the editor window from
- * `handleLaunchRequest`: see the comment on the slot for why.
- */
+/// Owns the editor's single-instance Unix socket and launch-argument dispatch.
+///
+/// The primary instance holds the socket lock and parses forwarded arguments
+/// with EditorCommandLine. It applies those options to EditorController and
+/// raises the editor window with any forwarded XDG activation token.
 class EditorLaunchController : public QObject
 {
     Q_OBJECT
 
 public:
-    /**
-     * @param controller The editor controller this launcher forwards args to.
-     *                   Must outlive this object.
-     * @param parent     Optional QObject parent.
-     */
-    explicit EditorLaunchController(EditorController* controller, QObject* parent = nullptr);
+    enum class AcquireResult {
+        Primary,
+        Forwarded,
+        Failed,
+    };
+    Q_ENUM(AcquireResult)
+
+    using LaunchHandler = std::function<void(const EditorLaunchOptions& options)>;
+    using ScreenResolver = std::function<QString()>;
+    using ActivationHandler = std::function<void(const QString& activationToken)>;
+
+    /// Returns the per-display socket path for plasmazones-editor from
+    /// PhosphorIpc::IpcRouter::displaySocketPathForApp().
+    [[nodiscard]] static QString defaultSocketPath();
+
+    /// Creates a launch controller bound to @p socketPath. Connects the
+    /// SingleInstanceSocket::activated signal immediately so no forwarded
+    /// launch is lost once the event loop runs.
+    explicit EditorLaunchController(const QString& socketPath, EditorController* controller = nullptr,
+                                    QObject* parent = nullptr);
     ~EditorLaunchController() override;
 
-    /**
-     * @brief Claim the well-known D-Bus name and export this object as the
-     * launch request receiver.
-     *
-     * Must be called from main.cpp early enough that the heavy daemon calls
-     * inside `applyLaunchArgs` (layout load among them) run *after*
-     * the name is owned — otherwise a rapid-fire second launcher can still
-     * race its own startup work before discovering there's a running
-     * instance to forward to.
-     *
-     * @return true on success, false if another process holds the name or
-     *         the D-Bus registration failed.
-     */
-    bool registerDBusService();
+    /// Attaches the editor controller that receives applied launch options.
+    /// Delivers any activation that arrived before a controller was attached.
+    void setController(EditorController* controller);
 
-    /**
-     * @brief Apply launch arguments to the underlying controller.
-     *
-     * Shared entry point for initial launches (called from main.cpp) and
-     * forwarded launches (called from `handleLaunchRequest()`). The two
-     * paths cannot drift because they route through this method, and the
-     * bus path gets the same conflicting-shape normalization the CLI parser
-     * applies, so the published exclusivity contract holds for both.
-     * (EditorController::applyLaunch sets preview on every branch, so a
-     * previous forwarded launch's preview state cannot leak forward.)
-     */
-    void applyLaunchArgs(const QString& screenId, const QString& layoutId, bool createNew, bool preview,
-                         const QString& templateId, bool newTemplate);
+    /// Replaces the launch callback used when no EditorController is attached,
+    /// or to observe normalized launch options in tests.
+    void setLaunchHandler(LaunchHandler handler);
 
-    /**
-     * @brief Entry point for a forwarded launch.
-     *
-     * Called by `EditorAppAdaptor::handleLaunchRequest` when a second
-     * launcher hands off its CLI args over D-Bus. Also invocable directly
-     * from C++ for testing. Applies args but deliberately does NOT try to
-     * raise the window: neither the Wayland destroy-and-remap dance nor
-     * XDG activation token forwarding reliably convinces KWin to bring an
-     * already-mapped fullscreen xdg_toplevel to the front from a
-     * programmatic caller. A forwarded launch whose args don't change
-     * anything is a no-op — the user has to focus the existing window
-     * themselves.
-     */
-    void handleLaunchRequest(const QString& screenId, const QString& layoutId, bool createNew, bool preview,
-                             const QString& templateId, bool newTemplate);
+    /// Replaces the screen resolver invoked when a forwarded launch omits
+    /// --screen. Defaults to PhosphorScreens::ScreenResolver::effectiveScreenAtCursor().
+    void setScreenResolver(ScreenResolver resolver);
+
+    /// Replaces the callback that raises the window with a forwarded XDG
+    /// activation token. An empty handler restores the default QWindow raise.
+    void setActivationHandler(ActivationHandler handler);
+
+    /// Acquires the single-instance socket. When another process owns the
+    /// socket, forwards @p arguments and @p activationToken and returns
+    /// Forwarded. When forwarding fails, retries acquire() for @p retryWaitMs
+    /// in case the previous instance is exiting.
+    [[nodiscard]] AcquireResult acquireOrForward(const QStringList& arguments,
+                                                 const QString& activationToken = QString(), int retryWaitMs = 5000);
+
+    /// Applies normalized launch options to the attached handler or controller.
+    void applyLaunchOptions(const EditorLaunchOptions& options);
 
 private:
-    EditorController* m_controller; ///< Non-owning; must outlive this object.
-    std::unique_ptr<PhosphorDBus::SingleInstanceService> m_singleInstance;
+    struct PendingActivation
+    {
+        EditorLaunchOptions options;
+        QString activationToken;
+    };
+
+    void handleActivated(const QStringList& arguments, const QString& activationToken);
+    void deliverActivation(const EditorLaunchOptions& options, const QString& activationToken);
+    void raiseWindow(const QString& activationToken);
+
+    QString m_socketPath;
+    QPointer<EditorController> m_controller;
+    LaunchHandler m_launchHandler;
+    ScreenResolver m_screenResolver;
+    ActivationHandler m_activationHandler;
+    std::optional<PendingActivation> m_pendingActivation;
+    std::unique_ptr<PhosphorIpc::SingleInstanceSocket> m_singleInstance;
 };
 
 } // namespace PlasmaZones

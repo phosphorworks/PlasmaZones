@@ -145,11 +145,13 @@ phosphor_append_test_environment(test_settings_page_check "QT_QPA_PLATFORM=offsc
                                  "PHOSPHOR_WORKS_PLUGIN_PATH=${PLASMAZONES_SETTINGS_PLUGIN_PATH}")
 
 # The host tier (settings/host): the deep-link address of the command line,
-# the navigation, and the deep-link adaptor on the private bus. It links the
-# host, phosphor-control, phosphor-dbus and Qt, and no source of the app.
+# the navigation, and single-instance activation over SingleInstanceSocket. It
+# links the host, phosphor-control, phosphor-ipc and Qt, and no source of the
+# app. This test also links Qt6::DBus to assert that the host claims no D-Bus
+# name.
 add_executable(test_settings_host host/test_settings_host.cpp)
 target_link_libraries(test_settings_host PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_settings_host
-    PhosphorControl::PhosphorControl PhosphorDBus::PhosphorDBus)
+    PhosphorControl::PhosphorControl PhosphorIpc::PhosphorIpcCore)
 add_test(NAME test_settings_host COMMAND test_settings_host)
 
 # The host firewall (settings/host/cmake/SettingsHostFirewall.cmake) on a

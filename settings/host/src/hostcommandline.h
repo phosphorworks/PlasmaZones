@@ -6,6 +6,7 @@
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QString>
+#include <QStringList>
 
 class QCoreApplication;
 
@@ -40,11 +41,24 @@ public:
     /// option end the process, as QCommandLineParser::process does.
     void process(const QCoreApplication& app);
 
+    /// Parses @p arguments without exiting the process. Returns false when an
+    /// option is unknown or malformed. An empty list parses with no options.
+    [[nodiscard]] bool parse(const QStringList& arguments);
+
+    /// Describes the parse error from the last parse() call.
+    [[nodiscard]] QString errorText() const;
+
+    /// Returns true when the parsed arguments include --help, -h, --version,
+    /// or -v.
+    [[nodiscard]] bool isHelpOrVersion() const;
+
     /// The deep-link address of the arguments (deepLinkAddress()).
     [[nodiscard]] QString address() const;
 
 private:
     QCommandLineParser m_parser;
+    QCommandLineOption m_help;
+    QCommandLineOption m_version;
     QCommandLineOption m_page;
     QCommandLineOption m_setting;
     QCommandLineOption m_section;

@@ -99,5 +99,5 @@ over a wallpaper, where a separator color of the scheme can disappear.
 
 ## Troubleshooting
 
-To debug the settings app past its single-instance guard, start it like this:
-`dbus-run-session -- env QT_QPA_PLATFORM=offscreen ./build/bin/plasmazones-settings`.
+To debug the settings app beside a running instance, set a private socket path:
+`PLASMAZONES_SETTINGS_SOCKET=/tmp/pz-settings-debug.sock QT_QPA_PLATFORM=offscreen ./build/bin/plasmazones-settings`.

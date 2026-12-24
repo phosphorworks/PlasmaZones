@@ -17,14 +17,12 @@ install(FILES
     data/dbus/org.phosphor_works.Placement.Autotile.xml
     data/dbus/org.phosphor_works.Placement.CompositorBridge.xml
     data/dbus/org.phosphor_works.Placement.Control.xml
-    data/dbus/org.phosphor_works.PlasmaZones.Editor.xml
     data/dbus/org.phosphor_works.Placement.LayoutRegistry.xml
     data/dbus/org.phosphor_works.Placement.Overlay.xml
     data/dbus/org.phosphor_works.Placement.Rules.xml
     data/dbus/org.phosphor_works.Placement.Screen.xml
     data/dbus/org.phosphor_works.Placement.Scrolling.xml
     data/dbus/org.phosphor_works.Placement.Settings.xml
-    data/dbus/org.phosphor_works.Facet.xml
     data/dbus/org.phosphor_works.Placement.Shader.xml
     data/dbus/org.phosphor_works.Placement.Snap.xml
     data/dbus/org.phosphor_works.Placement.Tiling.xml

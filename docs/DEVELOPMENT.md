@@ -128,7 +128,7 @@ The host links only phosphor-libs and Qt, and loads the shared QML modules from 
 | --- | --- |
 | `SettingsHost` | Holds the navigation through the `ApplicationController` of phosphor-control, the `ModuleHost` over it, and the deep links. It also loads the catalogs, names the app, picks the Qt Quick Controls style and adds the import directory. |
 | `HostCommandLine` | Reads `--page`, `--setting` and `--section` into one address (`page#anchor`). The app adds its own options, such as `--check-pages`. |
-| `HostLaunchController`, `HostAppAdaptor` | Claim the D-Bus name `org.phosphor_works.Facet` and export `setActivePage`. A second launch calls `forwardToRunningInstance()` and exits. |
+| `HostLaunchController` | Acquires the per-display single-instance socket (`SingleInstanceSocket`). A second launch forwards its CLI arguments and XDG activation token and exits. |
 
 The pages come from two control modules, which the `ModuleHost` loads as plugins:
 

@@ -106,6 +106,15 @@ target_link_libraries(test_editor_settings_flush PRIVATE Qt6::Test Qt6::Core Qt6
                                                          PhosphorProtocol::PhosphorProtocol)
 add_test(NAME test_editor_settings_flush COMMAND test_editor_settings_flush)
 
+# EditorCommandLine flag parsing and EditorLaunchController single-instance
+# activation over SingleInstanceSocket (primary acquire, secondary argument and
+# XDG activation token forwarding, conflict/malformed handling, retry, and no
+# D-Bus registration).
+add_executable(test_editor_launch_controller test_editor_launch_controller.cpp)
+target_link_libraries(test_editor_launch_controller PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::DBus
+                                                            plasmazones_editor_lib)
+add_test(NAME test_editor_launch_controller COMMAND test_editor_launch_controller)
+
 # ─── ABOVE THIS LINE: ADD NEW TESTS ───
 # The isolation reads the TESTS of this folder, so a test registered below it
 # runs on the user's session bus and in the user's XDG folders. The root

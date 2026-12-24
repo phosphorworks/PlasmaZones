@@ -17,8 +17,6 @@ project(PlasmaZonesSettingsHost LANGUAGES CXX)
 set_property(DIRECTORY PROPERTY INCLUDE_DIRECTORIES "")
 
 add_library(plasmazones_settings_host STATIC
-    src/hostappadaptor.cpp
-    src/hostappadaptor.h
     src/hostcommandline.cpp
     src/hostcommandline.h
     src/hosti18n.h
@@ -34,9 +32,8 @@ target_include_directories(plasmazones_settings_host PUBLIC ${CMAKE_CURRENT_SOUR
 target_link_libraries(plasmazones_settings_host
     PUBLIC
         PhosphorControl::PhosphorControl  # ApplicationController, ModuleHost
-        PhosphorDBus::PhosphorDBus  # SingleInstanceService
+        PhosphorIpc::PhosphorIpcCore  # SingleInstanceSocket, IpcRouter::displaySocketPathForApp
         Qt6::Core
-        Qt6::DBus
         Qt6::Gui
         Qt6::Qml
     PRIVATE

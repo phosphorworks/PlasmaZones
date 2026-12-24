@@ -38,6 +38,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   declares its release notes metadata for Facet.
 - **Configuration, layout, and template files auto-reload from disk**: the daemon and layout editor watch these files
   directly. The settings app and layout editor no longer call D-Bus `reloadSettings` after saving.
+- **Single-instance activation uses per-display Unix sockets**: `plasmazones-settings` and `plasmazones-editor`
+  coordinate launches through `SingleInstanceSocket` instead of D-Bus names. A second launch forwards its CLI arguments
+  and XDG activation token to the running window. PlasmaZones no longer installs the `org.phosphor_works.Facet` and
+  `org.phosphor_works.PlasmaZones.Editor` D-Bus interface XML files.
 
 ### Added
 

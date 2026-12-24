@@ -136,20 +136,21 @@ void SettingsHost::navigateController(const QString& address)
     m_controller->setCurrentPageId(page);
 }
 
-bool SettingsHost::claimInstance()
+HostLaunchController::AcquireResult
+SettingsHost::claimInstance(const QStringList& arguments, const QString& activationToken, const QString& socketPath)
 {
-    // A second call claims again through the same launcher. A second
-    // launcher would export a second object at the same path, fail, and
-    // release the name that the first one holds.
-    if (m_launcher) {
-        return m_launcher->claim();
+    if (!m_launcher) {
+        const QString resolvedPath = socketPath.isEmpty()
+            ? HostLaunchController::defaultSocketPath(QCoreApplication::applicationName())
+            : socketPath;
+        m_launcher = new HostLaunchController(
+            resolvedPath,
+            [this](const QString& address) {
+                navigateTo(address);
+            },
+            this);
     }
-    m_launcher = new HostLaunchController(
-        [this](const QString& address) {
-            navigateTo(address);
-        },
-        this);
-    return m_launcher->claim();
+    return m_launcher->acquireOrForward(arguments, activationToken);
 }
 
 } // namespace Facet
