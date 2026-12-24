@@ -69,6 +69,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A screen reader reads the windows of the daemon**: the layout picker, the shortcut sheet and the other overlays give
+  their contents to a screen reader. Earlier, the daemon started in a way that hid all its windows from it.
 - **Each desktop keeps its own tiling values**: two desktops of one screen can run different algorithms, and each keeps
   its split ratio and its master count. They also stay when tiling goes off and on again. Earlier, a switch between the
   desktops or a change of another setting set them back. A new value that you save for an algorithm reaches each screen
