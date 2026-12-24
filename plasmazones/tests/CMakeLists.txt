@@ -2132,8 +2132,8 @@ add_test(NAME test_preset_registry_wiring COMMAND test_preset_registry_wiring)
 add_executable(test_dbus_contract_sync dbus/test_dbus_contract_sync.cpp)
 target_compile_definitions(test_dbus_contract_sync
                            PRIVATE PLASMAZONES_DBUS_XML_DIR="${PROJECT_SOURCE_DIR}/plasmazones/data/dbus")
-target_link_libraries(test_dbus_contract_sync PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
-    plasmazones_settings_host)
+target_link_libraries(test_dbus_contract_sync PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+    PhosphorPlacementDBus::PhosphorPlacementDBus)
 add_test(NAME test_dbus_contract_sync COMMAND test_dbus_contract_sync)
 
 # Every setting the KWin effect fetches must be present in SettingsAdaptor's

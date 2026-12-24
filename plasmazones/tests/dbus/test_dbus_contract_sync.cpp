@@ -29,18 +29,6 @@
  * are exported; plain public methods are not. Out-args follow QtDBus
  * convention: a non-void return is the FIRST out argument, then non-const
  * reference parameters in declaration order.
- *
- * The deep-link adaptor of the settings host (Facet::HostAppAdaptor,
- * org.phosphor_works.Facet) is in plasmazones_settings_host, which links only
- * phosphor-libs and Qt, so it is covered here too.
- *
- * NOT covered (documented gap, not an oversight): the editor's single-slot
- * launch forwarder — EditorAppAdaptor (org.phosphor_works.PlasmaZones.Editor,
- * data/dbus/org.phosphor_works.PlasmaZones.Editor.xml). Its class is
- * app-internal (compiled into the editor binary, not exported from any
- * linkable target), so its staticMetaObject cannot be linked here without
- * dragging the editor's controller graph into the test. It is one forwarder
- * slot; drift there surfaces immediately as a launch failure in the editor.
  */
 
 #include <PhosphorProtocol/Registration.h>
@@ -58,8 +46,6 @@
 #include <QXmlStreamReader>
 
 #include <PhosphorPlacementDBus/AutotileAdaptor.h>
-#include "hostappadaptor.h"
-#include "hostidentity.h"
 #include <PhosphorPlacementDBus/TilingAdaptor.h>
 #include <PhosphorPlacementDBus/ScrollingAdaptor.h>
 #include <PhosphorPlacementDBus/CompositorBridgeAdaptor.h>
@@ -647,17 +633,10 @@ private Q_SLOTS:
         verifyContract(PhosphorScreens::DBusScreenAdaptor::staticMetaObject, QString(Iface::Screen));
     }
 
-    void testSettingsHostContract()
-    {
-        verifyContract(Facet::HostAppAdaptor::staticMetaObject, QString(Facet::HostIdentity::AppId));
-    }
-
     void testAllXmlFilesCovered()
     {
-        // Completeness tripwire: every XML under dbus/ must be either tested
-        // above or on the documented out-of-scope list (the editor's
-        // app-internal launch adaptor — see the header comment). A new XML added later
-        // must not go silently unchecked.
+        // Completeness tripwire: every XML under dbus/ must be contract-tested
+        // above. A new XML added later must not go silently unchecked.
         static const QSet<QString> covered = {
             QStringLiteral("org.phosphor_works.Placement.Autotile.xml"),
             QStringLiteral("org.phosphor_works.Placement.Tiling.xml"),
@@ -674,24 +653,16 @@ private Q_SLOTS:
             QStringLiteral("org.phosphor_works.Placement.Rules.xml"),
             QStringLiteral("org.phosphor_works.Placement.WindowTracking.xml"),
             QStringLiteral("org.phosphor_works.Placement.ZoneDetection.xml"),
-            QStringLiteral("org.phosphor_works.Facet.xml"),
-        };
-        static const QSet<QString> documentedOutOfScope = {
-            // The app-internal single-slot launch forwarder of the editor;
-            // rationale in the file header's "NOT covered" paragraph.
-            QStringLiteral("org.phosphor_works.PlasmaZones.Editor.xml"),
         };
         const QDir xmlDir(QStringLiteral(PLASMAZONES_DBUS_XML_DIR));
         const QStringList onDisk = xmlDir.entryList({QStringLiteral("*.xml")}, QDir::Files);
         for (const QString& f : onDisk) {
-            QVERIFY2(covered.contains(f) || documentedOutOfScope.contains(f),
-                     qPrintable(QStringLiteral("dbus/%1 is neither contract-tested nor on the documented "
-                                               "out-of-scope list — add a test slot or document it")
-                                    .arg(f)));
+            QVERIFY2(covered.contains(f),
+                     qPrintable(QStringLiteral("dbus/%1 is not contract-tested. Add a test slot for it.").arg(f)));
         }
         // The reverse direction: a covered entry whose file vanished means a
         // rename slipped past the suite.
-        for (const QString& f : covered + documentedOutOfScope) {
+        for (const QString& f : covered) {
             QVERIFY2(xmlDir.exists(f),
                      qPrintable(QStringLiteral("dbus/%1 is on the coverage list but missing on disk").arg(f)));
         }

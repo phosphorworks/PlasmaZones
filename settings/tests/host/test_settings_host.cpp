@@ -3,16 +3,17 @@
 
 /**
  * @file test_settings_host.cpp
- * @brief The host tier of the settings app (settings/host): the deep-link
- *        address of the command line, the navigation and the map of old
- *        addresses, the deep-link adaptor on the single-instance D-Bus name,
- *        and the discard of the staged edits when the app ends.
+ * @brief Tests the host tier of the settings app (settings/host). Covers
+ *        command-line deep links, address mapping, navigation, staged-edit
+ *        discard on exit, and SingleInstanceSocket activation.
  *
- * The test links the host and phosphor-control only, as the host does. It runs
- * on the private session bus of the test launcher.
+ * The test links the host, phosphor-control, and phosphor-ipc, matching the
+ * host firewall. It also links Qt6::DBus only to assert that the host claims
+ * no D-Bus name.
  */
 
 #include <hostcommandline.h>
+#include <hostidentity.h>
 #include <hostlaunchcontroller.h>
 #include <settingshost.h>
 
@@ -23,12 +24,23 @@
 
 #include <QCoreApplication>
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDir>
+#include <QFile>
 #include <QPointer>
 #include <QRegularExpression>
+#include <QScopeGuard>
+#include <QTemporaryDir>
 #include <QTest>
+#include <QThread>
 #include <QTimer>
 
+#include <atomic>
 #include <memory>
+
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
 
 namespace {
 
@@ -130,6 +142,44 @@ struct TwoPages
                          QUrl(QStringLiteral("qrc:/second.qml")));
     }
 };
+
+/// Runs a secondary HostLaunchController::acquireOrForward() on a worker thread
+/// while the main thread pumps events so the primary's SingleInstanceSocket
+/// accepts and answers the call.
+Facet::HostLaunchController::AcquireResult runSecondaryForward(const QString& socketPath, const QStringList& arguments,
+                                                               const QString& activationToken)
+{
+    std::atomic<bool> done{false};
+    Facet::HostLaunchController::AcquireResult result = Facet::HostLaunchController::AcquireResult::Failed;
+    const std::unique_ptr<QThread> worker(QThread::create([&]() {
+        Facet::HostLaunchController secondary(socketPath);
+        result = secondary.acquireOrForward(arguments, activationToken, 100);
+        done.store(true);
+    }));
+    worker->start();
+    const bool finished = QTest::qWaitFor(
+        [&done]() {
+            return done.load();
+        },
+        5000);
+    worker->wait();
+    return finished ? result : Facet::HostLaunchController::AcquireResult::Failed;
+}
+
+/// Acquires an exclusive flock on @p path without listening on a socket,
+/// simulating an existing primary that is exiting or unreachable.
+int holdLockFile(const QString& path)
+{
+    const int fd = ::open(QFile::encodeName(path).constData(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+    if (fd < 0) {
+        return -1;
+    }
+    if (::flock(fd, LOCK_EX | LOCK_NB) != 0) {
+        ::close(fd);
+        return -1;
+    }
+    return fd;
+}
 
 } // namespace
 
@@ -332,44 +382,199 @@ private Q_SLOTS:
         QCOMPARE(host.modules()->parent(), &host);
     }
 
-    /// A second launch finds the claimed name, and its setActivePage call
-    /// reaches the navigator through the adaptor.
-    void claimInstance_receivesTheDeepLinkOfASecondLaunch()
+    /// Primary creates missing parent directories, registers no D-Bus service,
+    /// and receives forwarded arguments and XDG activation tokens from a
+    /// secondary launch over SingleInstanceSocket.
+    void hostLaunchController_primaryAndSecondaryForwardArgsAndToken()
     {
-        if (!QDBusConnection::sessionBus().isConnected()) {
-            QSKIP("No session bus");
-        }
-        TwoPages pages;
-        Facet::SettingsHost host(&pages.app);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString socketPath = dir.filePath(QStringLiteral("nested/dir/settings.sock"));
+
         QStringList opened;
-        host.setNavigator([&opened](const QString& address) {
+        QStringList tokens;
+        Facet::HostLaunchController primary(socketPath, [&opened](const QString& address) {
             opened.append(address);
         });
-        QVERIFY(!Facet::forwardToRunningInstance(QString()));
-        QVERIFY(host.claimInstance());
-        QVERIFY(Facet::forwardToRunningInstance(QString()));
+        primary.setActivationHandler([&tokens](const QString& token) {
+            tokens.append(token);
+        });
 
-        // Qt sends a call to a name of this connection locally, so the call
-        // reaches the adaptor while this thread waits for its reply.
-        QVERIFY(Facet::forwardToRunningInstance(QStringLiteral("second#gaps")));
+        QCOMPARE(primary.acquireOrForward({QStringLiteral("plasmazones-settings")}),
+                 Facet::HostLaunchController::AcquireResult::Primary);
+
+        if (QDBusConnection::sessionBus().isConnected() && QDBusConnection::sessionBus().interface()) {
+            QVERIFY(
+                !QDBusConnection::sessionBus().interface()->isServiceRegistered(QString(Facet::HostIdentity::AppId)));
+        }
+
+        const auto secondaryResult =
+            runSecondaryForward(socketPath,
+                                {QStringLiteral("plasmazones-settings"), QStringLiteral("--page"),
+                                 QStringLiteral("second"), QStringLiteral("--setting"), QStringLiteral("gaps")},
+                                QStringLiteral("xdg-token-42"));
+        QCOMPARE(secondaryResult, Facet::HostLaunchController::AcquireResult::Forwarded);
         QTRY_COMPARE(opened, QStringList{QStringLiteral("second#gaps")});
+        QCOMPARE(tokens, QStringList{QStringLiteral("xdg-token-42")});
     }
 
-    /// A second claim keeps the name and the adaptor of the first.
-    void claimInstance_twiceKeepsTheName()
+    /// The primary handles empty, anchor-only, help/version, and malformed
+    /// secondary launches without crashing or misnavigating.
+    void hostLaunchController_handlesEmptyAnchorOnlyAndMalformedArgs()
     {
-        if (!QDBusConnection::sessionBus().isConnected()) {
-            QSKIP("No session bus");
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString socketPath = dir.filePath(QStringLiteral("args.sock"));
+
+        QStringList opened;
+        QStringList tokens;
+        Facet::HostLaunchController primary(socketPath, [&opened](const QString& address) {
+            opened.append(address);
+        });
+        primary.setActivationHandler([&tokens](const QString& token) {
+            tokens.append(token);
+        });
+        QCOMPARE(primary.acquireOrForward({QStringLiteral("plasmazones-settings")}),
+                 Facet::HostLaunchController::AcquireResult::Primary);
+
+        // Plain relaunch with no --page raises the window without changing pages.
+        QCOMPARE(runSecondaryForward(socketPath, {QStringLiteral("plasmazones-settings")}, QStringLiteral("tok-plain")),
+                 Facet::HostLaunchController::AcquireResult::Forwarded);
+        QTRY_COMPARE(tokens, QStringList{QStringLiteral("tok-plain")});
+        QVERIFY(opened.isEmpty());
+
+        // Anchor without --page warns and raises without changing pages.
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("it requires --page")));
+        QCOMPARE(runSecondaryForward(
+                     socketPath,
+                     {QStringLiteral("plasmazones-settings"), QStringLiteral("--setting"), QStringLiteral("gaps")},
+                     QStringLiteral("tok-anchor")),
+                 Facet::HostLaunchController::AcquireResult::Forwarded);
+        QTRY_COMPARE(tokens, (QStringList{QStringLiteral("tok-plain"), QStringLiteral("tok-anchor")}));
+        QVERIFY(opened.isEmpty());
+
+        // Forwarded --help, -h, --version, and -v log warnings without acting.
+        for (const QString& flag :
+             {QStringLiteral("--help"), QStringLiteral("-h"), QStringLiteral("--version"), QStringLiteral("-v")}) {
+            QTest::ignoreMessage(QtWarningMsg,
+                                 QRegularExpression(QStringLiteral("Ignoring forwarded --help or --version request")));
+            QCOMPARE(runSecondaryForward(socketPath, {QStringLiteral("plasmazones-settings"), flag},
+                                         QStringLiteral("tok-meta")),
+                     Facet::HostLaunchController::AcquireResult::Forwarded);
         }
+
+        // Malformed arguments log a warning and do not navigate or raise.
+        QTest::ignoreMessage(QtWarningMsg,
+                             QRegularExpression(QStringLiteral("Ignoring invalid forwarded settings arguments")));
+        QCOMPARE(runSecondaryForward(socketPath,
+                                     {QStringLiteral("plasmazones-settings"), QStringLiteral("--unknown-option")},
+                                     QStringLiteral("tok-bad")),
+                 Facet::HostLaunchController::AcquireResult::Forwarded);
+
+        // Deterministic FIFO sentinel confirms earlier bad requests ran and
+        // produced neither navigation nor window activation.
+        QCOMPARE(
+            runSecondaryForward(socketPath, {QStringLiteral("plasmazones-settings")}, QStringLiteral("tok-after-bad")),
+            Facet::HostLaunchController::AcquireResult::Forwarded);
+        QTRY_COMPARE(
+            tokens,
+            (QStringList{QStringLiteral("tok-plain"), QStringLiteral("tok-anchor"), QStringLiteral("tok-after-bad")}));
+        QVERIFY(opened.isEmpty());
+    }
+
+    /// Activations that arrive before setNavigator() stay parked and deliver
+    /// once the caller attaches a navigator.
+    void hostLaunchController_deliversParkedActivationWhenNavigatorAttaches()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString socketPath = dir.filePath(QStringLiteral("parked.sock"));
+
+        QStringList opened;
+        QStringList tokens;
+        Facet::HostLaunchController primary(socketPath);
+        primary.setActivationHandler([&tokens](const QString& token) {
+            tokens.append(token);
+        });
+        QCOMPARE(primary.acquireOrForward({QStringLiteral("plasmazones-settings")}),
+                 Facet::HostLaunchController::AcquireResult::Primary);
+
+        QCOMPARE(runSecondaryForward(socketPath,
+                                     {QStringLiteral("plasmazones-settings"), QStringLiteral("--page"),
+                                      QStringLiteral("second"), QStringLiteral("--setting"), QStringLiteral("gaps")},
+                                     QStringLiteral("tok-parked")),
+                 Facet::HostLaunchController::AcquireResult::Forwarded);
+        QCoreApplication::processEvents();
+        QVERIFY(opened.isEmpty());
+        QVERIFY(tokens.isEmpty());
+
+        primary.setNavigator([&opened](const QString& address) {
+            opened.append(address);
+        });
+        QCOMPARE(opened, QStringList{QStringLiteral("second#gaps")});
+        QCOMPARE(tokens, QStringList{QStringLiteral("tok-parked")});
+    }
+
+    /// acquireOrForward() retries when another process holds the lock without
+    /// a socket. It returns Primary after the lock releases, or Failed while
+    /// the holder stays unreachable.
+    void hostLaunchController_retriesOnExitingPrimaryAndFailsWhenHeld()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        // Exiting holder releases the lock while activate() times out.
+        const QString retrySocket = dir.filePath(QStringLiteral("retry.sock"));
+        const int retryFd = holdLockFile(retrySocket + QStringLiteral(".lock"));
+        QVERIFY(retryFd >= 0);
+        const std::unique_ptr<QThread> releaser(QThread::create([retryFd]() {
+            QThread::msleep(200);
+            ::close(retryFd);
+        }));
+        releaser->start();
+        const auto joinReleaser = qScopeGuard([&releaser]() {
+            releaser->wait();
+        });
+        Facet::HostLaunchController recovered(retrySocket);
+        QCOMPARE(recovered.acquireOrForward({QStringLiteral("plasmazones-settings")}, QString(), 2000),
+                 Facet::HostLaunchController::AcquireResult::Primary);
+
+        // Unreachable holder keeps the lock past retryWaitMs.
+        const QString heldSocket = dir.filePath(QStringLiteral("held.sock"));
+        const int heldFd = holdLockFile(heldSocket + QStringLiteral(".lock"));
+        QVERIFY(heldFd >= 0);
+        const auto closeHeld = qScopeGuard([heldFd]() {
+            ::close(heldFd);
+        });
+        Facet::HostLaunchController blocked(heldSocket);
+        QCOMPARE(blocked.acquireOrForward({QStringLiteral("plasmazones-settings")}, QString(), 50),
+                 Facet::HostLaunchController::AcquireResult::Failed);
+    }
+
+    /// A second claimInstance() call on the same SettingsHost keeps Primary
+    /// ownership and still receives forwarded deep links.
+    void claimInstance_twiceKeepsPrimaryAndReceivesDeepLink()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString socketPath = dir.filePath(QStringLiteral("host.sock"));
+
         TwoPages pages;
         Facet::SettingsHost host(&pages.app);
         QStringList opened;
         host.setNavigator([&opened](const QString& address) {
             opened.append(address);
         });
-        QVERIFY(host.claimInstance());
-        QVERIFY(host.claimInstance());
-        QVERIFY(Facet::forwardToRunningInstance(QStringLiteral("first")));
+        QCOMPARE(host.claimInstance({QStringLiteral("plasmazones-settings")}, QString(), socketPath),
+                 Facet::HostLaunchController::AcquireResult::Primary);
+        QCOMPARE(host.claimInstance({QStringLiteral("plasmazones-settings")}, QString(), socketPath),
+                 Facet::HostLaunchController::AcquireResult::Primary);
+
+        QCOMPARE(
+            runSecondaryForward(socketPath,
+                                {QStringLiteral("plasmazones-settings"), QStringLiteral("-p"), QStringLiteral("first")},
+                                QString()),
+            Facet::HostLaunchController::AcquireResult::Forwarded);
         QTRY_COMPARE(opened, QStringList{QStringLiteral("first")});
     }
 };

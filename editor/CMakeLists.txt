@@ -19,10 +19,10 @@ set(plasmazones_editor_lib_SRCS
     src/EditorGapsModel.h
     src/EditorTemplateModel.cpp
     src/EditorTemplateModel.h
+    src/EditorCommandLine.cpp
+    src/EditorCommandLine.h
     src/EditorLaunchController.cpp
     src/EditorLaunchController.h
-    src/EditorAppAdaptor.cpp
-    src/EditorAppAdaptor.h
     src/controller/gaps.cpp
     src/controller/layout.cpp
     src/controller/selection.cpp
@@ -121,7 +121,7 @@ target_link_libraries(plasmazones_editor_lib
     PUBLIC
         plasmazones_core
         PhosphorFsLoader::PhosphorFsLoader
-        PhosphorDBus::PhosphorDBus  # SingleInstanceService, so that one editor runs in each session
+        PhosphorIpc::PhosphorIpcCore  # SingleInstanceSocket, so that one editor runs per display
         Qt6::Quick
         Qt6::DBus
 )

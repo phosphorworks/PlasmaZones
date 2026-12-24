@@ -36,6 +36,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QDirIterator>
+#include <QPointer>
 #include <QQmlApplicationEngine>
 #include <QQmlComponent>
 #include <QQmlContext>
@@ -103,17 +104,31 @@ int main(int argc, char* argv[])
         PlasmaZones::PageCheck::install();
     }
 
-    // The address goes on as it was given. The host of the instance that
-    // opens it maps an address of an older version to its page in the modules
-    // (setAddressMap below), and an older instance still open after an upgrade
-    // knows only the old addresses.
-    const QString requestedAddress = commandLine.address();
-
-    // Single-instance: if another instance is running, forward the request and
-    // exit. The page check always runs in a process of its own.
-    if (!checkPages && Facet::forwardToRunningInstance(requestedAddress)) {
-        return 0;
+    // Single-instance: acquire the per-display socket early, before loading
+    // configuration, animation profiles, or settings modules. A second launch
+    // forwards its arguments and XDG activation token and exits. The page
+    // check always runs in its own process.
+    std::unique_ptr<Facet::HostLaunchController> launcher;
+    if (!checkPages) {
+        const QString socketPath =
+            Facet::HostLaunchController::defaultSocketPath(QStringLiteral("plasmazones-settings"));
+        launcher = std::make_unique<Facet::HostLaunchController>(socketPath);
+        const auto acquireResult =
+            launcher->acquireOrForward(app.arguments(), qEnvironmentVariable("XDG_ACTIVATION_TOKEN"));
+        if (acquireResult == Facet::HostLaunchController::AcquireResult::Forwarded) {
+            return 0;
+        }
+        if (acquireResult == Facet::HostLaunchController::AcquireResult::Failed) {
+            qCCritical(PlasmaZones::lcCore)
+                << "Cannot acquire single-instance socket and cannot reach existing instance. Exiting.";
+            return 1;
+        }
     }
+
+    // Read the requested page address after single-instance ownership succeeds
+    // so secondary launches do not log duplicate anchor warnings. SettingsHost
+    // maps legacy addresses through setAddressMap() below.
+    const QString requestedAddress = commandLine.address();
 
     Facet::SettingsHost::setUpStyle();
 
@@ -176,20 +191,6 @@ int main(int argc, char* argv[])
     // it goes, so it then writes no staged edit.
     Facet::SettingsHost host(&controller);
     host.setAddressMap(&PlasmaZones::settingsAddress);
-
-    // Claim the D-Bus name so that future launches forward to this one. When
-    // the claim fails, another instance claimed it after the check above:
-    // forward to it and exit, before any module loads.
-    if (!checkPages && !host.claimInstance()) {
-        qCWarning(PlasmaZones::lcCore) << "D-Bus service already owned; forwarding to running instance";
-        if (Facet::forwardToRunningInstance(requestedAddress)) {
-            return 0;
-        }
-        // D-Bus name is taken but we can't reach the owner — bail out
-        // rather than running a second instance without single-instance support.
-        qCCritical(PlasmaZones::lcCore) << "Cannot register D-Bus service and cannot reach existing instance; exiting";
-        return 1;
-    }
 
     PhosphorControl::ModuleHost* modules = host.modules();
     // A load record of this app, so that the crash of a module here disables
@@ -263,6 +264,17 @@ int main(int argc, char* argv[])
     if (engine.rootObjects().isEmpty()) {
         qCCritical(PlasmaZones::lcCore) << "Failed to load settings QML";
         return 1;
+    }
+
+    // Attach the single-instance navigator after loading Main.qml so any
+    // parked activation runs after the QWindow and QML Connections exist.
+    if (launcher) {
+        QPointer<Facet::SettingsHost> safeHost(&host);
+        launcher->setNavigator([safeHost](const QString& address) {
+            if (safeHost) {
+                safeHost->navigateTo(address);
+            }
+        });
     }
 
     // Background-compile every QML file of the shell, on the type-loader

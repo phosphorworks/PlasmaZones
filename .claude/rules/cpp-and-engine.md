@@ -30,7 +30,7 @@ paths:
   `namespace PlasmaZones` defines a separate, incomplete type.
 - `libs/plasmazones-core/src/core/` and `config/` hold only PlasmaZones-specific code (`supportreport`,
   `modifierutils`, `dbusvariantutils`, `settingsvaluelabels`, config migration and `version.h`). The single-instance
-  service and the translation loader are in phosphor-libs (`PhosphorDBus::SingleInstanceService`,
+  service and the translation loader are in phosphor-libs (`PhosphorIpc::SingleInstanceSocket`,
   `PhosphorPaths::loadTranslations`). `common/appidentity.h` holds the app id of the editor.
   `common/translationcatalogs.h` installs their catalogs: plasmazones, then phosphor-components.
 - The settings host (`settings/host/`, namespace `Facet`) holds the navigation, the `ModuleHost`, the deep links, the

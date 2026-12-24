@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "EditorCommandLine.h"
 #include "EditorController.h"
 #include "common/plasmazoneslogging.h"
 #include "common/engineruntimenamespace.h"
@@ -17,7 +18,6 @@
 #include <PhosphorAnimation/QtQuickClockManager.h>
 #include <PhosphorScreens/Resolver.h>
 #include "common/translationcatalogs.h"
-#include <PhosphorDBus/SingleInstanceService.h>
 #include <PhosphorPaths/QmlRuntime.h>
 #include "version.h"
 
@@ -26,41 +26,12 @@
 #include <QScopeGuard>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
-#include <QCommandLineParser>
 #include <QQuickStyle>
 #include <QObject>
 
-#include "phosphor_i18n.h"
 #include "phosphor_qml_i18n.h"
 
 using namespace PlasmaZones;
-
-namespace {
-
-PhosphorDBus::SingleInstanceIds editorIds()
-{
-    return PhosphorDBus::SingleInstanceIds::forAppId(PlasmaZones::AppIdentity::EditorAppId);
-}
-
-/// Try to forward a launch request to an already-running editor instance.
-/// Returns true if the running instance accepted the request (caller should exit).
-///
-/// The running instance applies the forwarded args (layout / screen /
-/// preview / create-new / scrolling-template / new-template) but deliberately
-/// does not attempt to raise its window — see the comment on
-/// EditorLaunchController::handleLaunchRequest for why.
-bool activateRunningInstance(const QString& screenId, const QString& layoutId, bool createNew, bool preview,
-                             const QString& templateId, bool newTemplate)
-{
-    // Hand-maintained trio: this arg list, EditorAppAdaptor::handleLaunchRequest,
-    // and data/dbus/org.phosphor_works.PlasmaZones.Editor.xml must agree (the contract test
-    // documents that XML as out of scope). Change all three together.
-    return PhosphorDBus::SingleInstanceService::forward(
-        editorIds(), QStringLiteral("handleLaunchRequest"),
-        {screenId, layoutId, createNew, preview, templateId, newTemplate});
-}
-
-} // anonymous namespace
 
 int main(int argc, char* argv[])
 {
@@ -108,29 +79,28 @@ int main(int argc, char* argv[])
     app.setApplicationVersion(PlasmaZones::VERSION_STRING);
     app.setOrganizationName(QStringLiteral("phosphor-works"));
     app.setOrganizationDomain(QStringLiteral("phosphor-works.org"));
-    app.setDesktopFileName(QStringLiteral("org.phosphor_works.PlasmaZones.Editor"));
+    app.setDesktopFileName(PlasmaZones::AppIdentity::EditorAppId);
 
-    // Command line options
-    QCommandLineParser parser;
-    parser.setApplicationDescription(PhosphorI18n::tr("Visual layout editor for PlasmaZones"));
-    parser.addHelpOption();
-    parser.addVersionOption();
+    EditorCommandLine commandLine;
+    commandLine.process(app);
 
-    QCommandLineOption layoutIdOption(QStringList{QStringLiteral("l"), QStringLiteral("layout")},
-                                      PhosphorI18n::tr("Layout ID to edit"), QStringLiteral("uuid"));
-    QCommandLineOption screenOption(QStringList{QStringLiteral("s"), QStringLiteral("screen")},
-                                    PhosphorI18n::tr("Target screen name"), QStringLiteral("name"));
-    QCommandLineOption newLayoutOption(QStringList{QStringLiteral("n"), QStringLiteral("new")},
-                                       PhosphorI18n::tr("Create new layout"));
-    QCommandLineOption previewOption(QStringLiteral("preview"), PhosphorI18n::tr("Open in read-only preview mode"));
-    QCommandLineOption templateIdOption(QStringList{QStringLiteral("t"), QStringLiteral("scrolling-template")},
-                                        PhosphorI18n::tr("Scrolling template ID to edit"), QStringLiteral("uuid"));
-    QCommandLineOption newTemplateOption(QStringLiteral("new-scrolling-template"),
-                                         PhosphorI18n::tr("Create new scrolling template"));
+    // Single-instance: acquire the per-display socket before heavy setup or
+    // daemon queries. A second launch forwards its arguments and XDG
+    // activation token and exits.
+    EditorLaunchController launcher(EditorLaunchController::defaultSocketPath());
+    const auto acquireResult = launcher.acquireOrForward(app.arguments(), qEnvironmentVariable("XDG_ACTIVATION_TOKEN"));
+    if (acquireResult == EditorLaunchController::AcquireResult::Forwarded) {
+        return 0;
+    }
+    if (acquireResult == EditorLaunchController::AcquireResult::Failed) {
+        qCCritical(lcEditor)
+            << "Cannot acquire single-instance socket and cannot reach existing editor instance. Exiting.";
+        return 1;
+    }
 
-    parser.addOptions(
-        {layoutIdOption, screenOption, newLayoutOption, previewOption, templateIdOption, newTemplateOption});
-    parser.process(app);
+    // Extract normalized launch options only in the primary instance so
+    // secondary launches do not log duplicate conflict warnings.
+    EditorLaunchOptions initialOptions = commandLine.options();
 
     // Use platform style if available, fall back to Fusion for non-KDE environments
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
@@ -142,49 +112,11 @@ int main(int argc, char* argv[])
         }
     }
 
-    // Resolve target screen and collect launch args up front so we can forward
-    // them to an already-running editor instance before doing any heavy setup.
-    // ScreenResolver wraps the daemon call + QGuiApplication::screenAt fallback
-    // so we don't have to duplicate the virtual-screen-aware lookup here.
-    QString targetScreen = parser.isSet(screenOption) ? parser.value(screenOption)
-                                                      : PhosphorScreens::ScreenResolver::effectiveScreenAtCursor();
-
-    // Warn about mutually exclusive flags
-    if (parser.isSet(previewOption) && parser.isSet(newLayoutOption)) {
-        qCWarning(lcEditor) << "--preview and --new are mutually exclusive; ignoring --preview";
-    }
-    if (parser.isSet(previewOption) && (parser.isSet(templateIdOption) || parser.isSet(newTemplateOption))) {
-        qCWarning(lcEditor) << "--preview does not apply to scrolling-template launches; ignoring --preview";
-    }
-    if (parser.isSet(newLayoutOption) && parser.isSet(layoutIdOption)) {
-        qCWarning(lcEditor) << "--new and --layout are mutually exclusive; ignoring --layout";
-    }
-    if ((parser.isSet(templateIdOption) || parser.isSet(newTemplateOption))
-        && (parser.isSet(layoutIdOption) || parser.isSet(newLayoutOption))) {
-        qCWarning(lcEditor) << "The scrolling-template flags are mutually exclusive with --layout/--new;"
-                            << "ignoring the layout flags";
-    }
-    if (parser.isSet(newTemplateOption) && parser.isSet(templateIdOption)) {
-        qCWarning(lcEditor) << "--new-scrolling-template and --scrolling-template are mutually exclusive;"
-                            << "ignoring --scrolling-template";
-    }
-
-    const bool newTemplateArg = parser.isSet(newTemplateOption);
-    const QString templateIdArg =
-        (!newTemplateArg && parser.isSet(templateIdOption)) ? parser.value(templateIdOption) : QString();
-    const bool templateLaunch = newTemplateArg || !templateIdArg.isEmpty();
-    const bool createNewLayout = !templateLaunch && parser.isSet(newLayoutOption);
-    const QString layoutIdArg = (!templateLaunch && !createNewLayout && parser.isSet(layoutIdOption))
-        ? parser.value(layoutIdOption)
-        : QString();
-    const bool previewArg = parser.isSet(previewOption) && !createNewLayout && !templateLaunch;
-
-    // Single-instance: if another editor is already running, forward the launch
-    // request and exit. Avoids spawning parallel editor processes when the user
-    // hits the shortcut repeatedly while the first editor is still starting up.
-    if (activateRunningInstance(targetScreen, layoutIdArg, createNewLayout, previewArg, templateIdArg,
-                                newTemplateArg)) {
-        return 0;
+    // Resolve target screen when --screen was omitted. ScreenResolver wraps
+    // the daemon call and QGuiApplication::screenAt fallback for virtual
+    // screen support.
+    if (initialOptions.screenId.isEmpty()) {
+        initialOptions.screenId = PhosphorScreens::ScreenResolver::effectiveScreenAtCursor();
     }
 
     // Bootstrap the per-process PhosphorProfileRegistry so QML
@@ -235,41 +167,14 @@ int main(int argc, char* argv[])
     // blocking D-Bus round trips to the daemon: the batched gap and overlay
     // settings read, and the primary screen's scale for the local layout
     // recalc. Each is capped by the daemon call timeout and fails fast when
-    // the daemon is not on the bus. The heavy daemon work (loadLayout,
-    // createNewLayout) happens only when applyLaunchArgs() runs.
+    // the daemon is not on the bus. Heavy daemon work (loadLayout,
+    // createNewLayout) runs only when controller.requestLaunch() executes.
     EditorController controller;
 
-    // The launch controller owns the D-Bus single-instance registration and
-    // the CLI-arg translation. It holds a non-owning pointer to `controller`,
-    // which must outlive it (guaranteed by the reverse declaration order:
-    // `controller` is declared first and destroyed last).
-    EditorLaunchController launcher(&controller);
-
-    // Claim the D-Bus well-known name BEFORE applyLaunchArgs(). applyLaunchArgs
-    // triggers blocking daemon calls (loadLayout among them) — if we
-    // registered after those, a second launch racing during
-    // startup would run its own heavy init before discovering the conflict,
-    // redundantly contending on the daemon's event loop. Registering first means
-    // rapid-fire launches forward cleanly the moment they check the bus.
-    //
-    // If registration fails, another instance claimed the name between our
-    // earlier activateRunningInstance() check and now — retry forwarding and
-    // exit. If the other instance is unreachable (hung or crashed mid-shutdown),
-    // surface the error so the user knows the shortcut silently failed.
-    if (!launcher.registerDBusService()) {
-        qCWarning(lcEditor) << "Editor D-Bus service already owned; forwarding to running instance";
-        if (activateRunningInstance(targetScreen, layoutIdArg, createNewLayout, previewArg, templateIdArg,
-                                    newTemplateArg)) {
-            return 0;
-        }
-        qCCritical(lcEditor) << "Editor D-Bus name" << PlasmaZones::AppIdentity::EditorAppId
-                             << "is held by an unreachable instance. The existing editor may be hung, or it"
-                             << "may be an older build whose launch-request signature no longer matches"
-                             << "(in-place upgrade) — kill the stale plasmazones-editor process and try again.";
-        return 1;
-    }
-
-    launcher.applyLaunchArgs(targetScreen, layoutIdArg, createNewLayout, previewArg, templateIdArg, newTemplateArg);
+    // Apply the initial launch options before loading QML so the window opens
+    // on the target screen and layout.
+    controller.requestLaunch(initialOptions.screenId, initialOptions.layoutId, initialOptions.createNew,
+                             initialOptions.preview, initialOptions.templateId, initialOptions.newTemplate);
 
     // Set up QML engine
     QQmlApplicationEngine engine;
@@ -292,6 +197,12 @@ int main(int argc, char* argv[])
         qCCritical(PlasmaZones::lcEditor) << "Editor: Failed to load EditorWindow.qml";
         return -1;
     }
+
+    // Attach the controller after EditorWindow.qml loads so any activation
+    // parked during startup delivers after the QWindow and QML Connections
+    // exist. EditorLaunchController holds a QPointer to controller, so reverse
+    // destruction order at shutdown is safe.
+    launcher.setController(&controller);
 
     // Ensure QML objects are destroyed cleanly before the engine goes out of scope.
     // Without this, the C++ destruction order (engine before controller) can race

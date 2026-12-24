@@ -465,6 +465,20 @@ public:
      * showFullScreen(), giving KWin the correct output hint.
      */
     Q_INVOKABLE void showFullScreenOnTargetScreen(QQuickWindow* window);
+
+    /// Returns true while showFullScreenOnTargetScreen() has a deferred
+    /// Wayland surface remap queued on the next event-loop tick.
+    [[nodiscard]] bool hasPendingWindowRemap() const
+    {
+        return m_pendingWindowRemap;
+    }
+
+    /// Stages an XDG activation token for the queued Wayland surface remap so
+    /// the recreated window raises with the token on the target screen.
+    void setPendingActivationToken(const QString& token)
+    {
+        m_pendingActivationToken = token;
+    }
     /// Swap the target screen WITHOUT loading that screen's layout: for a
     /// launch that loads its own layout or template over the top, for putting
     /// a stranded session's screen back after a failed load, and for moving a
@@ -1208,6 +1222,10 @@ private:
     /// Stamp of the newest showFullScreenOnTargetScreen() plan; a deferred
     /// remap carrying an older stamp was superseded and must not run.
     quint64 m_windowPlanGeneration = 0;
+    /// True while a deferred destroy-and-remap timer is queued.
+    bool m_pendingWindowRemap = false;
+    /// XDG activation token staged for the next deferred window remap.
+    QString m_pendingActivationToken;
     /// screenModel(), built by refreshAvailableScreens() so the property read
     /// makes no D-Bus calls.
     QVariantList m_screenModel;

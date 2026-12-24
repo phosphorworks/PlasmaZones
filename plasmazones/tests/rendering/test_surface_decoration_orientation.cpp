@@ -69,21 +69,17 @@
 #include <utility>
 
 #include <PhosphorProtocol/ServiceConstants.h>
-#include "common/appidentity.h"
-#include "hostidentity.h"
 #include <PhosphorSurface/SurfaceShaderRegistry.h>
 
 using PhosphorSurfaceShaders::SurfaceShaderRegistry;
 
 namespace {
 
-// Tears down the processes a live-session run can indirectly spawn: mapping
-// a real window makes the installed KWin effect D-Bus-activate the installed
-// plasmazonesd, and the daemon in turn can launch plasmazones-settings and
-// the editor. Constructed BEFORE any window maps, it snapshots which of those
-// well-known names already had an owner; reap() then stops only the services
-// that appeared during the run, so a daemon the developer had running before
-// the test is never touched.
+// Stops a daemon that a live-session run indirectly spawns. Mapping a real
+// window can make the installed KWin effect D-Bus-activate plasmazonesd.
+// Constructed before any window maps, this guard records whether the daemon
+// already owns its D-Bus name. reap() stops the daemon only when this run
+// started it, so a pre-existing daemon stays untouched.
 class SpawnedServiceReaper
 {
 public:
@@ -128,8 +124,7 @@ public:
 private:
     static QStringList watchedNames()
     {
-        return {QString(PhosphorProtocol::Service::Name), QString(Facet::HostIdentity::AppId),
-                QString(PlasmaZones::AppIdentity::EditorAppId)};
+        return {QString(PhosphorProtocol::Service::Name)};
     }
 
     QSet<QString> m_preexisting;
