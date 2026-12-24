@@ -77,7 +77,7 @@ KCMUtils.SimpleKCM {
             Layout.maximumWidth: parent ? parent.width : 0
             text: qsTr("Open PlasmaZones Settings")
             icon.name: "configure"
-            font.bold: true
+            font.weight: Font.DemiBold
             implicitHeight: Kirigami.Units.gridUnit * 3
             implicitWidth: Math.max(implicitContentWidth + leftPadding + rightPadding, Kirigami.Units.gridUnit * 18)
             onClicked: kcm.openSettings()

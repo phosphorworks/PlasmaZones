@@ -508,7 +508,7 @@ Item {
                 text: "\u2713" // Unicode checkmark
                 color: Kirigami.Theme.highlightedTextColor
                 font.pixelSize: parent.width * 0.6
-                font.bold: true
+                font.weight: Font.DemiBold
             }
 
             Behavior on opacity {
@@ -552,7 +552,7 @@ Item {
         zoneData: root.zoneData
         fontFamily: root.controller ? root.controller.labelFontFamily : ""
         fontSizeScale: root.controller ? root.controller.labelFontSizeScale : 1
-        fontWeight: root.controller ? root.controller.labelFontWeight : Font.Bold
+        fontWeight: root.controller ? root.controller.labelFontWeight : Font.DemiBold
         fontItalic: root.controller ? root.controller.labelFontItalic : false
         fontUnderline: root.controller ? root.controller.labelFontUnderline : false
         fontStrikeout: root.controller ? root.controller.labelFontStrikeout : false

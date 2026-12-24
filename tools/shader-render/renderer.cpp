@@ -85,7 +85,7 @@ QImage buildLabelsImage(const QVector<Zone>& zones, const QSize& resolution)
         const qreal fontPixelSize = qMax<qreal>(kGridUnit, qMin(px.width(), px.height()) * 0.25);
         QFont font;
         font.setPixelSize(static_cast<int>(fontPixelSize));
-        font.setWeight(QFont::Bold);
+        font.setWeight(QFont::DemiBold);
 
         QPainterPath path;
         path.addText(0, 0, font, text);
