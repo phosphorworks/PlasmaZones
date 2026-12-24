@@ -290,6 +290,11 @@ file(GLOB_RECURSE ALL_CLANG_FORMAT_SOURCE_FILES
     ${PROJECT_SOURCE_DIR}/plasmazones/src/*.cpp
     ${PROJECT_SOURCE_DIR}/plasmazones/src/*.h
     ${PROJECT_SOURCE_DIR}/plasmazones/src/*.hpp
+    ${PROJECT_SOURCE_DIR}/ctl/src/*.cpp
+    ${PROJECT_SOURCE_DIR}/ctl/src/*.h
+    ${PROJECT_SOURCE_DIR}/ctl/src/*.hpp
+    ${PROJECT_SOURCE_DIR}/ctl/tests/*.cpp
+    ${PROJECT_SOURCE_DIR}/ctl/tests/*.h
     ${PROJECT_SOURCE_DIR}/editor/src/*.cpp
     ${PROJECT_SOURCE_DIR}/editor/src/*.h
     ${PROJECT_SOURCE_DIR}/editor/src/*.hpp
@@ -368,11 +373,12 @@ include_directories("${PROJECT_BINARY_DIR}/generated")
 # Programs and libraries
 # ═══════════════════════════════════════════════════════════════════════════════
 # Each program has a folder of its own, as Afterglow has afterglow/ and mux/:
-# plasmazones/ (plasmazonesd, the daemon, with the test suite), editor/
-# (plasmazones-editor), settings/ (plasmazones-settings), and, with KDE
-# Frameworks, kwin-effect/ (the KWin effect) and kcm/ (the System Settings
-# module). The code that more than one of them links is a library in libs/.
-# They build on phosphor-libs and phosphor-engine-libs, added above.
+# plasmazones/ (plasmazonesd, the daemon, with the test suite), ctl/
+# (plasmazonesctl), editor/ (plasmazones-editor), settings/
+# (plasmazones-settings), and, with KDE Frameworks, kwin-effect/ (the KWin
+# effect) and kcm/ (the System Settings module). The code that more than one of
+# them links is a library in libs/. They build on phosphor-libs and
+# phosphor-engine-libs, added above.
 
 # The shader packs, fetched above: every PlasmaZones target gets the surface
 # install subdir as PHOSPHOR_SURFACE_PACKS_DATA_SUBDIR, which each process hands
@@ -390,6 +396,7 @@ endif()
 add_subdirectory(libs/plasmazones-core)
 add_subdirectory(libs/plasmazones-mesh-sim)
 add_subdirectory(plasmazones)
+add_subdirectory(ctl)
 add_subdirectory(editor)
 # The settings app runs outside a Plasma session, but it is not free of KDE
 # Frameworks: it needs Kirigami, in the PLASMAZONES_USE_KDE_FRAMEWORKS=OFF build too.
