@@ -1243,7 +1243,7 @@ private:
     // Label font settings (read-only from Appearance config)
     QString m_labelFontFamily;
     qreal m_labelFontSizeScale = 1.0;
-    int m_labelFontWeight = QFont::Bold;
+    int m_labelFontWeight = QFont::DemiBold;
     bool m_labelFontItalic = false;
     bool m_labelFontUnderline = false;
     bool m_labelFontStrikeout = false;

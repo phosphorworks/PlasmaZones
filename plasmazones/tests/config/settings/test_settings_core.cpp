@@ -1196,15 +1196,15 @@ private Q_SLOTS:
     }
 
     /**
-     * LabelFontWeight default must be 700 (CSS Bold), not 75 (Qt5 QFont::Bold).
+     * LabelFontWeight default must be 600 (CSS semi-bold), not 75 (Qt5 QFont::Bold).
      * Regression guard for the CSS vs QFont weight confusion.
      */
-    void testLabelFontWeight_default_is700_cssBold()
+    void testLabelFontWeight_default_is600_cssSemiBold()
     {
         IsolatedConfigGuard guard;
 
         Settings settings;
-        QCOMPARE(settings.labelFontWeight(), 700);
+        QCOMPARE(settings.labelFontWeight(), 600);
     }
 
     /**

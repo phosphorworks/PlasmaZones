@@ -37,11 +37,11 @@ private Q_SLOTS:
     }
 
     /**
-     * labelFontWeight() must return 700 (CSS Bold), not the legacy Qt5 value of 75.
+     * labelFontWeight() must return 600 (CSS semi-bold), not the legacy Qt5 value of 75.
      */
-    void testLabelFontWeight_returns700()
+    void testLabelFontWeight_returns600()
     {
-        QCOMPARE(ConfigDefaults::labelFontWeight(), 700);
+        QCOMPARE(ConfigDefaults::labelFontWeight(), 600);
     }
 
     /**

@@ -3961,7 +3961,7 @@ private:
     QString m_cachedTabIndicatorFontFamily;
     /// ConfigDefaults::scrollingTabIndicatorFontWeight(), a CSS-style 100..900
     /// weight.
-    int m_cachedTabIndicatorFontWeight = 700;
+    int m_cachedTabIndicatorFontWeight = 600;
     /// ConfigDefaults::scrollingTabIndicatorFont{Italic,Underline,Strikeout}().
     bool m_cachedTabIndicatorFontItalic = false;
     bool m_cachedTabIndicatorFontUnderline = false;
