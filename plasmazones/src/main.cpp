@@ -14,6 +14,7 @@
 #include "phosphor_i18n.h"
 #include "version.h"
 #include "rendering/vulkansupport.h"
+#include "earlycommandline.h"
 #include "replaceincumbent.h"
 #include "waylandsessioncheck.h"
 
@@ -398,48 +399,20 @@ int main(int argc, char* argv[])
     // this, asking the binary what it is — from a package build, a container or
     // a bug report — printed nothing on stdout and exited 0.
     //
-    // A QCoreApplication rather than a hand-rolled argv scan. It needs no
-    // display, and it is what makes this authentic rather than a reimplementation:
-    //   - configureParser() below is the SAME function normal startup calls, so
-    //     --help lists exactly the flags the daemon accepts and cannot drift
-    //     from them.
-    //   - the parser knows which options take values, so `--log-file --version`
-    //     is correctly read as a log file named "--version" and falls through to
-    //     start the daemon, as it always did. A scan matching tokens anywhere in
-    //     argv gets that wrong.
-    //   - loadTranslations() runs here too, so headless --help is translated
-    //     identically to in-session --help.
-    // Without a QCoreApplication the usage line reads "<executable_name>"
-    // instead of the program name, so the instance is required, not incidental.
-    //
-    // parse() rather than process(): process() treats an unknown option as a
-    // fatal error, which would move ALL argument validation ahead of the
-    // Wayland guard and change what a bad flag does on a headless box. parse()
-    // only populates, leaving that behavior where it was.
-    //
-    // Scoped so the QCoreApplication is destroyed before the QGuiApplication
-    // below is constructed. showHelp()/showVersion() exit, so the fall-through
-    // path is the one where neither was asked for.
-    {
-        QCoreApplication probe(argc, argv);
-        QCoreApplication::setApplicationName(QString::fromLatin1(kApplicationName));
-        QCoreApplication::setApplicationVersion(PlasmaZones::VERSION_STRING);
-        PlasmaZones::loadTranslations(&probe);
-
-        QCommandLineParser parser;
-        configureParser(parser);
-        parser.parse(probe.arguments());
-        // addHelpOption() also registers --help-all. Both get the ordinary
-        // help text here: the extended Qt-options form is reachable only
-        // through process(), and the point of this block is to exit before
-        // a display is touched, not to match that output.
-        if (parser.isSet(QStringLiteral("help")) || parser.isSet(QStringLiteral("help-all"))) {
-            parser.showHelp(0);
-        }
-        if (parser.isSet(QStringLiteral("version"))) {
-            parser.showVersion();
-        }
-    }
+    // configureParser() is the SAME function normal startup calls, so --help
+    // lists exactly the options the daemon accepts. The parser knows which of
+    // them take values, so `--log-file --version` is a log file named
+    // "--version" and starts the daemon.
+    answerCommandLine(
+        argc, argv,
+        [](QCommandLineParser& parser) {
+            configureParser(parser);
+        },
+        [](QCoreApplication& app) {
+            QCoreApplication::setApplicationName(QString::fromLatin1(kApplicationName));
+            QCoreApplication::setApplicationVersion(PlasmaZones::VERSION_STRING);
+            PlasmaZones::loadTranslations(&app);
+        });
 
     // Exit with kExitSessionNotServed, which the unit does not restart, if
     // there is no usable Wayland display, rather than abort and dump core.

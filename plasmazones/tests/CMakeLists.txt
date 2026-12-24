@@ -799,6 +799,13 @@ target_include_directories(test_wayland_session_check
 target_link_libraries(test_wayland_session_check PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME test_wayland_session_check COMMAND test_wayland_session_check)
 
+# The daemon's answer to --help and --version (src/earlycommandline.h), and
+# the accessibility of its windows after it. Header-only. The program has a
+# main() of its own.
+add_executable(test_early_command_line daemon/test_early_command_line.cpp)
+target_link_libraries(test_early_command_line PRIVATE Qt6::Test Qt6::Gui Qt6::Quick)
+add_test(NAME test_early_command_line COMMAND test_early_command_line)
+
 # --replace's fallback when the bus cannot name the incumbent: when the pid in
 # the placement host record may be waited on (daemon/replaceincumbent.h).
 # Header-only; PhosphorConfig for HostRecord. It brings Qt6::Gui, so the test
