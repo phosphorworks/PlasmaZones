@@ -4,34 +4,45 @@
 #pragma once
 
 #include <QObject>
-#include <QDBusServiceWatcher>
-#include <functional>
+#include <QString>
+#include <QStringList>
+#include <QtTypes>
 
-class QTimer;
-class QProcess;
+#include <functional>
+#include <memory>
+
+namespace PhosphorIpc {
+class IpcReconnectingClient;
+} // namespace PhosphorIpc
 
 namespace PlasmaZones {
 
 namespace KCMConstants {
-constexpr int DaemonStatusPollIntervalMs = 2000;
 constexpr const char* SystemdServiceName = "plasmazones.service";
 }
 
 /**
  * @brief Manages the PlasmaZones daemon lifecycle (start/stop/enable/disable)
  *
- * Handles systemd service management, D-Bus service watching, and periodic
- * daemon status polling. Standalone — no dependency on KCM.
+ * Handles systemd service management and asynchronous placement IPC presence
+ * tracking. Standalone — no dependency on KCM or D-Bus.
  */
 class DaemonController : public QObject
 {
     Q_OBJECT
-    /// True while the daemon is registered on the session bus.
+    /// True while a placement host is reachable on the placement IPC socket.
     Q_PROPERTY(bool running READ isRunning NOTIFY runningChanged)
     Q_PROPERTY(bool busy READ isBusy NOTIFY busyChanged)
 
 public:
+    using SystemctlCallback = std::function<void(bool success, const QString& output)>;
+    using SystemctlRunner = std::function<void(const QStringList& args, SystemctlCallback callback)>;
+
     explicit DaemonController(QObject* parent = nullptr);
+    /// Connects to @p socketPath and uses @p systemctlRunner (or the real
+    /// `systemctl` binary when null). An empty socket path leaves isRunning()
+    /// false.
+    explicit DaemonController(QString socketPath, SystemctlRunner systemctlRunner = {}, QObject* parent = nullptr);
     ~DaemonController() override;
 
     bool isRunning() const;
@@ -53,22 +64,22 @@ Q_SIGNALS:
     void busyChanged();
 
 private:
-    void checkStatus();
+    void setRunning(bool running);
     void refreshEnabledState();
     void setAutostart(bool enabled, std::function<void()> onComplete = nullptr);
     void setChainInFlight(bool inFlight);
-
-    using SystemctlCallback = std::function<void(bool success, const QString& output)>;
     void runSystemctl(const QStringList& args, SystemctlCallback callback = nullptr);
+    void runSystemctlProcess(const QStringList& args, SystemctlCallback callback);
 
     // m_enabled tracks the systemd "is-enabled" state of plasmazones.service
-    // (the on-disk autostart symlink + masked-or-not). m_lastState tracks
-    // D-Bus presence — whether the daemon is currently registered on the
-    // session bus. They intentionally diverge: a manually-started daemon
-    // against a disabled or masked unit is a real configuration, and the
-    // UI surfaces "enabled" and "running" as independent signals.
+    // (the on-disk autostart symlink + masked-or-not). m_running tracks
+    // placement IPC presence — whether a placement host is connected and
+    // serving the placement target. They intentionally diverge: a
+    // manually-started daemon against a disabled or masked unit is a real
+    // configuration, and the UI surfaces "enabled" and "running" as
+    // independent signals.
     bool m_enabled = false;
-    bool m_lastState = false;
+    bool m_running = false;
     // Set while an async enable/disable chain is in flight so a rapid
     // QML re-click can't fire a parallel chain on the same systemd unit
     // (parallel systemctl invocations on the same unit have undefined
@@ -76,8 +87,11 @@ private:
     // via setChainInFlight(), which also emits busyChanged() so QML can
     // disable the toggle for the chain's duration.
     bool m_chainInFlight = false;
-    QTimer* m_checkTimer = nullptr;
-    QDBusServiceWatcher* m_watcher = nullptr;
+    quint64 m_startGen = 0;
+    quint64 m_stopGen = 0;
+    quint64 m_enabledGen = 0;
+    SystemctlRunner m_systemctlRunner;
+    std::unique_ptr<PhosphorIpc::IpcReconnectingClient> m_client;
 };
 
 } // namespace PlasmaZones

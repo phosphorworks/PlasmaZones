@@ -8,8 +8,9 @@
 #include "EditorGapsModel.h"
 #include "EditorTemplateModel.h"
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
+#include "services/EditorIpcClient.h"
 #include "services/ILayoutService.h"
-#include "services/DBusLayoutService.h"
+#include "services/IpcLayoutService.h"
 #include "services/ZoneManager.h"
 #include "services/SnappingService.h"
 #include "services/TemplateService.h"
@@ -18,10 +19,10 @@
 #include "undo/commands/ChangeSelectionCommand.h"
 #include "helpers/ZoneSerialization.h"
 #include <PhosphorFsLoader/WatchedFileSet.h>
+#include <PhosphorPlacementIpc/Names.h>
 #include <PhosphorRules/RuleStore.h>
 #include <PhosphorRules/RuleStoreWatcher.h>
 #include <PhosphorEngineRuntime/GeometryUtils.h>
-#include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorZones/LayoutComputeService.h>
 #include <PhosphorEngineRuntime/Logging.h>
 #include <PhosphorEngineRuntime/Utils.h>
@@ -30,21 +31,26 @@
 #include <PhosphorZones/ScrollingTemplateStore.h>
 
 #include <QClipboard>
-#include <QDBusConnection>
-#include <QDBusServiceWatcher>
 #include <QGuiApplication>
 #include <QScreen>
 #include <QStringList>
 #include <PhosphorScreens/ScreenIdentity.h>
 
-#include "common/daemonscreenscale.h"
 #include <PhosphorEngineRuntime/ScreenIdResolver.h>
+
+#include <utility>
 
 namespace PlasmaZones {
 
 EditorController::EditorController(QObject* parent)
+    : EditorController(PhosphorPlacementIpc::roleSocketPath(), parent)
+{
+}
+
+EditorController::EditorController(QString ipcSocketPath, QObject* parent)
     : QObject(parent)
-    , m_layoutService(new DBusLayoutService(this))
+    , m_ipcClient(new EditorIpcClient(std::move(ipcSocketPath), this))
+    , m_layoutService(new IpcLayoutService(m_ipcClient, this))
     , m_zoneManager(new ZoneManager(this))
     , m_snappingService(new SnappingService(this))
     , m_templateService(new TemplateService(this))
@@ -92,12 +98,9 @@ EditorController::EditorController(QObject* parent)
     // before this returns.
     m_localLayoutManager->loadLayouts();
 
-    // Subscribe to the daemon's layout-change D-Bus signals so daemon-driven
-    // layout edits refresh the local view ahead of the watcher debounce.
-    // Debounce the 5 signals through a 50 ms single-shot timer so a typical
-    // editor save (layoutChanged + layoutListChanged back-to-back) only
-    // triggers one reloadLocalLayouts() pass. Mirrors the
-    // LayoutStore::m_loadTimer pattern of the settings app.
+    // Subscribe to the placement host's change events over IPC so external
+    // layout, template, screen, desktop, activity, and settings mutations reach
+    // the editor immediately without blocking the GUI thread.
     m_layoutReloadTimer.setSingleShot(true);
     m_layoutReloadTimer.setInterval(50);
     connect(&m_layoutReloadTimer, &QTimer::timeout, this, &EditorController::reloadLocalLayouts);
@@ -108,34 +111,9 @@ EditorController::EditorController(QObject* parent)
     m_editorSettingsSaveTimer.setInterval(EditorSettingsSaveDebounceMs);
     connect(&m_editorSettingsSaveTimer, &QTimer::timeout, this, &EditorController::flushEditorSettings);
 
-    auto bus = QDBusConnection::sessionBus();
-    const QString svc = QString(PhosphorProtocol::Service::Name);
-    const QString path = QString(PhosphorProtocol::Service::ObjectPath);
-    const QString iface = QString(PhosphorProtocol::Service::Interface::LayoutRegistry);
-    // A subscription that returns false leaves the editor on a stale snapshot
-    // with nothing to say so. Accumulate the misses and report them in one
-    // line at the end of the wiring: when the daemon is not up at
-    // construction they all fail together, and one summary reads far better
-    // than seven scattered warnings.
-    QStringList failedSubscriptions;
-    const auto subscribe = [&](const QString& interfaceName, const QString& signalName, QObject* receiver,
-                               const char* slot) {
-        if (!bus.connect(svc, path, interfaceName, signalName, receiver, slot)) {
-            failedSubscriptions.append(interfaceName + QStringLiteral(".") + signalName);
-        }
-    };
-    for (const auto& sig :
-         {QStringLiteral("layoutCreated"), QStringLiteral("layoutDeleted"), QStringLiteral("layoutChanged"),
-          QStringLiteral("layoutListChanged"), QStringLiteral("layoutPropertyChanged")}) {
-        subscribe(iface, sig, &m_layoutReloadTimer, SLOT(start()));
-    }
-    subscribe(iface, QStringLiteral("virtualDesktopIdsChanged"), this, SLOT(onDaemonDesktopIdsChanged(QStringList)));
-    subscribe(iface, QStringLiteral("virtualDesktopNamesChanged"), this,
-              SLOT(onDaemonDesktopNamesChanged(QStringList)));
-
-    // The strip-axis inputs and the Editor.* groups follow the live config.
-    // m_configWatcher on config.json and the daemon's settingsChanged and
-    // editorSettingsChanged signals feed one debounced re-read. External edits
+    // The strip-axis inputs, global gaps/overlay, and Editor.* groups follow
+    // the live config. m_configWatcher on config.json and the host's
+    // settings.changed IPC event feed one debounced re-read so external edits
     // reach the editor whether or not the daemon runs.
     m_configReloadTimer.setSingleShot(true);
     m_configReloadTimer.setInterval(250);
@@ -143,39 +121,31 @@ EditorController::EditorController(QObject* parent)
     connect(m_configWatcher.get(), &PhosphorFsLoader::WatchedFileSet::filesChanged, this, [this](const QStringList&) {
         m_configReloadTimer.start();
     });
-    const QString settingsIface = QString(PhosphorProtocol::Service::Interface::Settings);
-    subscribe(settingsIface, QStringLiteral("settingsChanged"), &m_configReloadTimer, SLOT(start()));
-    subscribe(settingsIface, QStringLiteral("editorSettingsChanged"), &m_configReloadTimer, SLOT(start()));
 
     // Local read view of the scrolling templates, the template sibling of
     // m_localLayoutManager: instant template opens without the daemon, plus
     // the offline save fallback. loadTemplates() arms the store's directory
-    // watcher for external writes, and the daemon signal refreshes ahead of
-    // the debounce when the daemon is up.
+    // watcher for external writes, and layouts.changed refreshes ahead of the
+    // debounce when the daemon is up.
     m_templateStore =
         std::make_unique<PhosphorZones::ScrollingTemplateStore>(ConfigDefaults::scrollingTemplatesSubdir());
     m_templateStore->loadTemplates();
-    subscribe(iface, QStringLiteral("scrollingTemplatesChanged"), this, SLOT(reloadLocalTemplates()));
 
-    // The target screen's geometry is cached at switch time (virtual screen
-    // rect, scale and insets), so a change under an unchanged target has to
-    // reach it some other way. The daemon announces resolution, scale and
-    // subdivision changes, the only source for a virtual screen or a
-    // fractional scale.
-    const QString screenIface = QString(PhosphorProtocol::Service::Interface::Screen);
-    subscribe(screenIface, QStringLiteral("screenGeometryChanged"), this, SLOT(onDaemonScreenGeometryChanged(QString)));
-    subscribe(screenIface, QStringLiteral("virtualScreensChanged"), this, SLOT(onDaemonVirtualScreensChanged(QString)));
-    // A panel added, removed or resized moves the work area under an
-    // unchanged screen rect, so screenGeometryChanged stays silent for it.
-    // The insets bound the reference fixed zones are drawn against, so the
-    // daemon's work-area signal refetches them; setInsets republishes.
-    subscribe(screenIface, QStringLiteral("availableGeometryChanged"), this,
-              SLOT(onDaemonAvailableGeometryChanged(QString)));
+    namespace IpcTarget = PhosphorPlacementIpc::Target;
+    namespace IpcEvent = PhosphorPlacementIpc::Event;
+    (void)m_ipcClient->subscribe(IpcTarget::Layouts, IpcEvent::Changed);
+    (void)m_ipcClient->subscribe(IpcTarget::Screens, IpcEvent::Changed);
+    (void)m_ipcClient->subscribe(IpcTarget::Desktops, IpcEvent::Changed);
+    (void)m_ipcClient->subscribe(IpcTarget::Desktops, IpcEvent::ActivitiesChanged);
+    (void)m_ipcClient->subscribe(IpcTarget::Settings, IpcEvent::Changed);
+    connect(m_ipcClient, &EditorIpcClient::ready, this, &EditorController::onIpcReady);
+    connect(m_ipcClient, &EditorIpcClient::disconnected, this, &EditorController::onIpcDisconnected);
+    connect(m_ipcClient, &EditorIpcClient::initialSettled, this, &EditorController::flushPendingStartupTasks);
+    connect(m_ipcClient, &EditorIpcClient::eventReceived, this, &EditorController::onIpcEvent);
+
     // A physical target is also measured off the editor's own QScreen
     // (targetFullLogicalScreenSize), which updates on its own schedule, so watch
-    // that too. Its available-geometry arm only refetches the insets, and Qt
-    // reports a work area on only some Wayland compositors, which is why the
-    // daemon's signal above is the one a virtual screen relies on.
+    // that too.
     const auto watchScreen = [this](QScreen* screen) {
         connect(screen, &QScreen::geometryChanged, this, [this, screen]() {
             if (PhosphorScreens::ScreenIdentity::findByIdOrName(m_targetScreen) == screen) {
@@ -193,22 +163,6 @@ EditorController::EditorController(QObject* parent)
         watchScreen(screen);
     }
     connect(qGuiApp, &QGuiApplication::screenAdded, this, watchScreen);
-
-    // A daemon that was not on the bus when a scale or a virtual screen's
-    // geometry was asked for left them unknown; ask again once it arrives.
-    auto* daemonWatcher = new QDBusServiceWatcher(svc, bus, QDBusServiceWatcher::WatchForRegistration, this);
-    connect(daemonWatcher, &QDBusServiceWatcher::serviceRegistered, this, [this]() {
-        refreshTargetScreenGeometry();
-        syncDaemonDesktops();
-    });
-    syncDaemonDesktops();
-
-    if (!failedSubscriptions.isEmpty()) {
-        qCWarning(lcEditor) << "EditorController:" << failedSubscriptions.size()
-                            << "D-Bus signal subscription(s) failed at construction — affected routes:"
-                            << failedSubscriptions.join(QStringLiteral(", "))
-                            << "— the editor will not see another process's writes until the next launch.";
-    }
 
     // Scrolling-template edit state sub-model (see the gaps model above for
     // the pattern: child QObject that reaches back for undo + dirty flag).
@@ -267,6 +221,9 @@ EditorController::EditorController(QObject* parent)
     // template is dirty by definition until its first save (its clean-index
     // baseline is the unsaved blank), and layout mode keeps its wider
     // markUnsaved sources, where a clean stack does not imply a clean layout.
+    connect(m_undoController, &UndoController::documentStateStepped, this, [this]() {
+        ++m_editRevision;
+    });
     connect(m_undoController, &UndoController::cleanStateChanged, this, [this](bool clean) {
         if (m_editorMode != ModeScrollingTemplate || m_isNewLayout) {
             return;
@@ -299,6 +256,106 @@ EditorController::EditorController(QObject* parent)
     // Load editor settings from the JSON config backend. loadEditorSettings()
     // arms m_configWatcher right after migration and before reading disk.
     loadEditorSettings();
+
+    // Start asynchronous placement IPC connection after all services and
+    // subscriptions are wired.
+    m_ipcClient->start();
+}
+
+void EditorController::onIpcReady()
+{
+    flushPendingStartupTasks();
+    refreshScreensFromIpc();
+    syncDaemonDesktops();
+    syncDaemonActivities();
+    refreshGlobalGapOverlaySettings();
+}
+
+void EditorController::onIpcDisconnected(const QString& /*reason*/)
+{
+    flushPendingStartupTasks();
+}
+
+void EditorController::onIpcEvent(const QString& target, const QString& signalName, const QJsonArray& /*args*/)
+{
+    namespace IpcTarget = PhosphorPlacementIpc::Target;
+    namespace IpcEvent = PhosphorPlacementIpc::Event;
+    if (target == IpcTarget::Layouts && signalName == IpcEvent::Changed) {
+        m_layoutReloadTimer.start();
+        reloadLocalTemplates();
+    } else if (target == IpcTarget::Screens && signalName == IpcEvent::Changed) {
+        refreshScreensFromIpc();
+    } else if (target == IpcTarget::Desktops && signalName == IpcEvent::Changed) {
+        syncDaemonDesktops();
+    } else if (target == IpcTarget::Desktops && signalName == IpcEvent::ActivitiesChanged) {
+        syncDaemonActivities();
+    } else if (target == IpcTarget::Settings && signalName == IpcEvent::Changed) {
+        m_configReloadTimer.start();
+        refreshGlobalGapOverlaySettings();
+    }
+}
+
+void EditorController::flushPendingStartupTasks()
+{
+    if (m_pendingStartupTasks.empty()) {
+        return;
+    }
+    auto tasks = std::exchange(m_pendingStartupTasks, {});
+    for (auto& task : tasks) {
+        if (task) {
+            task();
+        }
+    }
+}
+
+void EditorController::runWhenIpcSettled(std::function<void()> task)
+{
+    if (!task) {
+        return;
+    }
+    if (!m_ipcClient || m_ipcClient->hasInitialResult()) {
+        task();
+        return;
+    }
+    m_pendingStartupTasks.push_back(std::move(task));
+}
+
+bool EditorController::isSaving() const
+{
+    return m_saving;
+}
+
+void EditorController::setSaving(bool saving)
+{
+    if (m_saving == saving) {
+        return;
+    }
+    m_saving = saving;
+    Q_EMIT savingChanged();
+}
+
+bool EditorController::isLoading() const
+{
+    return m_loading;
+}
+
+void EditorController::setLoading(bool loading)
+{
+    if (m_loading == loading) {
+        return;
+    }
+    m_loading = loading;
+    Q_EMIT loadingChanged();
+}
+
+void EditorController::cancelInFlightSave()
+{
+    ++m_saveGen;
+    m_postSaveAction = PostSaveAction::None;
+    m_saveTargetScreen.reset();
+    m_saveTargetEditsLayout = false;
+    m_savePendingLaunch.reset();
+    setSaving(false);
 }
 
 EditorController::~EditorController()
@@ -391,10 +448,10 @@ void EditorController::recalcLocalLayouts()
         return;
     }
     // A layout counting fixed sizes in device pixels is laid out at the
-    // output's logical scale, which only the daemon knows (QScreen reports the
-    // integer buffer scale). Asked once per pass rather than per layout; zero
-    // when the daemon cannot answer keeps each layout's last scale.
-    const qreal primaryScale = queryDaemonScreenScale(PhosphorScreens::ScreenIdentity::identifierFor(primary));
+    // output's logical scale from screens.list() (cached asynchronously in
+    // m_primaryScreenScale). Zero before the host answers keeps each layout's
+    // last scale.
+    const qreal primaryScale = m_primaryScreenScale;
     for (PhosphorZones::Layout* layout : m_localLayoutManager->layouts()) {
         if (!layout) {
             continue;
@@ -706,6 +763,7 @@ QVariantMap EditorController::snapGeometrySelective(qreal x, qreal y, qreal widt
 
 void EditorController::markUnsaved()
 {
+    ++m_editRevision;
     if (!m_hasUnsavedChanges) {
         m_hasUnsavedChanges = true;
         Q_EMIT hasUnsavedChangesChanged();

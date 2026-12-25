@@ -3957,5 +3957,23 @@
         <source>Fully rounded</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename=".qml-stubs/editor/qml/ControlBar.qml.cpp" line="647"/>
+        <source>Saving…</source>
+        <comment>@info</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/editor/qml/ControlBar.qml.cpp" line="708"/>
+        <source>Saving…</source>
+        <comment>@action:button</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/editor/qml/ControlBar.qml.cpp" line="713"/>
+        <source>Saving changes</source>
+        <comment>@info</comment>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 </TS>

@@ -21,11 +21,11 @@ include_directories(
 # compiles no other source. plasmazones_core carries PhosphorEngineRuntime, whose
 # LayoutService::duplicateLayout clamps the name that the test checks.
 # PhosphorZones gives the LayoutRegistry and Layout symbols that the duplicate
-# cases construct. Qt6::DBus is in the include chain of the service.
+# cases construct.
 add_executable(test_layoutadaptor_nameclamp
     test_layoutadaptor_nameclamp.cpp
 )
-target_link_libraries(test_layoutadaptor_nameclamp PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_layoutadaptor_nameclamp PRIVATE Qt6::Test Qt6::Core plasmazones_core
     PhosphorZones::PhosphorZones)
 add_test(NAME test_layoutadaptor_nameclamp COMMAND test_layoutadaptor_nameclamp)
 
@@ -142,6 +142,7 @@ phosphor_apply_test_isolation(plasmazones-settings test_settings_page_check)
 phosphor_add_test_data_dirs(test_settings_page_check "${_pz_page_check_data}")
 phosphor_append_test_environment(test_settings_page_check "QT_QPA_PLATFORM=offscreen" "QT_FORCE_STDERR_LOGGING=1"
                                  "QML_DISABLE_DISK_CACHE=1"
+                                 "PHOSPHOR_PLACEMENT_SOCKET=/nonexistent/phosphor-placement-page-check.sock"
                                  "PHOSPHOR_WORKS_PLUGIN_PATH=${PLASMAZONES_SETTINGS_PLUGIN_PATH}")
 
 # The host tier (settings/host): the deep-link address of the command line,
@@ -207,7 +208,8 @@ foreach(_pz_test test_plasmazones_module_testhost test_plasmazones_module_domain
     target_include_directories(${_pz_test} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/module)
     target_link_libraries(${_pz_test} PRIVATE Qt6::Test Qt6::Core Qt6::Gui plasmazones_core
         plasmazones_placement_host plasmazones_settings_host PhosphorControl::PhosphorControl
-        PhosphorControl::PhosphorControlTest
+        PhosphorControl::PhosphorControlTest PhosphorIpc::PhosphorIpcCore
+        PhosphorPlacementIpc::PhosphorPlacementIpc
         PhosphorRegistry::PhosphorRegistry Qt6::Qml Qt6::Quick)
     add_dependencies(${_pz_test} plasmazones_control_module PhosphorPlacementSettingsModule)
     # The QML of the module imports org.phosphor.control (which imports
@@ -231,6 +233,31 @@ add_executable(test_plasmazones_host_registrations module/test_plasmazones_host_
 target_link_libraries(test_plasmazones_host_registrations PRIVATE Qt6::Test Qt6::Core plasmazones_core
     plasmazones_placement_host)
 add_test(NAME test_plasmazones_host_registrations COMMAND test_plasmazones_host_registrations)
+
+# Async placement IPC presence watching (DaemonWatcher) and systemd/IPC
+# lifecycle sequencing (DaemonController) over an isolated IpcRouter.
+add_executable(test_daemon_watcher_controller
+    test_daemon_watcher_controller.cpp
+    ${PROJECT_SOURCE_DIR}/settings/src/daemoncontroller.cpp
+    ${PROJECT_SOURCE_DIR}/settings/src/daemoncontroller.h
+    ${PROJECT_SOURCE_DIR}/settings/modules/plasmazones/daemonwatcher.cpp
+    ${PROJECT_SOURCE_DIR}/settings/modules/plasmazones/daemonwatcher.h
+)
+target_include_directories(test_daemon_watcher_controller PRIVATE
+    ${PROJECT_SOURCE_DIR}/settings/src
+    ${PROJECT_SOURCE_DIR}/settings/modules/plasmazones
+)
+target_link_libraries(test_daemon_watcher_controller PRIVATE Qt6::Test Qt6::Core plasmazones_core
+    PhosphorIpc::PhosphorIpcCore PhosphorPlacementIpc::PhosphorPlacementIpc)
+add_test(NAME test_daemon_watcher_controller COMMAND test_daemon_watcher_controller)
+
+# KZones importer: disk-backed LayoutRegistry and RuleStore persistence with
+# zero D-Bus or daemon dependency.
+add_executable(test_kzones_importer test_kzones_importer.cpp)
+target_include_directories(test_kzones_importer PRIVATE ${PROJECT_SOURCE_DIR}/settings/src)
+target_link_libraries(test_kzones_importer PRIVATE Qt6::Test Qt6::Core plasmazones_core
+    plasmazones_placement_host PhosphorRules::PhosphorRules PhosphorZones::PhosphorZones)
+add_test(NAME test_kzones_importer COMMAND test_kzones_importer)
 
 # ─── ABOVE THIS LINE: ADD NEW TESTS ───
 # The isolation reads the TESTS of this folder, so a test registered below it

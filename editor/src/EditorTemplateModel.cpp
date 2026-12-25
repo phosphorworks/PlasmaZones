@@ -185,8 +185,8 @@ QJsonObject EditorTemplateModel::toWirePayload(const QString& id, const QString&
     // what fromJson defaults them to.
     PhosphorZones::ScrollingTemplate templ;
     templ.id = QUuid::fromString(id);
-    templ.name = name.trimmed();
-    templ.description = m_description.trimmed();
+    templ.name = clampName(name.trimmed());
+    templ.description = clampName(m_description.trimmed(), MaxTemplateDescriptionLength);
     templ.columns.reserve(m_columns.size());
     for (const QVariant& columnVar : m_columns) {
         const QVariantMap column = columnVar.toMap();
@@ -201,6 +201,7 @@ QJsonObject EditorTemplateModel::toWirePayload(const QString& id, const QString&
     templ.defaultColumnDisplay = m_defaultDisplay;
     templ.presetColumnWidths = fractionsFromVariants(m_presetWidths);
     templ.presetWindowHeights = fractionsFromVariants(m_presetHeights);
+    templ.normalize();
     return templ.toJson();
 }
 

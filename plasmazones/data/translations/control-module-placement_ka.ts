@@ -9912,11 +9912,6 @@
         <translation>ახალი განლაგება</translation>
     </message>
     <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/layoutstore.cpp" line="474"/>
-        <source>Layout created, but aspect-ratio class could not be applied: %1</source>
-        <translation>განლაგება შეიქმნა, მაგრამ თანაფარდობის კლასის გადატარება ვერ მოხერხდა: %1</translation>
-    </message>
-    <message>
         <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/layoutstore.cpp" line="488"/>
         <source>Could not create the layout. The daemon returned an empty layout ID.</source>
         <translation>განლაგების შექმნა ვერ მოხერხდა. დემონმა ცარიელი განლაგების ID დააბრუნა.</translation>
@@ -20266,6 +20261,41 @@
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/dialogs/FontPickerDialog.qml.cpp" line="18"/>
         <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/overlays/OverlaysAppearancePage.qml.cpp" line="283"/>
         <source>Default font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/module/placementchrome.cpp" line="360"/>
+        <source>The placement service could not read %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/module/placementchrome.cpp" line="364"/>
+        <source>The placement service did not apply %1 from %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/module/placementchrome.cpp" line="370"/>
+        <source>The placement service did not apply a setting from %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/module/placementchrome.cpp" line="373"/>
+        <source>The placement service did not apply %n settings from %1.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/layoutstore.cpp" line="773"/>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/layoutstore.cpp" line="997"/>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/layoutstore.cpp" line="1037"/>
+        <source>The placement service is not connected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/layouts/NewLayoutDialog.qml.cpp" line="487"/>
+        <source>Could not create the layout.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

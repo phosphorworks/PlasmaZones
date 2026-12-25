@@ -29,8 +29,10 @@
 #include "EditorTemplateModel.h"
 #include "helpers/EditorOwnedConfig.h"
 
+#include <functional>
 #include <memory>
 #include <optional>
+#include <vector>
 
 class QJsonObject;
 
@@ -59,6 +61,7 @@ class RuleStoreWatcher;
 
 namespace PlasmaZones {
 
+class EditorIpcClient;
 class ILayoutService;
 class ZoneManager;
 class SnappingService;
@@ -68,8 +71,8 @@ class EditorGapsModel;
 /**
  * @brief Controller for the layout editor
  *
- * Manages zone editing operations and communicates with the daemon via D-Bus.
- * Exposed to QML for the editor UI.
+ * Manages zone editing operations and communicates with the placement host
+ * asynchronously over PhosphorPlacementIpc. Exposed to QML for the editor UI.
  */
 class EditorController : public QObject
 {
@@ -93,6 +96,8 @@ class EditorController : public QObject
     Q_PROPERTY(int selectionCount READ selectionCount NOTIFY selectedZoneIdsChanged)
     Q_PROPERTY(bool hasMultipleSelection READ hasMultipleSelection NOTIFY selectedZoneIdsChanged)
     Q_PROPERTY(bool hasUnsavedChanges READ hasUnsavedChanges NOTIFY hasUnsavedChangesChanged)
+    Q_PROPERTY(bool saving READ isSaving NOTIFY savingChanged)
+    Q_PROPERTY(bool loading READ isLoading NOTIFY loadingChanged)
 
     // Snapping settings
     Q_PROPERTY(bool gridSnappingEnabled READ gridSnappingEnabled WRITE setGridSnappingEnabled NOTIFY
@@ -226,6 +231,9 @@ class EditorController : public QObject
 
 public:
     explicit EditorController(QObject* parent = nullptr);
+    /// Connects to @p ipcSocketPath. An empty path disables placement IPC so
+    /// the controller runs strictly against local files (isolated tests).
+    explicit EditorController(QString ipcSocketPath, QObject* parent = nullptr);
     ~EditorController() override;
 
     /// Write any editor-settings change still queued. main() runs this at
@@ -269,6 +277,8 @@ public:
     int selectionCount() const;
     bool hasMultipleSelection() const;
     bool hasUnsavedChanges() const;
+    bool isSaving() const;
+    bool isLoading() const;
     bool gridSnappingEnabled() const;
     bool edgeSnappingEnabled() const;
     qreal snapIntervalX() const;
@@ -411,8 +421,8 @@ public:
      * pending target, emits targetScreenChangeRequiresConfirmation(), and
      * returns WITHOUT changing anything — targetScreen() still reports the old
      * screen, so a QML binding on it stays put until the user answers. The UI
-     * answers with confirmPendingTargetScreen() (after saveLayout(), or to
-     * discard) or cancelPendingTargetScreen().
+     * answers with saveAndConfirmPendingTargetScreen() (to save first),
+     * confirmPendingTargetScreen() (to discard), or cancelPendingTargetScreen().
      *
      * With no unsaved changes the switch applies immediately.
      */
@@ -439,9 +449,9 @@ public:
      *
      * With unsaved edits this parks the request, emits
      * launchRequestRequiresConfirmation() and changes nothing. The UI answers
-     * with confirmPendingLaunch() (after saveLayout(), or to discard) or
-     * cancelPendingLaunch(). With a clean editor — every initial launch, since
-     * a freshly constructed controller has nothing unsaved — it applies at once.
+     * with saveAndConfirmPendingLaunch() (to save first),
+     * confirmPendingLaunch() (to discard), or cancelPendingLaunch(). With a
+     * clean editor, it applies at once.
      */
     void requestLaunch(const QString& screenId, const QString& layoutId, bool createNew, bool preview,
                        const QString& templateId = QString(), bool newTemplate = false);
@@ -486,12 +496,10 @@ public:
     void setTargetScreenDirect(const QString& screenName);
     Q_INVOKABLE void clearOverlayDisplayModeOverride();
 
-    // Fetches every gap and overlay key (the innerGap and outerGap cluster
-    // plus overlayDisplayMode) in a single daemon round-trip. Hands the gap
-    // globals to EditorGapsModel::applyGlobalSettings (which emits its own
-    // globalZonePaddingChanged / globalOuterGapChanged) and refreshes the
-    // overlay-mode global here, emitting globalOverlayDisplayModeChanged only
-    // when it changed. Called from loadEditorSettings() on the startup hot path.
+    // Refreshes every gap and overlay key (the innerGap and outerGap cluster
+    // plus overlayDisplayMode) asynchronously from the placement host over IPC.
+    // Hands the gap globals to EditorGapsModel::applyGlobalSettings and
+    // updates the overlay-mode global here.
     void refreshGlobalGapOverlaySettings();
     void setOverlayDisplayMode(int mode);
     void setUseFullScreenGeometry(bool enabled);
@@ -510,41 +518,43 @@ public:
     void setAllowedActivitiesDirect(const QStringList& activities);
 
 public Q_SLOTS:
-    // Layout operations; loadLayout's bool = payload
-    // resolved (false leaves the session, mode included, intact).
+    // Layout operations; loadLayout resolves from the local registry when
+    // present, else asynchronously over placement IPC. A failed load leaves
+    // the current session and mode intact.
     void createNewLayout();
-    bool loadLayout(const QString& layoutId);
+    void loadLayout(const QString& layoutId);
 
     // Scrolling-template operations. Both flip into template mode;
-    // saveLayout() then dispatches to the template save path, and
-    // loadScrollingTemplate's bool follows loadLayout's contract.
-    bool loadScrollingTemplate(const QString& templateId);
+    // saveLayout() then dispatches to the template save path.
+    void loadScrollingTemplate(const QString& templateId);
     void createNewScrollingTemplate();
 
-    // Daemon scrollingTemplatesChanged subscriber. ScrollingTemplateStore also
-    // watches its directories on disk. This immediate rescan keeps the local
-    // view current ahead of the directory watcher debounce.
+    // Local scrolling template rescan triggered by layouts.changed IPC events
+    // and after saving a template.
     void reloadLocalTemplates();
     /// Live config reload handler debounced by m_configReloadTimer. Both
-    /// m_configWatcher on config.json and the daemon's settingsChanged and
-    /// editorSettingsChanged signals trigger it. It re-snapshots strip-axis
-    /// inputs and Editor.* groups so external edits apply without a restart.
-    /// The editor reads global gap, overlay, and label font values once at
-    /// startup.
+    /// m_configWatcher on config.json and the host's settings.changed event
+    /// trigger it. It re-snapshots strip-axis inputs, global gaps/overlay,
+    /// and Editor.* groups so external edits apply without a restart.
     void reloadLiveConfig();
-    /// Persist the current layout. False = the save did not land
-    /// (layoutSaveFailed carries the reason, the unsaved flag stays set); a
-    /// caller chaining a layout-replacing action (screen switch, close)
-    /// must gate on it or it discards the work the user just saved.
-    bool saveLayout();
+    /// Persist the current layout or scrolling template asynchronously.
+    /// Emits layoutSaved() on success or layoutSaveFailed() /
+    /// serviceErrorOccurred() on failure (leaving hasUnsavedChanges set).
+    void saveLayout();
+    /// Save the current layout or template and emit editorClosed() once the
+    /// save lands. On failure, stays open with edits intact.
+    void saveAndClose();
+    /// Save the current layout or template and apply the screen switch parked
+    /// by setTargetScreen() once the save lands.
+    void saveAndConfirmPendingTargetScreen();
+    /// Save the current layout or template and apply the launch parked by
+    /// requestLaunch() once the save lands.
+    void saveAndConfirmPendingLaunch();
     void discardChanges();
 
-    // D-Bus subscriber slot wired in the ctor to the daemon's layout-mutation
-    // signals (layoutCreated, layoutDeleted, layoutChanged, layoutListChanged,
-    // layoutPropertyChanged). PhosphorZones::LayoutRegistry also watches its
-    // directories and sidecars on disk. This explicit reload refreshes the
-    // local view ahead of the watcher debounce. saveLayout() also calls it
-    // directly so a load in the same call stack sees what was just saved.
+    // Slot wired to the host's layouts.changed IPC event (debounced through
+    // m_layoutReloadTimer) and called after saving so the local registry sees
+    // newly written layouts ahead of the directory watcher debounce.
     void reloadLocalLayouts();
 
     // Zone CRUD operations (using zone IDs)
@@ -760,6 +770,8 @@ Q_SIGNALS:
     void selectedZoneIdChanged();
     void selectedZoneIdsChanged();
     void hasUnsavedChangesChanged();
+    void savingChanged();
+    void loadingChanged();
     void gridSnappingEnabledChanged();
     void edgeSnappingEnabledChanged();
     void snapIntervalXChanged();
@@ -849,35 +861,50 @@ Q_SIGNALS:
     void clipboardOperationFailed(const QString& error);
 
 private Q_SLOTS:
-    /// Daemon Screen.screenGeometryChanged subscriber: re-reads the target's
-    /// geometry when @p screenId is the target screen.
-    void onDaemonScreenGeometryChanged(const QString& screenId);
-    /// Daemon Screen.virtualScreensChanged subscriber: re-reads the target's
-    /// geometry when it is a virtual screen of @p physicalScreenId.
-    void onDaemonVirtualScreensChanged(const QString& physicalScreenId);
-    /// Daemon Screen.availableGeometryChanged subscriber: refetches the
-    /// insets (and through setInsets the reference they bound) when
-    /// @p screenId is the target screen, for a panel that moved under an
-    /// unchanged screen rect.
-    void onDaemonAvailableGeometryChanged(const QString& screenId);
-    /// Daemon LayoutRegistry.virtualDesktopIdsChanged subscriber: moves the
-    /// allowed desktops of the open layout, and those of each visibility
-    /// command on the undo stack, with their desktops when the desktops were
-    /// renumbered. The daemon moves the saved layout the same way, so the
-    /// layout stays as saved or as unsaved as it was.
+    void onIpcReady();
+    void onIpcDisconnected(const QString& reason);
+    void onIpcEvent(const QString& target, const QString& signalName, const QJsonArray& args);
+    /// Moves the allowed desktops of the open layout, and those of each
+    /// visibility command on the undo stack, with their desktops when the
+    /// desktops were renumbered.
     void onDaemonDesktopIdsChanged(const QStringList& ids);
-    /// Daemon LayoutRegistry.virtualDesktopNamesChanged subscriber.
     void onDaemonDesktopNamesChanged(const QStringList& names);
 
 private:
-    /// Read the desktop count and names from the daemon, and return its
-    /// desktop ids. A count or names that cannot be read stay as they are.
-    /// Returns no ids when they cannot be read.
-    std::optional<QStringList> readDaemonDesktops();
-    /// Read the desktops when the editor starts and when the daemon appears,
-    /// so that a new layout has them too. Emits the change signals, and moves
-    /// the open layout through onDaemonDesktopIdsChanged when the ids moved.
+    enum class PostSaveAction {
+        None,
+        Close,
+        ConfirmTargetScreen,
+        ConfirmLaunch,
+    };
+
+    void flushPendingStartupTasks();
+    void runWhenIpcSettled(std::function<void()> task);
+    void setSaving(bool saving);
+    void setLoading(bool loading);
+    void cancelInFlightSave();
+    void startSave(PostSaveAction action);
+    void finishSave(bool success);
+
+    /// Fetch virtual desktops asynchronously via desktops.list().
     void syncDaemonDesktops();
+    /// Fetch activities asynchronously via desktops.activities().
+    void syncDaemonActivities();
+    /// Fetch monitors and virtual screen parts asynchronously via screens.list().
+    void refreshScreensFromIpc();
+    /// Apply cached screen info (virtual screen rect, scale, pixel size,
+    /// insets) for m_targetScreen from m_cachedScreens.
+    void applyCachedScreenGeometryForTarget();
+    /// Apply gap and overlay global values (from local config or settings.get).
+    void applyGlobalGapOverlayValues(const QVariantMap& values);
+    /// Seed global gap and overlay values synchronously from local config.json.
+    void loadGlobalGapOverlaySettingsFromBackend(PhosphorConfig::IBackend& backend);
+    /// Parse a layout JSON document and apply it to the editor session.
+    bool applyLoadedLayoutJson(const QString& jsonLayout, const QString& layoutId);
+    /// Load a layout from local registry or asynchronously via ILayoutService.
+    void loadLayoutInternal(const QString& layoutId, std::function<void(bool)> onComplete);
+    /// Load a scrolling template from local store or asynchronously via layouts.get.
+    void loadScrollingTemplateInternal(const QString& templateId, std::function<void(bool)> onComplete);
 
     void markUnsaved();
     void cacheVirtualScreenGeometry(const QString& screenName);
@@ -912,8 +939,9 @@ private:
     void applyTargetScreen(const QString& screenName, bool forceLayoutMode = false);
     /// Insets of @p availGeom within @p fullGeom, measured for
     /// @p requestedScreen (the screen the replies were asked about).
-    void applyUsableAreaInsets(const QRect& fullGeom, const QRect& availGeom, const QString& requestedScreen);
-    void setInsets(int left, int top, int right, int bottom);
+    void applyUsableAreaInsets(const QRect& fullGeom, const QRect& availGeom, const QString& requestedScreen,
+                               bool republishSize = true);
+    void setInsets(int left, int top, int right, int bottom, bool republishSize = true);
     /// Drop the screen switch parked by setTargetScreen(), announcing it with
     /// pendingTargetScreenDropped() when one was parked.
     void dropPendingTargetScreen();
@@ -1018,10 +1046,11 @@ private:
 
     /// Flip the editing mode, resetting cross-mode UI state (selection).
     void setEditorModeInternal(int mode);
-    /// The template save path saveLayout() dispatches to in template mode.
-    bool saveScrollingTemplateNow();
+    /// The template save path startSave() dispatches to in template mode.
+    void saveScrollingTemplateNow(quint64 saveGen, quint64 editRevision);
 
     // Services (dependency injection)
+    EditorIpcClient* m_ipcClient = nullptr;
     ILayoutService* m_layoutService = nullptr;
     // m_zoneManager and m_undoController are NON-NULL for this object's whole
     // lifetime: both are constructed in the ctor's init-list as child QObjects
@@ -1053,17 +1082,14 @@ private:
     /// editor's local registry sees the same rule set the daemon writes.
     std::unique_ptr<PhosphorRules::RuleStore> m_localRuleStore;
     /// Opt-in cross-process auto-reload of m_localRuleStore. The editor has no
-    /// daemon D-Bus rules-reload path, so this watcher is its only way to pick
-    /// up another process's rules.json writes while it is open. Declared
-    /// after the store it borrows so it tears down first.
+    /// rules-reload IPC path, so this watcher is its only way to pick up
+    /// another process's rules.json writes while it is open. Declared after the
+    /// store it borrows so it tears down first.
     std::unique_ptr<PhosphorRules::RuleStoreWatcher> m_localRuleStoreWatcher;
     std::unique_ptr<PhosphorZones::LayoutRegistry> m_localLayoutManager;
 
-    /// Debounces D-Bus layout-mutation bursts (layoutCreated / layoutDeleted /
-    /// layoutChanged / layoutListChanged / layoutPropertyChanged) into a
-    /// single reloadLocalLayouts() call. Mirrors the LayoutStore
-    /// m_loadTimer pattern so a typical editor save — which fires
-    /// layoutChanged + layoutListChanged back-to-back — only hits the
+    /// Debounces placement IPC layouts.changed bursts into a single
+    /// reloadLocalLayouts() call so back-to-back layout changes only re-scan
     /// PhosphorZones::LayoutRegistry once.
     QTimer m_layoutReloadTimer;
     /// Coalesces saveEditorSettings() bursts. Every editor-settings setter
@@ -1091,8 +1117,8 @@ private:
     /// Shortcut keys already warned about as invalid, so a broken entry is
     /// reported once rather than on every live reload.
     QStringList m_warnedInvalidShortcuts;
-    /// Debounces config.json watcher events and the daemon's settingsChanged /
-    /// editorSettingsChanged signals into one reloadLiveConfig() re-read.
+    /// Debounces config.json watcher events and placement IPC settings.changed
+    /// events into one reloadLiveConfig() re-read.
     QTimer m_configReloadTimer;
     /// Watches config.json so out-of-process edits (settings UI saves, hand
     /// edits) reach the editor live even when the daemon is not running.
@@ -1205,7 +1231,7 @@ private:
     /// it is fetched on demand by ensureTargetScreenScale (see there for who
     /// asks), and forgotten whenever the target or its geometry changes.
     qreal m_targetScreenScale = 0.0;
-    /// The target's size in device pixels from the same getScreenInfo reply
+    /// The target's size in device pixels from the same screens.list() snapshot
     /// as m_targetScreenScale, fetched and forgotten with it. Invalid when the
     /// daemon does not report one; targetScreenSize() then scales instead.
     QSize m_targetScreenPixelSize;
@@ -1219,6 +1245,45 @@ private:
     /// Stamp of the newest refreshUsableAreaInsets() request; a reply carrying
     /// an older stamp answers for a screen that is no longer the target.
     quint64 m_insetsRequestGeneration = 0;
+    quint64 m_screensRequestGen = 0;
+    quint64 m_desktopsRequestGen = 0;
+    quint64 m_activitiesRequestGen = 0;
+    quint64 m_gapSettingsRequestGen = 0;
+    quint64 m_loadGen = 0;
+    quint64 m_launchCheckGen = 0;
+    quint64 m_saveGen = 0;
+    quint64 m_editRevision = 0;
+    quint64 m_exportGen = 0;
+    bool m_saving = false;
+    bool m_loading = false;
+    PostSaveAction m_postSaveAction = PostSaveAction::None;
+    std::optional<QString> m_saveTargetScreen;
+    bool m_saveTargetEditsLayout = false;
+    std::optional<PendingLaunch> m_savePendingLaunch;
+    std::vector<std::function<void()>> m_pendingStartupTasks;
+    /// Cached monitor/virtual-screen snapshot populated from screens.list().
+    struct CachedScreenPart
+    {
+        QString screen;
+        int index = 0;
+        QString name;
+        QRect geometry;
+        QRect availableGeometry;
+        QSize pixelSize;
+    };
+    struct CachedScreen
+    {
+        QString screen;
+        QString output;
+        QRect geometry;
+        QRect availableGeometry;
+        bool primary = false;
+        QSize pixelSize;
+        QList<CachedScreenPart> parts;
+    };
+    QList<CachedScreen> m_cachedScreens;
+    /// Cached primary output logical scale from screens.list() for recalcLocalLayouts().
+    qreal m_primaryScreenScale = 0.0;
     /// Stamp of the newest showFullScreenOnTargetScreen() plan; a deferred
     /// remap carrying an older stamp was superseded and must not run.
     quint64 m_windowPlanGeneration = 0;
@@ -1226,8 +1291,8 @@ private:
     bool m_pendingWindowRemap = false;
     /// XDG activation token staged for the next deferred window remap.
     QString m_pendingActivationToken;
-    /// screenModel(), built by refreshAvailableScreens() so the property read
-    /// makes no D-Bus calls.
+    /// screenModel(), built by refreshScreensFromIpc() so the property read
+    /// makes no IPC calls.
     QVariantList m_screenModel;
 
     // Default colors (for theme-based defaults, set from QML)

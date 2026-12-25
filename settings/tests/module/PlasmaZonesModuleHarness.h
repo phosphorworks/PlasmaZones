@@ -54,12 +54,24 @@ struct PlasmaZonesModuleHarness
     QString error;
     /// The config file that both modules share, under the redirect.
     QString configPath;
+    /// Isolated placement IPC socket path under m_socketDir so tests never
+    /// connect to an ambient desktop daemon.
+    QString placementSocketPath;
 
     /// @p initialConfig, when not empty, is the content of the config file
     /// before the modules load.
     explicit PlasmaZonesModuleHarness(const QByteArray& initialConfig = {});
     ~PlasmaZonesModuleHarness();
 
+private:
+    /// Short /tmp directory for placementSocketPath so sun_path stays well
+    /// below Linux's 108-byte Unix socket path limit even in deep worktrees.
+    QTemporaryDir m_socketDir;
+    bool m_changedPlacementSocketEnv = false;
+    bool m_hadPlacementSocketEnv = false;
+    QByteArray m_savedPlacementSocketEnv;
+
+public:
     /// The domain of the extension @p localId of the plasmazones module.
     PhosphorControl::StagingDomain* extension(const QString& localId) const;
 

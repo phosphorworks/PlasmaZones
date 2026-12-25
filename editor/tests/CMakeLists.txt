@@ -71,23 +71,14 @@ target_link_libraries(test_editor_visibility_renumber PRIVATE Qt6::Test Qt6::Cor
                                                               PhosphorZones::PhosphorZones PhosphorEngine::PhosphorEngine)
 add_test(NAME test_editor_visibility_renumber COMMAND test_editor_visibility_renumber)
 
-# The editor's D-Bus client has to read the daemon's ANSWER, not just the reply
-# type: updateLayout is declared bool and a refusal comes back as an ordinary
-# ReplyMessage, which EditorController::saveLayout then treats as a landed write
-# (clean undo stack, no unsaved-changes prompt, work lost on close). The client
-# hard-binds the daemon's bus name, so the stub registry has to claim it — the
-# shared TEST_LAUNCHER's private bus (see the D-Bus isolation block at the
-# bottom) guarantees the name is unowned; when the launcher is unavailable the
-# test skips itself if a real daemon already owns the name. Compiles
-# DBusLayoutService directly for isolation with a minimal link surface. ILayoutService.h declares its Q_OBJECT base entirely in the header,
-# so it is listed explicitly for AUTOMOC.
-add_executable(test_dbus_layout_service_replies test_dbus_layout_service_replies.cpp
-               ${PROJECT_SOURCE_DIR}/editor/src/services/DBusLayoutService.cpp
-               ${PROJECT_SOURCE_DIR}/editor/src/services/ILayoutService.h)
-target_link_libraries(test_dbus_layout_service_replies
-                      PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
-                              PhosphorProtocol::PhosphorProtocol)
-add_test(NAME test_dbus_layout_service_replies COMMAND test_dbus_layout_service_replies)
+# Async placement IPC layout service and EditorController IPC integration over
+# an isolated in-process IpcRouter: refusal/error handling, empty object guards,
+# screen/desktop/activity/gap queries, saveAndClose, and import/export.
+add_executable(test_ipc_layout_service test_ipc_layout_service.cpp)
+target_link_libraries(test_ipc_layout_service
+                      PRIVATE Qt6::Test Qt6::Core Qt6::Gui plasmazones_editor_lib
+                              PhosphorIpc::PhosphorIpcCore PhosphorPlacementIpc::PhosphorPlacementIpc)
+add_test(NAME test_ipc_layout_service COMMAND test_ipc_layout_service)
 
 # The layout editor's own read and write of the Editor.* settings: it must read
 # config.json exactly as the daemon does (schema defaults, clamps, modifier
@@ -98,12 +89,13 @@ add_executable(test_editor_owned_config test_editor_owned_config.cpp
 target_link_libraries(test_editor_owned_config PRIVATE Qt6::Test Qt6::Core Qt6::Gui plasmazones_core)
 add_test(NAME test_editor_owned_config COMMAND test_editor_owned_config)
 
-# EditorController writes Editor.* settings to config.json without D-Bus
-# reloadSettings() calls (both debounced and at shutdown) and live-reloads
-# external config.json edits through its filesystem watcher.
+# EditorController writes Editor.* settings to config.json directly without
+# calling settings.set() over placement IPC (both debounced and at shutdown)
+# and live-reloads external config.json edits through its filesystem watcher.
 add_executable(test_editor_settings_flush test_editor_settings_flush.cpp)
-target_link_libraries(test_editor_settings_flush PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::DBus plasmazones_editor_lib
-                                                         PhosphorProtocol::PhosphorProtocol)
+target_link_libraries(test_editor_settings_flush PRIVATE Qt6::Test Qt6::Core Qt6::Gui plasmazones_editor_lib
+                                                         PhosphorIpc::PhosphorIpcCore
+                                                         PhosphorPlacementIpc::PhosphorPlacementIpc)
 add_test(NAME test_editor_settings_flush COMMAND test_editor_settings_flush)
 
 # EditorCommandLine flag parsing and EditorLaunchController single-instance

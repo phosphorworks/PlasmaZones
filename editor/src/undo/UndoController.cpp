@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "UndoController.h"
+#include "commands/CommandId.h"
 #include "phosphor_i18n.h"
+
+#include <algorithm>
 
 namespace PlasmaZones {
 
@@ -118,8 +121,22 @@ void UndoController::endMacro()
 
 void UndoController::onIndexChanged(int idx)
 {
-    Q_UNUSED(idx);
+    const int previous = m_lastIndex;
+    m_lastIndex = idx;
     updateProperties();
+
+    if (!m_undoStack || m_undoStack->count() == 0) {
+        return;
+    }
+    const int from = std::min(previous, idx);
+    const int to = std::min(std::max(previous, idx), m_undoStack->count());
+    for (int i = from; i < to; ++i) {
+        const QUndoCommand* const cmd = m_undoStack->command(i);
+        if (cmd && cmd->id() != CommandId::ChangeSelection) {
+            Q_EMIT documentStateStepped();
+            return;
+        }
+    }
 }
 
 void UndoController::onCleanChanged(bool clean)

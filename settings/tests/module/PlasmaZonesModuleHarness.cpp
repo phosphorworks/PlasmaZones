@@ -136,6 +136,20 @@ PlasmaZonesModuleHarness::PlasmaZonesModuleHarness(const QByteArray& initialConf
         return;
     }
     const QString redirect = root.filePath(QStringLiteral("config"));
+    // Always isolate PHOSPHOR_PLACEMENT_SOCKET inside a short /tmp directory so
+    // no module connects to an ambient daemon and Unix socket paths stay well
+    // under Linux's 108-byte sun_path limit (even inside deep worktree paths).
+    m_hadPlacementSocketEnv = qEnvironmentVariableIsSet("PHOSPHOR_PLACEMENT_SOCKET");
+    if (m_hadPlacementSocketEnv) {
+        m_savedPlacementSocketEnv = qgetenv("PHOSPHOR_PLACEMENT_SOCKET");
+    }
+    if (!m_socketDir.isValid()) {
+        error = QStringLiteral("cannot make a temporary socket directory");
+        return;
+    }
+    placementSocketPath = m_socketDir.filePath(QStringLiteral("p.sock"));
+    qputenv("PHOSPHOR_PLACEMENT_SOCKET", placementSocketPath.toLocal8Bit());
+    m_changedPlacementSocketEnv = true;
     // The host hands each module <redirect>/<absolute path of the file>.
     configPath = redirect + QFileInfo(PhosphorEngineRuntime::ConfigDefaults::configFilePath()).absoluteFilePath();
     QDir().mkpath(QFileInfo(configPath).absolutePath());
@@ -155,7 +169,19 @@ PlasmaZonesModuleHarness::PlasmaZonesModuleHarness(const QByteArray& initialConf
         && host->loadModule(QStringLiteral("plasmazones"), &error);
 }
 
-PlasmaZonesModuleHarness::~PlasmaZonesModuleHarness() = default;
+PlasmaZonesModuleHarness::~PlasmaZonesModuleHarness()
+{
+    // Tear down ModuleHost (and its module IPC clients) before restoring the
+    // environment variable and removing m_socketDir and root.
+    host.reset();
+    if (m_changedPlacementSocketEnv) {
+        if (m_hadPlacementSocketEnv) {
+            qputenv("PHOSPHOR_PLACEMENT_SOCKET", m_savedPlacementSocketEnv);
+        } else {
+            qunsetenv("PHOSPHOR_PLACEMENT_SOCKET");
+        }
+    }
+}
 
 PhosphorControl::StagingDomain* PlasmaZonesModuleHarness::extension(const QString& localId) const
 {

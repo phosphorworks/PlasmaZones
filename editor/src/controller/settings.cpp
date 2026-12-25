@@ -4,6 +4,7 @@
 #include "../EditorController.h"
 #include "common/plasmazoneslogging.h"
 #include "common/engineruntimenamespace.h"
+#include "../services/EditorIpcClient.h"
 #include "../services/ZoneManager.h"
 #include "../services/SnappingService.h"
 #include <PhosphorEngineRuntime/Constants.h>
@@ -31,7 +32,7 @@ QString EditorController::validateZoneName(const QString& zoneId, const QString&
         return QString();
     }
 
-    // Check maximum length (shared with the daemon's D-Bus boundary clamp)
+    // Check maximum length (shared with the daemon's IPC boundary clamp)
     if (name.length() > MaxLayoutNameLength) {
         return PhosphorI18n::tr("Zone name cannot exceed %1 characters").arg(MaxLayoutNameLength);
     }
@@ -134,11 +135,11 @@ void EditorController::loadEditorSettings()
 
     auto backend = PlasmaZones::createDefaultConfigBackend();
 
-    // Note: Per-layout zonePadding/outerGap overrides are loaded from the layout JSON
-    // in loadLayout(). The global settings are cached here for performance (avoids D-Bus calls).
-    // Single batched D-Bus round-trip for all 8 gap/overlay keys, not 8 sequential
-    // getSetting() calls — this is on the ctor hot path before the QML engine starts.
-    refreshGlobalGapOverlaySettings();
+    // Seed global gap and overlay settings from config.json immediately so the
+    // editor renders with real values before IPC connects (or when offline).
+    // Once IPC connects, onIpcReady() refreshes them asynchronously via
+    // settings.get() to reflect live in-memory overrides.
+    loadGlobalGapOverlaySettingsFromBackend(*backend);
 
     // An unreadable config.json reads as all defaults, which is also what the
     // members start at, so the reads below still give the editor a usable
@@ -305,6 +306,11 @@ void EditorController::reloadLiveConfig()
         return;
     }
     refreshScrollingStripAxisSnapshot(*backend);
+    if (!m_ipcClient || !m_ipcClient->isConnected()) {
+        loadGlobalGapOverlaySettingsFromBackend(*backend);
+    } else {
+        refreshGlobalGapOverlaySettings();
+    }
     // The Editor.* groups too, so a change made on the settings app's Editor
     // page while the editor is open shows up here. applyEditorOwnedSettings
     // keeps any key edited here and not yet written, and the write that
@@ -446,7 +452,7 @@ EditorController::EditorSettingsWrite EditorController::writeEditorSettingsToDis
     }
 
     // Write in process through a fresh locked backend. The daemon picks up
-    // config.json via its file watcher without a D-Bus reload call. Writing
+    // config.json via its file watcher without an IPC reload call. Writing
     // only the edited keys onto disk keeps settings-app edits to other
     // Editor.* keys intact.
     auto backend = PlasmaZones::createDefaultConfigBackend();

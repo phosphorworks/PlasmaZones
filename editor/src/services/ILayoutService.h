@@ -6,56 +6,68 @@
 #include <QObject>
 #include <QString>
 
+#include <functional>
+
 namespace PlasmaZones {
 
 /**
- * @brief Interface for layout persistence operations
+ * @brief Asynchronous interface for layout persistence operations
  *
- * Abstracts layout loading/saving to support different backends
- * (D-Bus, file system, etc.)
+ * Abstracts layout loading and saving to support different backends
+ * (placement IPC, test stubs, etc.) without blocking the GUI thread.
  */
 class ILayoutService : public QObject
 {
     Q_OBJECT
 
 public:
+    using LoadCallback = std::function<void(const QString& jsonLayout)>;
+    using CreateCallback = std::function<void(const QString& layoutId)>;
+    using UpdateCallback = std::function<void(bool success)>;
+    using ScreenLayoutCallback = std::function<void(const QString& layoutId)>;
+
     explicit ILayoutService(QObject* parent = nullptr)
         : QObject(parent)
     {
     }
-    virtual ~ILayoutService() = default;
+    ~ILayoutService() override = default;
 
     /**
-     * @brief Loads a layout by ID
+     * @brief Loads a layout by ID asynchronously
      * @param layoutId The unique identifier of the layout
-     * @return JSON string representation of the layout, or empty string on failure
+     * @param context Optional receiver context; callback is skipped if destroyed
+     * @param callback Invoked with the layout JSON string, or empty on failure
      */
-    virtual QString loadLayout(const QString& layoutId) = 0;
+    virtual void loadLayout(const QString& layoutId, const QObject* context, LoadCallback callback) = 0;
 
     /**
-     * @brief Creates a new layout from JSON
+     * @brief Creates a new layout from JSON asynchronously
      * @param jsonLayout JSON string representation of the layout
-     * @return Layout ID of the created layout, or empty string on failure
+     * @param context Optional receiver context; callback is skipped if destroyed
+     * @param callback Invoked with the created layout ID, or empty on failure
      */
-    virtual QString createLayout(const QString& jsonLayout) = 0;
+    virtual void createLayout(const QString& jsonLayout, const QObject* context, CreateCallback callback) = 0;
 
     /**
-     * @brief Updates an existing layout with JSON
+     * @brief Updates an existing layout with JSON asynchronously
      * @param jsonLayout JSON string representation of the layout
-     * @return true on success, false on failure
+     * @param context Optional receiver context; callback is skipped if destroyed
+     * @param callback Invoked with true on success, false on failure
      */
-    virtual bool updateLayout(const QString& jsonLayout) = 0;
+    virtual void updateLayout(const QString& jsonLayout, const QObject* context, UpdateCallback callback) = 0;
 
     /**
-     * @brief Gets the layout ID assigned to a screen
-     * @param screenName The screen/monitor name
-     * @return Layout ID for the screen, or empty string if no assignment
+     * @brief Gets the layout ID explicitly assigned to a screen asynchronously
+     * @param screenName The screen/monitor identifier
+     * @param context Optional receiver context; callback is skipped if destroyed
+     * @param callback Invoked with the layout ID, or empty if no snapping layout is assigned
      */
-    virtual QString getLayoutIdForScreen(const QString& screenName) = 0;
+    virtual void getLayoutIdForScreen(const QString& screenName, const QObject* context,
+                                      ScreenLayoutCallback callback) = 0;
 
     /**
-     * @brief Assigns a layout to a screen
-     * @param screenName The screen/monitor name
+     * @brief Assigns a layout to a screen asynchronously
+     * @param screenName The screen/monitor identifier
      * @param layoutId The layout ID to assign
      */
     virtual void assignLayoutToScreen(const QString& screenName, const QString& layoutId) = 0;

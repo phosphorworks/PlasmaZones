@@ -31,12 +31,14 @@
 #include <PhosphorControl/StagingDomain.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include <PhosphorEngineRuntime/PlacementSettingsHost.h>
-#include <PhosphorProtocol/ServiceConstants.h>
+#include <PhosphorIpc/IpcClient.h>
+#include <PhosphorIpc/IpcRouter.h>
+#include <PhosphorPlacementIpc/Names.h>
 
-#include <QDBusConnection>
-#include <QDBusConnectionInterface>
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QRegularExpression>
@@ -45,7 +47,6 @@
 #include <QTest>
 #include <QVariantMap>
 
-#include <algorithm>
 #include <memory>
 
 #include <sys/stat.h>
@@ -121,85 +122,105 @@ bool hostShowsSection(const DomainKey& key)
     return key.group != ConfigDefaults::workspacesBehaviorGroup() || hasDynamicWorkspaces();
 }
 
-/// The Settings interface of plasmazonesd on the session bus of the test.
-/// It counts the requests to read the config file again.
+/// Minimal placement target so DaemonWatcher's placement.statusChanged
+/// subscription succeeds when the fake IPC daemon is listening.
+class FakePlacementTarget : public QObject
+{
+    Q_OBJECT
+
+Q_SIGNALS:
+    void statusChanged(const QJsonObject& status);
+};
+
+/// Minimal settings target that counts settings.set() IPC calls and provides a
+/// FIFO fence method.
 class FakeDaemonSettings : public QObject
 {
     Q_OBJECT
 
 public:
-    int reloads = 0;
+    int setCalls = 0;
 
-public Q_SLOTS:
-    void reloadSettings()
+    Q_INVOKABLE QJsonObject get(const QJsonArray& /*keys*/)
     {
-        ++reloads;
+        return {};
     }
+
+    Q_INVOKABLE QJsonObject set(const QJsonObject& values)
+    {
+        ++setCalls;
+        return values;
+    }
+
+    Q_INVOKABLE QJsonObject status()
+    {
+        return QJsonObject{{QStringLiteral("revision"), 0}, {QStringLiteral("applied"), QJsonObject{}}};
+    }
+
+    Q_INVOKABLE bool ping()
+    {
+        return true;
+    }
+
+Q_SIGNALS:
+    void changed(const QJsonObject& change);
+    void applied(const QJsonObject& file);
 };
 
-/// Whether @p bus is the private bus of the test isolation. That bus has no
-/// service folders and no other clients, so it has no well-known name other
-/// than that of the bus itself. A session bus of a user always has some.
-bool isPrivateTestBus(const QDBusConnection& bus)
-{
-    if (!bus.isConnected() || bus.interface() == nullptr) {
-        return false;
-    }
-    const QStringList names = bus.interface()->registeredServiceNames().value();
-    return std::all_of(names.cbegin(), names.cend(), [](const QString& name) {
-        return name.startsWith(QLatin1Char(':')) || name == QLatin1String("org.freedesktop.DBus");
-    });
-}
-
-/// A daemon on the session bus of the test: the Settings object and the
-/// name of plasmazonesd. The destructor gives both back, so a failed check
-/// does not leave them to the later tests.
-class BusDaemon
+/// In-process placement IPC daemon on the harness's isolated socket path.
+/// Declares IpcRouter AFTER its targets so targets outlive router teardown.
+class IpcDaemon
 {
 public:
-    BusDaemon()
-        : m_bus(QDBusConnection::sessionBus())
+    explicit IpcDaemon(const QString& socketPath)
+        : m_socketPath(socketPath)
     {
-        // Only on the private bus of the test isolation. Never take the name
-        // of the daemon on the session bus of the user.
-        m_onTestBus = isPrivateTestBus(m_bus);
-        if (!m_onTestBus) {
-            return;
-        }
-        m_registered = m_bus.registerObject(QString(PhosphorProtocol::Service::ObjectPath),
-                                            QString(PhosphorProtocol::Service::Interface::Settings), &settings,
-                                            QDBusConnection::ExportAllSlots)
-            && m_bus.registerService(QString(PhosphorProtocol::Service::Name));
+        m_started = m_router.registerTarget(QString(PhosphorPlacementIpc::Target::Placement), &placement)
+            && m_router.registerTarget(QString(PhosphorPlacementIpc::Target::Settings), &settings)
+            && m_router.start(m_socketPath);
     }
-    ~BusDaemon()
-    {
-        if (!m_onTestBus) {
-            return;
-        }
-        stop();
-        m_bus.unregisterObject(QString(PhosphorProtocol::Service::ObjectPath));
-    }
-    BusDaemon(const BusDaemon&) = delete;
-    BusDaemon& operator=(const BusDaemon&) = delete;
 
-    /// Whether the test took the object path and the name. Never on a bus
-    /// other than the private bus of the test.
-    bool registered() const
+    ~IpcDaemon()
     {
-        return m_registered;
+        stop();
     }
-    /// Give the name back, as a daemon that stops.
+
+    IpcDaemon(const IpcDaemon&) = delete;
+    IpcDaemon& operator=(const IpcDaemon&) = delete;
+
+    bool started() const
+    {
+        return m_started;
+    }
+
     void stop()
     {
-        m_bus.unregisterService(QString(PhosphorProtocol::Service::Name));
+        m_router.stop();
     }
 
+    bool fence() const
+    {
+        PhosphorIpc::IpcClient probe;
+        if (!probe.connectToServer(m_socketPath)) {
+            return false;
+        }
+        bool done = false;
+        probe.call(QString(PhosphorPlacementIpc::Target::Settings), QStringLiteral("ping"), QJsonArray{},
+                   [&done](const PhosphorIpc::IpcReply&) {
+                       done = true;
+                   });
+        return QTest::qWaitFor([&done] {
+            return done;
+        });
+    }
+
+    FakePlacementTarget placement;
     FakeDaemonSettings settings;
 
 private:
-    QDBusConnection m_bus;
-    bool m_onTestBus = false;
-    bool m_registered = false;
+    QString m_socketPath;
+    PhosphorIpc::IpcRouter m_router;
+    bool m_started = false;
 };
 
 bool daemonRunning(const PlasmaZonesModuleHarness& harness)
@@ -335,11 +356,8 @@ private Q_SLOTS:
         domain->apply();
         QVERIFY(!domain->isDirty());
 
-        // The test runs on a session bus of its own, so it can take the name.
-        BusDaemon daemon;
-        if (!daemon.registered()) {
-            QSKIP("The test needs the private session bus of the test isolation.");
-        }
+        IpcDaemon daemon(harness.placementSocketPath);
+        QVERIFY(daemon.started());
         QTRY_VERIFY(daemonRunning(harness));
 
         stage(domain, name, QStringLiteral("1002:73bf"));
@@ -361,9 +379,6 @@ private Q_SLOTS:
     /// the daemon starts, with one signal. A stop changes nothing.
     void rendering_startupDeviceFollowsTheFileWhenTheDaemonStarts()
     {
-        if (!isPrivateTestBus(QDBusConnection::sessionBus())) {
-            QSKIP("The test needs the private session bus of the test isolation.");
-        }
         PlasmaZonesModuleHarness harness;
         QVERIFY2(harness.loaded, qPrintable(harness.error));
         PhosphorControl::StagingDomain* domain = harness.extension(QStringLiteral("rendering"));
@@ -377,10 +392,8 @@ private Q_SLOTS:
         QCOMPARE(domain->property("startupGpuDevice").toString(), HostSettings::defaultGpuDevice());
         QCOMPARE(moved.count(), 0);
 
-        BusDaemon daemon;
-        if (!daemon.registered()) {
-            QSKIP("The test needs the private session bus of the test isolation.");
-        }
+        IpcDaemon daemon(harness.placementSocketPath);
+        QVERIFY(daemon.started());
         QTRY_VERIFY(daemonRunning(harness));
         QCOMPARE(domain->property("startupGpuDevice").toString(), saved);
         QCOMPARE(moved.count(), 1);
@@ -396,8 +409,8 @@ private Q_SLOTS:
         addDomainRows();
     }
 
-    /// An Apply of a domain writes the file and makes no D-Bus reloadSettings
-    /// call. The daemon watches config.json directly.
+    /// An Apply of a domain writes the file and makes no settings.set IPC call.
+    /// The daemon watches config.json directly.
     void eachDomain_applyWritesWithoutReloadingDaemon()
     {
         QFETCH(int, index);
@@ -410,20 +423,18 @@ private Q_SLOTS:
         // change while it runs.
         stage(domain, k.name, k.edited);
 
-        BusDaemon daemon;
-        if (!daemon.registered()) {
-            QSKIP("The test needs the private session bus of the test isolation.");
-        }
+        IpcDaemon daemon(harness.placementSocketPath);
+        QVERIFY(daemon.started());
         QTRY_VERIFY(daemonRunning(harness));
         domain->apply();
         QVERIFY(!domain->isDirty());
         QCOMPARE(harness.fileValue(k.group, k.key).toVariant(), k.edited);
-        QTest::qWait(50);
-        QCOMPARE(daemon.settings.reloads, 0);
+        QVERIFY(daemon.fence());
+        QCOMPARE(daemon.settings.setCalls, 0);
     }
 
     /// Domains that apply in one pass write every key to disk and send no
-    /// reloadSettings call.
+    /// settings.set IPC call.
     void domainsThatApplyTogether_writeWithoutReloadingDaemon()
     {
         PlasmaZonesModuleHarness harness;
@@ -432,10 +443,8 @@ private Q_SLOTS:
         PhosphorControl::StagingDomain* rebind = harness.extension(QStringLiteral("workspacesRebindKWinShortcuts"));
         QVERIFY(consent != nullptr);
         QVERIFY(rebind != nullptr);
-        BusDaemon daemon;
-        if (!daemon.registered()) {
-            QSKIP("The test needs the private session bus of the test isolation.");
-        }
+        IpcDaemon daemon(harness.placementSocketPath);
+        QVERIFY(daemon.started());
         QTRY_VERIFY(daemonRunning(harness));
 
         stage(consent, QStringLiteral("manageKWinPerOutput"), true);
@@ -447,22 +456,20 @@ private Q_SLOTS:
         QCOMPARE(
             harness.fileValue(ConfigDefaults::workspacesBehaviorGroup(), HostSettings::rebindKWinDesktopShortcutsKey()),
             QJsonValue(false));
-        QTest::qWait(50);
-        QCOMPARE(daemon.settings.reloads, 0);
+        QVERIFY(daemon.fence());
+        QCOMPARE(daemon.settings.setCalls, 0);
     }
 
     /// Closing the settings app right after an Apply keeps the written value
-    /// and sends no reloadSettings call from teardown.
+    /// and sends no settings.set IPC call from teardown.
     void closeAfterApply_sendsNoReload()
     {
         auto harness = std::make_unique<PlasmaZonesModuleHarness>();
         QVERIFY2(harness->loaded, qPrintable(harness->error));
         PhosphorControl::StagingDomain* rebind = harness->extension(QStringLiteral("workspacesRebindKWinShortcuts"));
         QVERIFY(rebind != nullptr);
-        BusDaemon daemon;
-        if (!daemon.registered()) {
-            QSKIP("The test needs the private session bus of the test isolation.");
-        }
+        IpcDaemon daemon(harness->placementSocketPath);
+        QVERIFY(daemon.started());
         QTRY_VERIFY(daemonRunning(*harness));
 
         stage(rebind, QStringLiteral("rebindKWinShortcuts"), false);
@@ -471,12 +478,12 @@ private Q_SLOTS:
                                     HostSettings::rebindKWinDesktopShortcutsKey()),
                  QJsonValue(false));
         harness.reset();
-        QTest::qWait(50);
-        QCOMPARE(daemon.settings.reloads, 0);
+        QVERIFY(daemon.fence());
+        QCOMPARE(daemon.settings.setCalls, 0);
     }
 
     /// An Apply of all modules writes both placement keys and host domain keys
-    /// to disk and sends no reloadSettings call.
+    /// to disk and sends no settings.set IPC call.
     void mixedApply_writesBothModulesWithoutReloadingDaemon()
     {
         if (!hasDynamicWorkspaces()) {
@@ -488,10 +495,8 @@ private Q_SLOTS:
         PhosphorControl::PageToggle* toggle = scrollingToggle(harness);
         QVERIFY(rebind != nullptr);
         QVERIFY(toggle != nullptr);
-        BusDaemon daemon;
-        if (!daemon.registered()) {
-            QSKIP("The test needs the private session bus of the test isolation.");
-        }
+        IpcDaemon daemon(harness.placementSocketPath);
+        QVERIFY(daemon.started());
         QTRY_VERIFY(daemonRunning(harness));
 
         const bool scrollingWasOn = toggle->isChecked();
@@ -499,8 +504,8 @@ private Q_SLOTS:
         stage(rebind, QStringLiteral("rebindKWinShortcuts"), false);
         harness.app.applyAll();
         QTRY_VERIFY(!harness.app.isDirty());
-        QTest::qWait(100);
-        QCOMPARE(daemon.settings.reloads, 0);
+        QVERIFY(daemon.fence());
+        QCOMPARE(daemon.settings.setCalls, 0);
         QCOMPARE(harness.fileValue(ConfigDefaults::scrollingGroup(), ConfigDefaults::enabledKey()).toBool(),
                  !scrollingWasOn);
         // The default is true, so the file holds the staged false.
