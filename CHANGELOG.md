@@ -12,6 +12,9 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`LayoutRegistry` tells whether a call is saved**: `deleteLayout`, `setLayoutHidden`, `setLayoutAutoAssign` and
+  `setLayoutAspectRatioClass` return a boolean. Before, they returned nothing.
+- **A build needs CMake 3.24**, not 3.23. Phosphor.Design asks for it.
 - **The overlays have the look of the design system**: the displays, the layout picker, the zone selector, Snap Assist
   and the shortcut list use Phosphor.Design. They follow the Plasma color scheme, and the zones keep the colors that
   you set. The displays are at the bottom of the screen, and an action whose result you see has no display.
@@ -45,6 +48,9 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **The service answers on two local sockets**. One has the name `phosphor-placement`, which is the same for each
+  program that places windows. The other has the name `plasmazones`. Both have the targets `assignments`, `desktops`,
+  `layouts`, `overlay`, `placement`, `rules`, `screens`, `settings` and `strip`.
 - **`Snap.windowResizedItselfInZone`**: the KWin effect reports the size that the client of a snapped window gave
   itself. Only the registered compositor bridge can call it.
 - **`Overlay.setWindowThumbnailDmabuf` returns `notReady`**: a second answer, true when the daemon does not know the
@@ -73,6 +79,14 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **An assignment takes effect also when its rule is switched off**: it switches the rule on, and the other actions of
+  the rule stay off. Before, the screen kept its layout.
+- **A layout that cannot be saved is refused**, and a removed layout does not come back. A layout file with a name of
+  its own keeps that name.
+- **A window that floats keeps its own free size**. Before, it could take the size of its zone or tile. That happened
+  when the gaps changed at the same time, or when the window has limits for its size.
+- **The list of changes in a profile names the default of the tab style**: it says "Default of the style" and "Fully
+  rounded" in place of a number of pixels.
 - **A screen reader reads the windows of the daemon**: the layout picker, the shortcut sheet and the other overlays give
   their contents to a screen reader. Earlier, the daemon started in a way that hid all its windows from it.
 - **Each desktop keeps its own tiling values**: two desktops of one screen can run different algorithms, and each keeps

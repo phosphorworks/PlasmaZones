@@ -3,9 +3,9 @@
 #
 # PlasmaZones - Window snapping, tiling and scrolling for KDE Plasma
 
-# 3.23: the phosphor-libs tree this builds (cmake/PlasmaZonesDependencies.cmake)
-# requires it, for phosphor-identity's target_sources(FILE_SET).
-cmake_minimum_required(VERSION 3.23)
+# 3.24: phosphor-design, which this builds from phosphor-components
+# (cmake/PlasmaZonesDependencies.cmake), requires it (find_package with GLOBAL).
+cmake_minimum_required(VERSION 3.24)
 
 project(PlasmaZones VERSION 3.7.0 LANGUAGES C CXX)
 

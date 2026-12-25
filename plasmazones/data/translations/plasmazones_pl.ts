@@ -3947,5 +3947,15 @@
         <source>PlasmaZones cannot move windows</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="412"/>
+        <source>Default of the style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../libs/plasmazones-core/src/config/settingsvaluelabels.cpp" line="415"/>
+        <source>Fully rounded</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 </TS>
