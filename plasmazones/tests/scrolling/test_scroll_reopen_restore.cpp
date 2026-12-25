@@ -244,26 +244,46 @@ private Q_SLOTS:
         QVERIFY(tracker.placementStore().peekExact(QStringLiteral("two|b")).has_value());
     }
 
-    void geometrylessFloatingResidueNotConsumedByFreshSibling()
+    void floatWithoutAPositionFloatsTheReopen_data()
     {
-        // A floating record with NO float-back rect is meaningful only for
-        // the SAME instance; consumed by a FIFO sibling it would float a
-        // fresh window at its spawn rect for no visible reason. Autotile's
-        // accept rule, mirrored on scroll.
+        QTest::addColumn<bool>("userFloat");
+        QTest::newRow("made by the user") << true;
+        QTest::newRow("saved by an older version") << false;
+    }
+
+    void floatWithoutAPositionFloatsTheReopen()
+    {
+        // The user floated the window and never moved it, so its record has
+        // no position. The next window of the application floats too. A
+        // record without the mark of the user counts only for its own window.
+        QFETCH(bool, userFloat);
         QObject owner;
         FakeStickyWindowTracking tracker;
         ScrollEngine* engine = makeEngine(&owner, &tracker);
         const QString screen = QLatin1String(Screen);
+        const QString closed = QStringLiteral("term|t1");
 
-        engine->windowOpened(QStringLiteral("term|t1"), screen, 0, 0);
-        engine->setWindowFloat(QStringLiteral("term|t1"), true, screen);
-        QVERIFY(captureClose(engine, &tracker, QStringLiteral("term|t1"))); // no free rect
+        engine->windowOpened(closed, screen, 0, 0);
+        engine->setWindowFloat(closed, true, screen);
+        QVERIFY(captureClose(engine, &tracker, closed)); // no free rect
+        auto& store = tracker.placementStore();
+        auto record = store.peekExact(closed);
+        QVERIFY(record.has_value());
+        auto& slot = record->engines[QString(PhosphorEngine::WindowPlacement::scrollingEngineId())];
+        QVERIFY(slot.userFloat);
+        if (!userFloat) {
+            slot.userFloat = false;
+            store.removeIf([&closed](const PhosphorEngine::WindowPlacement& placement) {
+                return placement.windowId == closed;
+            });
+            QVERIFY(store.record(*record));
+        }
 
         engine->windowOpened(QStringLiteral("term|t2"), screen, 0, 0);
         ScrollState* state = stateFor(engine, screen);
         QVERIFY(state);
-        QVERIFY(!state->isFloating(QStringLiteral("term|t2")));
-        QVERIFY(state->strip().containsWindow(QStringLiteral("term|t2")));
+        QCOMPARE(state->isFloating(QStringLiteral("term|t2")), userFloat);
+        QCOMPARE(state->strip().containsWindow(QStringLiteral("term|t2")), !userFloat);
     }
 
     // =========================================================================

@@ -85,6 +85,15 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Tiling that you turn off and on again tiles each desktop**, also a desktop that is not on screen. While tiling is
   off, its windows go to their zones or free positions. Before, they kept their tile positions. This also applies to
   scrolling.
+- **A desktop that is not on screen leaves tiling or scrolling when it gets another layout**. Its windows go to their
+  zones or free positions, or to the places of the new mode. Before, they kept the positions of the old mode.
+- **A window on all desktops has a place on each desktop that tiles or scrolls**. Before, a window that was first on a
+  tiling desktop did not enter a scrolling strip, and the reverse. A window that you minimize on one desktop and
+  restore on another one no longer floats on the first one.
+- **A window that you floated and never moved floats again** when its application opens it again or after a restart.
+  Before, it became a tile, because the saved float had no position.
+- **A monitor that goes away just after a change of the settings** no longer crashes the daemon while tiling is on.
+- **Snap Assist keeps its thumbnails after an update of KWin**, also before you log in again.
 - **An assignment takes effect also when its rule is switched off**: it switches the rule on, and the other actions of
   the rule stay off. Before, the screen kept its layout.
 - **A layout that cannot be saved is refused**, and a removed layout does not come back. A layout file with a name of

@@ -52,7 +52,18 @@ f209-hidden-tiling-returns f209-hidden-tiling-returns.sh 1 -
 f209-hidden-tiling-returns-monitors f209-hidden-tiling-returns.sh 2 -
 f209-hidden-strip-returns f209-hidden-tiling-returns.sh 1 - PZ_F209_HIDDEN=scroll
 f209-hidden-strip-returns-snapped-view f209-hidden-tiling-returns.sh 1 - PZ_F209_HIDDEN=scroll PZ_F209_SHOWN=snap
+f209-hidden-tiling-assigned f209-hidden-tiling-returns.sh 1 - PZ_F209_BY=assign
+f209-hidden-tiling-assigned-snapped-view f209-hidden-tiling-returns.sh 1 - PZ_F209_BY=assign PZ_F209_SHOWN=snap
+f209-hidden-strip-assigned f209-hidden-tiling-returns.sh 1 - PZ_F209_BY=assign PZ_F209_HIDDEN=scroll
+f209-hidden-strip-assigned-snapped-view f209-hidden-tiling-returns.sh 1 - PZ_F209_BY=assign PZ_F209_HIDDEN=scroll PZ_F209_SHOWN=snap
+f209-hidden-mode-change f209-hidden-mode-change.sh 1 -
+f209-hidden-mode-change-tiled-view f209-hidden-mode-change.sh 1 - PZ_F209_SHOWN=tile
+f209-hidden-mode-change-scrolled-view f209-hidden-mode-change.sh 1 - PZ_F209_SHOWN=scroll
 f209-sticky-strip-returns f209-sticky-strip-returns.sh 1 -
+f209-sticky-third-desktop f209-sticky-third-desktop.sh 1 -
+f209-sticky-snapped-desktop f209-sticky-snapped-desktop.sh 1 -
+f209-sticky-snapped-desktop-scroll f209-sticky-snapped-desktop.sh 1 - PZ_F209_MODE=scroll
+f209-sticky-snapped-desktop-more f209-sticky-snapped-desktop.sh 1 - PZ_F209_MORE=1
 f209-sticky-strip-returns-tiled-view f209-sticky-strip-returns.sh 1 - PZ_F209_SHOWN=tile
 f209-sticky-strip-returns-other-switch f209-sticky-strip-returns.sh 2 - PZ_F209_SHOWN=tile PZ_F209_OTHER_SWITCH=1
 f310-overflow-float-half f310-overflow-float-half.sh 1 S
