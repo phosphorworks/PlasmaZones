@@ -788,7 +788,7 @@ EOF
         echo "export XDG_STATE_HOME=$(shell_quote "$NEST/home/state")"
         echo "export XDG_DATA_DIRS=$(shell_quote "$xdg_data_dirs")"
         echo "export QT_QPA_PLATFORM=wayland"
-        echo "unset QT_WAYLAND_RECONNECT"
+        echo "unset QT_WAYLAND_RECONNECT PHOSPHOR_PLACEMENT_SOCKET"
         echo "export QT_LOGGING_RULES=$(shell_quote "$log_rules")"
         echo "export QT_FORCE_STDERR_LOGGING=1"
         echo "export PZ_NESTED_DIR=$(shell_quote "$NEST")"
@@ -803,6 +803,7 @@ EOF
     X11_BEFORE=$(ls /tmp/.X11-unix 2>/dev/null | tr '\n' ' ')
     ln -sf "$klog" "$NEST/daemon.log"
     env -u WAYLAND_DISPLAY -u DISPLAY -u XAUTHORITY -u QT_QPA_PLATFORM -u QT_PLUGIN_PATH \
+        -u PHOSPHOR_PLACEMENT_SOCKET \
         XDG_CONFIG_HOME="$NEST/home/config" \
         XDG_DATA_HOME="$NEST/home/data" \
         XDG_CACHE_HOME="$NEST/home/cache" \
