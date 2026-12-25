@@ -288,7 +288,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
         </signal>
 
         <signal name="windowsReleasedFromTiling">
-            <annotation name="org.gtk.GDBus.DocString" value="Emitted when windows are released from engine management (e.g., screen left an engine-managed mode). External contract surface only: the PlasmaZones KWin effect does not subscribe, because the restore runs through the daemon-internal windowsReleased wiring and the resnap path."/>
+            <annotation name="org.gtk.GDBus.DocString" value="Emitted when windows are released from engine management (e.g., screen left an engine-managed mode). The daemon restores the windows itself. The PlasmaZones KWin effect then forgets that it announced these windows. It keeps a window that is in view on a screen that still tiles. Tiling that comes back on their desktop gets them again."/>
             <arg name="windowIds" type="as">
                 <annotation name="org.gtk.GDBus.DocString" value="Window IDs no longer under engine control."/>
             </arg>

@@ -963,6 +963,29 @@ void TilingHandler::slotScreensChanged(const QStringList& screenIds, bool isDesk
         }
         return held;
     };
+    if (isDesktopSwitch) {
+        // The engine of a hidden desktop released these while they were in view
+        // in another context. The scan below announces them again, and an
+        // engine ignores the announce of a window that it holds. The switch can
+        // be on another output, and the entry then waits for its own.
+        m_releasedInOtherContext.removeIf([this](const std::pair<const QString&, QString&>& entry) {
+            const QString& windowId = entry.first;
+            KWin::EffectWindow* const w = m_effect->findWindowByIdExact(windowId);
+            if (w && contextInView(w) == entry.second) {
+                return false;
+            }
+            m_notifiedWindows.remove(windowId);
+            m_notifiedWindowScreens.remove(windowId);
+            m_savedNotifiedForDesktopReturn.remove(windowId);
+            dropScrollCompanions(windowId);
+            return true;
+        });
+    } else {
+        // Tiling went off in view, and the untrack above took these already.
+        m_releasedInOtherContext.removeIf([this](const std::pair<const QString&, QString&>& entry) {
+            return !m_notifiedWindows.contains(entry.first);
+        });
+    }
     if (!added.isEmpty() || isDesktopSwitch) {
         if (isDesktopSwitch) {
             // Desktop/activity return: windows are already tiled on this desktop.

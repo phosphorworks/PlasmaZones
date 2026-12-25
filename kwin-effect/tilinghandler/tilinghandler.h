@@ -1188,6 +1188,15 @@ public Q_SLOTS:
     void slotHiddenWindowsTileRequested(const PhosphorProtocol::TileRequestList& tileRequests);
     void slotFocusWindowRequested(const QString& windowId);
     void slotWindowsUntiledOnScreen(const QString& screenId, const QStringList& windowIds);
+    /// The engines no longer hold these windows. A desktop or activity can
+    /// leave tiling while another one is shown, and no screens announce tells
+    /// that. Its windows lose their tracking, so tiling that comes back
+    /// announces them again. A window in view on a managed screen belongs to
+    /// slotScreensChanged, which also restores it. One on several desktops is
+    /// remembered, because the release can be for its hidden desktop. On a
+    /// screen that is not managed, a window in view was announced for another
+    /// desktop of its own.
+    void slotWindowsReleasedFromTiling(const QStringList& windowIds);
     void slotEnabledChanged(bool enabled);
     /// @param screenDesktops screenId -> desktop the announced set was resolved
     ///        against. A desktop-switch announce whose stamp disagrees with what
@@ -2000,6 +2009,15 @@ private:
     };
     QHash<QString, ExpectedOutputMove> m_expectedOutputMove;
     QSet<QString> m_savedNotifiedForDesktopReturn; ///< windows removed from m_notifiedWindows on desktop switch
+    /// The desktop that the output of @p w shows, and the current activity.
+    static QString contextInView(const KWin::EffectWindow* w);
+    /// Windows on several desktops that an engine released while they were in
+    /// view on a managed screen, with the context in view at that time. The
+    /// release can be for a hidden desktop of the window. When its output shows
+    /// another context, the window loses its tracking, so a tiling desktop
+    /// announces it. An announce before that ends the entry. See
+    /// slotWindowsReleasedFromTiling.
+    QHash<QString, QString> m_releasedInOtherContext;
     PhosphorCompositor::PlacementTilingHandler
         m_shared; ///< shared host-agnostic tiling coordinator, batch planner, FFM walk, and DesktopMoveStash
     /// Re-entrancy guard for handleWindowOutputChanged, PER WINDOW: a global one

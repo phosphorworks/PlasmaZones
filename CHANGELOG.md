@@ -79,6 +79,9 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Tiling that you turn off and on again tiles each desktop**, also a desktop that is not on screen. While tiling is
+  off, its windows go to their zones or free positions. Before, they kept their tile positions. This also applies to
+  scrolling.
 - **An assignment takes effect also when its rule is switched off**: it switches the rule on, and the other actions of
   the rule stay off. Before, the screen kept its layout.
 - **A layout that cannot be saved is refused**, and a removed layout does not come back. A layout file with a name of
