@@ -505,7 +505,7 @@ Item {
                                     Layout.alignment: Qt.AlignHCenter
                                     text: band.isTabbed ? i18nc("@info column display", "Tabbed") : i18nc("@info column display", "Stacked")
                                     color: Kirigami.Theme.disabledTextColor
-                                    font: Kirigami.Theme.smallFont
+                                    font.pointSize: Kirigami.Theme.smallFont.pointSize
                                 }
                             }
                         }
@@ -836,7 +836,7 @@ Item {
             visible: screenEdgeMarker.mainPos >= (stripCanvas.verticalAxis ? implicitHeight : implicitWidth) + Kirigami.Units.smallSpacing
             text: i18nc("@info marker caption", "Screen edge")
             color: Kirigami.Theme.negativeTextColor
-            font: Kirigami.Theme.smallFont
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
         }
     }
 }

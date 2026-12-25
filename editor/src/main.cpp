@@ -9,6 +9,7 @@
 #include <PhosphorEngineRuntime/AnimationBootstrap.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include "common/hostsettings.h"
+#include "common/interfacefontwidgets.h"
 #include <PhosphorEngineRuntime/Constants.h>
 #include "config/configmigration.h"
 #include <PhosphorEngineRuntime/Settings.h>
@@ -28,8 +29,11 @@
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QObject>
+#include <QtQml/qqmlextensionplugin.h>
 
 #include "phosphor_qml_i18n.h"
+
+Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
 
 using namespace PlasmaZones;
 
@@ -188,6 +192,9 @@ int main(int argc, char* argv[])
 
     // Screen list: editorController.screenModel provides VS-aware entries.
     // Legacy "availableScreens" context property removed — QML uses screenModel directly.
+
+    // Before the window loads, so that it shows in the interface font at once.
+    const auto interfaceFont = PlasmaZones::makeWidgetInterfaceFont(engine);
 
     // Load main QML (Window starts with visible:false — QML calls
     // editorController.showFullScreenOnTargetScreen() which sets screen from C++)

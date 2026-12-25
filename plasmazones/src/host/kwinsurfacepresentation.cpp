@@ -3,6 +3,7 @@
 
 #include "kwinsurfacepresentation.h"
 
+#include "common/interfacefontsources.h"
 #include "rendering/dmabuffencewaiter.h"
 #include "rendering/dmabuftextureprovider.h"
 #include "rendering/vulkansupport.h"
@@ -65,6 +66,9 @@ ISurfacePresentationHost::RenderBackend KWinSurfacePresentation::renderBackend()
 
 void KWinSurfacePresentation::configureQmlEngine(QQmlEngine& engine)
 {
+    // The font of the overlays, for as long as the engine lives.
+    new InterfaceFont(engine, interfaceFontSources(), &engine);
+
     // Re-entrancy: if a second engine is ever configured, the first one owns
     // the first provider, so mint a fresh one rather than leave the second
     // engine without the image scheme.

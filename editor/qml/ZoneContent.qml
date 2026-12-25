@@ -3,6 +3,7 @@
 
 import QtQuick
 import QtQuick.Controls
+import Phosphor.Design as Design
 import org.kde.kirigami as Kirigami
 
 /**
@@ -47,7 +48,10 @@ Item {
             font.italic: zoneContent.fontItalic
             font.underline: zoneContent.fontUnderline
             font.strikeout: zoneContent.fontStrikeout
-            font.family: zoneContent.fontFamily
+            // The default of the overlay, so that both show the same number.
+            font.family: zoneContent.fontFamily || Design.Metrics.fontMono
+            // A style name of the desktop font would win over the weight.
+            font.styleName: ""
             color: Kirigami.Theme.textColor
             opacity: 0.8
         }
@@ -64,11 +68,13 @@ Item {
                 var scaledSize = baseSize * Math.max(0.4, Math.min(1, scaleFactor)) * zoneContent.fontSizeScale; // Scale between 40% and 100% of base
                 return Math.max(Kirigami.Units.smallSpacing * 2, Math.round(scaledSize)); // Unit-derived minimum for readability
             }
-            font.weight: zoneContent.fontWeight
+            // The strong weight of the interface font: one without 600 gives its next heavier weight.
+            font.weight: !zoneContent.fontFamily && zoneContent.fontWeight === Font.DemiBold ? Design.Metrics.weightStrong : zoneContent.fontWeight
             font.italic: zoneContent.fontItalic
             font.underline: zoneContent.fontUnderline
             font.strikeout: zoneContent.fontStrikeout
-            font.family: zoneContent.fontFamily
+            font.family: zoneContent.fontFamily || Design.Metrics.fontUi
+            font.styleName: ""
             color: Kirigami.Theme.textColor
             opacity: 0.6
             visible: text !== ""

@@ -292,7 +292,7 @@ Item {
                                 Layout.fillWidth: true
                                 visible: text.length > 0
                                 text: resultDelegate.modelData.subtitle
-                                font: Kirigami.Theme.smallFont
+                                font.pointSize: Kirigami.Theme.smallFont.pointSize
                                 color: resultDelegate.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.disabledTextColor
                                 opacity: resultDelegate.highlighted ? 0.85 : 1.0
                                 elide: Text.ElideRight
@@ -318,7 +318,7 @@ Item {
 
                                 anchors.centerIn: parent
                                 text: resultDelegate.modeLabel
-                                font: Kirigami.Theme.smallFont
+                                font.pointSize: Kirigami.Theme.smallFont.pointSize
                                 color: resultDelegate.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.disabledTextColor
                             }
                         }

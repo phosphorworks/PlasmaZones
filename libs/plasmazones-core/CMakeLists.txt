@@ -31,6 +31,10 @@ set(plasmazones_core_SRCS
     src/common/plasmazoneslogging.cpp
     src/common/plasmazoneslogging.h
     src/common/hostsettings.h
+    src/common/interfacefont.cpp
+    src/common/interfacefont.h
+    src/common/interfacefontsources.h
+    src/common/interfacefontwidgets.h
     src/common/kwinperoutputdesktops.cpp
     src/common/kwinperoutputdesktops.h
     src/common/workspacesprerequisite.cpp

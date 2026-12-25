@@ -389,10 +389,12 @@ stdenv.mkDerivation (finalAttrs: {
     # LGPL-2.1-or-later for the bundled Phosphor component libraries.
     # MIT and BSL-1.0 for the bundled Luau runtime and jsoncons headers, which
     # are compiled into the shipped objects, BSD-3-Clause for the vibrancy block in
-    # the installed surface packs' shared/surface_color.glsl, and CC0-1.0 for the
-    # two AppStream metainfo files the package installs. Same set the RPM spec's
-    # License tag names, and for the same reason it records there.
-    license = with licenses; [ gpl3Plus lgpl21Plus mit boost bsd3 cc0 hpndSellVariant ];
+    # the installed surface packs' shared/surface_color.glsl, CC0-1.0 for the
+    # two AppStream metainfo files the package installs, and OFL-1.1 for the
+    # fonts Manrope and JetBrains Mono, which Phosphor.Design compiles in. Same
+    # set the RPM spec's License tag names, and for the same reason it records
+    # there.
+    license = with licenses; [ gpl3Plus lgpl21Plus mit boost bsd3 cc0 hpndSellVariant ofl ];
     maintainers = [ ];   # Add your nixpkgs handle here when submitting upstream
     platforms = [ "x86_64-linux" "aarch64-linux" ];
 

@@ -371,7 +371,7 @@ ColumnLayout {
         visible: chipEditor.count === 0
         wrapMode: Text.WordWrap
         opacity: 0.7
-        font: Kirigami.Theme.smallFont
+        font.pointSize: Kirigami.Theme.smallFont.pointSize
         text: i18nc("@info:placeholder", "No presets yet. Pick a size and add it.")
     }
 }

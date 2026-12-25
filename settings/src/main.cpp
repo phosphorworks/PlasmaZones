@@ -13,6 +13,7 @@
 #include "appstate/uimode.h"
 #include "appstate/whatsnewhistory.h"
 #include "common/hostsettings.h"
+#include "common/interfacefontwidgets.h"
 #include "daemoncontroller.h"
 #include "version.h"
 #include "phosphor_i18n.h"
@@ -233,6 +234,9 @@ int main(int argc, char* argv[])
         theme->setProperty("scheme", QStringLiteral("system"));
         theme->setProperty("material", QStringLiteral("solid"));
     }
+
+    // Before the window loads, so that it shows in the interface font at once.
+    const auto interfaceFont = PlasmaZones::makeWidgetInterfaceFont(engine);
 
     auto* localizedContext = new PhosphorLocalizedContext(&engine);
     engine.rootContext()->setContextObject(localizedContext);

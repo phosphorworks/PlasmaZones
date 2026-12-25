@@ -12,7 +12,8 @@ import org.kde.kirigami as Kirigami
 import org.phosphor.animation
 
 /// Main editor window for zone layout editing
-Window {
+/// It is an ApplicationWindow because only that type has a font for its controls.
+QQC.ApplicationWindow {
     id: editorWindow
 
     // Context properties (set in main.cpp)

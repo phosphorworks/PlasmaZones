@@ -24,6 +24,9 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   applies.
 - **The shortcut list shows only actions that have a key**, with a list of the modes that are on.
 - **The names of the shortcuts use sentence case**, such as "Move window left". Your keys do not change.
+- **The overlays, the settings and the layout editor use the interface font of the desktop**. The font of the desktop
+  shell comes first, and the general font of Plasma second. They follow each change at once. The font of the zone
+  numbers stays a separate setting.
 - **Strong texts have the weight 600**, not 700, as in the design system. It is the new default of the zone numbers and
   of the tab labels. PlasmaZones did not save the weight 700, because it was the default. To keep it, select it again.
 - **The tabs of a scrolling column have the look of the design system**: the gap between two tabs is 4 pixels. The

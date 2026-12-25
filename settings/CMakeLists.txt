@@ -261,6 +261,8 @@ target_link_libraries(plasmazones-settings
         # main.cpp sets the default curve registry and clock manager in it,
         # and the module that the QML engine loads reads the same copy.
         PhosphorAnimation::PhosphorAnimationQmlShared
+        # The same for Phosphor.Design: main.cpp uses its rule for a font.
+        PhosphorDesignQmlShared
         PhosphorControl::PhosphorControl  # ApplicationController, ModuleHost, SearchController
         Qt6::Quick
         Qt6::QuickControls2
@@ -274,9 +276,9 @@ target_link_libraries(plasmazones-settings
 # library directory (main.cpp adds it), so the process has one copy of each,
 # which a control module loaded as a plugin can import by URI too. A linked
 # module would be a second copy of its types. The app links the backing
-# library of org.phosphor.animation only, for its C++ API. phosphor-libs' own
-# modules come from the system's QML path when PlasmaZones links an installed
-# phosphor-libs (the Nix package).
+# libraries of org.phosphor.animation and Phosphor.Design only, for their C++
+# API. phosphor-libs' own modules come from the system's QML path when
+# PlasmaZones links an installed phosphor-libs (the Nix package).
 set(_pz_settings_shared_qml_modules Phosphor.Components Phosphor.Design org.phosphor.zonerendering)
 if(NOT PHOSPHOR_LIBS_INSTALLED)
     list(APPEND _pz_settings_shared_qml_modules org.phosphor.control org.phosphor.animation org.phosphor.surface)
