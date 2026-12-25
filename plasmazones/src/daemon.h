@@ -32,6 +32,7 @@ class PlacementDBusHost;
 
 namespace PlasmaZones {
 
+class DaemonIpcServer;
 class HostSettings;
 class KWinWorkspaceHost;
 class PlasmaZonesApps;
@@ -134,6 +135,8 @@ private:
     // Destroyed before the runtime and before every re-init(), while the
     // services the adaptors forward to are still alive.
     std::unique_ptr<PhosphorPlacementDBus::PlacementDBusHost> m_dbusHost;
+    // Dual-socket placement IPC server (phosphor-placement and plasmazones).
+    std::unique_ptr<DaemonIpcServer> m_ipcServer;
 
     QTimer m_bridgeWatchdogTimer;
     // Grace period (ms) for the KWin effect to register as a compositor bridge

@@ -40,6 +40,9 @@ set(plasmazones_daemon_SRCS
     # Session lock state monitor (ScreenSaver + logind)
     host/sessionlockmonitor.cpp
     host/sessionlockmonitor.h
+    # Placement IPC server (phosphor-placement role socket + plasmazones app socket)
+    host/daemonipcserver.cpp
+    host/daemonipcserver.h
     # The host's own apps (IHostApps): settings and the layout editor
     host/childprocessenvironment.h
     host/plasmazonesapps.cpp
@@ -52,6 +55,8 @@ target_link_libraries(plasmazonesd
     PRIVATE
         plasmazones_core
         PhosphorPlacementDBus::PhosphorPlacementDBus  # shared org.phosphor_works.Placement D-Bus host and adaptors
+        PhosphorPlacementIpc::PhosphorPlacementIpc
+        PhosphorPlacementIpcHost::PhosphorPlacementIpcHost
         PhosphorZoneRendering::PhosphorZoneRendering
         # org.phosphor.zonerendering: ZoneShaderItem and ZoneShaderRenderer,
         # which the zone overlay draws with.

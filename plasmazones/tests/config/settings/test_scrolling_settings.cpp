@@ -431,19 +431,22 @@ private Q_SLOTS:
 
         const auto* radius = findKey(schema, tabGroup, ConfigDefaults::cornerRadiusKey());
         QVERIFY(radius && radius->validator);
-        QCOMPARE(radius->defaultValue.toInt(), ConfigDefaults::scrollingTabIndicatorCornerRadius());
-        // The shipped default is the radius of a bar in the design system, not
-        // the pill sentinel. The sentinel is a value the user opts into.
-        QCOMPARE(radius->defaultValue.toInt(), 2);
-        // The pill sentinel survives; nothing below it does.
+        // The stored default follows the active tab style, while the resolved bar default stays 2.
+        QCOMPARE(radius->defaultValue.toInt(), ConfigDefaults::scrollingTabIndicatorCornerRadiusOfStyle());
+        QCOMPARE(ConfigDefaults::scrollingTabIndicatorCornerRadius(), 2);
+        // Both the style-following sentinel and the pill sentinel survive validation.
+        QCOMPARE(radius->validator(ConfigDefaults::scrollingTabIndicatorCornerRadiusOfStyle()).toInt(),
+                 ConfigDefaults::scrollingTabIndicatorCornerRadiusOfStyle());
         QCOMPARE(radius->validator(ConfigDefaults::scrollingTabIndicatorCornerRadiusPill()).toInt(),
                  ConfigDefaults::scrollingTabIndicatorCornerRadiusPill());
         QCOMPARE(radius->validator(-50).toInt(), ConfigDefaults::scrollingTabIndicatorCornerRadiusPill());
 
         const auto* width = findKey(schema, tabGroup, ConfigDefaults::widthKey());
         QVERIFY(width && width->validator);
-        QCOMPARE(width->defaultValue.toInt(), ConfigDefaults::scrollingTabIndicatorWidth());
-        QCOMPARE(width->validator(0).toInt(), ConfigDefaults::scrollingTabIndicatorWidthMin());
+        QCOMPARE(width->defaultValue.toInt(), ConfigDefaults::scrollingTabIndicatorWidthOfStyle());
+        QCOMPARE(width->validator(ConfigDefaults::scrollingTabIndicatorWidthOfStyle()).toInt(),
+                 ConfigDefaults::scrollingTabIndicatorWidthOfStyle());
+        QCOMPARE(width->validator(-5).toInt(), ConfigDefaults::scrollingTabIndicatorWidthMin());
         // Both ends, like the two gap entries: a widened ceiling would
         // otherwise go unnoticed here.
         QCOMPARE(width->validator(9999).toInt(), ConfigDefaults::scrollingTabIndicatorWidthMax());
