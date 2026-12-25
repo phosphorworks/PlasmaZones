@@ -55,11 +55,11 @@ jobs:
   # an Arch build with KDE Frameworks off, the lint and Nix, each with the
   # dev preset, and the tests under Xvfb for the ones that need a surface.
   ci:
-    # The build jobs delete the older caches of main.
+    # The jobs delete their older caches.
     permissions:
       actions: write
       contents: read
-    uses: phosphorworks/workspace/.github/workflows/cpp-ci.yml@v12
+    uses: phosphorworks/workspace/.github/workflows/cpp-ci.yml@v13
     with:
       pin-file: cmake/PlasmaZonesDependencies.cmake
       # Run in the suite CI images of the packaging repository.
