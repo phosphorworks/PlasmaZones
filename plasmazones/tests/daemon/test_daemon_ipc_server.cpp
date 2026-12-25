@@ -9,7 +9,10 @@
 #include <PhosphorEngineRules/MatchFields.h>
 #include <PhosphorEngineRules/Registration.h>
 #include <PhosphorEngineRuntime/EngineRuntime.h>
+#include <PhosphorIpc/IpcClient.h>
+#include <PhosphorIpc/IpcProtocol.h>
 #include <PhosphorLayer/ILayerShellTransport.h>
+#include <PhosphorPlacementIpc/Names.h>
 #include <PhosphorRules/FieldRegistry.h>
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorWorkspaces/IActivityBackend.h>
@@ -22,13 +25,17 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
+#include <QFuture>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonValue>
 #include <QLatin1String>
 #include <QList>
 #include <QMetaObject>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QPromise>
 #include <QRect>
 #include <QScopeGuard>
 #include <QString>
@@ -37,6 +44,8 @@
 #include <QTest>
 #include <QTimer>
 
+#include <cstring>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <unistd.h>
@@ -804,6 +813,417 @@ private Q_SLOTS:
 
         server.stop();
         QVERIFY(!QFileInfo::exists(options.appSocketPath));
+    }
+
+    void daemonCapabilitiesAdvertisedWhenCallbacksConfigured()
+    {
+        // Without quit or supportReport callbacks, placement.status omits both capabilities
+        // and the daemon target is absent.
+        {
+            DaemonIpcServer::Options plainOptions;
+            plainOptions.roleSocketPath = m_socketDir->filePath(QStringLiteral("plain-role.sock"));
+            plainOptions.appSocketPath = m_socketDir->filePath(QStringLiteral("plain-app.sock"));
+
+            DaemonIpcServer server(plainOptions);
+            QVERIFY(server.start(m_runtime.get()));
+
+            const ProcessResult statusResult = runCtl({QStringLiteral("--socket"), plainOptions.roleSocketPath,
+                                                       QStringLiteral("placement"), QStringLiteral("status")});
+            QVERIFY(statusResult.started);
+            QVERIFY(statusResult.finished);
+            QCOMPARE(statusResult.exitStatus, QProcess::NormalExit);
+            QCOMPARE(statusResult.exitCode, 0);
+
+            QJsonParseError parseError;
+            const QJsonDocument doc = QJsonDocument::fromJson(statusResult.stdoutData, &parseError);
+            QCOMPARE(parseError.error, QJsonParseError::NoError);
+            const QJsonArray capabilities = doc.object().value(QLatin1String("capabilities")).toArray();
+            QVERIFY(!capabilities.contains(QString(PhosphorPlacementIpc::Capability::Quit)));
+            QVERIFY(!capabilities.contains(QString(PhosphorPlacementIpc::Capability::SupportReport)));
+
+            server.stop();
+        }
+
+        // With both callbacks configured, list includes daemon and placement.status advertises
+        // both quit and supportReport capabilities.
+        DaemonIpcServer::Options daemonOptions;
+        daemonOptions.roleSocketPath = m_socketDir->filePath(QStringLiteral("cap-role.sock"));
+        daemonOptions.appSocketPath = m_socketDir->filePath(QStringLiteral("cap-app.sock"));
+        daemonOptions.quit = []() { };
+        daemonOptions.supportReport = [](int) {
+            return QFuture<QString>{};
+        };
+
+        DaemonIpcServer server(daemonOptions);
+        QVERIFY(server.start(m_runtime.get()));
+
+        QStringList expectedWithDaemon = expectedTargets();
+        expectedWithDaemon.append(QString(PhosphorPlacementIpc::Target::Daemon));
+        expectedWithDaemon.sort();
+
+        const ProcessResult listResult =
+            runCtl({QStringLiteral("--socket"), daemonOptions.appSocketPath, QStringLiteral("list")});
+        QVERIFY(listResult.started);
+        QVERIFY(listResult.finished);
+        QCOMPARE(listResult.exitStatus, QProcess::NormalExit);
+        QCOMPARE(listResult.exitCode, 0);
+        QCOMPARE(parseTargetList(listResult.stdoutData), expectedWithDaemon);
+
+        const ProcessResult statusResult = runCtl({QStringLiteral("--socket"), daemonOptions.roleSocketPath,
+                                                   QStringLiteral("placement"), QStringLiteral("status")});
+        QVERIFY(statusResult.started);
+        QVERIFY(statusResult.finished);
+        QCOMPARE(statusResult.exitStatus, QProcess::NormalExit);
+        QCOMPARE(statusResult.exitCode, 0);
+
+        QJsonParseError parseError;
+        const QJsonDocument doc = QJsonDocument::fromJson(statusResult.stdoutData, &parseError);
+        QCOMPARE(parseError.error, QJsonParseError::NoError);
+        QVERIFY(doc.isObject());
+        const QJsonArray capabilities = doc.object().value(QLatin1String("capabilities")).toArray();
+        QVERIFY(capabilities.contains(QString(PhosphorPlacementIpc::Capability::Quit)));
+        QVERIFY(capabilities.contains(QString(PhosphorPlacementIpc::Capability::SupportReport)));
+
+        server.stop();
+    }
+
+    void daemonReportReturnsSupportReportAndRespectsSessionLock()
+    {
+        int reportCalls = 0;
+        int lastSinceMinutes = -1;
+
+        DaemonIpcServer::Options options;
+        options.roleSocketPath = m_socketDir->filePath(QStringLiteral("report-role.sock"));
+        options.appSocketPath = m_socketDir->filePath(QStringLiteral("report-app.sock"));
+        options.supportReport = [this, &reportCalls, &lastSinceMinutes](int sinceMinutes) -> QFuture<QString> {
+            ++reportCalls;
+            lastSinceMinutes = sinceMinutes;
+            auto promise = std::make_shared<QPromise<QString>>();
+            promise->start();
+            QFuture<QString> future = promise->future();
+            QTimer::singleShot(0, this, [promise, sinceMinutes]() {
+                const int effectiveMinutes = sinceMinutes <= 0 ? 30 : sinceMinutes;
+                promise->addResult(
+                    QStringLiteral("## Version\n**PlasmaZones:** %1\n\n## Recent Logs (last %2 minutes)\n")
+                        .arg(PlasmaZones::VERSION_STRING)
+                        .arg(effectiveMinutes));
+                promise->finish();
+            });
+            return future;
+        };
+
+        DaemonIpcServer server(options);
+        QVERIFY(server.isSessionLocked());
+        QVERIFY(server.start(m_runtime.get()));
+
+        // While the session is locked, daemon.report (IpcLockClass::Refused) must fail with SESSION_LOCKED.
+        const ProcessResult lockedReport =
+            runCtl({QStringLiteral("--socket"), options.roleSocketPath, QStringLiteral("daemon"),
+                    QStringLiteral("report"), QStringLiteral("15")});
+        QVERIFY(lockedReport.started);
+        QVERIFY(lockedReport.finished);
+        QCOMPARE(lockedReport.exitStatus, QProcess::NormalExit);
+        QVERIFY(lockedReport.exitCode != 0);
+        const QString lockedText = QString::fromUtf8(lockedReport.stdoutData + lockedReport.stderrData);
+        QVERIFY2(lockedText.contains(QStringLiteral("SESSION_LOCKED")), qPrintable(lockedText));
+        QCOMPARE(reportCalls, 0);
+
+        // Once unlocked, daemon.report runs asynchronously and returns the report text.
+        server.setSessionLocked(false);
+
+        const ProcessResult unlockedReport =
+            runCtl({QStringLiteral("--socket"), options.appSocketPath, QStringLiteral("daemon"),
+                    QStringLiteral("report"), QStringLiteral("15")});
+        QVERIFY(unlockedReport.started);
+        QVERIFY(unlockedReport.finished);
+        QCOMPARE(unlockedReport.exitStatus, QProcess::NormalExit);
+        QCOMPARE(unlockedReport.exitCode, 0);
+        QCOMPARE(reportCalls, 1);
+        QCOMPARE(lastSinceMinutes, 15);
+
+        const QString reportText = QString::fromUtf8(unlockedReport.stdoutData);
+        QVERIFY2(reportText.contains(QStringLiteral("## Version")), qPrintable(reportText));
+        QVERIFY2(reportText.contains(PlasmaZones::VERSION_STRING), qPrintable(reportText));
+        QVERIFY2(reportText.contains(QStringLiteral("## Recent Logs (last 15 minutes)")), qPrintable(reportText));
+
+        // Omitting sinceMinutes passes 0 so the host applies its default window.
+        const ProcessResult defaultReport = runCtl(
+            {QStringLiteral("--socket"), options.roleSocketPath, QStringLiteral("daemon"), QStringLiteral("report")});
+        QVERIFY(defaultReport.started);
+        QVERIFY(defaultReport.finished);
+        QCOMPARE(defaultReport.exitStatus, QProcess::NormalExit);
+        QCOMPARE(defaultReport.exitCode, 0);
+        QCOMPARE(reportCalls, 2);
+        QCOMPARE(lastSinceMinutes, 0);
+        const QString defaultText = QString::fromUtf8(defaultReport.stdoutData);
+        QVERIFY2(defaultText.contains(QStringLiteral("## Recent Logs (last 30 minutes)")), qPrintable(defaultText));
+
+        // Negative sinceMinutes is rejected with INVALID_ARG before reaching the callback.
+        const ProcessResult negativeReport =
+            runCtl({QStringLiteral("--socket"), options.roleSocketPath, QStringLiteral("daemon"),
+                    QStringLiteral("report"), QStringLiteral("--"), QStringLiteral("-1")});
+        QVERIFY(negativeReport.started);
+        QVERIFY(negativeReport.finished);
+        QCOMPARE(negativeReport.exitStatus, QProcess::NormalExit);
+        QVERIFY(negativeReport.exitCode != 0);
+        const QString negativeText = QString::fromUtf8(negativeReport.stdoutData + negativeReport.stderrData);
+        QVERIFY2(negativeText.contains(QStringLiteral("INVALID_ARG")), qPrintable(negativeText));
+        QCOMPARE(reportCalls, 2);
+
+        server.stop();
+    }
+
+    void daemonQuitFlushesReplyAndInvokesCallback()
+    {
+        // Unlocked: plasmazonesctl receives exit code 0, routers stop with Flush,
+        // sockets unlink, and the host quit callback runs once.
+        {
+            int quitCalls = 0;
+            DaemonIpcServer::Options options;
+            options.roleSocketPath = m_socketDir->filePath(QStringLiteral("quit-role.sock"));
+            options.appSocketPath = m_socketDir->filePath(QStringLiteral("quit-app.sock"));
+            options.initialLocked = false;
+            options.quit = [&quitCalls]() {
+                ++quitCalls;
+            };
+
+            DaemonIpcServer server(options);
+            QVERIFY(server.start(m_runtime.get()));
+            QVERIFY(QFileInfo::exists(options.roleSocketPath));
+            QVERIFY(QFileInfo::exists(options.appSocketPath));
+
+            const ProcessResult quitResult = runCtl(
+                {QStringLiteral("--socket"), options.appSocketPath, QStringLiteral("daemon"), QStringLiteral("quit")});
+            QVERIFY(quitResult.started);
+            QVERIFY(quitResult.finished);
+            QCOMPARE(quitResult.exitStatus, QProcess::NormalExit);
+            QCOMPARE(quitResult.exitCode, 0);
+            QVERIFY2(quitResult.stderrData.isEmpty(), quitResult.stderrData.constData());
+
+            QTRY_COMPARE(quitCalls, 1);
+            QVERIFY(!server.isRoleListening());
+            QVERIFY(!server.isAppListening());
+            QVERIFY(!QFileInfo::exists(options.roleSocketPath));
+            QVERIFY(!QFileInfo::exists(options.appSocketPath));
+        }
+
+        // Verify over IpcClient that daemon.quit delivers its JSON reply before close.
+        // Also verify it works while locked (DaemonTarget marks daemon.quit Allowed).
+        {
+            int quitCalls = 0;
+            DaemonIpcServer::Options options;
+            options.roleSocketPath = m_socketDir->filePath(QStringLiteral("quit-locked-role.sock"));
+            options.appSocketPath = m_socketDir->filePath(QStringLiteral("quit-locked-app.sock"));
+            options.initialLocked = true;
+            options.quit = [&quitCalls]() {
+                ++quitCalls;
+            };
+
+            DaemonIpcServer server(options);
+            QVERIFY(server.isSessionLocked());
+            QVERIFY(server.start(m_runtime.get()));
+
+            PhosphorIpc::IpcClient client;
+            QVERIFY(client.connectToServer(options.roleSocketPath));
+            bool gotReply = false;
+            PhosphorIpc::IpcReply receivedReply;
+            client.call(QString(PhosphorPlacementIpc::Target::Daemon), QStringLiteral("quit"), QJsonArray{},
+                        [&gotReply, &receivedReply](const PhosphorIpc::IpcReply& reply) {
+                            gotReply = true;
+                            receivedReply = reply;
+                        });
+
+            QTRY_VERIFY(gotReply);
+            QVERIFY2(!receivedReply.isError(),
+                     qPrintable(receivedReply.errorCode + QLatin1Char(' ') + receivedReply.errorMessage));
+            QCOMPARE(receivedReply.result, QJsonValue(QJsonValue::Null));
+
+            QTRY_COMPARE(quitCalls, 1);
+            QVERIFY(!server.isRoleListening());
+            QVERIFY(!server.isAppListening());
+            QVERIFY(!QFileInfo::exists(options.roleSocketPath));
+            QVERIFY(!QFileInfo::exists(options.appSocketPath));
+        }
+    }
+
+    void daemonQuitFailsInFlightReportWithUnavailableBeforeFlush()
+    {
+        int reportCalls = 0;
+        int quitCalls = 0;
+        std::shared_ptr<QPromise<QString>> pendingReport;
+
+        DaemonIpcServer::Options options;
+        options.roleSocketPath = m_socketDir->filePath(QStringLiteral("inflight-role.sock"));
+        options.appSocketPath = m_socketDir->filePath(QStringLiteral("inflight-app.sock"));
+        options.initialLocked = false;
+        options.quit = [&quitCalls]() {
+            ++quitCalls;
+        };
+        options.supportReport = [&reportCalls, &pendingReport](int) -> QFuture<QString> {
+            ++reportCalls;
+            pendingReport = std::make_shared<QPromise<QString>>();
+            pendingReport->start();
+            return pendingReport->future();
+        };
+
+        DaemonIpcServer server(options);
+        QVERIFY(server.start(m_runtime.get()));
+
+        PhosphorIpc::IpcClient reportClient;
+        QVERIFY(reportClient.connectToServer(options.appSocketPath));
+        bool gotReportReply = false;
+        PhosphorIpc::IpcReply reportReply;
+        reportClient.call(QString(PhosphorPlacementIpc::Target::Daemon), QStringLiteral("report"), QJsonArray{10},
+                          [&gotReportReply, &reportReply](const PhosphorIpc::IpcReply& reply) {
+                              gotReportReply = true;
+                              reportReply = reply;
+                          });
+
+        QTRY_COMPARE(reportCalls, 1);
+        QVERIFY(!gotReportReply);
+
+        PhosphorIpc::IpcClient quitClient;
+        QVERIFY(quitClient.connectToServer(options.roleSocketPath));
+        bool gotQuitReply = false;
+        PhosphorIpc::IpcReply quitReply;
+        quitClient.call(QString(PhosphorPlacementIpc::Target::Daemon), QStringLiteral("quit"), QJsonArray{},
+                        [&gotQuitReply, &quitReply](const PhosphorIpc::IpcReply& reply) {
+                            gotQuitReply = true;
+                            quitReply = reply;
+                        });
+
+        QTRY_VERIFY(gotQuitReply);
+        QVERIFY2(!quitReply.isError(), qPrintable(quitReply.errorCode + QLatin1Char(' ') + quitReply.errorMessage));
+        QCOMPARE(quitReply.result, QJsonValue(QJsonValue::Null));
+
+        // Unregistering PlacementIpcHost before StopMode::Flush lets releaseAll()
+        // deliver UNAVAILABLE to the waiting report client before the socket closes.
+        QTRY_VERIFY(gotReportReply);
+        QVERIFY(reportReply.isError());
+        QCOMPARE(reportReply.errorCode, QString::fromLatin1(PhosphorIpc::ErrorCode::Unavailable));
+
+        QTRY_COMPARE(quitCalls, 1);
+        QVERIFY(!server.isRoleListening());
+        QVERIFY(!server.isAppListening());
+
+        if (pendingReport) {
+            pendingReport->finish();
+        }
+    }
+
+    void queuedQuitSuppressedAfterRestartOrDestruction()
+    {
+        // Intercept the queued daemon.quit callback event right before it runs,
+        // mutate the server, then return false so the queued lambda still executes
+        // and exercises the generation and QPointer guards directly.
+        class QuitEventInterceptor final : public QObject
+        {
+        public:
+            std::function<void()> onBeforeQuitDelivery;
+            bool intercepted = false;
+
+            bool eventFilter(QObject* watched, QEvent* event) override
+            {
+                if (intercepted || !watched || !event) {
+                    return false;
+                }
+                if (event->type() != QEvent::MetaCall
+                    || std::strcmp(watched->metaObject()->className(), "PhosphorPlacementIpc::DaemonTarget") != 0) {
+                    return false;
+                }
+                intercepted = true;
+                if (onBeforeQuitDelivery) {
+                    onBeforeQuitDelivery();
+                }
+                return false;
+            }
+        };
+
+        const auto drainEventLoop = [this]() -> bool {
+            bool barrierFired = false;
+            QTimer::singleShot(0, this, [&barrierFired]() {
+                barrierFired = true;
+            });
+            return QTest::qWaitFor([&barrierFired]() {
+                return barrierFired;
+            });
+        };
+
+        // Restarting before the queued quit fires bumps m_generation and suppresses it.
+        {
+            int quitCalls = 0;
+            bool restarted = false;
+            DaemonIpcServer::Options options;
+            options.roleSocketPath = m_socketDir->filePath(QStringLiteral("gen-role.sock"));
+            options.appSocketPath = m_socketDir->filePath(QStringLiteral("gen-app.sock"));
+            options.initialLocked = false;
+            options.quit = [&quitCalls]() {
+                ++quitCalls;
+            };
+
+            DaemonIpcServer server(options);
+            QVERIFY(server.start(m_runtime.get()));
+
+            PhosphorIpc::IpcClient client;
+            QVERIFY(client.connectToServer(options.roleSocketPath));
+
+            QuitEventInterceptor interceptor;
+            interceptor.onBeforeQuitDelivery = [this, &server, &restarted]() {
+                server.stop();
+                restarted = server.start(m_runtime.get());
+            };
+            QCoreApplication::instance()->installEventFilter(&interceptor);
+            const auto removeFilter = qScopeGuard([&interceptor]() {
+                QCoreApplication::instance()->removeEventFilter(&interceptor);
+            });
+
+            client.call(QString(PhosphorPlacementIpc::Target::Daemon), QStringLiteral("quit"), QJsonArray{},
+                        [](const PhosphorIpc::IpcReply&) { });
+
+            QTRY_VERIFY(interceptor.intercepted);
+            QVERIFY(drainEventLoop());
+
+            QVERIFY(restarted);
+            QCOMPARE(quitCalls, 0);
+            QVERIFY(server.isRoleListening());
+            QVERIFY(server.isAppListening());
+            server.stop();
+        }
+
+        // Destroying the server before the queued quit fires clears QPointer and suppresses it.
+        {
+            int quitCalls = 0;
+            DaemonIpcServer::Options options;
+            options.roleSocketPath = m_socketDir->filePath(QStringLiteral("dtor-role.sock"));
+            options.appSocketPath = m_socketDir->filePath(QStringLiteral("dtor-app.sock"));
+            options.initialLocked = false;
+            options.quit = [&quitCalls]() {
+                ++quitCalls;
+            };
+
+            auto server = std::make_unique<DaemonIpcServer>(options);
+            QVERIFY(server->start(m_runtime.get()));
+
+            PhosphorIpc::IpcClient client;
+            QVERIFY(client.connectToServer(options.roleSocketPath));
+
+            QuitEventInterceptor interceptor;
+            interceptor.onBeforeQuitDelivery = [&server]() {
+                server.reset();
+            };
+            QCoreApplication::instance()->installEventFilter(&interceptor);
+            const auto removeFilter = qScopeGuard([&interceptor]() {
+                QCoreApplication::instance()->removeEventFilter(&interceptor);
+            });
+
+            client.call(QString(PhosphorPlacementIpc::Target::Daemon), QStringLiteral("quit"), QJsonArray{},
+                        [](const PhosphorIpc::IpcReply&) { });
+
+            QTRY_VERIFY(interceptor.intercepted);
+            QVERIFY(drainEventLoop());
+
+            QCOMPARE(quitCalls, 0);
+        }
     }
 };
 

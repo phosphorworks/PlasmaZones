@@ -1140,6 +1140,12 @@ if(Python3_Interpreter_FOUND)
              COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tools/nested-kwin/test_run_nested.py)
     set_tests_properties(test_nested_kwin_environment PROPERTIES TIMEOUT 120)
     phosphor_apply_command_test_isolation(test_nested_kwin_environment)
+    # tools/plasmazones-report.sh: plasmazonesctl discovery, error paths,
+    # archive creation, and home-path redaction with stub binaries.
+    add_test(NAME test_plasmazones_report
+             COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tools/test_plasmazones_report.py)
+    set_tests_properties(test_plasmazones_report PROPERTIES TIMEOUT 60)
+    phosphor_apply_command_test_isolation(test_plasmazones_report)
 endif()
 
 # The other direction of the same contract. validate-json-schemas.py checks DATA

@@ -16,10 +16,9 @@
 # are never reported and "no windows" is told apart from "no output".
 set -eu
 
-# Distros ship the Qt6 D-Bus CLI under three names; daemon.sh resolves all
-# three. Hardcoding qdbus6 made this script fail at loadScript under set -eu
-# on a distro shipping only qdbus-qt6, with the cleanup trap's unloadScript
-# then a silent no-op.
+# Distros ship the Qt6 D-Bus CLI under three names. Hardcoding qdbus6 made this
+# script fail at loadScript under set -eu on a distro shipping only qdbus-qt6,
+# with the cleanup trap's unloadScript then a silent no-op.
 QDBUS=""
 for _c in qdbus6 qdbus-qt6 qdbus; do
     if command -v "$_c" >/dev/null 2>&1; then QDBUS="$_c"; break; fi

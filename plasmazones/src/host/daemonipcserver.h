@@ -3,20 +3,20 @@
 
 #pragma once
 
+#include <PhosphorIpc/IpcRouter.h>
+
+#include <QFuture>
 #include <QMetaObject>
 #include <QObject>
 #include <QString>
 #include <QtCore/qtclasshelpermacros.h>
 
+#include <functional>
 #include <memory>
 
 namespace PhosphorEngineRuntime {
 class EngineRuntime;
 } // namespace PhosphorEngineRuntime
-
-namespace PhosphorIpc {
-class IpcRouter;
-} // namespace PhosphorIpc
 
 namespace PhosphorPlacementIpc {
 class PlacementIpcHost;
@@ -36,11 +36,18 @@ namespace PlasmaZones {
  */
 struct DaemonIpcServerOptions
 {
+    using QuitCallback = std::function<void()>;
+    using SupportReportCallback = std::function<QFuture<QString>(int sinceMinutes)>;
+
     QString roleSocketPath = defaultPlacementRoleSocketPath();
     QString appSocketPath = defaultPlacementAppSocketPath();
     QString hostName = QStringLiteral("plasmazones");
     QString hostVersion = defaultPlacementHostVersion();
     bool initialLocked = true;
+    /// Invoked from the event loop after daemon.quit() answers and routers flush.
+    QuitCallback quit = {};
+    /// Async support report provider for daemon.report(sinceMinutes).
+    SupportReportCallback supportReport = {};
 };
 
 /**
@@ -64,8 +71,11 @@ public:
     /// Start PlacementIpcHost and bind configured routers after runtime starts.
     [[nodiscard]] bool start(PhosphorEngineRuntime::EngineRuntime* runtime);
 
-    /// Stop listening routers, unlink sockets, and unregister PlacementIpcHost.
+    /// Stop listening routers immediately, unlink sockets, and unregister PlacementIpcHost.
     void stop();
+    /// Stop listening routers using the given StopMode, unlink sockets, and unregister PlacementIpcHost.
+    void stop(PhosphorIpc::IpcRouter::StopMode mode,
+              int flushTimeoutMs = PhosphorIpc::IpcRouter::DefaultFlushTimeoutMs);
 
     /// Forward session lock updates to PlacementIpcHost.
     void setSessionLocked(bool locked);
@@ -81,6 +91,7 @@ private:
 
     Options m_options;
     bool m_locked = true;
+    quint64 m_generation = 0;
     QMetaObject::Connection m_servicesClosingConnection;
     std::unique_ptr<PhosphorPlacementIpc::PlacementIpcHost> m_host;
     std::unique_ptr<PhosphorIpc::IpcRouter> m_roleRouter;

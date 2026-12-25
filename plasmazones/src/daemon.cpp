@@ -34,6 +34,7 @@
 #include <PhosphorShortcuts/IBackend.h>
 #include <PhosphorWorkspaces/Plasma/Backends.h>
 
+#include <QCoreApplication>
 #include <QDBusConnection>
 #include <QGuiApplication>
 #include <QtConcurrent>
@@ -79,7 +80,16 @@ Daemon::Daemon(QObject* parent)
                                                           m_hostSettings.get()))
     , m_apps(std::make_unique<PlasmaZonesApps>())
     , m_shellCheatsheet(std::make_unique<ShellCheatsheetBridge>())
-    , m_ipcServer(std::make_unique<DaemonIpcServer>())
+    , m_ipcServer(std::make_unique<DaemonIpcServer>(DaemonIpcServerOptions{
+          .quit =
+              [this]() {
+                  requestQuit();
+              },
+          .supportReport =
+              [this](int sinceMinutes) {
+                  return generateSupportReport(sinceMinutes);
+              },
+      }))
     , m_effectsNotification(&PlasmaZonesApps::openDesktopEffects)
     , m_sessionLockMonitor(std::make_unique<SessionLockMonitor>())
 {
@@ -225,6 +235,38 @@ void Daemon::withdrawFromBus()
     }
 }
 
+void Daemon::requestQuit()
+{
+    // Warning, not info: matches the --replace and signal shutdown logs in main.cpp.
+    qCWarning(lcDaemon) << "Shutdown requested over placement IPC (daemon.quit)";
+    QCoreApplication::quit();
+}
+
+QFuture<QString> Daemon::generateSupportReport(int sinceMinutes) const
+{
+    if (m_shuttingDown) {
+        return {};
+    }
+    EngineRuntime* const runtime = m_runtime.get();
+    if (!runtime || !runtime->screenManager() || !runtime->layoutManager() || !runtime->autotileEngine()) {
+        return {};
+    }
+    auto snapshot =
+        SupportReport::collectSnapshot(runtime->screenManager(), runtime->layoutManager(), runtime->autotileEngine(),
+                                       runtime->scrollEngine(), runtime->screenModeRouter());
+    if (m_dbusHost && m_dbusHost->compositorBridge()) {
+        const auto* bridge = m_dbusHost->compositorBridge();
+        snapshot.hasBridgeInfo = true;
+        snapshot.bridgeRegistered = bridge->isBridgeRegistered();
+        snapshot.bridgeName = bridge->bridgeName();
+        snapshot.bridgeVersion = bridge->bridgeVersion();
+        snapshot.bridgeCapabilities = bridge->bridgeCapabilities();
+    }
+    return QtConcurrent::run([snapshot = std::move(snapshot), sinceMinutes]() {
+        return SupportReport::generateFromSnapshot(snapshot, sinceMinutes);
+    });
+}
+
 void Daemon::deleteBindings()
 {
     if (m_ipcServer) {
@@ -240,25 +282,8 @@ void Daemon::createBindings()
 
     PhosphorPlacementDBus::HostOptions options;
     options.mode = PhosphorPlacementDBus::HostMode::ExternalBridge;
-    options.supportReportProvider = [this](int sinceMinutes) -> QFuture<QString> {
-        EngineRuntime* const runtime = m_runtime.get();
-        if (!runtime || !runtime->screenManager() || !runtime->layoutManager() || !runtime->autotileEngine()) {
-            return {};
-        }
-        auto snapshot = SupportReport::collectSnapshot(runtime->screenManager(), runtime->layoutManager(),
-                                                       runtime->autotileEngine(), runtime->scrollEngine(),
-                                                       runtime->screenModeRouter());
-        if (m_dbusHost && m_dbusHost->compositorBridge()) {
-            const auto* bridge = m_dbusHost->compositorBridge();
-            snapshot.hasBridgeInfo = true;
-            snapshot.bridgeRegistered = bridge->isBridgeRegistered();
-            snapshot.bridgeName = bridge->bridgeName();
-            snapshot.bridgeVersion = bridge->bridgeVersion();
-            snapshot.bridgeCapabilities = bridge->bridgeCapabilities();
-        }
-        return QtConcurrent::run([snapshot = std::move(snapshot), sinceMinutes]() {
-            return SupportReport::generateFromSnapshot(snapshot, sinceMinutes);
-        });
+    options.supportReportProvider = [this](int sinceMinutes) {
+        return generateSupportReport(sinceMinutes);
     };
 
     m_dbusHost = std::make_unique<PhosphorPlacementDBus::PlacementDBusHost>(rt, std::move(options));

@@ -809,7 +809,7 @@ shell_quote() {
     echo "export XDG_STATE_HOME=$(shell_quote "$XDG_STATE_HOME")"
     echo "export XDG_DATA_DIRS=$(shell_quote "$XDG_DATA_DIRS")"
     echo "export QT_QPA_PLATFORM=wayland"
-    echo "unset QT_WAYLAND_RECONNECT"
+    echo "unset QT_WAYLAND_RECONNECT PLASMAZONES_SOCKET PLASMAZONESD_SOCKET PHOSPHOR_PLACEMENT_SOCKET PHOSPHOR_SOCKET"
     echo "export PATH=$(shell_quote "$REPO/$BUILD/bin"):\"\$PATH\""
     echo "export QT_PLUGIN_PATH=$(shell_quote "$QT_PLUGIN_PATH")"
     echo "export PHOSPHOR_WORKS_PLUGIN_PATH=$(shell_quote "$PHOSPHOR_WORKS_PLUGIN_PATH")"
