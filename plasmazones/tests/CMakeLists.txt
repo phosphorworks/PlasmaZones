@@ -2570,6 +2570,30 @@ target_link_libraries(test_daemon_instance PRIVATE Qt6::Test Qt6::Core PhosphorI
     PhosphorEngineRuntime::PhosphorEngineRuntime)
 add_test(NAME test_daemon_instance COMMAND test_daemon_instance)
 
+# Dual-socket placement IPC server exercised through plasmazonesctl.
+add_executable(test_daemon_ipc_server daemon/test_daemon_ipc_server.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.h)
+target_include_directories(test_daemon_ipc_server PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
+target_compile_definitions(test_daemon_ipc_server PRIVATE
+    PLASMAZONESCTL_EXECUTABLE="$<TARGET_FILE:plasmazonesctl>")
+target_link_libraries(test_daemon_ipc_server PRIVATE
+    pz_test_fake_screens
+    Qt6::Test
+    Qt6::Core
+    Qt6::Gui
+    plasmazones_core
+    PhosphorEngineRules::PhosphorEngineRules
+    PhosphorEngineRuntime::PhosphorEngineRuntime
+    PhosphorIpc::PhosphorIpcCore
+    PhosphorLayer::PhosphorLayer
+    PhosphorPlacementIpc::PhosphorPlacementIpc
+    PhosphorPlacementIpcHost::PhosphorPlacementIpcHost
+    PhosphorRules::PhosphorRules
+    PhosphorWorkspaces::PhosphorWorkspaces)
+add_dependencies(test_daemon_ipc_server plasmazonesctl)
+add_test(NAME test_daemon_ipc_server COMMAND test_daemon_ipc_server)
+
 # ─── ABOVE THIS LINE: ADD NEW TESTS ───
 # The shared sweep: a private-bus TEST_LAUNCHER and a per-target XDG sandbox
 # (XDG_{CONFIG,DATA,STATE,CACHE}_HOME in the build tree) for every test of this

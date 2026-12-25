@@ -13,6 +13,7 @@
 #include <PhosphorEngineRuntime/Settings.h>
 #include <PhosphorEngineRuntime/EngineRuntime.h>
 #include "core/platform/supportreport.h"
+#include "host/daemonipcserver.h"
 #include "host/kwinsurfacepresentation.h"
 #include "host/kwinworkspacehost.h"
 #include "host/plasmazonesapps.h"
@@ -78,9 +79,13 @@ Daemon::Daemon(QObject* parent)
                                                           m_hostSettings.get()))
     , m_apps(std::make_unique<PlasmaZonesApps>())
     , m_shellCheatsheet(std::make_unique<ShellCheatsheetBridge>())
+    , m_ipcServer(std::make_unique<DaemonIpcServer>())
     , m_effectsNotification(&PlasmaZonesApps::openDesktopEffects)
     , m_sessionLockMonitor(std::make_unique<SessionLockMonitor>())
 {
+    m_ipcServer->setSessionLocked(m_sessionLockMonitor->isLocked());
+    connect(m_sessionLockMonitor.get(), &SessionLockMonitor::lockedChanged, m_ipcServer.get(),
+            &DaemonIpcServer::setSessionLocked);
     // The overlay QML loads in start(), after this.
     PhosphorAnimation::QtQuickClockManager::setDefaultManager(&m_clockManager);
     m_runtime->setWorkspaceHost(m_workspaceHost.get());
@@ -159,6 +164,12 @@ void Daemon::start()
     m_sessionLockMonitor->start();
 
     m_runtime->start();
+    if (m_ipcServer) {
+        m_ipcServer->setSessionLocked(m_sessionLockMonitor->isLocked());
+        if (!m_ipcServer->start(m_runtime.get())) {
+            qCWarning(lcDaemon) << "Daemon: placement IPC server did not bind any socket";
+        }
+    }
 
     // Arm the compositor-bridge registration watchdog. See
     // BridgeWatchdogTimeoutMs for the grace-period rationale. Skip if the
@@ -180,6 +191,9 @@ void Daemon::stop()
     // The runtime releases the shortcut grabs and the dynamic workspaces, then
     // emits servicesClosing (withdrawFromBus) before it detaches anything.
     m_runtime->stop();
+    if (m_ipcServer) {
+        m_ipcServer->stop();
+    }
 }
 
 bool Daemon::isSessionLocked() const
@@ -194,6 +208,11 @@ void Daemon::onPrepareForSleep(bool goingToSleep)
 
 void Daemon::withdrawFromBus()
 {
+    // Stop IPC sockets ahead of releasing the bus name so a replacing daemon
+    // never collides with lingering sockets and no late call reaches teardown.
+    if (m_ipcServer) {
+        m_ipcServer->stop();
+    }
     // Release the bus name only now. The runtime's stop() has released the
     // shortcut grabs and torn the dynamic workspaces down before emitting,
     // and both must reach kglobalacceld and KWin ahead of anything a
@@ -208,6 +227,9 @@ void Daemon::withdrawFromBus()
 
 void Daemon::deleteBindings()
 {
+    if (m_ipcServer) {
+        m_ipcServer->stop();
+    }
     m_dbusHost.reset();
 }
 
