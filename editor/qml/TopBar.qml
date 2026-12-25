@@ -240,7 +240,7 @@ ToolBar {
                         visible: layoutNameField.showCounter || layoutNameField.activeFocus
                         text: i18nc("@info", "%1/%2", layoutNameField.currentLength, layoutNameField.maxLength)
                         color: Kirigami.Theme.disabledTextColor
-                        font: Kirigami.Theme.smallFont
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
                         opacity: layoutNameField.activeFocus ? 1 : 0.6
                         Accessible.name: i18nc("@info", "Character count: %1 of %2", layoutNameField.currentLength, layoutNameField.maxLength)
                         Accessible.description: i18nc("@info", "Shows how many characters are used in the layout name")

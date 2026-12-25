@@ -1435,6 +1435,21 @@ add_executable(test_zone_overlay_highlight_motion ui/zones/test_zone_overlay_hig
 target_link_libraries(test_zone_overlay_highlight_motion PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick plasmazones_core PhosphorComponentsQmlplugin PhosphorDesignQmlplugin PhosphorAnimation::PhosphorAnimation PhosphorAnimationQmlplugin PhosphorZoneRendering::PhosphorZoneRenderingQml PhosphorZoneRenderingQmlplugin)
 add_test(NAME test_zone_overlay_highlight_motion COMMAND test_zone_overlay_highlight_motion)
 
+# The interface font reaches the QML engine of the overlays, and the engine and
+# the application font of the settings app and the editor. The presentation
+# host of the daemon compiles into the test. No GPU runs.
+find_package(Vulkan REQUIRED)
+add_executable(test_interface_font
+    ui/test_interface_font.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/kwinsurfacepresentation.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/rendering/dmabuffencewaiter.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/rendering/dmabuftextureprovider.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/rendering/vulkansupport.cpp
+)
+target_include_directories(test_interface_font PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
+target_link_libraries(test_interface_font PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::GuiPrivate Vulkan::Vulkan plasmazones_core PhosphorDesign::PhosphorDesignQml PhosphorDesignQmlplugin)
+add_test(NAME test_interface_font COMMAND test_interface_font)
+
 # Pins the C++/QML contract the zone selector's cursor hit test depends on:
 # zone delegates discoverable by objectName, exposing their model index, with
 # rendered geometry that tracks LayoutCard's aspect-ratio letterboxing. All of
@@ -2508,7 +2523,6 @@ add_executable(test_dmabuf_texture_provider
     ${PROJECT_SOURCE_DIR}/plasmazones/src/rendering/dmabuftextureprovider.cpp
 )
 target_include_directories(test_dmabuf_texture_provider PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
-find_package(Vulkan REQUIRED)
 target_link_libraries(test_dmabuf_texture_provider PRIVATE Qt6::Test Qt6::Quick Qt6::GuiPrivate Vulkan::Vulkan
     plasmazones_core)
 add_test(NAME test_dmabuf_texture_provider COMMAND test_dmabuf_texture_provider)

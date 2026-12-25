@@ -188,7 +188,7 @@ Rectangle {
 
                             anchors.centerIn: parent
                             text: modelData.key
-                            font: Kirigami.Theme.smallFont
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize
                         }
                     }
                 }
@@ -202,7 +202,7 @@ Rectangle {
                 text: i18n("Press ? or Escape to close")
                 opacity: 0.4
                 Layout.alignment: Qt.AlignHCenter
-                font: Kirigami.Theme.smallFont
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
             }
         }
     }
