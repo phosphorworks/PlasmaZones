@@ -63,6 +63,13 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   on the next one. A window that you floated stays floating when you minimize it, visit another desktop and show it again.
 - **No crash when a monitor goes away again while its windows return**: autotiling and scrolling could read freed memory
   or put a window into an old place.
+- **Snapped windows follow the layout when a rule ends a layout switch for the session**: with **Layout switches** set to
+  **This session only**, a layout switch is not saved. When you then saved a rule with another layout for that monitor,
+  the layout changed, and the snapped windows stayed in the old zones. They now move to the zones of the new layout.
+  This also works when you save the layout together with a change of a gap rule. A rule that you move to another monitor,
+  desktop or activity now also ends the switch in its old place.
+- **An edit of a rule that is off keeps the layout switch for the session**: earlier, such an edit put the saved layout
+  back, although the rule was off.
 - **A build from source gets past a short network fault**: the configure tries the download of CPM.cmake again, and the
   fetch script (`-DPHOSPHOR_DEPS_FETCH=<dir>`) does the same for each archive. Each makes three tries at most. A 404 or
   a wrong hash still stops it at once.
