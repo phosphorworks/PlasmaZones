@@ -54,6 +54,15 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   screens, for example just after a change of the settings, could crash the daemon.
 - **A rule on the number of tiled windows is right for a hidden desktop**: it now counts the windows of the desktop that
   it decides about. Earlier, it counted those of the desktop in view, so the mode or the algorithm could be wrong.
+- **Windows of an app no longer open floating after a monitor was away**: when a monitor goes away, PlasmaZones floats
+  its tiles on another one. It saved such a float as one that you made. After a restart, other windows of the same app
+  then opened floating. The same was true for a window that was minimized, for one past the window limit, and for a
+  window that a rule floated.
+- **A window on several desktops keeps its state on each one**: a window that floats on one desktop and has a tile on
+  another gets both back when its monitor returns. In scrolling, a float on one desktop no longer makes the window float
+  on the next one. A window that you floated stays floating when you minimize it, visit another desktop and show it again.
+- **No crash when a monitor goes away again while its windows return**: autotiling and scrolling could read freed memory
+  or put a window into an old place.
 - **A build from source gets past a short network fault**: the configure tries the download of CPM.cmake again, and the
   fetch script (`-DPHOSPHOR_DEPS_FETCH=<dir>`) does the same for each archive. Each makes three tries at most. A 404 or
   a wrong hash still stops it at once.
