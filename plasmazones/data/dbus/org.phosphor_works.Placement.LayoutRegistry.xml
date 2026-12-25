@@ -78,9 +78,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
             </arg>
         </method>
         <method name="deleteLayout">
-            <annotation name="org.gtk.GDBus.DocString" value="Permanently delete the layout with the given ID. The deletion is REFUSED, and no layoutDeleted is emitted, when the registry cannot keep the layout, its file and its settings sidecar mutually consistent (an unwritable sidecar, an undeletable layout file) — the layout is then still registered, and since this method has no return value the absence of layoutDeleted is the only signal of that. A context whose assignment referenced the deleted layout is rewritten to the reserved word &quot;none&quot; (explicitly no layout) rather than cleared, wherever that slot is the one in force: an empty slot would inherit the configured default layout, silently reshaping a screen whose layout was just deleted. A dormant reference — a slot belonging to a mode the context is not in — is plainly cleared."/>
+            <annotation name="org.gtk.GDBus.DocString" value="Permanently delete the layout with the given ID. The deletion is REFUSED, and no layoutDeleted is emitted, when the registry cannot keep the layout, its file and its settings sidecar mutually consistent (an unwritable sidecar, an undeletable layout file) — the layout is then still registered, and the method returns false. A context whose assignment referenced the deleted layout is rewritten to the reserved word &quot;none&quot; (explicitly no layout) rather than cleared, wherever that slot is the one in force: an empty slot would inherit the configured default layout, silently reshaping a screen whose layout was just deleted. A dormant reference — a slot belonging to a mode the context is not in — is plainly cleared."/>
             <arg name="id" type="s" direction="in">
                 <annotation name="org.gtk.GDBus.DocString" value="Layout UUID to delete."/>
+            </arg>
+            <arg name="deleted" type="b" direction="out">
+                <annotation name="org.gtk.GDBus.DocString" value="True when the layout is deleted. False when the ID is unknown or the deletion is refused."/>
             </arg>
         </method>
         <method name="duplicateLayout">
@@ -154,6 +157,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
             <arg name="hidden" type="b" direction="in">
                 <annotation name="org.gtk.GDBus.DocString" value="True to hide from zone selector."/>
             </arg>
+            <arg name="saved" type="b" direction="out">
+                <annotation name="org.gtk.GDBus.DocString" value="True when the change is saved."/>
+            </arg>
         </method>
         <method name="setLayoutAutoAssign">
             <annotation name="org.gtk.GDBus.DocString" value="Set whether a layout auto-assigns new windows to empty zones."/>
@@ -163,6 +169,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
             <arg name="enabled" type="b" direction="in">
                 <annotation name="org.gtk.GDBus.DocString" value="True to enable auto-assign."/>
             </arg>
+            <arg name="saved" type="b" direction="out">
+                <annotation name="org.gtk.GDBus.DocString" value="True when the change is saved."/>
+            </arg>
         </method>
         <method name="setLayoutAspectRatioClass">
             <annotation name="org.gtk.GDBus.DocString" value="Set a layout's aspect-ratio class (which monitor shapes it targets)."/>
@@ -171,6 +180,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
             </arg>
             <arg name="aspectRatioClass" type="i" direction="in">
                 <annotation name="org.gtk.GDBus.DocString" value="Aspect-ratio class enum value."/>
+            </arg>
+            <arg name="saved" type="b" direction="out">
+                <annotation name="org.gtk.GDBus.DocString" value="True when the change is saved."/>
             </arg>
         </method>
         <method name="updateLayout">

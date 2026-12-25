@@ -2071,4 +2071,13 @@
         <translation type="unfinished">Strefa %1</translation>
     </message>
 </context>
+<context>
+    <name>OverlayLayoutCard</name>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/qml/overlay/OverlayLayoutCard.qml" line="75"/>
+        <source>%1, %2</source>
+        <comment>layout card: name, shape of screen</comment>
+        <translation type="unfinished">%1, %2</translation>
+    </message>
+</context>
 </TS>

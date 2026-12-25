@@ -89,11 +89,9 @@ private Q_SLOTS:
     }
 
     // A copy saved under a name of its own (not <layout id>.json) is written
-    // back under its layout id and the copy file goes, so the next load does
-    // not meet the old ids again and keeps the new ones. FAILS without the
-    // removal of the copied file (it stays with the original's ids, and the
-    // second load re-mints).
-    void load_copyUnderAnotherNameIsReplacedByItsLayoutFile()
+    // back to that file, so the next load does not meet the old ids again and
+    // keeps the new ones.
+    void load_copyUnderAnotherNameKeepsItsFile()
     {
         const QStringList shared = {QUuid::createUuid().toString(), QUuid::createUuid().toString()};
         QVERIFY(writeLayoutFile(kOriginalId, QStringLiteral("Original"), shared));
@@ -103,8 +101,8 @@ private Q_SLOTS:
         QObject owner;
         const QStringList reissued = zoneIdsOf(loadedRegistry(&owner), kCopyId);
         QCOMPARE(reissued.size(), shared.size());
-        QVERIFY(!QFile::exists(copyPath));
-        QCOMPARE(zoneIdsOnDisk(kCopyId), reissued);
+        QVERIFY(QFile::exists(copyPath));
+        QVERIFY(!QFile::exists(fileFor(kCopyId)));
         QCOMPARE(zoneIdsOf(loadedRegistry(&owner), kCopyId), reissued);
     }
 

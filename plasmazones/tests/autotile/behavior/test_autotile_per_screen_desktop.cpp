@@ -205,9 +205,10 @@ private Q_SLOTS:
     // current context, so the reflow would land on the wrong desktop and the
     // mutated one would go untouched either way.
     //
-    // placementChanged is the discriminator, not state: without a ScreenManager
-    // recalculateLayout is a structural no-op, so the desktop-2 state looks
-    // identical whether or not it was retiled.
+    // Without a ScreenManager recalculateLayout is a structural no-op, so the
+    // desktop-2 state looks identical whether or not it was retiled. The engine
+    // tells of the change on the hidden desktop with one placementChanged, and a
+    // retile of the desktop in view would add a second one.
     void removalFromBackgroundDesktop_doesNotRetileTheCurrentOne()
     {
         AutotileEngine engine(nullptr, nullptr, nullptr, PlasmaZones::TestHelpers::testRegistry());
@@ -231,7 +232,7 @@ private Q_SLOTS:
         engine.windowClosed(onD1);
         QCoreApplication::processEvents();
         QVERIFY(!engine.isWindowTracked(onD1));
-        QCOMPARE(spy.count(), 0);
+        QCOMPARE(spy.count(), 1);
 
         // The control arm: closing the CURRENT context's window still retiles,
         // so the assertion above is a real gate rather than a dead spy.

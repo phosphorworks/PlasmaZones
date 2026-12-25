@@ -4788,16 +4788,6 @@
         <translation>Uw instellingen konden niet worden teruggezet. Er is een kopie opgeslagen op %1.</translation>
     </message>
     <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/appstate/settingstransfer.cpp" line="624"/>
-        <source>Your settings were imported, but the daemon still uses the old ones. Restart the daemon, or the imported settings can be overwritten.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/appstate/settingstransfer.cpp" line="637"/>
-        <source>Your settings were imported, but the window rules could not be reloaded. Restart the daemon before you change any rules, or the imported ones will be lost.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="46"/>
         <source>Stereo</source>
         <translation>Stereo</translation>
@@ -10019,21 +10009,6 @@
         <translation>Exporteren van indeling mislukt: %1</translation>
     </message>
     <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/layoutstore.cpp" line="861"/>
-        <source>Failed to update layout visibility: %1</source>
-        <translation>Bijwerken van zichtbaarheid van indeling is mislukt: %1</translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/layoutstore.cpp" line="874"/>
-        <source>Failed to update auto-assign: %1</source>
-        <translation>Bijwerken van automatisch toewijzen is mislukt: %1</translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/layoutstore.cpp" line="888"/>
-        <source>Failed to update aspect ratio: %1</source>
-        <translation>Bijwerken van beeldverhouding is mislukt: %1</translation>
-    </message>
-    <message>
         <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/layoutstore.cpp" line="955"/>
         <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/layoutstore.cpp" line="966"/>
         <source>This import is not available.</source>
@@ -10056,11 +10031,6 @@
             <numerusform>%n scrollsjabloon dat u had gekozen, is verwijderd, dus die monitor heeft zijn vorige sjabloon behouden. Kies er opnieuw een op de overzichtspagina.</numerusform>
             <numerusform>%n scrollsjablonen die u had gekozen, zijn verwijderd, dus die monitoren hebben hun vorige sjablonen behouden. Kies ze opnieuw op de overzichtspagina.</numerusform>
         </translation>
-    </message>
-    <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/settingssession.cpp" line="405"/>
-        <source>Failed to apply assignment changes: %1</source>
-        <translation>Toepassen van toewijzingswijzigingen is mislukt: %1</translation>
     </message>
     <message>
         <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/shaderpackinstaller.cpp" line="305"/>
@@ -20239,6 +20209,63 @@
         <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/pages/shortcutrecorder.cpp" line="163"/>
         <source>Move window to workspace &quot;%1&quot;</source>
         <comment>named workspace shortcut</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/module/placementchrome.cpp" line="290"/>
+        <source>Nothing was reset because %1 cannot be read or written. Repair that file, then try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/module/placementchrome.cpp" line="297"/>
+        <source>Your settings could not be written, so they were not reset. The lists of the monitors, desktops and activities without placement were reset, and could not be put back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="409"/>
+        <source>Default of the style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/config/settingsvaluelabels.cpp" line="412"/>
+        <source>Fully rounded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/rulecontroller.cpp" line="628"/>
+        <source>Could not save window rules to disk. Check that rules.json is readable and writable.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/layoutstore.cpp" line="524"/>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/layoutstore.cpp" line="1020"/>
+        <source>Failed to update aspect ratio.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/layoutstore.cpp" line="568"/>
+        <source>Could not delete the layout.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/layoutstore.cpp" line="587"/>
+        <source>Could not duplicate the layout.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/layoutstore.cpp" line="972"/>
+        <source>Failed to update layout visibility.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/services/layoutstore.cpp" line="1002"/>
+        <source>Failed to update auto-assign.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/dialogs/FontPickerDialog.qml.cpp" line="18"/>
+        <location filename=".qml-stubs/placement/libs/phosphor-placement-settings/qml/pages/overlays/OverlaysAppearancePage.qml.cpp" line="283"/>
+        <source>Default font</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
