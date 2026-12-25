@@ -8,15 +8,14 @@
 # and journal logs into a timestamped .tar.gz archive for attaching to
 # GitHub issues.
 #
-# The D-Bus report (report.md) already contains config/session/rules/layout
+# The daemon report (report.md) already contains config/session/rules/layout
 # summaries, but we also include the raw files (the whole config dir plus
 # data/) so that triagers can inspect exact JSON without re-serialization
 # artifacts.
 #
-# Requires: plasmazonesd running, busctl (or qdbus6/qdbus), python3 (stdlib
-# only). python3 replaced perl here: the old busctl path needed JSON::PP,
-# which is a Perl core module upstream but ships as a separate, not always
-# installed package on several distros ("Can't locate JSON/PP.pm in @INC").
+# Requires: plasmazonesd running, plasmazonesctl (or PLASMAZONESCTL set),
+# python3 (stdlib only). Optional: busctl for live KGlobalAccel and KWin
+# desktop effect state.
 
 set -euo pipefail
 
@@ -94,66 +93,93 @@ fi
 mkdir -p -- "$OUTPUT_DIR"
 OUTPUT_DIR=$(cd -- "$OUTPUT_DIR" && pwd)
 
-# python3 is required for JSON parsing and home-path redaction. Check up
-# front with a clear error: a missing interpreter failing mid-pipeline
-# would surface as the misleading "Could not connect to PlasmaZones
-# daemon." message (the exact failure mode the JSON::PP removal fixed).
+# python3 is required for home-path redaction and tree staging. Check up
+# front with a clear error before staging begins.
 if ! command -v python3 &>/dev/null; then
     echo "Error: python3 is required but was not found in PATH." >&2
     exit 1
 fi
 
-# ─── D-Bus call ───────────────────────────────────────────────────────────────
+# ─── Daemon IPC call ──────────────────────────────────────────────────────────
 
-call_dbus() {
-    # Prefer busctl: qttools' `qdbus`/`qdbus6` segfaults at process exit on
-    # Qt 6.11+ (static-destruction-order crash in registerComplexDBusType ->
-    # QMetaType::unregisterMetaType) whenever it introspects an object that
-    # exposes complex D-Bus types — which /org/phosphor_works/Placement does. That crash can
-    # discard buffered stdout, losing the report entirely. busctl (systemd)
-    # is unaffected and present on every systemd distro, so it is the default.
-    # 90s, well above busctl's own 25s default. The daemon collects the journal
-    # inside this call (three journalctl attempts per section, each bounded at
-    # 12s), so a slow journal can legitimately take over a minute, and the
-    # default would abandon a healthy daemon and report it as not running.
-    local bus_timeout=(--timeout=90)
-    if command -v busctl &>/dev/null; then
-        local raw
-        if raw=$(busctl --user "${bus_timeout[@]}" --json=short call org.phosphor_works.Placement /org/phosphor_works/Placement org.phosphor_works.Placement.Control generateSupportReport i "$SINCE_MINUTES" 2>/dev/null); then
-            # Parse busctl JSON output: {"type":"s","data":["..."]}
-            python3 -c 'import json, sys; sys.stdout.write(json.load(sys.stdin)["data"][0])' <<< "$raw"
-        else
-            raw=$(busctl --user "${bus_timeout[@]}" call org.phosphor_works.Placement /org/phosphor_works/Placement org.phosphor_works.Placement.Control generateSupportReport i "$SINCE_MINUTES" 2>&1) || {
-                echo "Error: D-Bus call failed: $raw" >&2
-                return 1
-            }
-            # busctl plain output: 's "content..."' — extract and unescape C escapes.
-            # Best-effort: busctl's plain format is not formally specified, so complex
-            # embedded strings (e.g., literal backslash-n) may not round-trip perfectly.
-            python3 -c '
-import re, sys
-s = sys.stdin.read()
-s = re.sub(r"^s \"", "", s)
-s = re.sub(r"\"\s*$", "", s)
-s = s.replace("\\n", "\n").replace("\\t", "\t").replace("\\\"", "\"").replace("\\\\", "\\")
-sys.stdout.write(s)' <<< "$raw"
+resolve_plasmazonesctl() {
+    if [[ -n "${PLASMAZONESCTL:-}" ]]; then
+        if [[ -f "$PLASMAZONESCTL" && -x "$PLASMAZONESCTL" ]]; then
+            printf '%s\n' "$PLASMAZONESCTL"
+            return 0
         fi
-    elif command -v qdbus6 &>/dev/null; then
-        # Fallback only — see the busctl rationale above re: the Qt 6.11+ crash.
-        qdbus6 org.phosphor_works.Placement /org/phosphor_works/Placement org.phosphor_works.Placement.Control.generateSupportReport "$SINCE_MINUTES"
-    elif command -v qdbus &>/dev/null; then
-        qdbus org.phosphor_works.Placement /org/phosphor_works/Placement org.phosphor_works.Placement.Control.generateSupportReport "$SINCE_MINUTES"
-    else
-        echo "Error: No D-Bus CLI tool found (busctl, qdbus6, or qdbus required)" >&2
-        exit 1
+        echo "Error: PLASMAZONESCTL points to '$PLASMAZONESCTL', which is not an executable file." >&2
+        return 1
     fi
+
+    local script_dir sibling real_script real_dir real_sibling
+    script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+    sibling="$script_dir/plasmazonesctl"
+    if [[ -f "$sibling" && -x "$sibling" ]]; then
+        printf '%s\n' "$sibling"
+        return 0
+    fi
+
+    if command -v readlink &>/dev/null && real_script=$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null); then
+        real_dir=$(dirname -- "$real_script")
+        if [[ "$real_dir" != "$script_dir" ]]; then
+            real_sibling="$real_dir/plasmazonesctl"
+            if [[ -f "$real_sibling" && -x "$real_sibling" ]]; then
+                printf '%s\n' "$real_sibling"
+                return 0
+            fi
+        fi
+    fi
+
+    if command -v plasmazonesctl &>/dev/null; then
+        command -v plasmazonesctl
+        return 0
+    fi
+
+    echo "Error: plasmazonesctl was not found next to $(basename "$0") or in PATH." >&2
+    echo "Install PlasmaZones or set PLASMAZONESCTL to the plasmazonesctl binary." >&2
+    return 1
 }
 
-REPORT=$(call_dbus) || {
-    echo "Error: Could not connect to PlasmaZones daemon." >&2
-    echo "Make sure plasmazonesd is running." >&2
-    exit 1
+PLASMAZONESCTL_BIN=$(resolve_plasmazonesctl) || exit 1
+
+fetch_daemon_report() {
+    local report status=0
+    # Non-local so the subshell EXIT trap still sees it after return under set -u.
+    REPORT_ERR_FILE=$(mktemp "${TMPDIR:-/tmp}/plasmazones-report-err.XXXXXXXXXX")
+    trap 'rm -f "${REPORT_ERR_FILE:-}"' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    # 120s matches DaemonTarget::report's schema timeout (the daemon collects
+    # multiple journalctl windows, each bounded at 12s). Passing --timeout
+    # explicitly applies the same budget to the initial schema handshake too.
+    if report=$("$PLASMAZONESCTL_BIN" daemon report "$SINCE_MINUTES" --timeout 120 2>"$REPORT_ERR_FILE"); then
+        rm -f "$REPORT_ERR_FILE"
+        printf '%s' "$report"
+        return 0
+    else
+        status=$?
+    fi
+    local err_msg=""
+    if [[ -s "$REPORT_ERR_FILE" ]]; then
+        err_msg=$(cat "$REPORT_ERR_FILE")
+    fi
+    rm -f "$REPORT_ERR_FILE"
+    if [[ $status -eq 3 ]]; then
+        echo "Error: Could not connect to PlasmaZones daemon." >&2
+        echo "Make sure plasmazonesd is running." >&2
+    elif [[ $status -eq 4 ]]; then
+        echo "Error: Timed out waiting for PlasmaZones daemon to generate the support report." >&2
+    else
+        echo "Error: Failed to collect support report from PlasmaZones daemon (exit $status)." >&2
+    fi
+    if [[ -n "$err_msg" ]]; then
+        echo "$err_msg" >&2
+    fi
+    return "$status"
 }
+
+REPORT=$(fetch_daemon_report) || exit 1
 
 if [[ -z "$REPORT" ]]; then
     echo "Error: Empty report returned from daemon." >&2

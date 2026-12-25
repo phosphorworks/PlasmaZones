@@ -109,14 +109,34 @@ bool DaemonIpcServer::start(PhosphorEngineRuntime::EngineRuntime* runtime)
 
     // Connect before constructing PlacementIpcHost so routers stop and unlink
     // sockets before the host closes targets during EngineRuntime teardown.
-    m_servicesClosingConnection = connect(runtime, &PhosphorEngineRuntime::EngineRuntime::servicesClosing, this,
-                                          &DaemonIpcServer::stop, Qt::DirectConnection);
+    m_servicesClosingConnection = connect(
+        runtime, &PhosphorEngineRuntime::EngineRuntime::servicesClosing, this,
+        [this]() {
+            stop();
+        },
+        Qt::DirectConnection);
+
+    const quint64 generation = ++m_generation;
 
     PhosphorPlacementIpc::HostOptions hostOptions;
     hostOptions.mode = PhosphorPlacementIpc::HostOptions::Mode::ExternalBridge;
     hostOptions.hostName = m_options.hostName;
     hostOptions.hostVersion =
         m_options.hostVersion.isEmpty() ? QCoreApplication::applicationVersion() : m_options.hostVersion;
+    if (m_options.quit) {
+        hostOptions.quit = [self = QPointer<DaemonIpcServer>(this), generation, quit = m_options.quit]() {
+            if (!self || self->m_generation != generation) {
+                return;
+            }
+            // Flush pending replies (including daemon.quit's own response) before
+            // handing shutdown to the host callback.
+            self->stop(PhosphorIpc::IpcRouter::StopMode::Flush);
+            quit();
+        };
+    }
+    if (m_options.supportReport) {
+        hostOptions.supportReport = m_options.supportReport;
+    }
 
     m_host = std::make_unique<PhosphorPlacementIpc::PlacementIpcHost>(runtime, std::move(hostOptions));
     m_host->setSessionLocked(m_locked);
@@ -144,19 +164,29 @@ bool DaemonIpcServer::start(PhosphorEngineRuntime::EngineRuntime* runtime)
 
 void DaemonIpcServer::stop()
 {
+    stop(PhosphorIpc::IpcRouter::StopMode::Abort);
+}
+
+void DaemonIpcServer::stop(PhosphorIpc::IpcRouter::StopMode mode, int flushTimeoutMs)
+{
+    ++m_generation;
+
     if (m_servicesClosingConnection) {
         QObject::disconnect(m_servicesClosingConnection);
         m_servicesClosingConnection = {};
     }
 
+    if (m_host) {
+        // Unregister while routers are still open so releaseAll() can write
+        // UNAVAILABLE error frames and unregisterTarget() can close subscriptions
+        // before StopMode::Flush drains pending writes.
+        m_host->unregister();
+    }
     if (m_appRouter) {
-        m_appRouter->stop();
+        m_appRouter->stop(mode, flushTimeoutMs);
     }
     if (m_roleRouter) {
-        m_roleRouter->stop();
-    }
-    if (m_host) {
-        m_host->unregister();
+        m_roleRouter->stop(mode, flushTimeoutMs);
     }
 
     m_appRouter.reset();

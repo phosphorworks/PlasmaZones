@@ -24,6 +24,9 @@ if [ ! -r "$NEST/env.sh" ]; then
     echo "no nested session state at $NEST/env.sh; start run-nested.sh first" >&2
     exit 1
 fi
+# Clear any host IPC socket overrides before sourcing env.sh so plasmazonesctl
+# can never reach the user's real desktop daemon.
+unset PLASMAZONES_SOCKET PLASMAZONESD_SOCKET PHOSPHOR_PLACEMENT_SOCKET PHOSPHOR_SOCKET
 . "$NEST/env.sh"
 
 # env.sh is written just before kwin_wayland starts, so on a fast follow-up
@@ -39,60 +42,158 @@ if [ ! -S "$SOCK" ]; then
     exit 1
 fi
 
-# Hold D-Bus activation off from here until this script's daemon owns the
-# name. Between evicting the owner and the new daemon's registration the name
-# is unowned (the daemon waits for KWin before it registers), and any effect
-# call in that gap would activate the session's activation shim, whose daemon
-# can take the name first; this one would then exit "Already running" while
-# daemon.pid and daemon.log describe it. The shim refuses while this exists.
-touch "$NEST/activation-blocked"
-trap 'rm -f "$NEST/activation-blocked"' EXIT
+BUILD="${PZ_NESTED_BUILD:-build}"
 
-# A leftover daemon from a previous nested run is invisible to the bus
-# check below (its bus died with the old session); kill it by pid first,
-# identity-gated so a recycled pid cannot hit an unrelated process.
-if [ -f "$NEST/daemon.pid" ]; then
-    OLDPID=$(cat "$NEST/daemon.pid")
-    # Bus address, not comm alone: comm only proves the pid is A
-    # plasmazonesd, and after a pid recycle that can be the user's real
-    # host-session daemon. A nested daemon always runs on a dbus-run-session
-    # bus under /tmp/dbus-, which the login bus never does; older dbus binds
-    # that as an abstract socket, so both address forms are accepted.
-    if [ "$(cat "/proc/$OLDPID/comm" 2>/dev/null)" = "plasmazonesd" ] \
-        && grep -qszE '^DBUS_SESSION_BUS_ADDRESS=unix:(path|abstract)=/tmp/dbus-' "/proc/$OLDPID/environ"; then
-        kill "$OLDPID" 2>/dev/null || true
+resolve_plasmazonesctl() {
+    if [ -n "${PLASMAZONESCTL:-}" ]; then
+        if [ -f "$PLASMAZONESCTL" ] && [ -x "$PLASMAZONESCTL" ]; then
+            printf '%s\n' "$PLASMAZONESCTL"
+            return 0
+        fi
+        echo "PLASMAZONESCTL points to '$PLASMAZONESCTL', which is not an executable file." >&2
+        return 1
     fi
-    rm -f "$NEST/daemon.pid"
-fi
-BUSPID=$(dbus-send --session --print-reply --dest=org.freedesktop.DBus / \
-    org.freedesktop.DBus.GetConnectionUnixProcessID string:org.phosphor_works.Placement 2>/dev/null \
-    | awk '/uint32/{print $2}') || true
-if [ -n "${BUSPID:-}" ]; then
-    kill "$BUSPID" 2>/dev/null || true
-    # Bounded poll rather than a fixed sleep: a fixed wait is simultaneously
-    # too long for the common case (the daemon is gone in well under a second)
-    # and too short for a loaded machine, where the name is still owned when
-    # the new daemon starts and the run silently answers from the old one.
+    local build_ctl="$PZ_NESTED_REPO/$BUILD/bin/plasmazonesctl"
+    if [ -f "$build_ctl" ] && [ -x "$build_ctl" ]; then
+        printf '%s\n' "$build_ctl"
+        return 0
+    fi
+    local sibling_ctl
+    sibling_ctl="$(cd -- "$(dirname -- "$0")" && pwd)/plasmazonesctl"
+    if [ -f "$sibling_ctl" ] && [ -x "$sibling_ctl" ]; then
+        printf '%s\n' "$sibling_ctl"
+        return 0
+    fi
+    if command -v plasmazonesctl >/dev/null 2>&1; then
+        command -v plasmazonesctl
+        return 0
+    fi
+    echo "plasmazonesctl was not found at $build_ctl or on PATH. Build plasmazonesctl or set PLASMAZONESCTL." >&2
+    return 1
+}
+
+PLASMAZONESCTL_BIN=$(resolve_plasmazonesctl)
+PZ_SOCK="$XDG_RUNTIME_DIR/plasmazones-$WAYLAND_DISPLAY.sock"
+ROLE_SOCK="$XDG_RUNTIME_DIR/phosphor-placement-$WAYLAND_DISPLAY.sock"
+
+# Strip LD_PRELOAD (for example regression twinoutputs, which links QtGui) and
+# socket override variables whenever invoking plasmazonesctl.
+run_ctl() {
+    env -u LD_PRELOAD -u PLASMAZONES_SOCKET -u PLASMAZONESD_SOCKET \
+        -u PHOSPHOR_PLACEMENT_SOCKET -u PHOSPHOR_SOCKET "$PLASMAZONESCTL_BIN" "$@"
+}
+
+# Identity-gated check: only ever signal a plasmazonesd bound to a nested
+# dbus-run-session bus under /tmp/dbus-, never the user's real desktop daemon.
+is_nested_daemon_pid() {
+    local pid="$1"
+    case "$pid" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    [ -d "/proc/$pid" ] \
+        && [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = "plasmazonesd" ] \
+        && grep -qszE '^DBUS_SESSION_BUS_ADDRESS=unix:(path|abstract)=/tmp/dbus-' "/proc/$pid/environ" 2>/dev/null
+}
+
+is_this_session_daemon_pid() {
+    local pid="$1" peer_bus
+    is_nested_daemon_pid "$pid" || return 1
+    peer_bus=$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null \
+        | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p' | head -n1) || true
+    [ -n "$peer_bus" ] && [ "$peer_bus" = "${DBUS_SESSION_BUS_ADDRESS:-}" ]
+}
+
+stop_nested_pid() {
+    local pid="$1"
+    is_nested_daemon_pid "$pid" || return 0
+    kill "$pid" 2>/dev/null || true
     for _ in $(seq 1 25); do
-        [ -d "/proc/$BUSPID" ] || break
+        [ -d "/proc/$pid" ] || return 0
         sleep 0.2
     done
-    if [ -d "/proc/$BUSPID" ]; then
-        kill -9 "$BUSPID" 2>/dev/null || true
-        # SIGKILL is not synchronous either; give the bus time to notice the
-        # peer drop and release the name before we claim it.
+    if is_nested_daemon_pid "$pid"; then
+        kill -9 "$pid" 2>/dev/null || true
         for _ in $(seq 1 10); do
-            [ -d "/proc/$BUSPID" ] || break
+            [ -d "/proc/$pid" ] || break
             sleep 0.2
         done
     fi
+}
+
+# Hold D-Bus activation off from here until this script's daemon is up.
+# Between evicting the incumbent and the new daemon's registration, any effect
+# call would activate the session's activation shim, whose daemon can take the
+# session first; this one would then exit "Already running" while daemon.pid
+# and daemon.log describe it. The shim refuses while this exists.
+touch "$NEST/activation-blocked"
+trap 'rm -f "$NEST/activation-blocked"' EXIT
+
+OLDPID=""
+if [ -f "$NEST/daemon.pid" ]; then
+    OLDPID=$(cat "$NEST/daemon.pid" 2>/dev/null || true)
+    rm -f "$NEST/daemon.pid"
 fi
+
+SESSION_PIDS=()
+if [ -n "$OLDPID" ] && is_nested_daemon_pid "$OLDPID"; then
+    SESSION_PIDS+=("$OLDPID")
+fi
+for pid in $(pgrep -x plasmazonesd 2>/dev/null || true); do
+    if is_this_session_daemon_pid "$pid" && [ "$pid" != "$OLDPID" ]; then
+        SESSION_PIDS+=("$pid")
+    fi
+done
+
+session_daemons_alive() {
+    local p
+    for p in "${SESSION_PIDS[@]}"; do
+        if is_nested_daemon_pid "$p"; then
+            return 0
+        fi
+    done
+    for p in $(pgrep -x plasmazonesd 2>/dev/null || true); do
+        if is_this_session_daemon_pid "$p"; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Ask any live daemon in this nested session to quit cleanly over its IPC
+# socket first. Gate the wait on a successful quit call so stale sockets fail
+# fast, and wait until both sockets and daemon processes finish exiting.
+for existing_sock in "$PZ_SOCK" "$ROLE_SOCK"; do
+    if [ -S "$existing_sock" ] && run_ctl --socket "$existing_sock" daemon quit >/dev/null 2>&1; then
+        for _ in $(seq 1 25); do
+            if [ ! -S "$PZ_SOCK" ] && [ ! -S "$ROLE_SOCK" ] && ! session_daemons_alive; then
+                break
+            fi
+            sleep 0.2
+        done
+        break
+    fi
+done
+
+# A leftover or wedged daemon from this or an earlier nested run may still be alive.
+# For example, its bus may have died or it may have hung before binding IPC.
+# Stop it by identity-gated pid.
+if [ -n "$OLDPID" ]; then
+    stop_nested_pid "$OLDPID"
+fi
+
+# Stop any remaining plasmazonesd attached to THIS nested session's bus (for
+# example an activation-shim daemon that raced daemon.pid).
+for pid in $(pgrep -x plasmazonesd 2>/dev/null || true); do
+    if is_this_session_daemon_pid "$pid"; then
+        stop_nested_pid "$pid"
+    fi
+done
 
 # Reap daemons stranded on a DEAD nested bus. run-nested.sh now shadows the
 # D-Bus service file so activation starts the build-tree daemon in-session
 # rather than the installed one on the host, but a session started before that
 # fix — or killed hard enough to orphan its activation — leaves one behind.
-# They are invisible to the bus check above (their own bus is gone), they
+# They are invisible to the session check above (their own bus is gone), they
 # accumulate across runs, and once several are competing the eviction here
 # starts losing the race and a run silently answers with the HOST's screens.
 #
@@ -106,7 +207,6 @@ fi
 # user's real session daemon carries the login bus address and is never
 # matched.
 for pid in $(pgrep -x plasmazonesd 2>/dev/null || true); do
-    [ "$pid" = "${BUSPID:-}" ] && continue
     peer_bus=$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null \
         | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p') || true
     case "$peer_bus" in
@@ -125,7 +225,6 @@ for pid in $(pgrep -x plasmazonesd 2>/dev/null || true); do
             ;;
     esac
 done
-BUILD="${PZ_NESTED_BUILD:-build}"
 # Truncated first, then appended to, the way the activation shim writes it. A
 # daemon the bus activated just before the block above can still hold this
 # file open, and with one writer in append mode and one writing from offset 0
@@ -142,39 +241,28 @@ SESSION_DISPLAY="$WAYLAND_DISPLAY"
 use_private_environment "$NEST/home"
 export DBUS_SESSION_BUS_ADDRESS="$SESSION_BUS" WAYLAND_DISPLAY="$SESSION_DISPLAY"
 nohup "$PZ_NESTED_REPO/$BUILD/bin/plasmazonesd" >> "$NEST/daemon.log" 2>&1 &
-echo $! > "$NEST/daemon.pid"
+DAEMON_PID=$!
+echo "$DAEMON_PID" > "$NEST/daemon.pid"
 
-# "Up" means it OWNS the bus name, not merely that the pid exists — a
-# daemon that started but failed to claim org.phosphor_works.Placement (or died into a
-# zombie) would otherwise print success while every later qdbus6 call
-# answers from nothing.
+# "Up" means placement IPC is bound and answers placement.status with running=true.
+# Checking the pid alone is not enough. A daemon that failed to initialize or became
+# a zombie would still print success while later plasmazonesctl calls fail.
 up=""
 for _ in $(seq 1 30); do
-    OWNER=$(dbus-send --session --print-reply --dest=org.freedesktop.DBus / \
-        org.freedesktop.DBus.GetNameOwner string:org.phosphor_works.Placement 2>/dev/null | awk '/string/{print $2}') || true
-    if [ -n "${OWNER:-}" ]; then
+    if [ -S "$PZ_SOCK" ] \
+        && run_ctl --socket "$PZ_SOCK" placement status --field running 2>/dev/null | grep -qx 'true'; then
         up=1
         break
     fi
+    kill -0 "$DAEMON_PID" 2>/dev/null || break
     sleep 0.2
 done
 if [ -n "$up" ]; then
-    echo "daemon up (pid $(cat "$NEST/daemon.pid"), owns org.phosphor_works.Placement); screens:"
-    # The screen dump is a convenience, so a missing qdbus6 must not fail a
-    # run that is otherwise healthy: the bus-name check above has ALREADY
-    # established the daemon is up, and exiting non-zero here would report a
-    # working session as a failure. Distros ship this binary under three
-    # different names.
-    if command -v qdbus6 >/dev/null 2>&1; then
-        qdbus6 org.phosphor_works.Placement /org/phosphor_works/Placement org.phosphor_works.Placement.Screen.getPhysicalScreens
-    elif command -v qdbus-qt6 >/dev/null 2>&1; then
-        qdbus-qt6 org.phosphor_works.Placement /org/phosphor_works/Placement org.phosphor_works.Placement.Screen.getPhysicalScreens
-    elif command -v qdbus >/dev/null 2>&1; then
-        qdbus org.phosphor_works.Placement /org/phosphor_works/Placement org.phosphor_works.Placement.Screen.getPhysicalScreens
-    else
-        echo "  (no qdbus6/qdbus-qt6/qdbus on PATH; skipping the screen dump)"
-    fi
+    echo "daemon up (pid $(cat "$NEST/daemon.pid"), socket $PZ_SOCK); screens:"
+    # Compact single-line JSON so callers piping `daemon.sh | tail -1` receive
+    # the full screens array rather than a trailing closing bracket.
+    run_ctl --socket "$PZ_SOCK" screens list --compact || true
 else
-    echo "daemon FAILED to claim org.phosphor_works.Placement; see $NEST/daemon.log" >&2
+    echo "daemon FAILED to open placement IPC socket $PZ_SOCK. See $NEST/daemon.log." >&2
     exit 1
 fi

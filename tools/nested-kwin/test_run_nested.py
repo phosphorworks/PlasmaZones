@@ -120,6 +120,10 @@ class NestedBusEnvironment(unittest.TestCase):
             "DBUS_SESSION_BUS_ADDRESS": f"unix:path={self.runtime}/bus",
             "DBUS_SYSTEM_BUS_ADDRESS": f"unix:path={self.runtime}/system_bus_socket",
             "AFTERGLOW_SOCKET": str(self.runtime / "afterglow-wayland-user.sock"),
+            "PLASMAZONES_SOCKET": str(self.runtime / "plasmazones-wayland-user.sock"),
+            "PLASMAZONESD_SOCKET": str(self.runtime / "plasmazonesd-wayland-user.sock"),
+            "PHOSPHOR_PLACEMENT_SOCKET": str(self.runtime / "phosphor-placement-wayland-user.sock"),
+            "PHOSPHOR_SOCKET": str(self.runtime / "phosphor-wayland-user.sock"),
             "AFTERGLOW_PANE_ID": "7",
             "AFTERGLOW_SESSION": "work",
             "SSH_AUTH_SOCK": str(self.runtime / "ssh-agent.socket"),
@@ -157,7 +161,8 @@ class NestedBusEnvironment(unittest.TestCase):
             for name in ("XDG_DATA_DIRS", "XDG_CONFIG_DIRS"):
                 self.assertNotIn(str(self.home), env.get(name, ""), name)
             for name in ("DISPLAY", "XAUTHORITY", "DBUS_SYSTEM_BUS_ADDRESS", "AFTERGLOW_SOCKET", "AFTERGLOW_PANE_ID",
-                         "AFTERGLOW_SESSION", "SSH_AUTH_SOCK", "AT_SPI_BUS_ADDRESS", "KITTY_LISTEN_ON"):
+                         "AFTERGLOW_SESSION", "SSH_AUTH_SOCK", "AT_SPI_BUS_ADDRESS", "KITTY_LISTEN_ON",
+                         "PLASMAZONES_SOCKET", "PLASMAZONESD_SOCKET", "PHOSPHOR_PLACEMENT_SOCKET", "PHOSPHOR_SOCKET"):
                 self.assertFalse(env.get(name), (name, env.get(name)))
             self.assertNotEqual(env.get("DBUS_SESSION_BUS_ADDRESS"), self.env["DBUS_SESSION_BUS_ADDRESS"])
             for name, value in env.items():
@@ -187,6 +192,10 @@ class NestedBusEnvironment(unittest.TestCase):
         self.assertIn(f"export XDG_RUNTIME_DIR='{self.nest}/run'", env_sh)
         self.assertIn(f"export PZ_NESTED_HOST_RUNTIME_DIR='{self.runtime}'", env_sh)
         self.assertIn("export WAYLAND_DISPLAY='pznested'", env_sh)
+        self.assertIn(
+            "unset QT_WAYLAND_RECONNECT PLASMAZONES_SOCKET PLASMAZONESD_SOCKET PHOSPHOR_PLACEMENT_SOCKET PHOSPHOR_SOCKET",
+            env_sh,
+        )
 
     def test_a_shell_that_sourced_env_sh_starts_the_session_again(self):
         self.run_session()
@@ -205,6 +214,10 @@ class PrivateEnvironmentHelper(unittest.TestCase):
     def test_the_helper_keeps_no_session_variable(self):
         env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": "/home/user", "WAYLAND_DISPLAY": "wayland-0",
                "DISPLAY": ":0", "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus",
+               "PLASMAZONES_SOCKET": "/run/user/1000/plasmazones-wayland-0.sock",
+               "PLASMAZONESD_SOCKET": "/run/user/1000/plasmazonesd-wayland-0.sock",
+               "PHOSPHOR_PLACEMENT_SOCKET": "/run/user/1000/phosphor-placement-wayland-0.sock",
+               "PHOSPHOR_SOCKET": "/run/user/1000/phosphor-wayland-0.sock",
                "AFTERGLOW_SOCKET": "/run/user/1000/a.sock", "KITTY_PID": "1", "KONSOLE_DBUS_SESSION": "/S",
                "VSCODE_IPC_HOOK_CLI": "/run/v", "SSH_AUTH_SOCK": "/run/ssh", "LANG": "C.UTF-8"}
         # Without compgen, as in a bash built without completion (Nix's). Such a bash has no compgen to turn off.
@@ -215,7 +228,8 @@ class PrivateEnvironmentHelper(unittest.TestCase):
         self.assertEqual(result["HOME"], "/nest/home")
         self.assertEqual((result["PATH"], result["LANG"]), (env["PATH"], "C.UTF-8"))
         for name in ("WAYLAND_DISPLAY", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "AFTERGLOW_SOCKET", "KITTY_PID",
-                     "KONSOLE_DBUS_SESSION", "VSCODE_IPC_HOOK_CLI", "SSH_AUTH_SOCK"):
+                     "KONSOLE_DBUS_SESSION", "VSCODE_IPC_HOOK_CLI", "SSH_AUTH_SOCK", "PLASMAZONES_SOCKET",
+                     "PLASMAZONESD_SOCKET", "PHOSPHOR_PLACEMENT_SOCKET", "PHOSPHOR_SOCKET"):
             self.assertNotIn(name, result)
 
     def test_search_paths_in_the_home_go(self):

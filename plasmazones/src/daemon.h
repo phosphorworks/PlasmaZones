@@ -16,6 +16,7 @@
 
 #include <PhosphorAnimation/QtQuickClockManager.h>
 
+#include <QFuture>
 #include <QObject>
 #include <QString>
 #include <QTimer>
@@ -73,6 +74,10 @@ private:
     /// The runtime's stop() reached the point where nothing may reach it from
     /// the bus any more: the shortcut grabs are gone, no service is detached yet.
     void withdrawFromBus();
+    /// Handle a graceful quit request received over placement IPC.
+    void requestQuit();
+    /// Collect a main-thread snapshot and build the redacted support report off-thread.
+    [[nodiscard]] QFuture<QString> generateSupportReport(int sinceMinutes) const;
 
     // ─── plasma-workspace gate (plasmaworkspace.cpp) ─────────────────────────
     /// Async query of systemd's user bus for `plasma-workspace.target` state.
