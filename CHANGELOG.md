@@ -50,6 +50,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and position. The next window of the app took that record, also after a reboot, and opened floating at that size. Now
   the record restores only the pop-out itself. A float of a "Float this app" rule also restores only the windows that
   the rule matches. ([#251](https://github.com/phosphorworks/PlasmaZones/issues/251))
+- **Autotiling no longer crashes when a screen goes away**: a monitor that was unplugged while the daemon laid out all
+  screens, for example just after a change of the settings, could crash the daemon.
+- **A rule on the number of tiled windows is right for a hidden desktop**: it now counts the windows of the desktop that
+  it decides about. Earlier, it counted those of the desktop in view, so the mode or the algorithm could be wrong.
 - **A build from source gets past a short network fault**: the configure tries the download of CPM.cmake again, and the
   fetch script (`-DPHOSPHOR_DEPS_FETCH=<dir>`) does the same for each archive. Each makes three tries at most. A 404 or
   a wrong hash still stops it at once.
