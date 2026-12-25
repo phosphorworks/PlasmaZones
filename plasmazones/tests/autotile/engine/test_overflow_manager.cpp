@@ -315,34 +315,6 @@ private Q_SLOTS:
         QVERIFY(screen2.contains(kWin1));
     }
 
-    void testClearForRemovedScreens()
-    {
-        OverflowManager mgr;
-        mgr.markOverflow(kWin1, kScreen1);
-        mgr.markOverflow(kWin2, kScreen1);
-        mgr.markOverflow(kWin3, kScreen2);
-
-        // Only Screen2 remains active
-        mgr.clearForRemovedScreens({kScreen2});
-
-        QVERIFY(!mgr.isOverflow(kWin1));
-        QVERIFY(!mgr.isOverflow(kWin2));
-        QVERIFY(mgr.isOverflow(kWin3));
-    }
-
-    void testClearForRemovedScreens_allActive()
-    {
-        OverflowManager mgr;
-        mgr.markOverflow(kWin1, kScreen1);
-        mgr.markOverflow(kWin2, kScreen2);
-
-        // Both screens active — nothing should be removed
-        mgr.clearForRemovedScreens({kScreen1, kScreen2});
-
-        QVERIFY(mgr.isOverflow(kWin1));
-        QVERIFY(mgr.isOverflow(kWin2));
-    }
-
     void testClearOverflow_unknownWindow()
     {
         OverflowManager mgr;

@@ -240,7 +240,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
             </arg>
         </method>
         <method name="getScreenStates">
-            <annotation name="org.gtk.GDBus.DocString" value="Return current mode, layout, algorithm, and scrolling template for all screens as a JSON array: one object per screen with screenId, virtualDesktop, activity, mode (0=Snapping, 1=Autotile, 2=Scrolling), layoutId, layoutName, layoutIdExplicit, snappingLayoutId, algorithmId, algorithmName, algorithmIdExplicit, scrollingTemplateId, scrollingTemplateName, scrollingTemplateExplicit, activeScrollingTemplateId, and tiledWindowCount when a tiling engine runs on the screen. layoutId and algorithmId are the RESOLVED values (cascade and default fallbacks included; layoutId is empty for a Scrolling context); the *Explicit booleans say whether this exact screen/desktop/activity tuple pins the field itself, so a caller can tell an inherited value from an assigned one. scrollingTemplateId reads the stored entry field, so a template preserved across a mode toggle is reported even while another mode runs. That raw read also means it does NOT include the configured default-template fallback that getScrollingTemplateLayout applies, which is deliberate: scrollingTemplateId reports what the context stores. activeScrollingTemplateId is the template the strip runs: the resolved value, with the default template in force when the context names none, and empty when the screen does not scroll or runs no template. snappingLayoutId is the same raw read for the snapping slot, carried because the resolved layoutId cannot distinguish the explicit no-layout opt-out (the reserved word &quot;none&quot;, which resolves to no layout) from an unassigned context with no default in force. algorithmId can likewise carry the reserved word &quot;none&quot; (the explicit no-algorithm opt-out); algorithmName is empty for it. tiledWindowCount is the live window count of the tiling state running on the screen, present only while autotile or scrolling runs there and absent otherwise, which is the value a TiledWindowCount rule condition is judged against."/>
+            <annotation name="org.gtk.GDBus.DocString" value="Return current mode, layout, algorithm, and scrolling template for all screens as a JSON array: one object per screen with screenId, virtualDesktop, activity, mode (0=Snapping, 1=Autotile, 2=Scrolling, -1=the user turned the placement off there), assignedMode (the mode of the assignment, which runs when the placement is on, never -1), layoutId, layoutName, layoutIdExplicit, snappingLayoutId, algorithmId, algorithmName, algorithmIdExplicit, scrollingTemplateId, scrollingTemplateName, scrollingTemplateExplicit, activeScrollingTemplateId, and tiledWindowCount when a tiling engine runs on the screen. layoutId and algorithmId are the RESOLVED values (cascade and default fallbacks included; layoutId is empty for a Scrolling context); the *Explicit booleans say whether this exact screen/desktop/activity tuple pins the field itself, so a caller can tell an inherited value from an assigned one. scrollingTemplateId reads the stored entry field, so a template preserved across a mode toggle is reported even while another mode runs. That raw read also means it does NOT include the configured default-template fallback that getScrollingTemplateLayout applies, which is deliberate: scrollingTemplateId reports what the context stores. activeScrollingTemplateId is the template the strip runs: the resolved value, with the default template in force when the context names none, and empty when the screen does not scroll or runs no template. snappingLayoutId is the same raw read for the snapping slot, carried because the resolved layoutId cannot distinguish the explicit no-layout opt-out (the reserved word &quot;none&quot;, which resolves to no layout) from an unassigned context with no default in force. algorithmId can likewise carry the reserved word &quot;none&quot; (the explicit no-algorithm opt-out); algorithmName is empty for it. tiledWindowCount is the live window count of the tiling state running on the screen, present only while autotile or scrolling runs there and absent otherwise, which is the value a TiledWindowCount rule condition is judged against."/>
             <arg name="statesJson" type="s" direction="out">
                 <annotation name="org.gtk.GDBus.DocString" value="JSON array of per-screen state objects."/>
             </arg>
@@ -331,7 +331,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
             </arg>
         </method>
         <method name="getModeForScreenDesktop">
-            <annotation name="org.gtk.GDBus.DocString" value="Get the current mode (0=Snapping, 1=Autotile, 2=Scrolling) for a screen/desktop, resolved under the current activity, so an assignment or a session-only layout switch on that activity counts."/>
+            <annotation name="org.gtk.GDBus.DocString" value="Get the current mode (0=Snapping, 1=Autotile, 2=Scrolling, -1=the user turned the placement off there) for a screen/desktop, resolved under the current activity, so an assignment or a session-only layout switch on that activity counts."/>
             <arg name="screenId" type="s" direction="in"/>
             <arg name="virtualDesktop" type="i" direction="in"/>
             <arg name="mode" type="i" direction="out"/>
@@ -643,6 +643,27 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 <annotation name="org.gtk.GDBus.DocString" value="Tiling algorithm ID, the reserved word &quot;none&quot; for the explicit no-algorithm opt-out (the context stays in autotile mode but nothing tiles there), or empty = unset (the context inherits the default algorithm)."/>
             </arg>
         </method>
+        <method name="chooseMode">
+            <annotation name="org.gtk.GDBus.DocString" value="Give one desktop the mode that the user picks, and turn the placement on there, also when the desktop has the mode already. Only the entries that turn off this desktop go. A mode that is off for all screens, for the whole screen or for the activity stays off, and nothing changes then. The mode and the entries are one write. When the desktop or the screen has an assignment for the current activity, the choice is for that activity."/>
+            <arg name="screenId" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Screen ID."/>
+            </arg>
+            <arg name="virtualDesktop" type="i" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Virtual desktop index (1-based)."/>
+            </arg>
+            <arg name="activity" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="KDE Activity ID (empty = all activities)."/>
+            </arg>
+            <arg name="mode" type="i" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="Mode (0=Snapping, 1=Autotile, 2=Scrolling)."/>
+            </arg>
+            <arg name="layoutId" type="s" direction="in">
+                <annotation name="org.gtk.GDBus.DocString" value="The layout, the algorithm or the template for the mode, or the reserved word &quot;none&quot;. Empty = the desktop keeps the one that it has."/>
+            </arg>
+            <arg name="fault" type="s" direction="out">
+                <annotation name="org.gtk.GDBus.DocString" value="Empty when the desktop has the mode. Else the reason: wrong_value (an empty screen, a desktop below 1, or no such mode or layout), mode_off (the mode is off for all screens), screen_off (the mode is off for the whole screen), activity_off (the mode is off for the activity on this screen), mode_rule (a rule, or an assignment of each part of a split monitor, sets another mode) or not_saved (the file cannot be written)."/>
+            </arg>
+        </method>
         <method name="setSaveBatchMode">
             <annotation name="org.gtk.GDBus.DocString" value="Suppress screenLayoutChanged signals while the settings app replays a batch of assignment mutations during save. Always paired: setSaveBatchMode(true) before the batch, setSaveBatchMode(false) after. applyAssignmentChanges also releases the suppression itself, before its empty-batch check, so a client that dies mid-batch cannot mute the signal for the rest of the daemon's life."/>
             <arg name="enabled" type="b" direction="in">
@@ -740,7 +761,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
             </arg>
         </signal>
         <signal name="screenLayoutChanged">
-            <annotation name="org.gtk.GDBus.DocString" value="Emitted when a screen's layout assignment changes."/>
+            <annotation name="org.gtk.GDBus.DocString" value="Emitted when the layout or the mode of a desktop of a screen changes, or when its placement goes on or off. It also comes for a desktop that is not on screen, and after an edit of a rule. A desktop can have an assignment of its own, so read the state of the desktops that you show again."/>
             <arg name="screenId" type="s">
                 <annotation name="org.gtk.GDBus.DocString" value="Screen whose assignment changed."/>
             </arg>
@@ -748,7 +769,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 <annotation name="org.gtk.GDBus.DocString" value="The assignment id: a layout UUID, autotile:&lt;algorithmId&gt;, a scrolling id, or the reserved opt-out words &quot;none&quot; / &quot;autotile:none&quot; for a context explicitly set to use no layout or algorithm."/>
             </arg>
             <arg name="virtualDesktop" type="i">
-                <annotation name="org.gtk.GDBus.DocString" value="Virtual desktop number (0 = display default)."/>
+                <annotation name="org.gtk.GDBus.DocString" value="Virtual desktop number (0 = each desktop of the screen)."/>
             </arg>
         </signal>
         <signal name="activeLayoutForScreenChanged">

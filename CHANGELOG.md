@@ -12,6 +12,15 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **The mode is -1 where you turned the placement off**: `getScreenStates` and `getModeForScreenDesktop` of
+  `LayoutRegistry` give it. Before, they gave the mode of the assignment. `getScreenStates` has that one in the new
+  `assignedMode`.
+- **The shortcut for the next mode turns the placement on for a desktop where it is off**. Before, it only told you why
+  nothing happened. PlasmaZones then saves the mode, also with "This session only". A screen or an activity that is off
+  stays off. The shortcut tells you so, and also when a rule stops the switch. `Control.toggleAutotileForScreen` does
+  the same.
+- **`LayoutRegistry.screenLayoutChanged` comes for each desktop that changes**, also for one that is not on screen and
+  after an edit of a rule. Desktop 0 is each desktop of the screen.
 - **`LayoutRegistry` tells whether a call is saved**: `deleteLayout`, `setLayoutHidden`, `setLayoutAutoAssign` and
   `setLayoutAspectRatioClass` return a boolean. Before, they returned nothing.
 - **A build needs CMake 3.24**, not 3.23. Phosphor.Design asks for it.
@@ -51,6 +60,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`LayoutRegistry.chooseMode`** gives one desktop a mode and turns the placement on there. Its answer is empty, or it
+  tells why the desktop cannot get the mode.
 - **The service answers on two local sockets**. One has the name `phosphor-placement`, which is the same for each
   program that places windows. The other has the name `plasmazones`. Both have the targets `assignments`, `desktops`,
   `layouts`, `overlay`, `placement`, `rules`, `screens`, `settings` and `strip`.
@@ -82,6 +93,20 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Windows of an application no longer open floating after a monitor was away**. When a monitor goes away, PlasmaZones
+  floats its tiles on another one. Before, it saved such a float as one that you made. After a restart, other windows of
+  the application then floated. The same was true for a minimized window, one past the window limit and one that a rule
+  floated.
+- **A window on several desktops keeps its state on each one**. A window that floats on one desktop and has a tile on
+  another gets both back when its monitor returns. In scrolling, a float on one desktop no longer counts on the
+  next one. A window that you floated stays floating when you minimize it, visit another desktop and show it again.
+- **A screen keeps the order of its tiles when the desktop in view gets another mode**. This applies when all windows of
+  the screen are on all desktops.
+- **A desktop that gets another mode while its activity is not shown** gives its windows their new places when you show
+  the activity. Before, they kept their old positions.
+- **A save writes each change that the settings app shows as unsaved**. Before, it could skip a change of a setting that
+  belongs to another page.
+- **A monitor that goes away again while its windows return** no longer crashes the daemon.
 - **Tiling that you turn off and on again tiles each desktop**, also a desktop that is not on screen. While tiling is
   off, its windows go to their zones or free positions. Before, they kept their tile positions. This also applies to
   scrolling.

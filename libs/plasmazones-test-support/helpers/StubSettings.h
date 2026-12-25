@@ -275,6 +275,29 @@ public:
         Q_EMIT settingsChanged();
         return true;
     }
+    bool removeDisabledDesktops(const QStringList& entries, const RulesWrite& write = {}) override
+    {
+        // The lists of this stub are not rules, so there is nothing that the caller can save with them.
+        if (write) {
+            return false;
+        }
+        QList<int> changedModes;
+        for (auto it = m_disabledDesktops.begin(); it != m_disabledDesktops.end(); ++it) {
+            const auto removed = it.value().removeIf([&entries](const QString& entry) {
+                return entries.contains(entry);
+            });
+            if (removed > 0) {
+                changedModes.append(it.key());
+            }
+        }
+        for (const int mode : std::as_const(changedModes)) {
+            Q_EMIT disabledDesktopsChanged(static_cast<PhosphorZones::AssignmentEntry::Mode>(mode));
+        }
+        if (!changedModes.isEmpty()) {
+            Q_EMIT settingsChanged();
+        }
+        return true;
+    }
     bool isDesktopDisabled(PhosphorZones::AssignmentEntry::Mode mode, const QString& screenIdOrName,
                            int desktop) const override
     {
