@@ -54,9 +54,10 @@ const QString kScreenId = QStringLiteral("Acme:DisplayA:1001");
 QStringList expectedTargets()
 {
     return {
-        QStringLiteral("assignments"), QStringLiteral("desktops"),  QStringLiteral("layouts"),
-        QStringLiteral("overlay"),     QStringLiteral("placement"), QStringLiteral("rules"),
-        QStringLiteral("screens"),     QStringLiteral("settings"),  QStringLiteral("strip"),
+        QStringLiteral("assignments"), QStringLiteral("bridge"),  QStringLiteral("desktops"),
+        QStringLiteral("layouts"),     QStringLiteral("overlay"), QStringLiteral("placement"),
+        QStringLiteral("rules"),       QStringLiteral("screens"), QStringLiteral("settings"),
+        QStringLiteral("strip"),
     };
 }
 
