@@ -49,6 +49,7 @@ class FakeLayoutsTarget : public QObject, protected PhosphorIpc::IpcCallContext
 public:
     QJsonObject getResult;
     QString getErrorCode;
+    QString lastGetId;
     QString getErrorMessage;
 
     QJsonObject saveResult;
@@ -69,7 +70,7 @@ public:
 
     Q_INVOKABLE QJsonObject get(const QString& id)
     {
-        Q_UNUSED(id)
+        lastGetId = id;
         if (!getErrorCode.isEmpty()) {
             sendErrorReply(getErrorCode, getErrorMessage);
             return {};
@@ -520,6 +521,7 @@ private Q_SLOTS:
         PhosphorPlacementIpc::ScreenStateInfo modePinState;
         modePinState.screen = QStringLiteral("DP-1");
         modePinState.mode = QString(Mode::Snapping);
+        modePinState.assignedMode = modePinState.mode;
         modePinState.layoutId = defaultId;
         modePinState.snappingLayoutId = QString();
         server.assignments.stateList = {modePinState};
@@ -532,12 +534,21 @@ private Q_SLOTS:
         PhosphorPlacementIpc::ScreenStateInfo assignedState;
         assignedState.screen = QStringLiteral("DP-1");
         assignedState.mode = QString(Mode::Snapping);
+        assignedState.assignedMode = assignedState.mode;
         assignedState.layoutId = assignedId;
         assignedState.snappingLayoutId = assignedId;
         server.assignments.stateList = {assignedState};
         QCOMPARE(resolveOnce(makeAssignment(QStringLiteral("DP-1"), QString(Mode::Snapping), assignedId,
                                             QString(AssignmentSource::Saved))),
                  assignedId);
+
+        // Where the user turned the placement off, the screen keeps its assignment. The editor opens its layout.
+        assignedState.mode = QString(Mode::Off);
+        server.assignments.stateList = {assignedState};
+        auto offAssignment = makeAssignment(QStringLiteral("DP-1"), QString(Mode::Snapping), assignedId,
+                                            QString(AssignmentSource::Saved));
+        offAssignment.enabled = false;
+        QCOMPARE(resolveOnce(offAssignment), assignedId);
     }
 
     void assignLayoutToScreenOmitsDesktopAndActivity()
@@ -755,6 +766,7 @@ private Q_SLOTS:
         PhosphorPlacementIpc::ScreenStateInfo state;
         state.screen = QStringLiteral("MON-1");
         state.mode = QString(Mode::Snapping);
+        state.assignedMode = state.mode;
         state.layoutId = assignedId;
         state.snappingLayoutId = assignedId;
         server.assignments.stateList = {state};
@@ -802,6 +814,7 @@ private Q_SLOTS:
         PhosphorPlacementIpc::ScreenStateInfo state;
         state.screen = QStringLiteral("MON-2");
         state.mode = QString(Mode::Snapping);
+        state.assignedMode = state.mode;
         state.layoutId = missingId;
         state.snappingLayoutId = missingId;
         server.assignments.stateList = {state};
@@ -816,6 +829,7 @@ private Q_SLOTS:
         QTRY_VERIFY(!controller.isLoading());
         QVERIFY(!controller.layoutId().isEmpty());
         QVERIFY(controller.layoutId() != missingId);
+        QCOMPARE(server.layouts.lastGetId, missingId);
         QVERIFY(controller.hasUnsavedChanges());
     }
 

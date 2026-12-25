@@ -329,7 +329,9 @@ void IpcLayoutService::getLayoutIdForScreen(const QString& screenName, const QOb
                                          if (!screenVariants.contains(state.screen)) {
                                              continue;
                                          }
-                                         if (state.mode != Mode::Snapping || state.snappingLayoutId.isEmpty()
+                                         // The mode is "off" where the user turned the placement off. The
+                                         // assignment stays, and its layout is the one to edit.
+                                         if (state.assignedMode != Mode::Snapping || state.snappingLayoutId.isEmpty()
                                              || state.snappingLayoutId == PhosphorZones::NoSnappingLayout
                                              || PhosphorLayout::LayoutId::isAutotile(state.snappingLayoutId)) {
                                              cb(QString());

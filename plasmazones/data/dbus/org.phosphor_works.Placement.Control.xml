@@ -21,7 +21,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
             </arg>
         </method>
         <method name="toggleAutotileForScreen">
-            <annotation name="org.gtk.GDBus.DocString" value="Switch the screen between snapping and autotile, the way the mode-toggle shortcut does on that screen. It acts on the screen's current desktop and activity, brings back the layout or algorithm it had before, does not switch into a mode that is turned off, and shows the disabled notice where PlasmaZones is disabled. A scrolling screen switches to autotile."/>
+            <annotation name="org.gtk.GDBus.DocString" value="Switch the screen between snapping and autotile, the way the mode-toggle shortcut does on that screen. It acts on the screen's current desktop and activity, brings back the layout or algorithm it had before, and does not switch into a mode that is turned off for all screens. It turns the placement on for a desktop where it is off, and saves the mode then. Where the current mode is off for the screen or the activity, nothing changes and the screen shows the reason. The same is true where a rule sets another mode, except for a switch for this session only on a desktop that is on. A scrolling screen switches to autotile."/>
             <arg name="screenId" type="s" direction="in">
                 <annotation name="org.gtk.GDBus.DocString" value="Screen to toggle: a screen id or a connector name. A monitor split into virtual screens resolves to the one the cursor is in."/>
             </arg>
