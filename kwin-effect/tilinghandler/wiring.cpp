@@ -54,6 +54,9 @@ void TilingHandler::connectSignals()
                                 this, SLOT(slotFocusWindowRequested(QString)));
     transport->disconnectSignal(PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("windowsUntiledOnScreen"),
                                 this, SLOT(slotWindowsUntiledOnScreen(QString, QStringList)));
+    transport->disconnectSignal(PhosphorProtocol::Service::Interface::Tiling,
+                                QStringLiteral("windowsReleasedFromTiling"), this,
+                                SLOT(slotWindowsReleasedFromTiling(QStringList)));
     transport->disconnectSignal(PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("enabledChanged"), this,
                                 SLOT(slotEnabledChanged(bool)));
     transport->disconnectSignal(PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("managedScreensChanged"),
@@ -92,6 +95,9 @@ void TilingHandler::connectSignals()
 
     transport->connectSignal(PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("windowsUntiledOnScreen"),
                              this, SLOT(slotWindowsUntiledOnScreen(QString, QStringList)));
+
+    transport->connectSignal(PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("windowsReleasedFromTiling"),
+                             this, SLOT(slotWindowsReleasedFromTiling(QStringList)));
 
     transport->connectSignal(PhosphorProtocol::Service::Interface::Tiling, QStringLiteral("enabledChanged"), this,
                              SLOT(slotEnabledChanged(bool)));

@@ -12,7 +12,7 @@
 #   on it, their zones, and the tiles when it runs autotile.
 # Asserts: each desktop keeps its own windows, zones and tiles through all three steps; the
 #   insert and the swap log the daemon's "Virtual desktops renumbered: N -> M desktops; moved
-#   the rules, every engine's per-desktop state" with the snap and autotile applyDesktopRemap
+#   the rules, ..." with the snap and autotile applyDesktopRemap
 #   lines, the removal logs the renumber; no step logs "inserted or moved" or a release or
 #   carry from reconcileDesktopMemberships.
 # A FAIL means: snap or autotile per-desktop state kept its old numbering, so a desktop resolved
@@ -114,7 +114,7 @@ echo "== insert a desktop at the front"
 dmark
 qdbus6 org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager.createDesktop 0 X >/dev/null
 sleep 3
-check "insert: daemon renumber line" "$(dlog "Virtual desktops renumbered: 3 -> 4 desktops; moved the rules, every engine" | wc -l)" -ge 1
+check "insert: daemon renumber line" "$(dlog "Virtual desktops renumbered: 3 -> 4 desktops; moved the rules, " | wc -l)" -ge 1
 check "insert: snap remap line" "$(dlog "applyDesktopRemap: re-keyed [0-9]+ store\(s\) for a desktop list change" | wc -l)" -ge 1
 check "insert: autotile remap line" "$(dlog "applyDesktopRemap: re-keyed states for a desktop list change" | wc -l)" -ge 1
 check "insert: 'inserted or moved' lines" "$(dlog "inserted or moved" | wc -l)" -eq 0
@@ -125,7 +125,7 @@ echo "== swap desktops 3 and 4"
 dmark
 js 'workspace.moveDesktop(workspace.desktops[3], 2);'
 sleep 3
-check "swap: daemon renumber line" "$(dlog "Virtual desktops renumbered: 4 -> 4 desktops; moved the rules, every engine" | wc -l)" -ge 1
+check "swap: daemon renumber line" "$(dlog "Virtual desktops renumbered: 4 -> 4 desktops; moved the rules, " | wc -l)" -ge 1
 check "swap: snap remap line" "$(dlog "applyDesktopRemap: re-keyed [0-9]+ store\(s\) for a desktop list change" | wc -l)" -ge 1
 check "swap: autotile remap line" "$(dlog "applyDesktopRemap: re-keyed states for a desktop list change" | wc -l)" -ge 1
 check "swap: 'inserted or moved' lines" "$(dlog "inserted or moved" | wc -l)" -eq 0

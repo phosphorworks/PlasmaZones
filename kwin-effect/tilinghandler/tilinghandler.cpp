@@ -690,6 +690,7 @@ void TilingHandler::notifyWindowsAddedBatch(const QList<KWin::EffectWindow*>& wi
         }
         m_notifiedWindows.insert(windowId);
         m_notifiedWindowScreens[windowId] = screenId;
+        m_releasedInOtherContext.remove(windowId);
 
         // Existing windows use the guarded path. A window first observed while
         // the initial screen query was pending retains explicit spawn provenance.
@@ -862,6 +863,7 @@ void TilingHandler::cleanupAutotileTracking(const QString& windowId, ScrollDecis
     // marker and the pending cross-screen-restore connection (a stale one could
     // fire a spurious applyWindowGeometry).
     m_savedNotifiedForDesktopReturn.remove(windowId);
+    m_releasedInOtherContext.remove(windowId);
     m_expectedOutputMove.remove(windowId);
     if (auto pendingConn = m_pendingCrossScreenRestore.find(windowId);
         pendingConn != m_pendingCrossScreenRestore.end()) {
@@ -1198,6 +1200,7 @@ void TilingHandler::clearPerSessionDaemonState()
     m_notifiedWindowScreens.clear();
     m_scrollClipLossReported.clear();
     m_savedNotifiedForDesktopReturn.clear();
+    m_releasedInOtherContext.clear();
     // Not the desktop-move stash: its rects are the effect's own captures and
     // onDaemonReady re-sends them (F952).
     // The per-session scroll maps the serviceUnregistered teardown

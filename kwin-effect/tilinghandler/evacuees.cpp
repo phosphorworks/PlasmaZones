@@ -27,6 +27,7 @@ bool TilingHandler::trackWithoutAnnounce(KWin::EffectWindow* w, const QString& s
     // passes false would then flip to true off the stale entry.
     const bool wasFresh = m_pendingFreshWindows.remove(windowId) > 0;
     m_notifiedWindows.insert(windowId);
+    m_releasedInOtherContext.remove(windowId);
     m_notifiedWindowScreens[windowId] = screenId;
     // Save pre-autotile geometry BEFORE the daemon tiles the window.
     // Without this, a window launched directly into autotile has no saved

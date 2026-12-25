@@ -9,6 +9,7 @@
 #include <PhosphorCompositor/UntileDecisions.h>
 #include <PhosphorIdentity/VirtualScreenId.h>
 #include "handlers/dragtracker.h"
+#include "handlers/screenchangehandler.h"
 #include "plasmazoneseffect/desktopvisibility.h"
 #include "plasmazoneseffect/plasmazoneseffect.h"
 
@@ -101,6 +102,54 @@ void TilingHandler::slotWindowsUntiledOnScreen(const QString& screenId, const QS
             continue;
         }
         untileWindowOnScreen(screenId, liveId, batchOutput, dragged);
+    }
+}
+
+QString TilingHandler::contextInView(const KWin::EffectWindow* w)
+{
+    const KWin::VirtualDesktop* const desktop = desktopShownOn(w);
+    return (desktop ? desktop->id() : QString()) + QLatin1Char('|') + KWin::effects->currentActivity();
+}
+
+void TilingHandler::slotWindowsReleasedFromTiling(const QStringList& windowIds)
+{
+    // The windows of an output that goes or returns wait for the verdicts of
+    // the settle, which also keep the maximize that KWin holds for them.
+    if (!m_effect || m_effect->m_screenChangeHandler->isScreenChangeInProgress()) {
+        return;
+    }
+    for (const QString& releasedId : windowIds) {
+        KWin::EffectWindow* const w = m_effect->findWindowByInstanceId(releasedId);
+        if (!w || w->isDeleted()) {
+            continue;
+        }
+        const QString windowId = m_effect->getWindowId(w);
+        const bool inView = isOnOwnOutputCurrentDesktop(w) && w->isOnCurrentActivity();
+        if (inView && m_managedScreens.contains(m_effect->getWindowScreenId(w))) {
+            if (spansContexts(w)) {
+                m_releasedInOtherContext.insert(windowId, contextInView(w));
+            }
+            continue;
+        }
+        m_savedNotifiedForDesktopReturn.remove(windowId);
+        m_notifiedWindows.remove(windowId);
+        m_notifiedWindowScreens.remove(windowId);
+        qCInfo(lcEffect) << "Released from tiling:" << windowId << "in view:" << inView;
+        // Not only for a window that was tracked: when the last mode goes off,
+        // slotEnabledChanged has dropped the parked windows already. An offered
+        // column that stays would keep the size of the window in the next strip.
+        dropScrollCompanions(windowId);
+        // The rest is one state for all contexts of the window, and another
+        // one can still tile it. An engine ignores a second announce of a
+        // window that it holds.
+        if (spansContexts(w)) {
+            continue;
+        }
+        // The pre-tile rect stays: it is the free position of the window.
+        dropFullscreenHoldRecords(windowId);
+        releaseAllClaims(windowId, w, ScrollDecisions::ClaimScope::StripExit);
+        clearWindowTiledAllScreens(windowId);
+        dropCenteringTarget(windowId);
     }
 }
 
