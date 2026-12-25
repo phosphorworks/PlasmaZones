@@ -78,11 +78,9 @@ target_link_libraries(plasmazones_placement_host
         plasmazones_core
     PRIVATE
         plasmazones_mesh_sim
-        PhosphorProtocol::PhosphorProtocol
         PhosphorRules::PhosphorRules
         PhosphorZones::PhosphorZones
         Qt6::Core
-        Qt6::DBus
 )
 
 # The QML compiler of the app and of the plugin reads the types of each
@@ -264,9 +262,10 @@ target_link_libraries(plasmazones-settings
         # The same for Phosphor.Design: main.cpp uses its rule for a font.
         PhosphorDesignQmlShared
         PhosphorControl::PhosphorControl  # ApplicationController, ModuleHost, SearchController
+        PhosphorIpc::PhosphorIpcCore  # DaemonController IPC presence
+        PhosphorPlacementIpc::PhosphorPlacementIpc  # roleSocketPath, placement/daemon targets
         Qt6::Quick
         Qt6::QuickControls2
-        Qt6::DBus
         Qt6::Widgets
         KF6::Kirigami
 )

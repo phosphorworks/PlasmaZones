@@ -68,9 +68,9 @@ target_link_libraries(plasmazones_control_module
         plasmazones_control_module_qmlplugin
         plasmazones_core
         PhosphorControl::PhosphorControl
-        PhosphorProtocol::PhosphorProtocol
+        PhosphorIpc::PhosphorIpcCore
+        PhosphorPlacementIpc::PhosphorPlacementIpc
         Qt6::Core
-        Qt6::DBus
 )
 set_target_properties(plasmazones_control_module PROPERTIES
     PREFIX ""

@@ -166,13 +166,9 @@ int main(int argc, char* argv[])
         PhosphorAnimation::QtQuickClockManager::setDefaultManager(nullptr);
     });
 
-    // Create the editor controller. It wires up services and loads the local
-    // JSON config and layouts, and makes only a fixed number of bounded
-    // blocking D-Bus round trips to the daemon: the batched gap and overlay
-    // settings read, and the primary screen's scale for the local layout
-    // recalc. Each is capped by the daemon call timeout and fails fast when
-    // the daemon is not on the bus. Heavy daemon work (loadLayout,
-    // createNewLayout) runs only when controller.requestLaunch() executes.
+    // Create the editor controller. It wires up services, reads local JSON
+    // config and layouts, and starts an asynchronous placement IPC client with
+    // zero blocking calls on the GUI thread.
     EditorController controller;
 
     // Apply the initial launch options before loading QML so the window opens

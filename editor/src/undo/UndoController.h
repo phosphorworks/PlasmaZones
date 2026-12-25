@@ -89,6 +89,9 @@ Q_SIGNALS:
     void canRedoChanged();
     void undoTextChanged();
     void redoTextChanged();
+    /// Emitted when an undo/redo/push step modifies document state (excludes
+    /// selection-only ChangeSelection commands and stack clears).
+    void documentStateStepped();
     /// Forwarded QUndoStack::cleanChanged: true when the stack is back at
     /// its clean index (the last setClean, or empty). Lets the controller
     /// derive the dirty flag where every edit is a command on this stack.
@@ -112,6 +115,7 @@ private:
     void updateProperties();
 
     QUndoStack* m_undoStack = nullptr; // Owned by this (parent-based ownership)
+    int m_lastIndex = 0;
 
     // Cached property values
     bool m_canUndo = false;

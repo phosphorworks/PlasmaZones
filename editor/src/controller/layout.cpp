@@ -5,23 +5,25 @@
 #include "common/plasmazoneslogging.h"
 #include "common/engineruntimenamespace.h"
 #include "../EditorGapsModel.h"
+#include "../services/EditorIpcClient.h"
 #include "../services/ILayoutService.h"
 #include "../services/ZoneManager.h"
 #include "../undo/UndoController.h"
-#include "common/daemonscreenscale.h"
 #include <PhosphorEngineRuntime/Constants.h>
-#include <PhosphorProtocol/ClientHelpers.h>
-#include <PhosphorProtocol/ServiceConstants.h>
-#include <PhosphorZones/Layout.h>
-#include <PhosphorZones/LayoutUtils.h>
 #include <PhosphorEngineRuntime/Logging.h>
+#include <PhosphorEngineRuntime/ScreenScale.h>
 #include <PhosphorEngineRuntime/Utils.h>
 #include <PhosphorIdentity/VirtualScreenId.h>
+#include <PhosphorIpc/IpcProtocol.h>
+#include <PhosphorLayoutApi/LayoutId.h>
+#include <PhosphorPlacementIpc/Names.h>
+#include <PhosphorPlacementIpc/PlacementTypes.h>
+#include <PhosphorZones/Layout.h>
+#include <PhosphorZones/LayoutUtils.h>
 
 #include "phosphor_i18n.h"
 #include <utility>
 #include <QByteArray>
-#include <QDBusMessage>
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -35,6 +37,22 @@
 
 namespace PlasmaZones {
 
+namespace {
+
+qreal scaleFromScreenGeometry(const QRect& geometry, const QSize& pixelSize)
+{
+    if (!pixelSize.isValid() || pixelSize.width() <= 0 || pixelSize.height() <= 0 || geometry.width() <= 0) {
+        return 0.0;
+    }
+    const qreal scale = static_cast<qreal>(pixelSize.width()) / static_cast<qreal>(geometry.width());
+    if (!qIsFinite(scale) || scale < MinPlausibleScreenScale || scale > MaxPlausibleScreenScale) {
+        return 0.0;
+    }
+    return scale;
+}
+
+} // namespace
+
 // ---------------------------------------------------------------------------
 // Group 1 - Screen targeting
 // ---------------------------------------------------------------------------
@@ -46,26 +64,17 @@ void EditorController::cacheVirtualScreenGeometry(const QString& screenName)
     if (!PhosphorIdentity::VirtualScreenId::isVirtual(screenName)) {
         return;
     }
-    const QDBusMessage reply = PhosphorProtocol::ClientHelpers::syncCall(
-        PhosphorProtocol::Service::Interface::Screen, QStringLiteral("getScreenGeometry"), {screenName});
-    if (reply.type() == QDBusMessage::ReplyMessage && reply.arguments().size() >= 1) {
-        QRect geo = qdbus_cast<QRect>(reply.arguments().at(0));
-        if (geo.isValid()) {
-            m_virtualScreenSize = geo.size();
-            QString physId = PhosphorIdentity::VirtualScreenId::extractPhysicalId(screenName);
-            QScreen* physScreen = PhosphorScreens::ScreenIdentity::findByIdOrName(physId);
-            QPoint physOrigin = physScreen ? physScreen->geometry().topLeft() : QPoint();
-            m_virtualScreenRect = QRect(geo.topLeft() - physOrigin, geo.size());
-            qCDebug(lcEditor) << "Virtual screen" << screenName << "geometry:" << geo
-                              << "relative rect:" << m_virtualScreenRect;
+    for (const CachedScreen& info : std::as_const(m_cachedScreens)) {
+        for (const CachedScreenPart& part : info.parts) {
+            if (part.screen == screenName && part.geometry.isValid()) {
+                m_virtualScreenSize = part.geometry.size();
+                const QString physId = PhosphorIdentity::VirtualScreenId::extractPhysicalId(screenName);
+                QScreen* physScreen = PhosphorScreens::ScreenIdentity::findByIdOrName(physId);
+                const QPoint physOrigin = physScreen ? physScreen->geometry().topLeft() : info.geometry.topLeft();
+                m_virtualScreenRect = QRect(part.geometry.topLeft() - physOrigin, part.geometry.size());
+                return;
+            }
         }
-    }
-    if (!m_virtualScreenSize.isValid()) {
-        // Without the daemon's answer the reference falls back to the whole
-        // physical monitor (targetFullLogicalScreenSize), which is the closest
-        // size the editor can know but not the virtual screen's own.
-        qCWarning(lcEditor) << "Virtual screen" << screenName
-                            << "geometry unavailable from the daemon; using its physical monitor's size";
     }
 }
 
@@ -74,21 +83,88 @@ void EditorController::ensureTargetScreenScale()
     if (m_targetScreenScale > 0.0) {
         return;
     }
-    // No target means the primary screen, the same fallback
-    // targetFullLogicalScreenSize() measures.
     QString screenId = m_targetScreen;
     if (screenId.isEmpty()) {
         if (QScreen* primary = QGuiApplication::primaryScreen()) {
             screenId = PhosphorScreens::ScreenIdentity::identifierFor(primary);
         }
     }
-    m_targetScreenScale = queryDaemonScreenScale(screenId, &m_targetScreenPixelSize);
-    if (m_targetScreenScale <= 0.0) {
-        // Left unknown, so the next trigger (a screen or geometry change, or
-        // the daemon registering on the bus) asks again. Until then the
-        // device-pixel numbers are drawn as logical ones.
-        qCWarning(lcEditor) << "Could not read the scale of" << screenId
-                            << "from the daemon; fixed sizes in device pixels are drawn unscaled until it answers";
+    if (screenId.isEmpty()) {
+        return;
+    }
+    const bool isVirtual = PhosphorIdentity::VirtualScreenId::isVirtual(screenId);
+    const QStringList variants =
+        isVirtual ? QStringList{screenId} : PhosphorScreens::ScreenIdentity::variantsFor(screenId);
+    for (const CachedScreen& info : std::as_const(m_cachedScreens)) {
+        if (!isVirtual
+            && (variants.contains(info.screen) || (!info.output.isEmpty() && variants.contains(info.output)))) {
+            const qreal scale = scaleFromScreenGeometry(info.geometry, info.pixelSize);
+            if (scale > 0.0) {
+                m_targetScreenScale = scale;
+                m_targetScreenPixelSize = info.pixelSize;
+            }
+            return;
+        }
+        for (const CachedScreenPart& part : info.parts) {
+            if (part.screen == screenId) {
+                const qreal scale = scaleFromScreenGeometry(part.geometry, part.pixelSize);
+                if (scale > 0.0) {
+                    m_targetScreenScale = scale;
+                    m_targetScreenPixelSize = part.pixelSize;
+                }
+                return;
+            }
+        }
+    }
+}
+
+void EditorController::applyCachedScreenGeometryForTarget()
+{
+    const QSize previous = targetScreenSize();
+    const QRect previousVirtualRect = m_virtualScreenRect;
+    cacheVirtualScreenGeometry(m_targetScreen);
+    m_targetScreenScale = 0.0;
+    m_targetScreenPixelSize = QSize();
+    if (m_fixedGeometryInDevicePixels) {
+        ensureTargetScreenScale();
+    }
+
+    QString screenId = m_targetScreen;
+    const bool isVirtual = PhosphorIdentity::VirtualScreenId::isVirtual(screenId);
+    if (!isVirtual) {
+        QScreen* screen = PhosphorScreens::ScreenIdentity::findByIdOrName(m_targetScreen);
+        if (!screen) {
+            screen = QGuiApplication::primaryScreen();
+        }
+        if (screen) {
+            screenId = PhosphorScreens::ScreenIdentity::identifierFor(screen);
+        }
+    }
+    const QStringList variants =
+        isVirtual ? QStringList{screenId} : PhosphorScreens::ScreenIdentity::variantsFor(screenId);
+    for (const CachedScreen& info : std::as_const(m_cachedScreens)) {
+        if (!isVirtual && (variants.contains(info.screen) || (!info.output.isEmpty() && variants.contains(info.output)))
+            && info.geometry.isValid()) {
+            const QRect ag = info.availableGeometry.isValid() ? info.availableGeometry : info.geometry;
+            applyUsableAreaInsets(info.geometry, ag, m_targetScreen, /*republishSize*/ false);
+            break;
+        }
+        if (isVirtual) {
+            for (const CachedScreenPart& part : info.parts) {
+                if (part.screen == screenId && part.geometry.isValid()) {
+                    const QRect ag = part.availableGeometry.isValid() ? part.availableGeometry : part.geometry;
+                    applyUsableAreaInsets(part.geometry, ag, m_targetScreen, /*republishSize*/ false);
+                    break;
+                }
+            }
+        }
+    }
+    republishTargetScreenSize(previous);
+    // When virtual-screen coordinates arrive or change asynchronously from
+    // screens.list(), notify EditorWindow so showFullScreenOnTargetScreen()
+    // remaps the window onto the virtual-screen region.
+    if (m_virtualScreenRect != previousVirtualRect) {
+        Q_EMIT targetScreenChanged();
     }
 }
 
@@ -109,72 +185,96 @@ QVariantList EditorController::screenModel() const
     return model;
 }
 
-void EditorController::refreshAvailableScreens()
+void EditorController::refreshScreensFromIpc()
 {
-    QStringList screenIds;
-    // Screen IDs (stable EDID-based identifiers). getAllScreenAssignments
-    // only emits screens with stored entries — use the dedicated
-    // enumeration method so freshly-configured systems with no per-screen
-    // assignments still populate the editor's screen list.
-    const QDBusMessage idsReply = PhosphorProtocol::ClientHelpers::syncCall(
-        PhosphorProtocol::Service::Interface::LayoutRegistry, QStringLiteral("getAvailableScreenIds"), {});
-    if (idsReply.type() == QDBusMessage::ReplyMessage && !idsReply.arguments().isEmpty()) {
-        screenIds = idsReply.arguments().constFirst().toStringList();
-    }
-
-    // One getVirtualScreenConfig round-trip per physical parent, however many
-    // of its virtual screens are listed.
-    QHash<QString, QJsonArray> vsConfigCache;
-    QVariantList model;
-    for (const QString& screenId : std::as_const(screenIds)) {
-        QVariantMap entry;
-        entry[QStringLiteral("name")] = screenId;
-        if (PhosphorIdentity::VirtualScreenId::isVirtual(screenId)) {
-            // Use user-configured display name from VS config, fall back to generic label
-            QString vsDisplayName;
-            const QString physId = PhosphorIdentity::VirtualScreenId::extractPhysicalId(screenId);
-            const int vsIndex = PhosphorIdentity::VirtualScreenId::extractIndex(screenId);
-            if (!vsConfigCache.contains(physId)) {
-                const QDBusMessage reply = PhosphorProtocol::ClientHelpers::syncCall(
-                    PhosphorProtocol::Service::Interface::Screen, QStringLiteral("getVirtualScreenConfig"), {physId});
-                if (reply.type() == QDBusMessage::ReplyMessage && reply.arguments().size() >= 1) {
-                    const QJsonObject root =
-                        QJsonDocument::fromJson(reply.arguments().at(0).toString().toUtf8()).object();
-                    vsConfigCache[physId] = root.value(QLatin1String("screens")).toArray();
-                } else {
-                    vsConfigCache[physId] = QJsonArray();
-                }
-            }
-            // Matched by id: the config's array order is not the index order
-            // (a reorder or an external write can permute it), and a sparse
-            // configuration has no entry at a given position at all.
-            const QJsonArray& screens = vsConfigCache[physId];
-            for (const QJsonValue& value : screens) {
-                const QJsonObject vs = value.toObject();
-                if (vs.value(QLatin1String("id")).toString() == screenId) {
-                    vsDisplayName = vs.value(QLatin1String("displayName")).toString();
-                    break;
-                }
-            }
-            if (vsDisplayName.isEmpty()) {
-                vsDisplayName =
-                    PhosphorI18n::tr("VS%1", "@item fallback name for an unnamed virtual screen").arg(vsIndex + 1);
-            }
-            entry[QStringLiteral("displayName")] = vsDisplayName;
-        } else {
-            // Physical screen: use connector name for brevity
-            QScreen* screen = PhosphorScreens::ScreenIdentity::findByIdOrName(screenId);
-            entry[QStringLiteral("displayName")] = screen ? screen->name() : screenId;
-        }
-        model.append(entry);
-    }
-
-    if (screenIds == m_availableScreenIds && model == m_screenModel) {
+    if (!m_ipcClient || !m_ipcClient->isConnected()) {
         return;
     }
-    m_availableScreenIds = screenIds;
-    m_screenModel = model;
-    Q_EMIT availableScreenIdsChanged();
+    const quint64 gen = ++m_screensRequestGen;
+    m_ipcClient->call(
+        PhosphorPlacementIpc::Target::Screens, QLatin1StringView("list"), QJsonArray{}, this,
+        [this, gen](const PhosphorIpc::IpcReply& reply) {
+            if (gen != m_screensRequestGen || reply.isError() || !reply.result.isArray()) {
+                return;
+            }
+            const QList<PhosphorPlacementIpc::ScreenInfo> screens =
+                PhosphorPlacementIpc::listFromJson<PhosphorPlacementIpc::ScreenInfo>(reply.result.toArray());
+            QList<CachedScreen> cached;
+            cached.reserve(screens.size());
+            for (const PhosphorPlacementIpc::ScreenInfo& info : screens) {
+                CachedScreen entry;
+                entry.screen = info.screen;
+                entry.output = info.output;
+                entry.geometry = info.geometry;
+                entry.availableGeometry = info.availableGeometry;
+                entry.primary = info.primary;
+                entry.pixelSize = info.pixelSize;
+                entry.parts.reserve(info.parts.size());
+                for (const PhosphorPlacementIpc::ScreenPart& part : info.parts) {
+                    entry.parts.append(CachedScreenPart{
+                        .screen = part.screen,
+                        .index = part.index,
+                        .name = part.name,
+                        .geometry = part.geometry,
+                        .availableGeometry = part.availableGeometry,
+                        .pixelSize = part.pixelSize,
+                    });
+                }
+                cached.append(std::move(entry));
+            }
+            m_cachedScreens = std::move(cached);
+
+            QStringList screenIds;
+            QVariantList model;
+            qreal newPrimaryScale = m_primaryScreenScale;
+            for (const PhosphorPlacementIpc::ScreenInfo& info : screens) {
+                if (info.primary) {
+                    const qreal scale = scaleFromScreenGeometry(info.geometry, info.pixelSize);
+                    if (scale > 0.0) {
+                        newPrimaryScale = scale;
+                    }
+                }
+                if (!info.parts.isEmpty()) {
+                    for (const PhosphorPlacementIpc::ScreenPart& part : info.parts) {
+                        screenIds.append(part.screen);
+                        QVariantMap entry;
+                        entry[QStringLiteral("name")] = part.screen;
+                        entry[QStringLiteral("displayName")] = part.name.isEmpty()
+                            ? PhosphorI18n::tr("VS%1", "@item fallback name for an unnamed virtual screen")
+                                  .arg(part.index + 1)
+                            : part.name;
+                        model.append(entry);
+                    }
+                } else {
+                    screenIds.append(info.screen);
+                    QVariantMap entry;
+                    entry[QStringLiteral("name")] = info.screen;
+                    QScreen* qscreen = PhosphorScreens::ScreenIdentity::findByIdOrName(info.screen);
+                    entry[QStringLiteral("displayName")] = !info.output.isEmpty() ? info.output
+                        : qscreen                                                 ? qscreen->name()
+                                                                                  : info.screen;
+                    model.append(entry);
+                }
+            }
+
+            if (screenIds != m_availableScreenIds || model != m_screenModel) {
+                m_availableScreenIds = screenIds;
+                m_screenModel = model;
+                Q_EMIT availableScreenIdsChanged();
+            }
+
+            if (!qFuzzyCompare(1.0 + m_primaryScreenScale, 1.0 + newPrimaryScale)) {
+                m_primaryScreenScale = newPrimaryScale;
+                recalcLocalLayouts();
+            }
+
+            applyCachedScreenGeometryForTarget();
+        });
+}
+
+void EditorController::refreshAvailableScreens()
+{
+    refreshScreensFromIpc();
 }
 
 // Carry out a screen switch: swap the target, then load whatever layout that
@@ -201,10 +301,6 @@ void EditorController::applyTargetScreen(const QString& screenName, bool forceLa
         return;
     }
 
-    // Captured BEFORE the swap: the deferred publishers below take their own
-    // prev capture AFTER it, so their change guards can never see a plain
-    // screen-size difference — the bottom of this function publishes that
-    // case (see the final emit).
     const QSize sizeBeforeSwitch = targetScreenSize();
     const QString previousLayout = m_layoutId;
     m_targetScreen = screenName;
@@ -218,49 +314,53 @@ void EditorController::applyTargetScreen(const QString& screenName, bool forceLa
     Q_EMIT targetScreenChanged();
     refreshUsableAreaInsets();
 
-    // Defer targetScreenSizeChanged + setReferenceScreenSize to
-    // loadLayout/createNewLayout, which know the final reference size
-    // (the incoming layout's area and fixed-geometry unit decide it).
-    // Emitting here would make QML react with the old zones against the
-    // new size before the layout swap completes.
     if (!screenName.isEmpty() && m_layoutService) {
-        QString layoutId = m_layoutService->getLayoutIdForScreen(screenName);
-        qCDebug(lcEditor) << "applyTargetScreen:" << screenName << "daemon returned layoutId:" << layoutId
-                          << "current layoutId:" << previousLayout;
-        if (!layoutId.isEmpty()) {
-            // This caller mutated screen state BEFORE the load, and the size
-            // publication is deferred to the load — a failed load (a
-            // daemon-assigned id that no longer resolves) must not leave the
-            // old zones on the new screen with a stale reference size, so it
-            // falls through to a fresh layout, which publishes both.
-            if (!loadLayout(layoutId)) {
-                qCWarning(lcEditor) << "applyTargetScreen: assigned layout" << layoutId
-                                    << "failed to load - creating new layout";
-                createNewLayout();
+        const quint64 loadGen = ++m_loadGen;
+        ++m_launchCheckGen;
+        setLoading(true);
+        runWhenIpcSettled([this, loadGen, screenName, previousLayout, sizeBeforeSwitch]() {
+            if (loadGen != m_loadGen || !m_layoutService) {
+                return;
             }
-        } else {
-            qCInfo(lcEditor) << "No layout assigned to screen" << screenName << "- creating new layout";
-            createNewLayout();
-        }
-    } else {
-        // No layout will be loaded, so the loaded one stays: fetch its scale
-        // for the new output if it needs one, then publish the new size.
-        if (m_fixedGeometryInDevicePixels) {
-            ensureTargetScreenScale();
-        }
-        republishTargetScreenSize(sizeBeforeSwitch);
+            m_layoutService->getLayoutIdForScreen(
+                screenName, this,
+                [this, loadGen, screenName, previousLayout, sizeBeforeSwitch](const QString& layoutId) {
+                    if (loadGen != m_loadGen) {
+                        return;
+                    }
+                    qCDebug(lcEditor) << "applyTargetScreen:" << screenName << "daemon returned layoutId:" << layoutId
+                                      << "current layoutId:" << previousLayout;
+                    if (!layoutId.isEmpty()) {
+                        // loadLayoutInternal() owns its own m_loadGen stamp and
+                        // drops this callback if a later load supersedes it.
+                        loadLayoutInternal(layoutId, [this, layoutId, sizeBeforeSwitch](bool ok) {
+                            if (!ok) {
+                                qCWarning(lcEditor) << "applyTargetScreen: assigned layout" << layoutId
+                                                    << "failed to load - creating new layout";
+                                createNewLayout();
+                            }
+                            if (targetScreenSize() != sizeBeforeSwitch) {
+                                Q_EMIT targetScreenSizeChanged();
+                            }
+                        });
+                    } else {
+                        qCInfo(lcEditor) << "No layout assigned to screen" << screenName << "- creating new layout";
+                        createNewLayout();
+                        if (targetScreenSize() != sizeBeforeSwitch) {
+                            Q_EMIT targetScreenSizeChanged();
+                        }
+                    }
+                });
+        });
         return;
     }
 
-    // Publish a plain screen-size change the loaders' own guards cannot see
-    // (their prev capture happens after the swap above, so switching between
-    // differently sized screens fires nothing there when the incoming layout
-    // keeps the unit and area the outgoing one had).
-    // A duplicate emit when the loader already published is a harmless
-    // re-notify.
-    if (targetScreenSize() != sizeBeforeSwitch) {
-        Q_EMIT targetScreenSizeChanged();
+    // No layout will be loaded, so the loaded one stays: fetch its scale
+    // for the new output if it needs one, then publish the new size.
+    if (m_fixedGeometryInDevicePixels) {
+        ensureTargetScreenScale();
     }
+    republishTargetScreenSize(sizeBeforeSwitch);
 }
 
 void EditorController::setTargetScreen(const QString& screenName)
@@ -370,21 +470,26 @@ void EditorController::applyLaunch(const PendingLaunch& launch)
         // the layoutId branch's failed-load-leaves-the-session contract.
         const QString prevScreen = m_targetScreen;
         switchScreen(launch.screenId, /*loadAssignedLayout*/ false);
-        if (loadScrollingTemplate(launch.templateId)) {
-            setPreviewMode(false);
-        } else {
-            if (m_layoutId.isEmpty()) {
+        loadScrollingTemplateInternal(launch.templateId, [this, prevScreen, restoreScreenOnFailure](bool ok) {
+            if (ok) {
+                setPreviewMode(false);
+            } else if (m_layoutId.isEmpty()) {
                 // Initial launch named a template that no longer exists, and
                 // the failure signal has no receiver yet because the QML
                 // engine loads after controller.requestLaunch(). Open the
-                // target screen's assigned layout instead of a blank editor.
-                applyTargetScreen(m_targetScreen, /*forceLayoutMode*/ true);
+                // target screen's assigned layout (or a new layout if no
+                // screen is targeted) instead of a blank editor.
+                if (!m_targetScreen.isEmpty()) {
+                    applyTargetScreen(m_targetScreen, /*forceLayoutMode*/ true);
+                } else {
+                    createNewLayout();
+                }
             } else {
                 // A live session survives the failed load; put its screen
                 // context back.
                 restoreScreenOnFailure(prevScreen);
             }
-        }
+        });
     } else if (launch.createNew) {
         // createNewLayout flips the mode itself once it starts replacing
         // state; no eager flip here, so nothing changes if a future guard
@@ -395,55 +500,77 @@ void EditorController::applyLaunch(const PendingLaunch& launch)
     } else if (!launch.layoutId.isEmpty()) {
         // Switch screen first (direct, no auto-load) so loadLayout resolves
         // per-screen geometry and virtual-screen context against the target
-        // screen rather than whatever was current before the forward. The
-        // mode flip lives inside loadLayout (after its payload resolves) and
-        // preview follows only a successful load, so a launch naming a
-        // deleted or malformed layout leaves the current session's mode,
-        // preview and — via the restore — screen context untouched.
+        // screen rather than whatever was current before the forward.
         const QString prevScreen = m_targetScreen;
+        const bool preview = launch.preview || PhosphorLayout::LayoutId::isAutotile(launch.layoutId);
         switchScreen(launch.screenId, /*loadAssignedLayout*/ false);
-        if (loadLayout(launch.layoutId)) {
-            setPreviewMode(launch.preview || PhosphorLayout::LayoutId::isAutotile(launch.layoutId));
-        } else {
-            restoreScreenOnFailure(prevScreen);
-        }
+        loadLayoutInternal(launch.layoutId, [this, prevScreen, preview, restoreScreenOnFailure](bool ok) {
+            if (ok) {
+                setPreviewMode(preview);
+            } else if (m_layoutId.isEmpty()) {
+                // Initial launch named a layout that no longer exists, matching
+                // the --template branch above: fall back to the target screen's
+                // assigned layout (or a new layout if no screen is targeted).
+                if (!m_targetScreen.isEmpty()) {
+                    applyTargetScreen(m_targetScreen, /*forceLayoutMode*/ true);
+                } else {
+                    createNewLayout();
+                }
+            } else {
+                restoreScreenOnFailure(prevScreen);
+            }
+        });
     } else {
-        // Plain screen shape edits that screen's assigned LAYOUT. The mode
-        // and preview flips happen inside applyTargetScreen at the moment
-        // the switch applies (forceLayoutMode), so a parked-and-canceled
-        // switch leaves a template session intact — and a same-screen
-        // relaunch still loads rather than being swallowed by a no-op
-        // switch. With unsaved edits the request parks on the screen prompt;
-        // requestLaunch deliberately does NOT park this shape as well (see
-        // the note there).
+        // Plain screen shape edits that screen's assigned LAYOUT.
         const QString target = launch.screenId.isEmpty() ? m_targetScreen : launch.screenId;
         if (target.isEmpty()) {
+            if (m_layoutId.isEmpty() && !m_previewMode && m_editorMode != ModeScrollingTemplate) {
+                createNewLayout();
+            }
             return;
         }
-        const bool leavesSpecialMode = m_editorMode == ModeScrollingTemplate || m_previewMode;
-        if (target == m_targetScreen && !leavesSpecialMode) {
-            // Same screen in layout mode is a no-op only when the loaded
-            // layout IS the screen's assigned one. A layout opened by id, or
-            // a new one, can sit on this screen too, and this shape asks for
-            // the assigned layout. A screen with nothing assigned is already
-            // answered by a new layout, which is what a load would create.
-            const QString assigned = m_layoutService ? m_layoutService->getLayoutIdForScreen(target) : QString();
-            const bool editingAssigned = assigned.isEmpty()
-                ? m_isNewLayout
-                : (assigned == m_layoutId
-                   || (!QUuid::fromString(assigned).isNull()
-                       && QUuid::fromString(assigned) == QUuid::fromString(m_layoutId)));
-            if (editingAssigned) {
+        const auto continuePlainScreen = [this, target]() {
+            if (m_hasUnsavedChanges) {
+                m_pendingTargetScreen = target;
+                m_pendingTargetEditsLayout = true;
+                Q_EMIT targetScreenChangeRequiresConfirmation(target);
                 return;
             }
-        }
-        if (m_hasUnsavedChanges) {
-            m_pendingTargetScreen = target;
-            m_pendingTargetEditsLayout = true;
-            Q_EMIT targetScreenChangeRequiresConfirmation(target);
+            applyTargetScreen(target, /*forceLayoutMode*/ true);
+        };
+        const bool leavesSpecialMode = m_editorMode == ModeScrollingTemplate || m_previewMode;
+        if (target == m_targetScreen && !leavesSpecialMode) {
+            const quint64 checkGen = ++m_launchCheckGen;
+            if (!m_layoutService) {
+                if (m_isNewLayout) {
+                    return;
+                }
+                continuePlainScreen();
+                return;
+            }
+            runWhenIpcSettled([this, checkGen, target, continuePlainScreen]() {
+                if (checkGen != m_launchCheckGen || !m_layoutService) {
+                    return;
+                }
+                m_layoutService->getLayoutIdForScreen(
+                    target, this, [this, checkGen, continuePlainScreen](const QString& assigned) {
+                        if (checkGen != m_launchCheckGen) {
+                            return;
+                        }
+                        const bool editingAssigned = assigned.isEmpty()
+                            ? m_isNewLayout
+                            : (assigned == m_layoutId
+                               || (!QUuid::fromString(assigned).isNull()
+                                   && QUuid::fromString(assigned) == QUuid::fromString(m_layoutId)));
+                        if (editingAssigned) {
+                            return;
+                        }
+                        continuePlainScreen();
+                    });
+            });
             return;
         }
-        applyTargetScreen(target, /*forceLayoutMode*/ true);
+        continuePlainScreen();
     }
 }
 
@@ -700,35 +827,10 @@ void EditorController::refreshTargetScreenGeometry()
     if (m_fixedGeometryInDevicePixels) {
         ensureTargetScreenScale();
     }
-    // Async: setInsets republishes again when the replies land.
+    // Async: setInsets and refreshScreensFromIpc republish when replies land.
     refreshUsableAreaInsets();
     republishTargetScreenSize(previous);
-}
-
-void EditorController::onDaemonScreenGeometryChanged(const QString& screenId)
-{
-    if (!m_targetScreen.isEmpty() && screenId == m_targetScreen) {
-        refreshTargetScreenGeometry();
-    }
-}
-
-void EditorController::onDaemonAvailableGeometryChanged(const QString& screenId)
-{
-    if (!m_targetScreen.isEmpty() && screenId == m_targetScreen) {
-        // Async; the replies reach setInsets, which republishes the
-        // reference only when the insets really moved.
-        refreshUsableAreaInsets();
-    }
-}
-
-void EditorController::onDaemonVirtualScreensChanged(const QString& physicalScreenId)
-{
-    // The screen list's virtual screens and their names moved with it.
-    refreshAvailableScreens();
-    if (PhosphorIdentity::VirtualScreenId::isVirtual(m_targetScreen)
-        && PhosphorIdentity::VirtualScreenId::extractPhysicalId(m_targetScreen) == physicalScreenId) {
-        refreshTargetScreenGeometry();
-    }
+    refreshScreensFromIpc();
 }
 
 // ---------------------------------------------------------------------------
@@ -743,6 +845,11 @@ void EditorController::onDaemonVirtualScreensChanged(const QString& physicalScre
  */
 void EditorController::createNewLayout()
 {
+    cancelInFlightSave();
+    setLoading(false);
+    ++m_loadGen;
+    ++m_launchCheckGen;
+    ++m_editRevision;
     // Editing a layout, whatever mode the editor was in before.
     setEditorModeInternal(ModeLayout);
     // The mode setter drops a parked screen switch only on a genuine mode
@@ -761,7 +868,7 @@ void EditorController::createNewLayout()
     }
 
     // QML normalizes against the screen geometry setTargetScreen already
-    // cached, so no D-Bus round-trip is needed.
+    // cached, so no IPC round-trip is needed.
     const QSize prevSize = targetScreenSize();
 
     m_layoutId = QUuid::createUuid().toString();
@@ -823,69 +930,104 @@ void EditorController::createNewLayout()
     Q_EMIT allowedActivitiesChanged();
 }
 
-std::optional<QStringList> EditorController::readDaemonDesktops()
-{
-    const auto read = [](const QString& method) -> QVariant {
-        const QDBusMessage reply =
-            PhosphorProtocol::ClientHelpers::syncCall(PhosphorProtocol::Service::Interface::LayoutRegistry, method, {});
-        return (reply.type() == QDBusMessage::ReplyMessage && !reply.arguments().isEmpty())
-            ? reply.arguments().constFirst()
-            : QVariant{};
-    };
-    if (const QVariant v = read(QStringLiteral("getVirtualDesktopCount")); v.isValid()) {
-        m_virtualDesktopCount = v.toInt();
-    }
-    if (const QVariant v = read(QStringLiteral("getVirtualDesktopNames")); v.isValid()) {
-        m_virtualDesktopNames = v.toStringList();
-    }
-    if (const QVariant v = read(QStringLiteral("getVirtualDesktopIds")); v.isValid()) {
-        return v.toStringList();
-    }
-    return std::nullopt;
-}
-
 void EditorController::syncDaemonDesktops()
 {
-    const int oldCount = m_virtualDesktopCount;
-    const QStringList oldNames = m_virtualDesktopNames;
-    const std::optional<QStringList> ids = readDaemonDesktops();
-    // The ids decide the count when they were read, so that the count is
-    // announced once, with its final value.
-    if (ids && !ids->isEmpty()) {
-        m_virtualDesktopCount = static_cast<int>(ids->size());
+    if (!m_ipcClient || !m_ipcClient->isConnected()) {
+        return;
     }
-    if (m_virtualDesktopCount != oldCount) {
-        Q_EMIT virtualDesktopCountChanged();
-    }
-    if (m_virtualDesktopNames != oldNames) {
-        Q_EMIT virtualDesktopNamesChanged();
-    }
-    // When the daemon was away and a desktop was removed meanwhile, the
-    // renumber path moves the open layout as the daemon moved the saved one.
-    if (ids) {
-        onDaemonDesktopIdsChanged(*ids);
-    }
+    const quint64 gen = ++m_desktopsRequestGen;
+    m_ipcClient->call(PhosphorPlacementIpc::Target::Desktops, QLatin1StringView("list"), QJsonArray{}, this,
+                      [this, gen](const PhosphorIpc::IpcReply& reply) {
+                          if (gen != m_desktopsRequestGen || reply.isError() || !reply.result.isArray()) {
+                              return;
+                          }
+                          const QList<PhosphorPlacementIpc::DesktopInfo> desktops =
+                              PhosphorPlacementIpc::listFromJson<PhosphorPlacementIpc::DesktopInfo>(
+                                  reply.result.toArray());
+                          QStringList names;
+                          QStringList ids;
+                          names.reserve(desktops.size());
+                          ids.reserve(desktops.size());
+                          bool hasIds = false;
+                          for (const PhosphorPlacementIpc::DesktopInfo& info : desktops) {
+                              names.append(info.name);
+                              ids.append(info.id);
+                              if (!info.id.isEmpty()) {
+                                  hasIds = true;
+                              }
+                          }
+                          const int count = desktops.isEmpty() ? 1 : static_cast<int>(desktops.size());
+                          if (m_virtualDesktopCount != count) {
+                              m_virtualDesktopCount = count;
+                              Q_EMIT virtualDesktopCountChanged();
+                          }
+                          onDaemonDesktopNamesChanged(names);
+                          if (hasIds) {
+                              onDaemonDesktopIdsChanged(ids);
+                          }
+                      });
 }
 
-bool EditorController::loadLayout(const QString& layoutId)
+void EditorController::syncDaemonActivities()
+{
+    if (!m_ipcClient || !m_ipcClient->isConnected()) {
+        return;
+    }
+    const quint64 gen = ++m_activitiesRequestGen;
+    m_ipcClient->call(PhosphorPlacementIpc::Target::Desktops, QLatin1StringView("activities"), QJsonArray{}, this,
+                      [this, gen](const PhosphorIpc::IpcReply& reply) {
+                          if (gen != m_activitiesRequestGen || reply.isError() || !reply.result.isObject()) {
+                              return;
+                          }
+                          const auto list = PhosphorPlacementIpc::ActivityList::fromJson(reply.result.toObject());
+                          if (!list) {
+                              return;
+                          }
+                          QVariantList activities;
+                          activities.reserve(list->activities.size());
+                          for (const PhosphorPlacementIpc::ActivityInfo& info : list->activities) {
+                              activities.append(QVariantMap{
+                                  {QStringLiteral("id"), info.id},
+                                  {QStringLiteral("name"), info.name},
+                                  {QStringLiteral("icon"), info.icon},
+                              });
+                          }
+                          if (m_activitiesAvailable != list->available) {
+                              m_activitiesAvailable = list->available;
+                              Q_EMIT activitiesAvailableChanged();
+                          }
+                          if (m_availableActivities != activities) {
+                              m_availableActivities = activities;
+                              Q_EMIT availableActivitiesChanged();
+                          }
+                      });
+}
+
+void EditorController::loadLayout(const QString& layoutId)
+{
+    loadLayoutInternal(layoutId, {});
+}
+
+void EditorController::loadLayoutInternal(const QString& layoutId, std::function<void(bool)> onComplete)
 {
     if (layoutId.isEmpty()) {
         Q_EMIT layoutLoadFailed(PhosphorI18n::tr("Layout ID cannot be empty"));
-        return false;
+        if (onComplete) {
+            onComplete(false);
+        }
+        return;
     }
 
     if (!m_layoutService) {
         Q_EMIT layoutLoadFailed(PhosphorI18n::tr("Layout service not initialized"));
-        return false;
+        if (onComplete) {
+            onComplete(false);
+        }
+        return;
     }
 
-    // Try the in-process PhosphorZones::LayoutRegistry first — opens the editor instantly
-    // even when the daemon is starting up, daemon is down, or the user
-    // launched the editor as a standalone tool. Falls back to D-Bus
-    // (DBusLayoutService::loadLayout via m_layoutService) when the layout
-    // isn't on disk yet (just-created in another process, etc.) or when
-    // the ID is an autotile algorithm preview that the local PhosphorZones::LayoutRegistry
-    // can't produce.
+    // Try the in-process PhosphorZones::LayoutRegistry first — opens the editor
+    // instantly even when the daemon is down or starting up.
     QString jsonLayout;
     if (m_localLayoutManager) {
         const QUuid uuid = QUuid::fromString(layoutId);
@@ -895,20 +1037,58 @@ bool EditorController::loadLayout(const QString& layoutId)
             }
         }
     }
-    if (jsonLayout.isEmpty()) {
-        jsonLayout = m_layoutService->loadLayout(layoutId);
-    }
-    if (jsonLayout.isEmpty()) {
-        // Error signal already emitted by service
-        return false;
+    if (!jsonLayout.isEmpty()) {
+        const bool ok = applyLoadedLayoutJson(jsonLayout, layoutId);
+        if (onComplete) {
+            onComplete(ok);
+        }
+        return;
     }
 
+    // Fallback to async placement IPC (just-created in another process or
+    // autotile algorithm preview that the local registry cannot produce).
+    const quint64 loadGen = ++m_loadGen;
+    ++m_launchCheckGen;
+    setLoading(true);
+    runWhenIpcSettled([this, loadGen, layoutId, onComplete = std::move(onComplete)]() mutable {
+        if (loadGen != m_loadGen || !m_layoutService) {
+            return;
+        }
+        m_layoutService->loadLayout(
+            layoutId, this, [this, loadGen, layoutId, onComplete = std::move(onComplete)](const QString& fetchedJson) {
+                if (loadGen != m_loadGen) {
+                    return;
+                }
+                setLoading(false);
+                if (fetchedJson.isEmpty()) {
+                    // Error signal already emitted by service
+                    if (onComplete) {
+                        onComplete(false);
+                    }
+                    return;
+                }
+                const bool ok = applyLoadedLayoutJson(fetchedJson, layoutId);
+                if (onComplete) {
+                    onComplete(ok);
+                }
+            });
+    });
+}
+
+bool EditorController::applyLoadedLayoutJson(const QString& jsonLayout, const QString& layoutId)
+{
     QJsonDocument doc = QJsonDocument::fromJson(jsonLayout.toUtf8());
     if (doc.isNull() || !doc.isObject()) {
         Q_EMIT layoutLoadFailed(PhosphorI18n::tr("Invalid layout data format"));
         qCWarning(lcEditor) << "Invalid JSON for layout" << layoutId;
         return false;
     }
+
+    cancelInFlightSave();
+    setLoading(false);
+    ++m_loadGen;
+    ++m_launchCheckGen;
+    ++m_editRevision;
 
     // Only flip modes once the payload resolved — a failed load leaves the
     // current editing MODE (template or layout) untouched. Screen context a
@@ -1051,46 +1231,11 @@ bool EditorController::loadLayout(const QString& layoutId)
     PhosphorZones::LayoutUtils::deserializeAllowLists(layoutObj, m_allowedScreens, m_allowedDesktopsInt,
                                                       m_allowedActivities);
 
-    // Query available context info from daemon via D-Bus
-    // Clear first so stale data is not shown if daemon is unavailable. The
-    // screen list is refreshed at the end, where its change signal goes out.
-    m_virtualDesktopCount = 1;
-    m_virtualDesktopNames.clear();
-    m_activitiesAvailable = false;
-    m_availableActivities.clear();
-    {
-        const auto callLayoutRegistry = [](const QString& method, const QVariantList& args = {}) -> QDBusMessage {
-            return PhosphorProtocol::ClientHelpers::syncCall(PhosphorProtocol::Service::Interface::LayoutRegistry,
-                                                             method, args);
-        };
-        const auto firstArg = [](const QDBusMessage& reply) -> QVariant {
-            return (reply.type() == QDBusMessage::ReplyMessage && !reply.arguments().isEmpty())
-                ? reply.arguments().constFirst()
-                : QVariant{};
-        };
-
-        if (std::optional<QStringList> ids = readDaemonDesktops()) {
-            // The numbering of the allowed desktops just read, which a later
-            // renumber moves. Kept when the call fails.
-            m_virtualDesktopIds = std::move(*ids);
-        }
-
-        // Activities
-        if (auto v = firstArg(callLayoutRegistry(QStringLiteral("isActivitiesAvailable"))); v.isValid()) {
-            m_activitiesAvailable = v.toBool();
-        }
-        if (m_activitiesAvailable) {
-            if (auto v = firstArg(callLayoutRegistry(QStringLiteral("getAllActivitiesInfo"))); v.isValid()) {
-                QJsonDocument activitiesDoc = QJsonDocument::fromJson(v.toString().toUtf8());
-                if (activitiesDoc.isArray()) {
-                    const auto arr = activitiesDoc.array();
-                    for (const auto& a : arr) {
-                        m_availableActivities.append(a.toObject().toVariantMap());
-                    }
-                }
-            }
-        }
-    }
+    // Refresh desktops, activities, and available screens asynchronously so
+    // the visibility dialog stays current without blocking the GUI thread.
+    syncDaemonDesktops();
+    syncDaemonActivities();
+    refreshAvailableScreens();
 
     // Load per-layout gap overrides (-1 = use global setting). The gap
     // sub-model reads the keys and emits its own change signals.
@@ -1141,7 +1286,6 @@ bool EditorController::loadLayout(const QString& layoutId)
     Q_EMIT allowedScreensChanged();
     Q_EMIT allowedDesktopsChanged();
     Q_EMIT allowedActivitiesChanged();
-    refreshAvailableScreens();
     Q_EMIT virtualDesktopCountChanged();
     Q_EMIT virtualDesktopNamesChanged();
     Q_EMIT activitiesAvailableChanged();
@@ -1151,9 +1295,24 @@ bool EditorController::loadLayout(const QString& layoutId)
 
 QJsonObject EditorController::currentLayoutJson() const
 {
+    // Autotile algorithms only accept their per-algorithm setting overrides in
+    // layouts.save() (checkAlgorithm rejects modified zone-layout fields such
+    // as "zones", "name", geometry flags, and aspectRatioClass with READ_ONLY).
+    if (PhosphorLayout::LayoutId::isAutotile(m_layoutId)) {
+        QJsonObject layoutObj;
+        layoutObj[QLatin1String(::PhosphorZones::ZoneJsonKeys::Id)] = m_layoutId;
+        m_gaps->writeToJson(layoutObj);
+        if (m_overlayDisplayMode >= 0) {
+            layoutObj[QLatin1String(::PhosphorZones::ZoneJsonKeys::OverlayDisplayMode)] = m_overlayDisplayMode;
+        }
+        PhosphorZones::LayoutUtils::serializeAllowLists(layoutObj, m_allowedScreens, m_allowedDesktopsInt,
+                                                        m_allowedActivities);
+        return layoutObj;
+    }
+
     QJsonObject layoutObj;
     layoutObj[QLatin1String(::PhosphorZones::ZoneJsonKeys::Id)] = m_layoutId;
-    layoutObj[QLatin1String(::PhosphorZones::ZoneJsonKeys::Name)] = m_layoutName;
+    layoutObj[QLatin1String(::PhosphorZones::ZoneJsonKeys::Name)] = clampName(m_layoutName.trimmed());
 
     QJsonArray zonesArray;
     QVariantList zones = m_zoneManager->zones();
@@ -1163,7 +1322,7 @@ QJsonObject EditorController::currentLayoutJson() const
 
         zoneObj[QLatin1String(::PhosphorZones::ZoneJsonKeys::Id)] = zone[::PhosphorZones::ZoneJsonKeys::Id].toString();
         zoneObj[QLatin1String(::PhosphorZones::ZoneJsonKeys::Name)] =
-            zone[::PhosphorZones::ZoneJsonKeys::Name].toString();
+            clampName(zone[::PhosphorZones::ZoneJsonKeys::Name].toString());
         zoneObj[QLatin1String(::PhosphorZones::ZoneJsonKeys::ZoneNumber)] =
             zone[::PhosphorZones::ZoneJsonKeys::ZoneNumber].toInt();
 
@@ -1202,12 +1361,18 @@ QJsonObject EditorController::currentLayoutJson() const
         }
 
         QJsonObject appearance;
-        appearance[QLatin1String(::PhosphorZones::ZoneJsonKeys::HighlightColor)] =
-            zone[::PhosphorZones::ZoneJsonKeys::HighlightColor].toString();
-        appearance[QLatin1String(::PhosphorZones::ZoneJsonKeys::InactiveColor)] =
-            zone[::PhosphorZones::ZoneJsonKeys::InactiveColor].toString();
-        appearance[QLatin1String(::PhosphorZones::ZoneJsonKeys::BorderColor)] =
-            zone[::PhosphorZones::ZoneJsonKeys::BorderColor].toString();
+        const QString highlightColor = zone[::PhosphorZones::ZoneJsonKeys::HighlightColor].toString();
+        if (!highlightColor.isEmpty()) {
+            appearance[QLatin1String(::PhosphorZones::ZoneJsonKeys::HighlightColor)] = highlightColor;
+        }
+        const QString inactiveColor = zone[::PhosphorZones::ZoneJsonKeys::InactiveColor].toString();
+        if (!inactiveColor.isEmpty()) {
+            appearance[QLatin1String(::PhosphorZones::ZoneJsonKeys::InactiveColor)] = inactiveColor;
+        }
+        const QString borderColor = zone[::PhosphorZones::ZoneJsonKeys::BorderColor].toString();
+        if (!borderColor.isEmpty()) {
+            appearance[QLatin1String(::PhosphorZones::ZoneJsonKeys::BorderColor)] = borderColor;
+        }
         // Include all appearance properties for persistence
         appearance[QLatin1String(::PhosphorZones::ZoneJsonKeys::ActiveOpacity)] =
             zone.contains(::PhosphorZones::ZoneJsonKeys::ActiveOpacity)
@@ -1258,8 +1423,8 @@ QJsonObject EditorController::currentLayoutJson() const
         layoutObj[QLatin1String(::PhosphorZones::ZoneJsonKeys::FixedGeometryInDevicePixels)] = true;
     }
 
-    // Include aspect ratio class (only if not Any) — serialize as int for updateLayout D-Bus,
-    // which converts to the canonical string format via PhosphorZones::Layout::setAspectRatioClassInt()
+    // Include aspect ratio class (only if not Any); layouts.save() accepts
+    // either the enum int or canonical string spelling.
     if (m_aspectRatioClass != 0) {
         layoutObj[QLatin1String(::PhosphorZones::ZoneJsonKeys::AspectRatioClassKey)] = m_aspectRatioClass;
     }
@@ -1285,80 +1450,159 @@ void EditorController::republishTargetScreenSize(const QSize& previous)
     }
 }
 
-/**
- * @brief Saves the current layout to the daemon
- *
- * Serializes the layout to JSON and sends it to the daemon via D-Bus.
- * Creates a new layout if isNewLayout is true, otherwise updates existing layout.
- * Emits layoutSaveFailed signal on error, layoutSaved on success.
- *
- * Returns whether the save landed. Every false return has already emitted
- * layoutSaveFailed and left m_hasUnsavedChanges set, so a caller that chains a
- * layout-replacing action onto a save can gate it on this and leave the user's
- * work in place when the daemon refuses the payload.
- */
-bool EditorController::saveLayout()
+void EditorController::saveLayout()
 {
-    // Single save verb for both editing modes: every QML save path (Save
-    // button, Ctrl+S, the three unsaved-changes prompts) calls this, so the
-    // dispatch lives here rather than in each of them.
+    startSave(PostSaveAction::None);
+}
+
+void EditorController::saveAndClose()
+{
+    startSave(PostSaveAction::Close);
+}
+
+void EditorController::saveAndConfirmPendingTargetScreen()
+{
+    if (m_saving) {
+        return;
+    }
+    // Claim the parked screen now so the prompt's onClosed -> cancelPendingTargetScreen()
+    // cannot drop it while the asynchronous IPC save is in flight.
+    m_saveTargetScreen = std::exchange(m_pendingTargetScreen, std::nullopt);
+    m_saveTargetEditsLayout = std::exchange(m_pendingTargetEditsLayout, false);
+    startSave(PostSaveAction::ConfirmTargetScreen);
+}
+
+void EditorController::saveAndConfirmPendingLaunch()
+{
+    if (m_saving) {
+        return;
+    }
+    // Claim the parked launch now so the prompt's onClosed -> cancelPendingLaunch()
+    // cannot drop it while the asynchronous IPC save is in flight.
+    m_savePendingLaunch = std::exchange(m_pendingLaunch, std::nullopt);
+    startSave(PostSaveAction::ConfirmLaunch);
+}
+
+void EditorController::finishSave(bool success)
+{
+    setSaving(false);
+    const PostSaveAction action = std::exchange(m_postSaveAction, PostSaveAction::None);
+    const std::optional<QString> targetScreen = std::exchange(m_saveTargetScreen, std::nullopt);
+    const bool targetEditsLayout = std::exchange(m_saveTargetEditsLayout, false);
+    const std::optional<PendingLaunch> pendingLaunch = std::exchange(m_savePendingLaunch, std::nullopt);
+    if (!success) {
+        return;
+    }
+    switch (action) {
+    case PostSaveAction::None:
+        break;
+    case PostSaveAction::Close:
+        Q_EMIT editorClosed();
+        break;
+    case PostSaveAction::ConfirmTargetScreen:
+        if (targetScreen && (*targetScreen != m_targetScreen || targetEditsLayout)) {
+            applyTargetScreen(*targetScreen, targetEditsLayout);
+        }
+        break;
+    case PostSaveAction::ConfirmLaunch:
+        if (pendingLaunch) {
+            applyLaunch(*pendingLaunch);
+        }
+        break;
+    }
+}
+
+void EditorController::startSave(PostSaveAction action)
+{
+    if (m_saving) {
+        return;
+    }
+    m_postSaveAction = action;
+    setSaving(true);
+    const quint64 saveGen = ++m_saveGen;
+    const quint64 editRevision = m_editRevision;
+
     if (m_editorMode == ModeScrollingTemplate) {
-        return saveScrollingTemplateNow();
+        saveScrollingTemplateNow(saveGen, editRevision);
+        return;
     }
 
     if (!m_layoutService || !m_zoneManager) {
         Q_EMIT layoutSaveFailed(PhosphorI18n::tr("Services not initialized"));
-        return false;
+        finishSave(false);
+        return;
     }
 
+    const QString saveName = clampName(m_layoutName.trimmed());
+    const bool isAlgorithm = PhosphorLayout::LayoutId::isAutotile(m_layoutId);
     const QJsonObject layoutObj = currentLayoutJson();
+    const QString jsonStr = QString::fromUtf8(QJsonDocument(layoutObj).toJson(QJsonDocument::Compact));
 
-    QJsonDocument doc(layoutObj);
-    QString jsonStr = QString::fromUtf8(doc.toJson(QJsonDocument::Compact));
+    const auto completeLayoutSave = [this, saveGen, editRevision, saveName, isAlgorithm](const QString& savedId,
+                                                                                         bool created) {
+        if (saveGen != m_saveGen) {
+            return;
+        }
+        if (created) {
+            if (m_layoutId != savedId) {
+                m_layoutId = savedId;
+                Q_EMIT layoutIdChanged();
+            }
+            m_isNewLayout = false;
+        }
+        reloadLocalLayouts();
+        const bool editedWhileSaving = (m_editRevision != editRevision);
+        if (!editedWhileSaving) {
+            if (!isAlgorithm && m_layoutName != saveName) {
+                m_layoutName = saveName;
+                Q_EMIT layoutNameChanged();
+            }
+            const bool unsavedCleared = m_hasUnsavedChanges;
+            m_hasUnsavedChanges = false;
+            if (m_undoController) {
+                m_undoController->setClean();
+            }
+            if (unsavedCleared) {
+                Q_EMIT hasUnsavedChangesChanged();
+            }
+            Q_EMIT layoutSaved();
+            finishSave(true);
+            return;
+        }
+        // The user made additional edits while the IPC save was in flight:
+        // preserve the dirty state and stay on the current document instead of
+        // clearing unsaved changes or closing/switching over the new edits.
+        if (!m_hasUnsavedChanges) {
+            m_hasUnsavedChanges = true;
+            Q_EMIT hasUnsavedChangesChanged();
+        }
+        Q_EMIT layoutSaved();
+        finishSave(false);
+    };
 
-    // Use layout service to save
     if (m_isNewLayout) {
-        QString newLayoutId = m_layoutService->createLayout(jsonStr);
-        if (newLayoutId.isEmpty()) {
-            // Error signal already emitted by service
-            return false;
-        }
-        if (m_layoutId != newLayoutId) {
-            m_layoutId = newLayoutId;
-            Q_EMIT layoutIdChanged();
-        }
-        m_isNewLayout = false;
+        m_layoutService->createLayout(jsonStr, this, [this, saveGen, completeLayoutSave](const QString& newLayoutId) {
+            if (saveGen != m_saveGen) {
+                return;
+            }
+            if (newLayoutId.isEmpty()) {
+                finishSave(false);
+                return;
+            }
+            completeLayoutSave(newLayoutId, /*created*/ true);
+        });
     } else {
-        bool success = m_layoutService->updateLayout(jsonStr);
-        if (!success) {
-            // Error signal already emitted by service
-            return false;
-        }
+        m_layoutService->updateLayout(jsonStr, this, [this, saveGen, completeLayoutSave](bool success) {
+            if (saveGen != m_saveGen) {
+                return;
+            }
+            if (!success) {
+                finishSave(false);
+                return;
+            }
+            completeLayoutSave(m_layoutId, /*created*/ false);
+        });
     }
-
-    m_hasUnsavedChanges = false;
-
-    // Bring the in-process registry up to what was just saved, now rather
-    // than behind m_layoutReloadTimer. The daemon writes the file before it
-    // replies, but its change signals reach us only after this call returns,
-    // and a prompt's Save is followed in the same call stack by the load it
-    // was guarding. A load of this very layout would otherwise open the
-    // pre-save snapshot through the fast path, show it clean, and the next
-    // save would overwrite the edits just saved.
-    reloadLocalLayouts();
-
-    // Mark undo stack as clean after successful save
-    if (m_undoController) {
-        m_undoController->setClean();
-    }
-
-    // Note: We intentionally do NOT assign the layout to a screen here.
-    // Layout assignment should be a separate, explicit user action.
-    // This prevents saving a layout from inadvertently changing the active layout.
-
-    Q_EMIT hasUnsavedChangesChanged();
-    Q_EMIT layoutSaved();
-    return true;
 }
 
 /**
@@ -1369,6 +1613,7 @@ bool EditorController::saveLayout()
  */
 void EditorController::discardChanges()
 {
+    cancelInFlightSave();
     // The reload results are deliberately ignored: the user asked to
     // discard, so a reload that fails (the object was deleted in another
     // process) changes nothing about the close — the edits were forfeit
@@ -1411,39 +1656,65 @@ void EditorController::importLayout(const QString& filePath)
 
 void EditorController::importLayoutNow(const QString& filePath)
 {
-    const QDBusMessage reply = PhosphorProtocol::ClientHelpers::syncCall(
-        PhosphorProtocol::Service::Interface::LayoutRegistry, QStringLiteral("importLayout"), {filePath});
-    if (reply.type() != QDBusMessage::ReplyMessage) {
-        QString error = PhosphorI18n::tr("Failed to import layout: %1").arg(reply.errorMessage());
-        qCWarning(lcEditor) << error;
-        Q_EMIT layoutLoadFailed(error);
+    if (!m_ipcClient) {
+        Q_EMIT layoutLoadFailed(PhosphorI18n::tr("Failed to import layout: %1").arg(QStringLiteral("not connected")));
         return;
     }
+    const quint64 loadGen = ++m_loadGen;
+    ++m_launchCheckGen;
+    setLoading(true);
+    m_ipcClient->call(
+        PhosphorPlacementIpc::Target::Layouts, QLatin1StringView("importFile"), QJsonArray{filePath}, this,
+        [this, loadGen, filePath](const PhosphorIpc::IpcReply& reply) {
+            if (loadGen != m_loadGen) {
+                return;
+            }
+            setLoading(false);
+            if (reply.isError()) {
+                if (!reply.fromClient
+                    && (reply.errorCode == PhosphorPlacementIpc::Error::FileError
+                        || reply.errorCode == QLatin1StringView(PhosphorIpc::ErrorCode::InvalidArg))) {
+                    const QString error = PhosphorI18n::tr("That file is not a layout this app can read.");
+                    qCWarning(lcEditor) << "importLayout: daemon rejected" << filePath << reply.errorCode
+                                        << reply.errorMessage;
+                    Q_EMIT layoutLoadFailed(error);
+                } else {
+                    const QString err = reply.errorMessage.isEmpty() ? reply.errorCode : reply.errorMessage;
+                    const QString error = PhosphorI18n::tr("Failed to import layout: %1").arg(err);
+                    qCWarning(lcEditor) << error;
+                    Q_EMIT layoutLoadFailed(error);
+                }
+                return;
+            }
 
-    // An empty id is how the daemon reports a rejection: a file that is not
-    // there, not readable, not JSON, or not a layout. Nothing was imported, so
-    // say that rather than describing the empty reply.
-    const QString newLayoutId = reply.arguments().value(0).toString();
-    if (newLayoutId.isEmpty()) {
-        const QString error = PhosphorI18n::tr("That file is not a layout this app can read.");
-        qCWarning(lcEditor) << "importLayout: daemon rejected" << filePath;
-        Q_EMIT layoutLoadFailed(error);
-        return;
-    }
+            const QJsonObject importedObj = reply.result.toObject();
+            const QString newLayoutId = importedObj.value(QLatin1String("id")).toString();
+            if (!reply.result.isObject() || newLayoutId.isEmpty()) {
+                const QString error = PhosphorI18n::tr("That file is not a layout this app can read.");
+                qCWarning(lcEditor) << "importLayout: daemon returned empty layout for" << filePath;
+                Q_EMIT layoutLoadFailed(error);
+                return;
+            }
 
-    // Load the imported layout into the editor
-    loadLayout(newLayoutId);
+            const QString kind = importedObj.value(QLatin1String("kind")).toString();
+            if (kind == PhosphorPlacementIpc::LayoutKind::Template) {
+                reloadLocalTemplates();
+                loadScrollingTemplate(newLayoutId);
+                return;
+            }
+            reloadLocalLayouts();
+            applyLoadedLayoutJson(QString::fromUtf8(QJsonDocument(importedObj).toJson(QJsonDocument::Compact)),
+                                  newLayoutId);
+        });
 }
 
 /**
- * @brief Exports the current layout to a JSON file
+ * @brief Exports the current layout to a JSON file asynchronously
  * @param filePath Path where the JSON file should be saved
  *
- * Calls the D-Bus exportLayout method to save the current layout to a file.
- * The daemon exports its saved copy, so a layout with unsaved edits (a new
- * one included) is refused rather than exported without them. The Export
- * button is disabled in that state, so the refusal is the backstop for a
- * caller that bypasses it.
+ * Calls the placement IPC layouts.exportFile method to save the current
+ * layout to a file. The host exports its saved copy, so a layout with unsaved
+ * edits (a new one included) is refused rather than exported without them.
  * Emits layoutExported on success and layoutExportFailed if the export fails.
  */
 void EditorController::exportLayout(const QString& filePath)
@@ -1463,30 +1734,38 @@ void EditorController::exportLayout(const QString& filePath)
         return;
     }
 
-    const QDBusMessage reply = PhosphorProtocol::ClientHelpers::syncCall(
-        PhosphorProtocol::Service::Interface::LayoutRegistry, QStringLiteral("exportLayout"), {m_layoutId, filePath});
-    if (reply.type() != QDBusMessage::ReplyMessage) {
-        QString error = PhosphorI18n::tr("Failed to export layout: %1").arg(reply.errorMessage());
-        qCWarning(lcEditor) << error;
-        Q_EMIT layoutExportFailed(error);
+    if (!m_ipcClient) {
+        Q_EMIT layoutExportFailed(PhosphorI18n::tr("Failed to export layout: %1").arg(QStringLiteral("not connected")));
         return;
     }
 
-    // A reply arrived, which only says the daemon was reachable. It answers
-    // false for a destination it could not open, write or commit, and that is a
-    // ReplyMessage like any other, so reporting saved on the strength of the
-    // message type alone would call a failed export a success. It also answers
-    // false for a path it refuses as unsafe and for a layout id it does not
-    // hold (deleted in another process since this one loaded it). The message
-    // names the write, the only cause the user can act on from here.
-    if (reply.arguments().isEmpty() || !reply.arguments().first().toBool()) {
-        const QString error = PhosphorI18n::tr("Could not write the export. Check that the folder is writable.");
-        qCWarning(lcEditor) << "exportLayout: daemon could not write" << filePath;
-        Q_EMIT layoutExportFailed(error);
-        return;
-    }
-
-    Q_EMIT layoutExported();
+    const quint64 exportGen = ++m_exportGen;
+    m_ipcClient->call(
+        PhosphorPlacementIpc::Target::Layouts, QLatin1StringView("exportFile"), QJsonArray{m_layoutId, filePath}, this,
+        [this, exportGen, filePath](const PhosphorIpc::IpcReply& reply) {
+            if (exportGen != m_exportGen) {
+                return;
+            }
+            if (reply.isError()) {
+                if (!reply.fromClient
+                    && (reply.errorCode == PhosphorPlacementIpc::Error::FileError
+                        || reply.errorCode == QLatin1StringView(PhosphorIpc::ErrorCode::NoLayout)
+                        || reply.errorCode == QLatin1StringView(PhosphorIpc::ErrorCode::InvalidArg))) {
+                    const QString error =
+                        PhosphorI18n::tr("Could not write the export. Check that the folder is writable.");
+                    qCWarning(lcEditor) << "exportLayout: daemon could not write" << filePath << reply.errorCode
+                                        << reply.errorMessage;
+                    Q_EMIT layoutExportFailed(error);
+                } else {
+                    const QString err = reply.errorMessage.isEmpty() ? reply.errorCode : reply.errorMessage;
+                    const QString error = PhosphorI18n::tr("Failed to export layout: %1").arg(err);
+                    qCWarning(lcEditor) << error;
+                    Q_EMIT layoutExportFailed(error);
+                }
+                return;
+            }
+            Q_EMIT layoutExported();
+        });
 }
 
 } // namespace PlasmaZones

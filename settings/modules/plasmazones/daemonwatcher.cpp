@@ -3,38 +3,45 @@
 
 #include "daemonwatcher.h"
 
-#include <PhosphorProtocol/ServiceConstants.h>
+#include <PhosphorIpc/IpcReconnectingClient.h>
+#include <PhosphorPlacementIpc/Names.h>
 
-#include <QDBusConnection>
-#include <QDBusConnectionInterface>
-#include <QDBusServiceWatcher>
+#include <utility>
 
 namespace PlasmaZones {
 
 DaemonWatcher::DaemonWatcher(QObject* parent)
-    : QObject(parent)
+    : DaemonWatcher(PhosphorPlacementIpc::roleSocketPath(), parent)
 {
-    const QDBusConnection bus = QDBusConnection::sessionBus();
-    const QString service(PhosphorProtocol::Service::Name);
-    m_watcher = new QDBusServiceWatcher(
-        service, bus, QDBusServiceWatcher::WatchForRegistration | QDBusServiceWatcher::WatchForUnregistration, this);
-    connect(m_watcher, &QDBusServiceWatcher::serviceRegistered, this, [this] {
-        setRunning(true);
-    });
-    connect(m_watcher, &QDBusServiceWatcher::serviceUnregistered, this, [this] {
-        setRunning(false);
-    });
-    // The state now. The watcher reports only the changes from here on.
-    // This is a blocking call. The bus daemon answers NameHasOwner itself, so it
-    // does not wait for plasmazonesd. An asynchronous reply would show the
-    // notice that PlasmaZones is not running, and let the GPU device change,
-    // until the reply arrives.
-    if (bus.isConnected() && bus.interface() != nullptr) {
-        m_running = bus.interface()->isServiceRegistered(service).value();
-    }
 }
 
-DaemonWatcher::~DaemonWatcher() = default;
+DaemonWatcher::DaemonWatcher(QString socketPath, QObject* parent)
+    : QObject(parent)
+{
+    if (socketPath.isEmpty()) {
+        return;
+    }
+    m_client = std::make_unique<PhosphorIpc::IpcReconnectingClient>(std::move(socketPath), this);
+    // Subscribe to placement.statusChanged so ready() fires only once a live
+    // placement host accepts the connection and owns the placement target.
+    m_client->subscribe(QString(PhosphorPlacementIpc::Target::Placement),
+                        QString(PhosphorPlacementIpc::Event::StatusChanged));
+    connect(m_client.get(), &PhosphorIpc::IpcReconnectingClient::ready, this, [this] {
+        setRunning(true);
+    });
+    connect(m_client.get(), &PhosphorIpc::IpcReconnectingClient::disconnected, this, [this](const QString&) {
+        setRunning(false);
+    });
+    m_client->start();
+}
+
+DaemonWatcher::~DaemonWatcher()
+{
+    if (m_client) {
+        m_client->disconnect(this);
+        m_client->stop();
+    }
+}
 
 bool DaemonWatcher::isRunning() const
 {

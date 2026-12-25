@@ -5,17 +5,16 @@
 #include "common/plasmazoneslogging.h"
 #include "common/engineruntimenamespace.h"
 #include "../EditorTemplateModel.h"
+#include "../services/EditorIpcClient.h"
 #include "../undo/UndoController.h"
 #include <PhosphorEngineRuntime/Logging.h>
 #include <PhosphorEngineRuntime/Constants.h>
-#include <PhosphorProtocol/ClientHelpers.h>
-#include <PhosphorProtocol/ServiceConstants.h>
+#include <PhosphorIpc/IpcProtocol.h>
+#include <PhosphorPlacementIpc/Names.h>
 #include <PhosphorZones/ScrollingTemplate.h>
 #include <PhosphorZones/ScrollingTemplateStore.h>
 
 #include "phosphor_i18n.h"
-#include <QDBusError>
-#include <QDBusMessage>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -86,6 +85,11 @@ void EditorController::reloadLocalTemplates()
 void EditorController::beginTemplateSession(const QString& id, const QString& name, bool isNew,
                                             const QVariantMap& state, bool isSystem)
 {
+    cancelInFlightSave();
+    setLoading(false);
+    ++m_loadGen;
+    ++m_launchCheckGen;
+    ++m_editRevision;
     setEditorModeInternal(ModeScrollingTemplate);
     // The mode setter drops the parked screen switch only on a genuine mode
     // CHANGE (it early-returns otherwise), so a template loaded over an open
@@ -143,130 +147,241 @@ void EditorController::createNewScrollingTemplate()
                          EditorTemplateModel::stateFromTemplate(templ), /*isSystem*/ false);
 }
 
-bool EditorController::loadScrollingTemplate(const QString& templateId)
+void EditorController::loadScrollingTemplate(const QString& templateId)
+{
+    loadScrollingTemplateInternal(templateId, {});
+}
+
+void EditorController::loadScrollingTemplateInternal(const QString& templateId, std::function<void(bool)> onComplete)
 {
     const QUuid id = QUuid::fromString(templateId);
     if (id.isNull()) {
         Q_EMIT layoutLoadFailed(PhosphorI18n::tr("That template is no longer available."));
-        return false;
+        if (onComplete) {
+            onComplete(false);
+        }
+        return;
     }
 
-    PhosphorZones::ScrollingTemplate templ;
     if (m_templateStore) {
-        templ = m_templateStore->templateById(id);
-    }
-    if (!templ.isValid()) {
-        // Absent from the local read view (a template created in another
-        // process since our last rescan); ask the daemon for the full list
-        // and pick the id out of it. A stale-but-present local entry wins
-        // without a round-trip — the scrollingTemplatesChanged reload keeps
-        // that window small.
-        const QDBusMessage reply = PhosphorProtocol::ClientHelpers::syncCall(
-            PhosphorProtocol::Service::Interface::LayoutRegistry, QStringLiteral("getScrollingTemplates"), {});
-        if (reply.type() == QDBusMessage::ReplyMessage && !reply.arguments().isEmpty()) {
-            const QJsonArray array = QJsonDocument::fromJson(reply.arguments().first().toString().toUtf8()).array();
-            for (const QJsonValue& value : array) {
-                const QJsonObject obj = value.toObject();
-                if (QUuid::fromString(obj.value(PhosphorZones::TemplateJsonKeys::Id).toString()) == id) {
-                    templ = PhosphorZones::ScrollingTemplate::fromJson(obj);
-                    templ.isSystem = obj.value(PhosphorZones::TemplateJsonKeys::IsSystem).toBool();
-                    break;
-                }
+        const PhosphorZones::ScrollingTemplate templ = m_templateStore->templateById(id);
+        if (templ.isValid()) {
+            beginTemplateSession(templ.id.toString(), templ.name, /*isNew*/ false,
+                                 EditorTemplateModel::stateFromTemplate(templ), templ.isSystem);
+            if (onComplete) {
+                onComplete(true);
             }
+            return;
         }
     }
-    if (!templ.isValid()) {
-        qCWarning(lcEditor) << "loadScrollingTemplate: unknown template" << templateId;
-        Q_EMIT layoutLoadFailed(PhosphorI18n::tr("That template is no longer available."));
-        return false;
-    }
 
-    beginTemplateSession(templ.id.toString(), templ.name, /*isNew*/ false,
-                         EditorTemplateModel::stateFromTemplate(templ), templ.isSystem);
-    return true;
+    // Absent from the local read view (a template created in another process
+    // since our last rescan); ask the placement host asynchronously via
+    // layouts.get(templateId).
+    const quint64 loadGen = ++m_loadGen;
+    ++m_launchCheckGen;
+    setLoading(true);
+    runWhenIpcSettled([this, loadGen, templateId, onComplete = std::move(onComplete)]() mutable {
+        if (loadGen != m_loadGen) {
+            return;
+        }
+        if (!m_ipcClient || !m_ipcClient->isConnected()) {
+            setLoading(false);
+            qCWarning(lcEditor) << "loadScrollingTemplate: unknown template" << templateId;
+            Q_EMIT layoutLoadFailed(PhosphorI18n::tr("That template is no longer available."));
+            if (onComplete) {
+                onComplete(false);
+            }
+            return;
+        }
+        m_ipcClient->call(
+            PhosphorPlacementIpc::Target::Layouts, QLatin1StringView("get"), QJsonArray{templateId}, this,
+            [this, loadGen, templateId, onComplete = std::move(onComplete)](const PhosphorIpc::IpcReply& reply) {
+                if (loadGen != m_loadGen) {
+                    return;
+                }
+                setLoading(false);
+                if (!reply.isError() && reply.result.isObject()) {
+                    const QJsonObject obj = reply.result.toObject();
+                    const QString kind = obj.value(QLatin1String("kind")).toString();
+                    if (kind.isEmpty() || kind == PhosphorPlacementIpc::LayoutKind::Template) {
+                        PhosphorZones::ScrollingTemplate templ = PhosphorZones::ScrollingTemplate::fromJson(obj);
+                        templ.isSystem = obj.value(PhosphorZones::TemplateJsonKeys::IsSystem).toBool();
+                        if (templ.isValid()) {
+                            beginTemplateSession(templ.id.toString(), templ.name, /*isNew*/ false,
+                                                 EditorTemplateModel::stateFromTemplate(templ), templ.isSystem);
+                            if (onComplete) {
+                                onComplete(true);
+                            }
+                            return;
+                        }
+                    }
+                }
+                qCWarning(lcEditor) << "loadScrollingTemplate: unknown template" << templateId;
+                Q_EMIT layoutLoadFailed(PhosphorI18n::tr("That template is no longer available."));
+                if (onComplete) {
+                    onComplete(false);
+                }
+            });
+    });
 }
 
-bool EditorController::saveScrollingTemplateNow()
+void EditorController::saveScrollingTemplateNow(quint64 saveGen, quint64 editRevision)
 {
-    // Clamp the name before building the payload so BOTH persistence paths
-    // (daemon boundary and the offline local store) write the same clamped
-    // spelling; the daemon re-applies the identical clamp at its boundary.
-    // Saving also deliberately recreates a template another process deleted
-    // while this editor held it — the same semantics as saving a file whose
-    // on-disk copy was removed underneath the editor.
-    const QString saveName = clampName(m_layoutName);
+    // Clamp the trimmed name before building the payload so BOTH persistence
+    // paths (placement IPC and the offline local store) write the same spelling;
+    // the host re-applies the identical clamp at its boundary.
+    const QString saveName = clampName(m_layoutName.trimmed());
     const QJsonObject payload = m_scrollingTemplate->toWirePayload(m_layoutId, saveName);
 
-    QString savedId;
-    const QString payloadStr = QString::fromUtf8(QJsonDocument(payload).toJson(QJsonDocument::Compact));
-    const QDBusMessage reply = PhosphorProtocol::ClientHelpers::syncCall(
-        PhosphorProtocol::Service::Interface::LayoutRegistry, QStringLiteral("saveScrollingTemplate"), {payloadStr});
-    if (reply.type() == QDBusMessage::ReplyMessage) {
-        savedId = reply.arguments().value(0).toString();
-        if (savedId.isEmpty()) {
-            // The daemon answered and refused (invalid after normalization —
-            // in practice an empty name, which the UI already gates).
-            Q_EMIT layoutSaveFailed(PhosphorI18n::tr("The daemon refused the template. Check that it has a name."));
-            return false;
+    const auto finalizeSaved = [this, saveGen, editRevision, saveName, payload](const QString& savedId) {
+        if (saveGen != m_saveGen) {
+            return;
         }
-    } else {
-        // Only unreachable-daemon errors take the offline fallback. Report
-        // errors from a reachable daemon as failures instead of hiding them
-        // behind a local write.
-        const QDBusError error(reply);
-        const bool unreachable = error.type() == QDBusError::ServiceUnknown || error.type() == QDBusError::NoReply
-            || error.type() == QDBusError::Timeout || error.type() == QDBusError::Disconnected;
-        if (!unreachable) {
-            qCWarning(lcEditor) << "saveScrollingTemplate: daemon error" << error.name() << error.message();
-            Q_EMIT layoutSaveFailed(PhosphorI18n::tr("Could not save the template."));
-            return false;
+        if (m_layoutId != savedId) {
+            m_layoutId = savedId;
+            Q_EMIT layoutIdChanged();
         }
-        // Daemon unreachable — write the local store so the editor works
-        // standalone (daemon first, local store as the offline fallback).
-        // saveTemplate normalizes the same way the daemon does, and any open
-        // process watching the templates directory picks up the write.
-        PhosphorZones::ScrollingTemplate templ = PhosphorZones::ScrollingTemplate::fromJson(payload);
+        m_isNewLayout = false;
+        m_scrollingTemplate->clearSystemFlag();
+        reloadLocalTemplates();
+        const bool editedWhileSaving = (m_editRevision != editRevision);
+        if (!editedWhileSaving) {
+            if (m_layoutName != saveName) {
+                m_layoutName = saveName;
+                Q_EMIT layoutNameChanged();
+            }
+            const bool unsavedCleared = m_hasUnsavedChanges;
+            m_hasUnsavedChanges = false;
+            PhosphorZones::ScrollingTemplate stored = PhosphorZones::ScrollingTemplate::fromJson(payload);
+            m_scrollingTemplate->resetState(EditorTemplateModel::stateFromTemplate(stored), /*isSystem*/ false);
+            if (m_undoController) {
+                m_undoController->setClean();
+            }
+            if (unsavedCleared) {
+                Q_EMIT hasUnsavedChangesChanged();
+            }
+            Q_EMIT layoutSaved();
+            finishSave(true);
+            return;
+        }
+        // Additional edits landed while the IPC save was in flight: keep the
+        // newer state dirty and skip resetState() / PostSaveAction.
+        if (!m_hasUnsavedChanges) {
+            m_hasUnsavedChanges = true;
+            Q_EMIT hasUnsavedChangesChanged();
+        }
+        Q_EMIT layoutSaved();
+        finishSave(false);
+    };
+
+    const auto saveOffline = [this, saveGen, payload, finalizeSaved]() {
+        if (saveGen != m_saveGen) {
+            return;
+        }
+        const PhosphorZones::ScrollingTemplate templ = PhosphorZones::ScrollingTemplate::fromJson(payload);
         const QUuid storedId = m_templateStore ? m_templateStore->saveTemplate(templ) : QUuid();
         if (storedId.isNull()) {
             Q_EMIT layoutSaveFailed(PhosphorI18n::tr("Could not save the template. Check that it has a name."));
-            return false;
+            finishSave(false);
+            return;
         }
-        savedId = storedId.toString();
+        finalizeSaved(storedId.toString());
+    };
+
+    if (!m_ipcClient || !m_ipcClient->isConnected()) {
+        saveOffline();
+        return;
     }
 
-    if (m_layoutId != savedId) {
-        m_layoutId = savedId;
-        Q_EMIT layoutIdChanged();
+    QJsonObject wirePayload = payload;
+    wirePayload.insert(QLatin1String("kind"), QString(PhosphorPlacementIpc::LayoutKind::Template));
+    if (m_isNewLayout) {
+        wirePayload.remove(QLatin1String("id"));
     }
-    if (m_layoutName != saveName) {
-        m_layoutName = saveName;
-        Q_EMIT layoutNameChanged();
-    }
-    m_isNewLayout = false;
-    const bool unsavedCleared = m_hasUnsavedChanges;
-    m_hasUnsavedChanges = false;
-    // Same reason as saveLayout's registry reload: the daemon's
-    // scrollingTemplatesChanged reaches us only after this call returns, and
-    // a prompt's Save is followed at once by the load it was guarding, which
-    // would open the pre-save copy from the local store. The offline arm
-    // above wrote the store itself, so a reload there is a plain rescan.
-    reloadLocalTemplates();
-    // Reconcile the model with what actually persisted: both paths normalize
-    // (drop degenerate columns, sort/dedupe/cap presets, demote an
-    // unusable Preset default), and fromJson applies the identical
-    // normalization, so parsing our own payload yields the stored shape
-    // without a re-read round-trip. resetState also drops the system flag —
-    // the save wrote a user copy that shadows any bundled file.
-    PhosphorZones::ScrollingTemplate stored = PhosphorZones::ScrollingTemplate::fromJson(payload);
-    m_scrollingTemplate->resetState(EditorTemplateModel::stateFromTemplate(stored), /*isSystem*/ false);
-    if (m_undoController) {
-        m_undoController->setClean();
-    }
-    if (unsavedCleared) {
-        Q_EMIT hasUnsavedChangesChanged();
-    }
-    Q_EMIT layoutSaved();
-    return true;
+
+    const bool wasExisting = !m_isNewLayout;
+    const auto sendSave = [this, saveGen, finalizeSaved, saveOffline](const QJsonObject& obj, bool allowRecreate) {
+        m_ipcClient->call(
+            PhosphorPlacementIpc::Target::Layouts, QLatin1StringView("save"), QJsonArray{obj}, this,
+            [this, saveGen, obj, allowRecreate, finalizeSaved, saveOffline](const PhosphorIpc::IpcReply& reply) {
+                if (saveGen != m_saveGen) {
+                    return;
+                }
+                if (!reply.isError()) {
+                    const QString savedId = reply.result.toObject().value(QLatin1String("id")).toString();
+                    if (savedId.isEmpty()) {
+                        Q_EMIT layoutSaveFailed(
+                            PhosphorI18n::tr("The daemon refused the template. Check that it has a name."));
+                        finishSave(false);
+                        return;
+                    }
+                    finalizeSaved(savedId);
+                    return;
+                }
+
+                // Only unreachable-host transport errors take the offline fallback.
+                const bool unreachable = reply.fromClient
+                    && (reply.errorCode == QLatin1StringView(PhosphorIpc::ClientErrorCode::NotConnected)
+                        || reply.errorCode == QLatin1StringView(PhosphorIpc::ClientErrorCode::ConnectionClosed)
+                        || reply.errorCode == QLatin1StringView(PhosphorIpc::ClientErrorCode::Timeout));
+                if (unreachable) {
+                    saveOffline();
+                    return;
+                }
+
+                // Saving deliberately recreates a template another process deleted
+                // while this editor held it.
+                if (allowRecreate && !reply.fromClient
+                    && reply.errorCode == QLatin1StringView(PhosphorIpc::ErrorCode::InvalidArg)
+                    && reply.errorDetail.value(QLatin1String(PhosphorIpc::ErrorDetail::Path)).toString()
+                        == QLatin1String("id")) {
+                    QJsonObject recreated = obj;
+                    recreated.remove(QLatin1String("id"));
+                    m_ipcClient->call(
+                        PhosphorPlacementIpc::Target::Layouts, QLatin1StringView("save"), QJsonArray{recreated}, this,
+                        [this, saveGen, finalizeSaved, saveOffline](const PhosphorIpc::IpcReply& retryReply) {
+                            if (saveGen != m_saveGen) {
+                                return;
+                            }
+                            if (!retryReply.isError()) {
+                                const QString savedId =
+                                    retryReply.result.toObject().value(QLatin1String("id")).toString();
+                                if (!savedId.isEmpty()) {
+                                    finalizeSaved(savedId);
+                                    return;
+                                }
+                            }
+                            if (retryReply.fromClient
+                                && (retryReply.errorCode
+                                        == QLatin1StringView(PhosphorIpc::ClientErrorCode::NotConnected)
+                                    || retryReply.errorCode
+                                        == QLatin1StringView(PhosphorIpc::ClientErrorCode::ConnectionClosed)
+                                    || retryReply.errorCode
+                                        == QLatin1StringView(PhosphorIpc::ClientErrorCode::Timeout))) {
+                                saveOffline();
+                                return;
+                            }
+                            qCWarning(lcEditor) << "saveScrollingTemplate: recreate failed" << retryReply.errorCode
+                                                << retryReply.errorMessage;
+                            Q_EMIT layoutSaveFailed(PhosphorI18n::tr("Could not save the template."));
+                            finishSave(false);
+                        });
+                    return;
+                }
+
+                qCWarning(lcEditor) << "saveScrollingTemplate: daemon error" << reply.errorCode << reply.errorMessage;
+                if (!reply.fromClient && reply.errorCode == QLatin1StringView(PhosphorIpc::ErrorCode::InvalidArg)) {
+                    Q_EMIT layoutSaveFailed(
+                        PhosphorI18n::tr("The daemon refused the template. Check that it has a name."));
+                } else {
+                    Q_EMIT layoutSaveFailed(PhosphorI18n::tr("Could not save the template."));
+                }
+                finishSave(false);
+            });
+    };
+
+    sendSave(wirePayload, wasExisting);
 }
 
 } // namespace PlasmaZones

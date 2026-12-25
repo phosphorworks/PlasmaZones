@@ -644,7 +644,7 @@ ToolBar {
             Label {
                 id: unsavedIndicator
 
-                text: i18nc("@info", "Unsaved changes")
+                text: (editorController && editorController.saving) ? i18nc("@info", "Saving…") : i18nc("@info", "Unsaved changes")
                 color: Kirigami.Theme.neutralTextColor
                 font.weight: Font.DemiBold
                 Accessible.name: text
@@ -690,6 +690,7 @@ ToolBar {
             // Cancel button
             Button {
                 text: i18nc("@action:button", "Cancel")
+                enabled: !(editorController && editorController.saving)
                 Accessible.name: text
                 Accessible.description: i18nc("@info", "Discard changes and close editor")
                 onClicked: {
@@ -704,21 +705,17 @@ ToolBar {
             Button {
                 id: saveButton
 
-                text: i18nc("@action:button", "Save")
+                text: (editorController && editorController.saving) ? i18nc("@action:button", "Saving…") : i18nc("@action:button", "Save")
                 icon.name: "document-save"
                 highlighted: true
-                enabled: editorController ? (editorController.hasUnsavedChanges || false) : false
+                enabled: editorController ? ((editorController.hasUnsavedChanges || false) && !(editorController.saving || false)) : false
                 Accessible.name: text
-                Accessible.description: controlBar.templateMode ? i18nc("@info", "Save template and close editor") : i18nc("@info", "Save layout and close editor")
-                // Close only once the save has actually landed, mirroring the
-                // unsaved-changes dialogs: a refused save leaves the layout
-                // dirty and emits layoutSaveFailed, and closing anyway would
-                // throw away the work the user pressed Save to keep.
+                Accessible.description: (editorController && editorController.saving) ? i18nc("@info", "Saving changes") : (controlBar.templateMode ? i18nc("@info", "Save template and close editor") : i18nc("@info", "Save layout and close editor"))
+                // Close only once the async save lands: saveAndClose() emits
+                // editorClosed() on success and leaves edits intact on failure.
                 onClicked: {
-                    if (editorController && !editorController.saveLayout())
-                        return;
-
-                    editorWindow.close();
+                    if (editorController)
+                        editorController.saveAndClose();
                 }
             }
         }

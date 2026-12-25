@@ -39,11 +39,11 @@ set(plasmazones_editor_lib_SRCS
     src/helpers/EditorOwnedConfig.h
     src/helpers/ZoneSerialization.cpp
     src/helpers/ZoneSerialization.h
-    src/helpers/SettingsDbusQueries.cpp
-    src/helpers/SettingsDbusQueries.h
+    src/services/EditorIpcClient.cpp
+    src/services/EditorIpcClient.h
     src/services/ILayoutService.h
-    src/services/DBusLayoutService.cpp
-    src/services/DBusLayoutService.h
+    src/services/IpcLayoutService.cpp
+    src/services/IpcLayoutService.h
     src/services/ZoneManager.cpp
     src/services/zonemanager/divider.cpp
     src/services/zonemanager/zorder.cpp
@@ -121,9 +121,9 @@ target_link_libraries(plasmazones_editor_lib
     PUBLIC
         plasmazones_core
         PhosphorFsLoader::PhosphorFsLoader
-        PhosphorIpc::PhosphorIpcCore  # SingleInstanceSocket, so that one editor runs per display
+        PhosphorIpc::PhosphorIpcCore  # SingleInstanceSocket and EditorIpcClient
+        PhosphorPlacementIpc::PhosphorPlacementIpc  # Placement IPC names and types
         Qt6::Quick
-        Qt6::DBus
 )
 
 # Create the executable first

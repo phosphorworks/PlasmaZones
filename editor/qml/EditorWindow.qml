@@ -231,8 +231,16 @@ QQC.ApplicationWindow {
         // A compositor-initiated close (Alt+F4, a window-menu close verb)
         // must honor the same unsaved-changes prompt every in-app close
         // affordance shows. Intentional dirty closes set _closeConfirmed
-        // first; a clean session passes straight through.
-        if (editorWindow._closeConfirmed || !editorWindow._editorController || !editorWindow._editorController.hasUnsavedChanges)
+        // first; a clean session passes straight through. While an async save
+        // is in flight, defer closing without opening a duplicate prompt.
+        if (editorWindow._closeConfirmed || !editorWindow._editorController)
+            return;
+
+        if (editorWindow._editorController.saving) {
+            close.accepted = false;
+            return;
+        }
+        if (!editorWindow._editorController.hasUnsavedChanges)
             return;
 
         close.accepted = false;
@@ -243,8 +251,9 @@ QQC.ApplicationWindow {
         if (editorWindow._editorController) {
             editorWindow.selectedZoneId = editorWindow._editorController.selectedZoneId || "";
             editorWindow.pushDefaultZoneColors();
-            // If no layout loaded and not in preview or template mode, create new
-            if (editorWindow._editorController.layoutId === "" && !editorWindow.previewMode && !editorWindow.templateMode)
+            // If no layout loaded, no startup async load is in flight, and not
+            // in preview or template mode, create a new layout.
+            if (editorWindow._editorController.layoutId === "" && !editorWindow._editorController.loading && !editorWindow.previewMode && !editorWindow.templateMode)
                 editorWindow._editorController.createNewLayout();
 
             // Set screen and show via C++ Q_INVOKABLE — QML Window.screen assignment
@@ -368,6 +377,7 @@ QQC.ApplicationWindow {
         editorWindow: editorWindow
         confirmCloseDialog: confirmCloseDialog
         helpDialog: helpDialog
+        confirmationDialogOpen: confirmCloseDialog.visible || confirmScreenSwitchDialog.visible || confirmLaunchDialog.visible
         fullscreenMode: editorWindow.fullscreenMode
         previewMode: editorWindow.previewMode
         templateMode: editorWindow.templateMode
@@ -853,15 +863,12 @@ QQC.ApplicationWindow {
         subtitle: i18nc("@info", "You have unsaved changes. What would you like to do?")
         standardButtons: Kirigami.Dialog.Save | Kirigami.Dialog.Discard | Kirigami.Dialog.Cancel
         preferredWidth: Kirigami.Units.gridUnit * 24
-        // Close only once the save has actually landed. A refused save leaves
-        // the layout dirty and emits layoutSaveFailed, and closing anyway would
-        // throw away the work the user pressed Save to keep. Staying open keeps
-        // the editor on screen with the edits intact and the error visible.
+        // Close only once the async save lands: saveAndClose() emits
+        // editorClosed() on success, and leaves the editor open with edits
+        // intact and the error visible on failure.
         onAccepted: {
-            if (editorWindow._editorController && !editorWindow._editorController.saveLayout())
-                return;
-
-            editorWindow.close();
+            if (editorWindow._editorController)
+                editorWindow._editorController.saveAndClose();
         }
         onDiscarded: {
             // Discard closes while the controller is still dirty, so it must
@@ -889,15 +896,13 @@ QQC.ApplicationWindow {
         subtitle: i18nc("@info", "Switching to %1 will load that screen's layout. What would you like to do with your unsaved changes?", confirmScreenSwitchDialog.screenName)
         standardButtons: Kirigami.Dialog.Save | Kirigami.Dialog.Discard | Kirigami.Dialog.Cancel
         preferredWidth: Kirigami.Units.gridUnit * 24
-        // Apply the parked switch only once the save has landed. The switch
-        // loads the target screen's layout OVER the current one, so confirming
-        // it after a refused save destroys the very edits the user pressed Save
-        // to keep. Leaving the switch unconfirmed degrades correctly: onClosed
-        // drops the parked screen, so the editor simply stays where it is with
-        // the edits intact and layoutSaveFailed showing why.
+        // Apply the parked switch only once the async save lands.
+        // saveAndConfirmPendingTargetScreen() claims the parked screen before
+        // onClosed runs cancelPendingTargetScreen(), applies it on save
+        // success, and drops it on failure so the edits stay intact.
         onAccepted: {
-            if (editorWindow._editorController && editorWindow._editorController.saveLayout())
-                editorWindow._editorController.confirmPendingTargetScreen();
+            if (editorWindow._editorController)
+                editorWindow._editorController.saveAndConfirmPendingTargetScreen();
         }
         // Kirigami's Dialog re-emits discarded() and leaves itself open — only
         // the Save path routes through accept(), which closes. Answer the
@@ -910,14 +915,11 @@ QQC.ApplicationWindow {
             confirmScreenSwitchDialog.close();
         }
         // Cancel, Esc and click-away all land here without having answered, so
-        // this is where the parked screen gets dropped. A save that FAILED
-        // lands here unanswered too, which is exactly the wanted outcome: the
-        // switch is abandoned and the unsaved layout stays loaded.
-        // A successful Save and a Discard have already answered the controller
-        // by the time this runs — Save from onAccepted before Kirigami closes
-        // the dialog, Discard from the close call in onDiscarded above — and
-        // answering clears the parked screen, so the call below is a no-op on
-        // those paths.
+        // this is where the parked screen gets dropped. Save claims the parked
+        // screen in onAccepted before closing and drops it inside finishSave()
+        // if the async save fails, leaving the unsaved layout loaded. Discard
+        // also answers before closing, so cancelPendingTargetScreen() below is
+        // a no-op on those paths.
         onClosed: {
             if (editorWindow._editorController)
                 editorWindow._editorController.cancelPendingTargetScreen();
@@ -935,11 +937,11 @@ QQC.ApplicationWindow {
         subtitle: editorWindow.templateMode ? i18nc("@info", "Opening something else will replace the template you are editing. What would you like to do with your unsaved changes?") : i18nc("@info", "Opening another layout will replace the one you are editing. What would you like to do with your unsaved changes?")
         standardButtons: Kirigami.Dialog.Save | Kirigami.Dialog.Discard | Kirigami.Dialog.Cancel
         preferredWidth: Kirigami.Units.gridUnit * 24
-        // Same rule as the screen-switch prompt: apply the parked request only
-        // once the save has landed, or a refused save loses the work anyway.
+        // Same rule as the screen-switch prompt: claim the parked launch and
+        // apply it only once the async save lands.
         onAccepted: {
-            if (editorWindow._editorController && editorWindow._editorController.saveLayout())
-                editorWindow._editorController.confirmPendingLaunch();
+            if (editorWindow._editorController)
+                editorWindow._editorController.saveAndConfirmPendingLaunch();
         }
         onDiscarded: {
             if (editorWindow._editorController)
@@ -947,8 +949,9 @@ QQC.ApplicationWindow {
 
             confirmLaunchDialog.close();
         }
-        // Cancel, Esc, click-away and a failed save all land here without
-        // having answered, which is where the parked request gets dropped.
+        // Cancel, Esc and click-away land here without having answered, so the
+        // parked request gets dropped. Save claims the parked launch in
+        // onAccepted and drops it in finishSave() if the async save fails.
         onClosed: {
             if (editorWindow._editorController)
                 editorWindow._editorController.cancelPendingLaunch();

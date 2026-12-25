@@ -19,6 +19,7 @@ Item {
     required property var editorWindow
     required property var confirmCloseDialog
     required property var helpDialog
+    required property bool confirmationDialogOpen
     required property bool fullscreenMode
     required property bool previewMode
     // Scrolling-template mode disables every zone-operation shortcut; save,
@@ -62,6 +63,9 @@ Item {
                 shortcuts.fullscreenToggled();
                 return;
             }
+            // Do not close or open a duplicate prompt while an async save is in flight
+            if (editorController && editorController.saving)
+                return;
             // Normal close behavior
             if (editorController && editorController.hasUnsavedChanges)
                 confirmCloseDialog.open();
@@ -71,14 +75,13 @@ Item {
     }
 
     // Save shortcut (StandardKey.Save - respects KDE/Qt system shortcuts).
-    // Disabled in preview mode: preview is the read-only autotile view and
-    // saveLayout carries no preview guard of its own. Template mode stays
-    // enabled — saving the template is the whole point.
+    // Disabled in preview mode, while a confirmation dialog is open, or while
+    // an async save is already in flight.
     Shortcut {
         id: saveShortcut
 
         sequences: [StandardKey.Save]
-        enabled: !shortcuts.previewMode && editorController !== null
+        enabled: !shortcuts.previewMode && !shortcuts.confirmationDialogOpen && editorController !== null && !editorController.saving
         onActivated: {
             if (editorController)
                 editorController.saveLayout();

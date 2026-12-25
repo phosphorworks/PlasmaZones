@@ -5,6 +5,7 @@
 #include "common/plasmazoneslogging.h"
 #include "common/engineruntimenamespace.h"
 #include "../EditorGapsModel.h"
+#include "../services/EditorIpcClient.h"
 #include "../services/ZoneManager.h"
 #include "../undo/UndoController.h"
 #include "../undo/commands/UpdateGapOverrideCommand.h"
@@ -12,23 +13,23 @@
 #include "../undo/commands/UpdateFixedGeometryUnitCommand.h"
 #include "../undo/commands/ToggleGeometryModeCommand.h"
 #include "../undo/commands/UpdateFixedGeometryCommand.h"
-#include "../helpers/SettingsDbusQueries.h"
+#include <PhosphorConfig/IBackend.h>
+#include <PhosphorConfig/Store.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
-#include "common/daemonscreenscale.h"
 #include <PhosphorEngineRuntime/Constants.h>
 #include <PhosphorEngineRuntime/Logging.h>
-#include <PhosphorProtocol/ServiceConstants.h>
+#include <PhosphorEngineRuntime/ScreenScale.h>
+#include <PhosphorEngineRuntime/SettingsSchema.h>
 #include <PhosphorEngineRuntime/Utils.h>
-#include <PhosphorLayoutApi/AspectRatioClass.h>
 #include <PhosphorIdentity/VirtualScreenId.h>
-#include <QDBusConnection>
-#include <QDBusMessage>
-#include <QDBusPendingCall>
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
+#include <PhosphorLayoutApi/AspectRatioClass.h>
+#include <PhosphorPlacementIpc/Names.h>
+#include <PhosphorPlacementIpc/PlacementTypes.h>
+#include <PhosphorProtocol/ServiceConstants.h>
 
 #include "phosphor_i18n.h"
 #include <QGuiApplication>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QPointer>
 #include <QScreen>
@@ -257,7 +258,7 @@ int EditorController::insetBottom() const
     return m_insetBottom;
 }
 
-void EditorController::setInsets(int left, int top, int right, int bottom)
+void EditorController::setInsets(int left, int top, int right, int bottom, bool republishSize)
 {
     if (m_insetLeft == left && m_insetTop == top && m_insetRight == right && m_insetBottom == bottom)
         return;
@@ -272,26 +273,21 @@ void EditorController::setInsets(int left, int top, int right, int bottom)
     // land asynchronously from refreshUsableAreaInsets(), after a screen
     // switch, a change to the target screen's geometry or a panel moving on
     // it, so this is where that reference catches up.
-    if (!m_useFullScreenGeometry) {
+    if (republishSize && !m_useFullScreenGeometry) {
         republishTargetScreenSize(previous);
     }
 }
 
 void EditorController::refreshUsableAreaInsets()
 {
-    // For virtual screens, use the daemon's geometry (QScreen doesn't know about VS).
-    // The daemon's getScreenGeometry and getAvailableGeometry handle VS IDs.
-    // The request is stamped, and its replies carry the stamp and the screen
-    // they were asked about: a switch while they are in flight makes them
-    // answers for a screen that is no longer the target, and they are dropped.
+    // The request is stamped so replies for an earlier target screen are
+    // dropped when the user switches screens while the query is in flight.
     const QString requestedScreen = m_targetScreen;
     const quint64 generation = ++m_insetsRequestGeneration;
     QString screenId = m_targetScreen;
-    bool isVirtual = PhosphorIdentity::VirtualScreenId::isVirtual(screenId);
+    const bool isVirtual = PhosphorIdentity::VirtualScreenId::isVirtual(screenId);
 
-    // For physical screens, pre-populate fullGeom from Qt as a fallback in case the
-    // daemon D-Bus call fails. For virtual screens, fullGeom stays empty — the daemon
-    // is the only source of VS geometry and the getScreenGeometry callback will set it.
+    // Physical screen fallback from Qt while IPC is disconnected or in flight.
     QRect fullGeom;
     if (!isVirtual) {
         QScreen* screen = findTargetScreen(m_targetScreen);
@@ -303,65 +299,65 @@ void EditorController::refreshUsableAreaInsets()
         screenId = PhosphorScreens::ScreenIdentity::identifierFor(screen);
     }
 
-    // Query the daemon for both full and available geometry via D-Bus.
-    // The daemon's PhosphorScreens::ScreenManager handles VS IDs natively.
-    QDBusMessage geoMsg = QDBusMessage::createMethodCall(
-        QString(PhosphorProtocol::Service::Name), QString(PhosphorProtocol::Service::ObjectPath),
-        QString(PhosphorProtocol::Service::Interface::Screen), QStringLiteral("getScreenGeometry"));
-    geoMsg << screenId;
-    QDBusMessage availMsg = QDBusMessage::createMethodCall(
-        QString(PhosphorProtocol::Service::Name), QString(PhosphorProtocol::Service::ObjectPath),
-        QString(PhosphorProtocol::Service::Interface::Screen), QStringLiteral("getAvailableGeometry"));
-    availMsg << screenId;
-
-    auto* geoWatcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(geoMsg), this);
-    auto* availWatcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(availMsg), this);
-
-    // Use shared state to wait for both replies. The watchers are children of
-    // this controller and their connections use it as context, so a reply
-    // that outlives the controller is never delivered and no guard is needed.
-    auto fullGeomResult = std::make_shared<QRect>(fullGeom);
-    auto availGeomResult = std::make_shared<QRect>();
-    auto pending = std::make_shared<int>(2);
-
-    auto applyWhenReady = [this, fullGeomResult, availGeomResult, pending, generation, requestedScreen]() {
-        if (--(*pending) > 0) {
-            return;
+    // Check our latest cached screens.list() snapshot immediately.
+    bool appliedFromCache = false;
+    for (const CachedScreen& info : std::as_const(m_cachedScreens)) {
+        if (!isVirtual && info.screen == screenId && info.geometry.isValid()) {
+            const QRect ag = info.availableGeometry.isValid() ? info.availableGeometry : info.geometry;
+            applyUsableAreaInsets(info.geometry, ag, requestedScreen);
+            appliedFromCache = true;
+            break;
         }
-        if (generation != m_insetsRequestGeneration) {
-            return;
-        }
-        QRect fg = *fullGeomResult;
-        QRect ag = availGeomResult->isValid() ? *availGeomResult : fg;
-        if (fg.isValid()) {
-            applyUsableAreaInsets(fg, ag, requestedScreen);
-        } else {
-            setInsets(0, 0, 0, 0);
-        }
-    };
-
-    connect(geoWatcher, &QDBusPendingCallWatcher::finished, this,
-            [fullGeomResult, applyWhenReady](QDBusPendingCallWatcher* w) {
-                w->deleteLater();
-                QDBusPendingReply<QRect> reply = *w;
-                if (reply.isValid() && !reply.value().isEmpty()) {
-                    *fullGeomResult = reply.value();
+        if (isVirtual) {
+            for (const CachedScreenPart& part : info.parts) {
+                if (part.screen == screenId && part.geometry.isValid()) {
+                    const QRect ag = part.availableGeometry.isValid() ? part.availableGeometry : part.geometry;
+                    applyUsableAreaInsets(part.geometry, ag, requestedScreen);
+                    appliedFromCache = true;
+                    break;
                 }
-                applyWhenReady();
-            });
-    connect(availWatcher, &QDBusPendingCallWatcher::finished, this,
-            [availGeomResult, applyWhenReady](QDBusPendingCallWatcher* w) {
-                w->deleteLater();
-                QDBusPendingReply<QRect> reply = *w;
-                if (reply.isValid() && !reply.value().isEmpty()) {
-                    *availGeomResult = reply.value();
-                }
-                applyWhenReady();
-            });
+            }
+            if (appliedFromCache) {
+                break;
+            }
+        }
+    }
+
+    if (!m_ipcClient || !m_ipcClient->isConnected()) {
+        if (!appliedFromCache) {
+            if (fullGeom.isValid()) {
+                applyUsableAreaInsets(fullGeom, fullGeom, requestedScreen);
+            } else {
+                setInsets(0, 0, 0, 0);
+            }
+        }
+        return;
+    }
+
+    m_ipcClient->call(PhosphorPlacementIpc::Target::Screens, QLatin1StringView("get"), QJsonArray{screenId}, this,
+                      [this, generation, requestedScreen, fullGeom](const PhosphorIpc::IpcReply& reply) {
+                          if (generation != m_insetsRequestGeneration) {
+                              return;
+                          }
+                          if (!reply.isError() && reply.result.isObject()) {
+                              if (const auto info = PhosphorPlacementIpc::ScreenInfo::fromJson(reply.result.toObject());
+                                  info && info->geometry.isValid()) {
+                                  const QRect ag =
+                                      info->availableGeometry.isValid() ? info->availableGeometry : info->geometry;
+                                  applyUsableAreaInsets(info->geometry, ag, requestedScreen);
+                                  return;
+                              }
+                          }
+                          if (fullGeom.isValid()) {
+                              applyUsableAreaInsets(fullGeom, fullGeom, requestedScreen);
+                          } else {
+                              setInsets(0, 0, 0, 0);
+                          }
+                      });
 }
 
 void EditorController::applyUsableAreaInsets(const QRect& fullGeom, const QRect& daemonAvailGeom,
-                                             const QString& requestedScreen)
+                                             const QString& requestedScreen, bool republishSize)
 {
     QRect availGeom = daemonAvailGeom;
 
@@ -385,7 +381,7 @@ void EditorController::applyUsableAreaInsets(const QRect& fullGeom, const QRect&
     int right = qMax(0, fullGeom.right() - availGeom.right());
     int bottom = qMax(0, fullGeom.bottom() - availGeom.bottom());
 
-    setInsets(left, top, right, bottom);
+    setInsets(left, top, right, bottom, republishSize);
 }
 
 void EditorController::toggleZoneGeometryMode(const QString& zoneId)
@@ -543,35 +539,15 @@ void EditorController::applyZoneGeometryMode(const QString& zoneId, int mode, co
     m_zoneManager->setZoneData(zoneId, zone);
 }
 
-void EditorController::refreshGlobalGapOverlaySettings()
+void EditorController::applyGlobalGapOverlayValues(const QVariantMap& values)
 {
-    // Fetches every gap and overlay key the editor cares about (innerGap, the
-    // outerGap cluster and overlayDisplayMode) in a single daemon round-trip
-    // instead of one blocking getSetting() call per key, each of which built
-    // a fresh QDBusInterface. SettingsService::getSettings reads straight from
-    // the in-memory registry, so the daemon-side cost is unchanged and the
-    // editor startup hot path saves the extra IPC round-trips.
-    // Spelled in full rather than through a namespace alias: the settings-registry
-    // contract test scrapes this list and resolves only the fully qualified form.
-    static const QStringList kGapOverlayKeys = {
-        QString(PhosphorProtocol::Service::SettingProperty::InnerGap),
-        QString(PhosphorProtocol::Service::SettingProperty::OuterGap),
-        QString(PhosphorProtocol::Service::SettingProperty::UsePerSideOuterGap),
-        QString(PhosphorProtocol::Service::SettingProperty::OuterGapTop),
-        QString(PhosphorProtocol::Service::SettingProperty::OuterGapBottom),
-        QString(PhosphorProtocol::Service::SettingProperty::OuterGapLeft),
-        QString(PhosphorProtocol::Service::SettingProperty::OuterGapRight),
-        QStringLiteral("overlayDisplayMode"),
-    };
-    const QVariantMap values = SettingsDbusQueries::querySettingsBatch(kGapOverlayKeys);
-
     // The gap globals (innerGap + outerGap cluster) live in the gap sub-model.
     m_gaps->applyGlobalSettings(values);
 
     // overlayDisplayMode global stays on the controller. Uses toInt(&ok) so a
-    // malformed daemon reply falls back to the default rather than coercing to
-    // 0; a negative or missing value also falls through to the default.
-    auto it = values.constFind(QStringLiteral("overlayDisplayMode"));
+    // malformed reply falls back to the default rather than coercing to 0;
+    // a negative or missing value also falls through to the default.
+    const auto it = values.constFind(QStringLiteral("overlayDisplayMode"));
     int newOverlay = ConfigDefaults::overlayDisplayMode();
     if (it != values.constEnd()) {
         bool ok = false;
@@ -584,6 +560,58 @@ void EditorController::refreshGlobalGapOverlaySettings()
         m_cachedGlobalOverlayDisplayMode = newOverlay;
         Q_EMIT globalOverlayDisplayModeChanged();
     }
+}
+
+void EditorController::loadGlobalGapOverlaySettingsFromBackend(PhosphorConfig::IBackend& backend)
+{
+    const PhosphorConfig::Store store(&backend, PlasmaZones::cachedSettingsSchema());
+    const QString gaps = ConfigDefaults::gapsGroup();
+    QVariantMap values;
+    values.insert(QString(PhosphorProtocol::Service::SettingProperty::InnerGap),
+                  store.read<int>(gaps, ConfigDefaults::innerGapKey()));
+    values.insert(QString(PhosphorProtocol::Service::SettingProperty::OuterGap),
+                  store.read<int>(gaps, ConfigDefaults::outerGapKey()));
+    values.insert(QString(PhosphorProtocol::Service::SettingProperty::UsePerSideOuterGap),
+                  store.read<bool>(gaps, ConfigDefaults::usePerSideOuterGapKey()));
+    values.insert(QString(PhosphorProtocol::Service::SettingProperty::OuterGapTop),
+                  store.read<int>(gaps, ConfigDefaults::outerGapTopKey()));
+    values.insert(QString(PhosphorProtocol::Service::SettingProperty::OuterGapBottom),
+                  store.read<int>(gaps, ConfigDefaults::outerGapBottomKey()));
+    values.insert(QString(PhosphorProtocol::Service::SettingProperty::OuterGapLeft),
+                  store.read<int>(gaps, ConfigDefaults::outerGapLeftKey()));
+    values.insert(QString(PhosphorProtocol::Service::SettingProperty::OuterGapRight),
+                  store.read<int>(gaps, ConfigDefaults::outerGapRightKey()));
+    values.insert(QStringLiteral("overlayDisplayMode"),
+                  store.read<int>(ConfigDefaults::snappingEffectsGroup(), ConfigDefaults::overlayDisplayModeKey()));
+    applyGlobalGapOverlayValues(values);
+}
+
+void EditorController::refreshGlobalGapOverlaySettings()
+{
+    if (!m_ipcClient || !m_ipcClient->isConnected()) {
+        return;
+    }
+    static const QJsonArray kGapOverlayKeys = {
+        QString(PhosphorProtocol::Service::SettingProperty::InnerGap),
+        QString(PhosphorProtocol::Service::SettingProperty::OuterGap),
+        QString(PhosphorProtocol::Service::SettingProperty::UsePerSideOuterGap),
+        QString(PhosphorProtocol::Service::SettingProperty::OuterGapTop),
+        QString(PhosphorProtocol::Service::SettingProperty::OuterGapBottom),
+        QString(PhosphorProtocol::Service::SettingProperty::OuterGapLeft),
+        QString(PhosphorProtocol::Service::SettingProperty::OuterGapRight),
+        QStringLiteral("overlayDisplayMode"),
+    };
+    const quint64 gen = ++m_gapSettingsRequestGen;
+    m_ipcClient->call(PhosphorPlacementIpc::Target::Settings, QLatin1StringView("get"), QJsonArray{kGapOverlayKeys},
+                      this, [this, gen](const PhosphorIpc::IpcReply& reply) {
+                          if (gen != m_gapSettingsRequestGen) {
+                              return;
+                          }
+                          if (reply.isError() || !reply.result.isObject()) {
+                              return;
+                          }
+                          applyGlobalGapOverlayValues(reply.result.toObject().toVariantMap());
+                      });
 }
 
 } // namespace PlasmaZones

@@ -5,8 +5,8 @@
 
 /**
  * @file SettingsFetchScraper.h
- * @brief Scrapes every setting key the KWin effect and the editor fetch over D-Bus, from
- *        their own sources on disk.
+ * @brief Scrapes every setting key the KWin effect and the editor fetch over D-Bus
+ *        or placement IPC, from their own sources on disk.
  *
  * The assertions live in test_settings_registry_contract.cpp.
  *
@@ -284,8 +284,9 @@ inline QStringList keyParamsOf(const QString& params)
 /// (querySettingsBatch's `{keys}`) is forwarding just as much as one that forwards a QString.
 inline QStringList carrierParamsOf(const QString& params)
 {
-    static const QRegularExpression paramRe(QLatin1String(
-        "(?:^|\\s)(?:const\\s+)?(QString|QStringView|QStringList|QVariantList)\\s*&?\\s*([A-Za-z0-9_]+)\\s*$"));
+    static const QRegularExpression paramRe(
+        QLatin1String("(?:^|\\s)(?:const\\s+)?(QString|QStringView|QStringList|QVariantList|QJsonArray)\\s*&?\\s*([A-"
+                      "Za-z0-9_]+)\\s*$"));
     QStringList out;
     for (const QString& param : splitTopLevel(params)) {
         const auto m = paramRe.match(param);
@@ -895,9 +896,150 @@ inline QStringList keysFetchedByEditor(QString* whyFailed, QStringList* unaccoun
             }
         }
     }
-    if (fetchers.isEmpty()) {
-        *whyFailed = QStringLiteral("found no editor setting-fetch helpers — has the D-Bus call shape changed?");
+    // Pass 1b: Placement IPC settings.get calls (for example,
+    // m_ipcClient->call(PhosphorPlacementIpc::Target::Settings, QLatin1StringView("get"), QJsonArray{kKeys}, ...)).
+    // Any read call targeting Settings/"get" must name every key in an inline or file-local
+    // QJsonArray/QStringList, or forward a key-list parameter of its enclosing function.
+    static const QRegularExpression ipcSettingsReadRe(
+        QLatin1String("(?:(?:QString\\s*\\(\\s*)?(?:[A-Za-z0-9_]+::)*Target::Settings\\s*\\)?"
+                      "|(?:QLatin1StringView|QLatin1String|QStringLiteral|QString)\\s*\\(\\s*\"settings\"\\s*\\))"
+                      "\\s*,\\s*(?:QLatin1StringView|QLatin1String|QStringLiteral|QString)\\s*\\(\\s*\"get\"\\s*\\)"));
+    static const QRegularExpression identOnlyRe(QLatin1String("^\\s*([A-Za-z0-9_]+)\\s*$"));
+    const auto parseNamedListInFile = [&](const QString& path, const QString& src, const QString& listName) -> bool {
+        const QRegularExpression declRe(
+            QStringLiteral("(?:QJsonArray|QStringList)\\s+%1\\s*(?:=\\s*)?\\{").arg(listName));
+        const auto dm = declRe.match(src);
+        const qsizetype open = dm.hasMatch() ? dm.capturedEnd(0) - 1 : -1;
+        const qsizetype end = open >= 0 ? matchDelimiter(src, open, QLatin1Char('}')) : -1;
+        if (end < 0) {
+            return false;
+        }
+        const QStringList elements = splitTopLevel(src.mid(open + 1, end - open - 1));
+        if (elements.isEmpty()) {
+            *unaccounted << QStringLiteral("%1: key list %2 is empty").arg(QFileInfo(path).fileName(), listName);
+            return true;
+        }
+        for (const QString& element : elements) {
+            const QString key = elementKey(element);
+            if (key.isEmpty()) {
+                *unaccounted << QStringLiteral(
+                                    "%1: batch key list %2 has an element the scrape cannot read as a "
+                                    "key (%3). It would go unchecked.")
+                                    .arg(QFileInfo(path).fileName(), listName, element.trimmed());
+                continue;
+            }
+            keys << key;
+        }
+        return true;
+    };
+    for (const QString& path : files) {
+        const QString& src = sources[path];
+        auto iit = ipcSettingsReadRe.globalMatch(src);
+        while (iit.hasNext()) {
+            const auto m = iit.next();
+            const qsizetype callOpen = src.lastIndexOf(QLatin1Char('('), m.capturedStart(0));
+            const qsizetype callClose = callOpen >= 0 ? matchDelimiter(src, callOpen, QLatin1Char(')')) : -1;
+            if (callClose <= m.capturedEnd(0)) {
+                *unaccounted << QStringLiteral(
+                                    "%1: an IPC settings.get call's argument list could not be located, so the "
+                                    "keys it fetches are never checked")
+                                    .arg(QFileInfo(path).fileName());
+                continue;
+            }
+            const QString callArgs = src.mid(callOpen + 1, callClose - callOpen - 1);
+            const QStringList topLevel = splitTopLevel(callArgs);
+            if (topLevel.size() < 3) {
+                *unaccounted << QStringLiteral(
+                                    "%1: an IPC settings.get call has fewer than 3 arguments, so the keys it "
+                                    "fetches are never checked")
+                                    .arg(QFileInfo(path).fileName());
+                continue;
+            }
+            // The 3rd argument to IpcClient::call(target, method, args, ...) is the outer
+            // QJsonArray wrapping settings.get(keys)'s single keys parameter.
+            const QString outerArgs = topLevel.at(2).trimmed();
+            const bool outerBraced = outerArgs.startsWith(QLatin1String("QJsonArray{"))
+                || outerArgs.startsWith(QLatin1String("QJsonArray {")) || outerArgs.startsWith(QLatin1Char('{'));
+            const qsizetype outerOpen = outerBraced ? outerArgs.indexOf(QLatin1Char('{')) : -1;
+            const qsizetype outerClose = outerOpen >= 0 ? matchDelimiter(outerArgs, outerOpen, QLatin1Char('}')) : -1;
+            if (outerClose <= outerOpen) {
+                *unaccounted << QStringLiteral(
+                                    "%1: an IPC settings.get call passes args (%2) in a shape the scrape cannot "
+                                    "unwrap, so its keys are never checked")
+                                    .arg(QFileInfo(path).fileName(), outerArgs);
+                continue;
+            }
+            const QStringList innerArgs = splitTopLevel(outerArgs.mid(outerOpen + 1, outerClose - outerOpen - 1));
+            if (innerArgs.size() != 1) {
+                *unaccounted << QStringLiteral(
+                                    "%1: an IPC settings.get call has %2 argument(s) in its args array, so the "
+                                    "keys it fetches are never checked")
+                                    .arg(QFileInfo(path).fileName())
+                                    .arg(innerArgs.size());
+                continue;
+            }
+            const QString keysArg = innerArgs.first().trimmed();
+            const bool inlineKeys = keysArg.startsWith(QLatin1String("QJsonArray{"))
+                || keysArg.startsWith(QLatin1String("QJsonArray {")) || keysArg.startsWith(QLatin1Char('{'));
+            if (inlineKeys) {
+                const qsizetype innerOpen = keysArg.indexOf(QLatin1Char('{'));
+                const qsizetype innerClose = innerOpen >= 0 ? matchDelimiter(keysArg, innerOpen, QLatin1Char('}')) : -1;
+                if (innerClose <= innerOpen) {
+                    *unaccounted << QStringLiteral("%1: an IPC settings.get call has an unclosed inline key list")
+                                        .arg(QFileInfo(path).fileName());
+                    continue;
+                }
+                const QStringList elements = splitTopLevel(keysArg.mid(innerOpen + 1, innerClose - innerOpen - 1));
+                if (elements.isEmpty()) {
+                    *unaccounted << QStringLiteral("%1: an inline IPC settings.get key list is empty")
+                                        .arg(QFileInfo(path).fileName());
+                    continue;
+                }
+                for (const QString& element : elements) {
+                    const QString key = elementKey(element);
+                    if (key.isEmpty()) {
+                        *unaccounted << QStringLiteral(
+                                            "%1: an inline IPC settings.get key list has an element the scrape "
+                                            "cannot read as a key (%2)")
+                                            .arg(QFileInfo(path).fileName(), element.trimmed());
+                        continue;
+                    }
+                    keys << key;
+                }
+                continue;
+            }
+            const auto im = identOnlyRe.match(keysArg);
+            if (!im.hasMatch()) {
+                *unaccounted << QStringLiteral(
+                                    "%1: an IPC settings.get call passes %2, which the scrape cannot read as a "
+                                    "key list")
+                                    .arg(QFileInfo(path).fileName(), keysArg);
+                continue;
+            }
+            const QString listName = im.captured(1);
+            if (forwardsEnclosingParam(functions[path], m.capturedStart(0), listName)) {
+                for (const SourceFn& fn : functions[path]) {
+                    if (m.capturedStart(0) > fn.bodyStart && m.capturedStart(0) < fn.bodyEnd) {
+                        fetchers.insert(fn.name);
+                    }
+                }
+                continue;
+            }
+            if (!parseNamedListInFile(path, src, listName)) {
+                *unaccounted << QStringLiteral(
+                                    "%1: an IPC settings.get call passes %2, whose declaration could not be "
+                                    "located in the file")
+                                    .arg(QFileInfo(path).fileName(), listName);
+            }
+        }
+    }
+
+    if (fetchers.isEmpty() && keys.isEmpty()) {
+        *whyFailed = QStringLiteral("found no editor setting-fetch calls (has the IPC or D-Bus call shape changed?)");
         return {};
+    }
+    if (fetchers.isEmpty()) {
+        return keys;
     }
 
     // Pass 2: every CALL to a fetcher, from outside that fetcher's own body, must name its
@@ -913,8 +1055,9 @@ inline QStringList keysFetchedByEditor(QString* whyFailed, QStringList* unaccoun
     // version: it made the most natural way anyone would write an inline batch fetch,
     // querySettingsBatch(QStringList{QStringLiteral("a"), QStringLiteral("b")}), read as the
     // helper's own declaration. Zero keys scraped, zero unaccounted, test green.
-    static const QRegularExpression declParamRe(QLatin1String(
-        "(?:^|\\s)(?:const\\s+)?(QString|QStringView|QStringList|QVariantList)\\s*&?\\s*[A-Za-z0-9_]+\\s*$"));
+    static const QRegularExpression declParamRe(
+        QLatin1String("(?:^|\\s)(?:const\\s+)?(QString|QStringView|QStringList|QVariantList|QJsonArray)\\s*&?\\s*[A-Za-"
+                      "z0-9_]+\\s*$"));
     const auto isDeclaration = [](const QString& argList) {
         for (const QString& arg : splitTopLevel(argList)) {
             if (declParamRe.match(arg).hasMatch()) {
@@ -955,7 +1098,9 @@ inline QStringList keysFetchedByEditor(QString* whyFailed, QStringList* unaccoun
             const QString firstArg = topLevel.isEmpty() ? QString() : topLevel.first().trimmed();
             const bool bracedList = firstArg.startsWith(QLatin1Char('{'))
                 || firstArg.startsWith(QLatin1String("QStringList{"))
-                || firstArg.startsWith(QLatin1String("QStringList {"));
+                || firstArg.startsWith(QLatin1String("QStringList {"))
+                || firstArg.startsWith(QLatin1String("QJsonArray{"))
+                || firstArg.startsWith(QLatin1String("QJsonArray {"));
             const qsizetype brace = bracedList ? args.indexOf(QLatin1Char('{')) : -1;
             const qsizetype braceEnd = brace >= 0 ? matchDelimiter(args, brace, QLatin1Char('}')) : -1;
             if (braceEnd > brace) {
@@ -1022,35 +1167,15 @@ inline QStringList keysFetchedByEditor(QString* whyFailed, QStringList* unaccoun
                 keys << named;
                 continue;
             }
-            // Otherwise it must pass a named QStringList of readable keys declared in this file.
+            // Otherwise it must pass a named QStringList or QJsonArray of readable keys declared in this file.
             static const QRegularExpression identRe(QLatin1String("^\\s*([A-Za-z0-9_]+)\\s*$"));
-            const auto im = identRe.match(args);
+            const auto im = identRe.match(firstArg);
             const QString listName = im.hasMatch() ? im.captured(1) : QString();
-            const qsizetype decl =
-                listName.isEmpty() ? -1 : src.indexOf(QStringLiteral("QStringList %1 = {").arg(listName));
-            const qsizetype open = decl >= 0 ? src.indexOf(QLatin1Char('{'), decl) : -1;
-            const qsizetype end = open >= 0 ? matchDelimiter(src, open, QLatin1Char('}')) : -1;
-            if (end < 0) {
+            if (listName.isEmpty() || !parseNamedListInFile(path, src, listName)) {
                 *unaccounted << QStringLiteral(
                                     "%1: a batch fetch passes something the scrape cannot read as a list "
                                     "of readable keys, so its keys are never checked")
                                     .arg(QFileInfo(path).fileName());
-                continue;
-            }
-            // EVERY element must be readable, not merely one of them. A list that mixes
-            // readable keys with a QLatin1String or an aliased constant would otherwise
-            // contribute the keys it happens to have and drop the rest, silently.
-            const QStringList elements = splitTopLevel(src.mid(open + 1, end - open - 1));
-            for (const QString& element : elements) {
-                const QString key = elementKey(element);
-                if (key.isEmpty()) {
-                    *unaccounted << QStringLiteral(
-                                        "%1: batch key list %2 has an element the scrape cannot read as a "
-                                        "key (%3) — it would go unchecked")
-                                        .arg(QFileInfo(path).fileName(), listName, element);
-                    continue;
-                }
-                keys << key;
             }
         }
     }

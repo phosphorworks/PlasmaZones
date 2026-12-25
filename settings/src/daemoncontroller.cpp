@@ -2,62 +2,66 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "daemoncontroller.h"
-#include "common/plasmazoneslogging.h"
 #include "common/engineruntimenamespace.h"
-#include <QDBusConnection>
-#include <QDBusConnectionInterface>
-#include <QProcess>
-#include <QTimer>
+#include "common/plasmazoneslogging.h"
+
 #include <PhosphorEngineRuntime/Constants.h>
 #include <PhosphorEngineRuntime/Logging.h>
-#include <PhosphorProtocol/ServiceConstants.h>
+#include <PhosphorIpc/IpcReconnectingClient.h>
+#include <PhosphorPlacementIpc/Names.h>
+
+#include <QJsonArray>
+#include <QPointer>
+#include <QProcess>
+
+#include <utility>
 
 namespace PlasmaZones {
 
 DaemonController::DaemonController(QObject* parent)
-    : QObject(parent)
+    : DaemonController(PhosphorPlacementIpc::roleSocketPath(), {}, parent)
 {
-    // Set up daemon status polling (fallback for edge cases the watcher might miss)
-    m_checkTimer = new QTimer(this);
-    m_checkTimer->setInterval(KCMConstants::DaemonStatusPollIntervalMs);
-    connect(m_checkTimer, &QTimer::timeout, this, &DaemonController::checkStatus);
-    m_checkTimer->start();
+}
 
-    // Set up D-Bus service watcher for immediate daemon start/stop notification
-    m_watcher = new QDBusServiceWatcher(
-        QString(PhosphorProtocol::Service::Name), QDBusConnection::sessionBus(),
-        QDBusServiceWatcher::WatchForRegistration | QDBusServiceWatcher::WatchForUnregistration, this);
+DaemonController::DaemonController(QString socketPath, SystemctlRunner systemctlRunner, QObject* parent)
+    : QObject(parent)
+    , m_systemctlRunner(std::move(systemctlRunner))
+{
+    if (!socketPath.isEmpty()) {
+        m_client = std::make_unique<PhosphorIpc::IpcReconnectingClient>(std::move(socketPath), this);
+        // Subscribe to placement.statusChanged so ready() fires only once a live
+        // placement host accepts the connection and owns the placement target.
+        m_client->subscribe(QString(PhosphorPlacementIpc::Target::Placement),
+                            QString(PhosphorPlacementIpc::Event::StatusChanged));
+        connect(m_client.get(), &PhosphorIpc::IpcReconnectingClient::ready, this, [this]() {
+            setRunning(true);
+            // Re-check enabled state so other DaemonController instances stay in sync.
+            refreshEnabledState();
+        });
+        connect(m_client.get(), &PhosphorIpc::IpcReconnectingClient::disconnected, this, [this](const QString&) {
+            setRunning(false);
+            // Re-check enabled state so other DaemonController instances stay in sync.
+            refreshEnabledState();
+        });
+        m_client->start();
+    }
 
-    connect(m_watcher, &QDBusServiceWatcher::serviceRegistered, this, [this]() {
-        if (!m_lastState) {
-            m_lastState = true;
-            Q_EMIT runningChanged();
-        }
-        // Re-check enabled state so other DaemonController instances stay in sync
-        refreshEnabledState();
-    });
-
-    connect(m_watcher, &QDBusServiceWatcher::serviceUnregistered, this, [this]() {
-        if (m_lastState) {
-            m_lastState = false;
-            Q_EMIT runningChanged();
-        }
-        // Re-check enabled state so other DaemonController instances stay in sync
-        refreshEnabledState();
-    });
-
-    // Load initial state. The header default for m_enabled is false; the
-    // async refreshEnabledState() below is the sole source of truth and
-    // will emit enabledChanged() iff the unit's actual on-disk state
-    // differs. No optimistic guess from isRunning() — a running daemon
-    // that was manually started against a disabled/masked unit is a real
-    // configuration and "running" does not imply "enabled".
-    m_lastState = isRunning();
+    // Load initial enabled state. The header default for m_enabled is false;
+    // the async refreshEnabledState() below is the sole source of truth and
+    // will emit enabledChanged() iff the unit's actual on-disk state differs.
+    // No optimistic guess from isRunning() — a running daemon that was manually
+    // started against a disabled or masked unit is a real configuration and
+    // "running" does not imply "enabled".
     refreshEnabledState();
 }
 
 DaemonController::~DaemonController()
 {
+    if (m_client) {
+        m_client->disconnect(this);
+        m_client->stop();
+    }
+
     // Tear down any running systemctl processes before destruction. The Qt
     // connect() calls use `this` as receiver context, so QObject teardown
     // already disconnects the lambdas — the explicit disconnect() here is
@@ -76,11 +80,7 @@ DaemonController::~DaemonController()
 
 bool DaemonController::isRunning() const
 {
-    auto* iface = QDBusConnection::sessionBus().interface();
-    if (!iface) {
-        return false;
-    }
-    return iface->isServiceRegistered(QString(PhosphorProtocol::Service::Name));
+    return m_running;
 }
 
 bool DaemonController::isEnabled() const
@@ -91,6 +91,15 @@ bool DaemonController::isEnabled() const
 bool DaemonController::isBusy() const
 {
     return m_chainInFlight;
+}
+
+void DaemonController::setRunning(bool running)
+{
+    if (m_running == running) {
+        return;
+    }
+    m_running = running;
+    Q_EMIT runningChanged();
 }
 
 void DaemonController::setChainInFlight(bool inFlight)
@@ -109,11 +118,9 @@ void DaemonController::setEnabled(bool enabled)
     // systemctl invocations run strictly sequenced and we never race:
     //   enable:  unmask → enable → start  (start needs the unit unmasked)
     //   disable: disable → mask → stop    (stop happens AFTER mask so a
-    //                                      concurrent D-Bus activation
-    //                                      during the shutdown window
-    //                                      hits a masked unit and is
-    //                                      refused — closes the
-    //                                      re-activation race)
+    //                                      concurrent activation during the
+    //                                      shutdown window hits a masked unit
+    //                                      and is refused)
     //
     // No optimistic m_enabled flip here: refreshEnabledState() in
     // setAutostart's tail reads the unit's real on-disk state and emits
@@ -133,7 +140,7 @@ void DaemonController::setEnabled(bool enabled)
         // and it is the symptom anyone investigating a "toggle did nothing"
         // bug needs to find in logs. QML binds the toggle's `enabled` to
         // `!busy` so the UI path is unreachable; defense-in-depth for
-        // programmatic callers (D-Bus, test harness).
+        // programmatic callers (test harness).
         qCWarning(lcKcm) << "setEnabled(" << enabled << ") dropped — previous chain still in flight";
         return;
     }
@@ -149,23 +156,18 @@ void DaemonController::setEnabled(bool enabled)
     }
 }
 
-void DaemonController::checkStatus()
-{
-    bool currentState = isRunning();
-    if (currentState != m_lastState) {
-        m_lastState = currentState;
-        Q_EMIT runningChanged();
-    }
-}
-
 void DaemonController::refreshEnabledState()
 {
+    const quint64 gen = ++m_enabledGen;
     runSystemctl(
         {QStringLiteral("--user"), QStringLiteral("is-enabled"), QLatin1String(KCMConstants::SystemdServiceName)},
-        [this](bool /*success*/, const QString& output) {
+        [this, gen](bool /*success*/, const QString& output) {
+            if (gen != m_enabledGen) {
+                return;
+            }
             // systemctl is-enabled returns: enabled, enabled-runtime, static,
             // linked, indirect, disabled, masked, not-found, etc.
-            bool enabled = output.startsWith(QLatin1String("enabled"));
+            const bool enabled = output.startsWith(QLatin1String("enabled"));
             if (m_enabled != enabled) {
                 m_enabled = enabled;
                 Q_EMIT enabledChanged();
@@ -175,21 +177,17 @@ void DaemonController::refreshEnabledState()
 
 void DaemonController::setAutostart(bool enabled, std::function<void()> onComplete)
 {
-    // Disable-only (the historical behavior) is insufficient: the D-Bus
-    // service file `org.phosphor_works.Placement.service` carries `SystemdService=plasmazones.service`,
-    // so any client D-Bus call to org.phosphor_works.Placement (e.g. the KWin effect's
-    // per-window-move snapping query) triggers systemd auto-activation
-    // regardless of whether the unit is enabled at login. The user toggled
-    // the daemon off and expected it to stay off; instead it silently
-    // respawned on the first window move (discussion #461 item 4,
-    // discussion #497).
+    // Disable-only (the historical behavior) is insufficient: the unit or
+    // activation file can respawn plasmazones.service regardless of whether
+    // the unit is enabled at login. The user toggled the daemon off and
+    // expected it to stay off; instead it silently respawned (discussion #461
+    // item 4, discussion #497).
     //
-    // mask makes systemd refuse activation outright — the D-Bus client gets
-    // an activation failure and PlasmaZones stays off until the user
-    // re-enables. unmask+enable on the way back in mirrors that: a previously
-    // masked unit must be unmasked before enable can take effect. The
-    // disable+mask pair on the way out leaves both the autostart symlink
-    // gone (clean state) and activation blocked (effective state).
+    // mask makes systemd refuse activation outright so PlasmaZones stays off
+    // until the user re-enables. unmask+enable on the way back in mirrors
+    // that: a previously masked unit must be unmasked before enable can take
+    // effect. The disable+mask pair on the way out leaves both the autostart
+    // symlink gone (clean state) and activation blocked (effective state).
     const QString primaryAction = enabled ? QStringLiteral("unmask") : QStringLiteral("disable");
     const QString followupAction = enabled ? QStringLiteral("enable") : QStringLiteral("mask");
     const QLatin1String unit(KCMConstants::SystemdServiceName);
@@ -260,24 +258,29 @@ void DaemonController::setAutostart(bool enabled, std::function<void()> onComple
 
 void DaemonController::startDaemon()
 {
+    ++m_stopGen;
     if (isRunning()) {
         return;
     }
+    const quint64 gen = ++m_startGen;
     const QLatin1String unit(KCMConstants::SystemdServiceName);
     // Defensive unmask. In the setEnabled(true) flow setAutostart's
     // chain runs unmask+enable BEFORE invoking onComplete=startDaemon,
     // so by the time we reach here the unit is guaranteed unmasked
     // and this systemctl call is a cheap no-op. Keeping it makes
     // startDaemon safe to call OUTSIDE that orchestrated flow too —
-    // direct D-Bus invocation, test harness, or a future code path —
-    // without depending on the orchestrator's chain order. unmask is
-    // idempotent on an already-unmasked unit.
+    // test harness or a future code path — without depending on the
+    // orchestrator's chain order. unmask is idempotent on an already-
+    // unmasked unit.
     runSystemctl({QStringLiteral("--user"), QStringLiteral("unmask"), unit},
-                 [this, unit](bool /*success*/, const QString& /*output*/) {
+                 [this, unit, gen](bool /*success*/, const QString& /*output*/) {
+                     if (gen != m_startGen) {
+                         return;
+                     }
                      // Clear any stuck failed-state before issuing start. This is needed when
                      // the user has run plasmazonesd manually (e.g. from a terminal for
                      // logging), which causes systemd's own managed instance to lose the
-                     // D-Bus name race and exit; Restart=on-failure then retries until the
+                     // startup race and exit; Restart=on-failure then retries until the
                      // unit's StartLimitBurst is exhausted, leaving it wedged in "failed"
                      // until a session restart or manual `systemctl reset-failed`. Without
                      // this, toggling PlasmaZones back on from the settings app silently
@@ -288,19 +291,22 @@ void DaemonController::startDaemon()
                      // runs after reset completes — otherwise the two systemctl processes
                      // race and the start can still arrive at a failed unit.
                      runSystemctl({QStringLiteral("--user"), QStringLiteral("reset-failed"), unit},
-                                  [this, unit](bool /*success*/, const QString& /*output*/) {
+                                  [this, unit, gen](bool /*success*/, const QString& /*output*/) {
+                                      if (gen != m_startGen) {
+                                          return;
+                                      }
                                       // Ignore reset-failed's exit code: the unit may not
                                       // exist yet (service file freshly installed, user's
                                       // systemd hasn't scanned) which is fine — start will
                                       // handle that error path via its own warning.
                                       //
-                                      // Re-check isRunning() here: the D-Bus service watcher
-                                      // may have brought the daemon up between the entry
-                                      // check and this callback (e.g. a parallel toggle from
-                                      // another settings window, or systemd's own restart
-                                      // path firing concurrently). Issuing `start` against
-                                      // an already-active unit is harmless but emits a
-                                      // "Unit is already active" warning; skipping is cleaner.
+                                      // Re-check isRunning() here: the IPC client may have
+                                      // connected between the entry check and this callback
+                                      // (e.g. a parallel toggle from another settings window,
+                                      // or systemd's own restart path firing concurrently).
+                                      // Issuing `start` against an already-active unit is
+                                      // harmless but emits a "Unit is already active"
+                                      // warning; skipping is cleaner.
                                       if (isRunning()) {
                                           return;
                                       }
@@ -311,13 +317,53 @@ void DaemonController::startDaemon()
 
 void DaemonController::stopDaemon()
 {
+    ++m_startGen;
     if (!isRunning()) {
         return;
     }
-    runSystemctl({QStringLiteral("--user"), QStringLiteral("stop"), QLatin1String(KCMConstants::SystemdServiceName)});
+    const quint64 gen = ++m_stopGen;
+    runSystemctl({QStringLiteral("--user"), QStringLiteral("stop"), QLatin1String(KCMConstants::SystemdServiceName)},
+                 [this, gen](bool /*success*/, const QString& /*output*/) {
+                     if (gen != m_stopGen || !m_running || !m_client) {
+                         return;
+                     }
+                     // If the placement host is still connected after `systemctl --user stop`
+                     // (for example a daemon started manually outside systemd, or a
+                     // non-systemd session), ask it to quit cleanly over IPC.
+                     QPointer<DaemonController> self(this);
+                     m_client->call(QString(PhosphorPlacementIpc::Target::Daemon), QStringLiteral("quit"), QJsonArray{},
+                                    [self, gen](const PhosphorIpc::IpcReply& reply) {
+                                        if (!self || gen != self->m_stopGen) {
+                                            return;
+                                        }
+                                        if (reply.isError()) {
+                                            qCDebug(lcKcm) << "daemon.quit IPC fallback failed:" << reply.errorCode
+                                                           << reply.errorMessage;
+                                        }
+                                    });
+                 });
 }
 
 void DaemonController::runSystemctl(const QStringList& args, SystemctlCallback callback)
+{
+    QPointer<DaemonController> self(this);
+    SystemctlCallback guarded;
+    if (callback) {
+        guarded = [self, cb = std::move(callback)](bool success, const QString& output) {
+            if (!self) {
+                return;
+            }
+            cb(success, output);
+        };
+    }
+    if (m_systemctlRunner) {
+        m_systemctlRunner(args, std::move(guarded));
+        return;
+    }
+    runSystemctlProcess(args, std::move(guarded));
+}
+
+void DaemonController::runSystemctlProcess(const QStringList& args, SystemctlCallback callback)
 {
     auto* proc = new QProcess(this);
     // Shared latch: exactly one of {finished, errorOccurred(FailedToStart)}

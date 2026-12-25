@@ -71,7 +71,7 @@ ToolBar {
                     property bool isActive: topBar.editorController && modelData && modelData.name === topBar.editorController.targetScreen
 
                     text: modelData ? (modelData.displayName || modelData.name || "") : ""
-                    enabled: topBar.editorController !== null
+                    enabled: topBar.editorController !== null && !topBar.editorController.saving
                     implicitWidth: Math.max(contentItem.implicitWidth + Kirigami.Units.largeSpacing * 2, Kirigami.Units.gridUnit * 4)
                     implicitHeight: Kirigami.Units.gridUnit * 3
                     Accessible.name: modelData ? (modelData.displayName || modelData.name || "") : ""
@@ -429,7 +429,7 @@ ToolBar {
             ToolButton {
                 visible: !topBar.previewMode && !topBar.templateMode
                 icon.name: "document-import"
-                enabled: topBar.editorController !== null && topBar.editorController !== undefined
+                enabled: topBar.editorController !== null && topBar.editorController !== undefined && !topBar.editorController.saving
                 onClicked: topBar.importDialog.open()
                 ToolTip.text: i18nc("@tooltip", "Import layout from file")
                 ToolTip.visible: hovered
@@ -462,7 +462,7 @@ ToolBar {
 
                     anchors.fill: parent
                     icon.name: "document-export"
-                    enabled: exportButtonWrapper.controllerReady && topBar.editorController.layoutId !== "" && !topBar.editorController.hasUnsavedChanges
+                    enabled: exportButtonWrapper.controllerReady && topBar.editorController.layoutId !== "" && !topBar.editorController.hasUnsavedChanges && !topBar.editorController.saving
                     onClicked: topBar.exportDialog.open()
                     Accessible.name: i18nc("@action", "Export Layout")
                     Accessible.description: exportButtonWrapper.reasonText !== "" ? exportButtonWrapper.reasonText : i18nc("@info", "Export the current layout to a JSON file")
@@ -504,6 +504,7 @@ ToolBar {
             // Close button
             ToolButton {
                 icon.name: "window-close"
+                enabled: !(topBar.editorController && topBar.editorController.saving)
                 onClicked: {
                     if (topBar.editorController && topBar.editorController.hasUnsavedChanges)
                         topBar.confirmCloseDialog.open();

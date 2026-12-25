@@ -3,9 +3,9 @@
 
 /**
  * @file test_editor_settings_flush.cpp
- * @brief EditorController writes editor settings to config.json without D-Bus
- *        reloadSettings() calls, and live-reloads external edits via its
- *        filesystem watcher.
+ * @brief EditorController writes editor settings to config.json directly
+ *        without calling settings.set() on the daemon over IPC, and
+ *        live-reloads external edits via its filesystem watcher.
  */
 
 #include "EditorController.h"
@@ -18,87 +18,156 @@
 #include <PhosphorEngineRuntime/ConfigBackends.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include <PhosphorEngineRuntime/Settings.h>
-#include <PhosphorProtocol/ServiceConstants.h>
+#include <PhosphorIpc/IpcClient.h>
+#include <PhosphorIpc/IpcRouter.h>
+#include <PhosphorPlacementIpc/Names.h>
 
-#include <QDBusConnection>
-#include <QDBusConnectionInterface>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
-
-#include <algorithm>
-#include <memory>
 
 using namespace PlasmaZones;
 using PlasmaZones::TestHelpers::IsolatedConfigGuard;
 
 namespace {
 
-/// Minimal daemon Settings endpoint on the private test bus that counts
-/// reloadSettings() calls.
+/// Minimal fake daemon settings target over IPC that counts reads/writes
+/// and provides a FIFO fence method.
 class FakeDaemonSettings : public QObject
 {
     Q_OBJECT
 
 public:
-    int reloads = 0;
+    int getCalls = 0;
+    int setCalls = 0;
 
-public Q_SLOTS:
-    void reloadSettings()
+    Q_INVOKABLE QJsonObject get(const QJsonArray& /*keys*/)
     {
-        ++reloads;
+        ++getCalls;
+        return {};
     }
+
+    Q_INVOKABLE QJsonObject set(const QJsonObject& values)
+    {
+        ++setCalls;
+        return values;
+    }
+
+    Q_INVOKABLE bool ping()
+    {
+        return true;
+    }
+
+Q_SIGNALS:
+    void changed(const QJsonObject& change);
 };
 
-bool isPrivateTestBus(const QDBusConnection& bus)
+class StubLayoutsTarget : public QObject
 {
-    if (!bus.isConnected() || bus.interface() == nullptr) {
-        return false;
-    }
-    const QStringList names = bus.interface()->registeredServiceNames().value();
-    return std::all_of(names.cbegin(), names.cend(), [](const QString& name) {
-        return name.startsWith(QLatin1Char(':')) || name == QLatin1String("org.freedesktop.DBus");
-    });
-}
+    Q_OBJECT
 
-class BusDaemon
+Q_SIGNALS:
+    void changed(const QJsonObject& change);
+};
+
+class StubScreensTarget : public QObject
+{
+    Q_OBJECT
+
+public:
+    Q_INVOKABLE QJsonArray list()
+    {
+        return {};
+    }
+
+Q_SIGNALS:
+    void changed(const QJsonObject& change);
+};
+
+class StubDesktopsTarget : public QObject
+{
+    Q_OBJECT
+
+public:
+    Q_INVOKABLE QJsonArray list()
+    {
+        return {};
+    }
+
+    Q_INVOKABLE QJsonObject activities()
+    {
+        return QJsonObject{{QStringLiteral("available"), false}, {QStringLiteral("activities"), QJsonArray{}}};
+    }
+
+Q_SIGNALS:
+    void changed(const QJsonObject& change);
+    void activitiesChanged(const QJsonObject& change);
+};
+
+class IpcDaemon
 {
 public:
-    BusDaemon()
-        : m_bus(QDBusConnection::sessionBus())
+    IpcDaemon()
     {
-        m_onTestBus = isPrivateTestBus(m_bus);
-        if (!m_onTestBus) {
+        if (!m_dir.isValid()) {
             return;
         }
-        m_registered = m_bus.registerObject(QString(PhosphorProtocol::Service::ObjectPath),
-                                            QString(PhosphorProtocol::Service::Interface::Settings), &settings,
-                                            QDBusConnection::ExportAllSlots)
-            && m_bus.registerService(QString(PhosphorProtocol::Service::Name));
+        m_socketPath = m_dir.filePath(QStringLiteral("placement.sock"));
+        m_started = m_router.registerTarget(QString(PhosphorPlacementIpc::Target::Layouts), &layouts)
+            && m_router.registerTarget(QString(PhosphorPlacementIpc::Target::Screens), &screens)
+            && m_router.registerTarget(QString(PhosphorPlacementIpc::Target::Desktops), &desktops)
+            && m_router.registerTarget(QString(PhosphorPlacementIpc::Target::Settings), &settings)
+            && m_router.start(m_socketPath);
     }
 
-    ~BusDaemon()
+    ~IpcDaemon()
     {
-        if (!m_onTestBus) {
-            return;
+        m_router.stop();
+    }
+
+    IpcDaemon(const IpcDaemon&) = delete;
+    IpcDaemon& operator=(const IpcDaemon&) = delete;
+
+    bool started() const
+    {
+        return m_started;
+    }
+
+    QString socketPath() const
+    {
+        return m_socketPath;
+    }
+
+    /// Round-trip a call on the same router so queued IPC messages settle.
+    bool fence()
+    {
+        PhosphorIpc::IpcClient probe;
+        if (!probe.connectToServer(m_socketPath)) {
+            return false;
         }
-        m_bus.unregisterService(QString(PhosphorProtocol::Service::Name));
-        m_bus.unregisterObject(QString(PhosphorProtocol::Service::ObjectPath));
+        bool done = false;
+        probe.call(QString(PhosphorPlacementIpc::Target::Settings), QStringLiteral("ping"), QJsonArray{},
+                   [&done](const PhosphorIpc::IpcReply&) {
+                       done = true;
+                   });
+        return QTest::qWaitFor([&done] {
+            return done;
+        });
     }
 
-    BusDaemon(const BusDaemon&) = delete;
-    BusDaemon& operator=(const BusDaemon&) = delete;
-
-    bool registered() const
-    {
-        return m_registered;
-    }
-
+    StubLayoutsTarget layouts;
+    StubScreensTarget screens;
+    StubDesktopsTarget desktops;
     FakeDaemonSettings settings;
 
 private:
-    QDBusConnection m_bus;
-    bool m_onTestBus = false;
-    bool m_registered = false;
+    QTemporaryDir m_dir;
+    QString m_socketPath;
+    // Declared AFTER all targets so they outlive router teardown.
+    PhosphorIpc::IpcRouter m_router;
+    bool m_started = false;
 };
 
 } // namespace
@@ -113,17 +182,15 @@ private Q_SLOTS:
         PlasmaZones::initPlasmaZonesHost();
     }
 
-    /// A debounced edit writes to config.json and makes zero D-Bus
-    /// reloadSettings() calls.
+    /// A debounced edit writes to config.json and makes zero settings.set IPC calls.
     void debouncedFlush_writesWithoutReloadingDaemon()
     {
         IsolatedConfigGuard guard;
-        BusDaemon daemon;
-        if (!daemon.registered()) {
-            QSKIP("The test needs the private session bus of the test isolation.");
-        }
+        IpcDaemon daemon;
+        QVERIFY(daemon.started());
 
-        EditorController controller;
+        EditorController controller(daemon.socketPath());
+        QTRY_VERIFY(daemon.settings.getCalls > 0);
         const double targetOpacity = 0.35;
         QVERIFY(!qFuzzyCompare(1.0 + controller.backgroundOpacity(), 1.0 + targetOpacity));
         controller.setBackgroundOpacity(targetOpacity);
@@ -135,39 +202,38 @@ private Q_SLOTS:
             }(),
             2000);
 
-        QTest::qWait(100);
-        QCOMPARE(daemon.settings.reloads, 0);
+        QVERIFY(daemon.fence());
+        QCOMPARE(daemon.settings.setCalls, 0);
     }
 
     /// Shutdown flushes pending edits to config.json synchronously and makes
-    /// zero D-Bus reloadSettings() calls.
+    /// zero settings.set IPC calls.
     void shutdownFlush_writesWithoutReloadingDaemon()
     {
         IsolatedConfigGuard guard;
-        BusDaemon daemon;
-        if (!daemon.registered()) {
-            QSKIP("The test needs the private session bus of the test isolation.");
-        }
+        IpcDaemon daemon;
+        QVERIFY(daemon.started());
 
         const bool targetFillOnDrop = !ConfigDefaults::fillOnDropEnabled();
         {
-            EditorController controller;
+            EditorController controller(daemon.socketPath());
+            QTRY_VERIFY(daemon.settings.getCalls > 0);
             controller.setFillOnDropEnabled(targetFillOnDrop);
             controller.flushEditorSettingsForShutdown();
         }
 
         auto backend = createDefaultConfigBackend();
         QCOMPARE(EditorOwnedConfig::read(*backend).fillOnDropEnabled, targetFillOnDrop);
-        QTest::qWait(100);
-        QCOMPARE(daemon.settings.reloads, 0);
+        QVERIFY(daemon.fence());
+        QCOMPARE(daemon.settings.setCalls, 0);
     }
 
     /// An external write to config.json reloads live in EditorController via
-    /// its filesystem watcher with no daemon D-Bus signal.
+    /// its filesystem watcher with no daemon IPC event.
     void externalConfigEdit_reloadsLiveWithoutDaemonSignal()
     {
         IsolatedConfigGuard guard;
-        EditorController controller;
+        EditorController controller(QString{});
         const QString updatedShortcut = QStringLiteral("Ctrl+Alt+Shift+D");
         QVERIFY(controller.editorDuplicateShortcut() != updatedShortcut);
 
@@ -185,7 +251,7 @@ private Q_SLOTS:
     void selfWriteEcho_emitsNoSpuriousSignals()
     {
         IsolatedConfigGuard guard;
-        EditorController controller;
+        EditorController controller(QString{});
 
         const double targetOpacity = 0.35;
         QVERIFY(!qFuzzyCompare(1.0 + controller.backgroundOpacity(), 1.0 + targetOpacity));
@@ -218,7 +284,7 @@ private Q_SLOTS:
     void externalEdit_preservesPendingLocalEditOnAnotherKey()
     {
         IsolatedConfigGuard guard;
-        EditorController controller;
+        EditorController controller(QString{});
 
         const double targetOpacity = 0.42;
         const QString updatedShortcut = QStringLiteral("Ctrl+Alt+Shift+E");

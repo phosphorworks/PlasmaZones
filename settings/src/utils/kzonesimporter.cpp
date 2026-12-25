@@ -4,19 +4,21 @@
 #include "kzonesimporter.h"
 #include "phosphor_i18n.h"
 
-#include <PhosphorProtocol/ClientHelpers.h>
-#include <PhosphorProtocol/ServiceConstants.h>
-#include <PhosphorRules/MatchExpression.h>
-#include <PhosphorRules/MatchTypes.h>
-#include <PhosphorRules/RuleAction.h>
-#include <PhosphorRules/Rule.h>
 #include <PhosphorEngineRules/ActionParams.h>
 #include <PhosphorEngineRules/ActionTypes.h>
+#include <PhosphorEngineRuntime/ConfigDefaults.h>
+#include <PhosphorEngineRuntime/Constants.h>
+#include <PhosphorRules/MatchExpression.h>
+#include <PhosphorRules/MatchTypes.h>
+#include <PhosphorRules/Rule.h>
+#include <PhosphorRules/RuleAction.h>
+#include <PhosphorRules/RuleStore.h>
+#include <PhosphorZones/Layout.h>
+#include <PhosphorZones/LayoutRegistry.h>
+#include <PhosphorZones/LayoutUtils.h>
 #include <PhosphorZones/ZoneJsonKeys.h>
 
-#include <QDBusMessage>
 #include <QFile>
-#include <QHash>
 #include <QIODevice>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -24,12 +26,17 @@
 #include <QJsonParseError>
 #include <QJsonValue>
 #include <QLatin1String>
+#include <QList>
+#include <QPair>
+#include <QSet>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QString>
 #include <QStringLiteral>
 #include <QUuid>
 #include <QtGlobal>
+
+#include <memory>
 
 namespace PlasmaZones::KZonesImporter {
 
@@ -132,6 +139,18 @@ ImportResult importFromFile(const QString& filePath)
 ImportResult importLayouts(const QJsonArray& kzonesArray)
 {
     ImportResult result;
+    if (kzonesArray.isEmpty()) {
+        return result;
+    }
+
+    // Write imported layouts and app-to-zone rules directly to disk through
+    // LayoutRegistry and RuleStore (advisory-locked atomic saves). The running
+    // daemon watches both the layouts directory and rules.json, and offline
+    // imports work with no daemon running and zero blocking wire calls.
+    PhosphorRules::RuleStore ruleStore(PhosphorEngineRuntime::ConfigDefaults::rulesFilePath());
+    PhosphorZones::LayoutRegistry layoutRegistry(&ruleStore, PhosphorEngineRuntime::ConfigDefaults::layoutsSubdir());
+    layoutRegistry.setLiveReload(false);
+    layoutRegistry.loadLayouts();
 
     for (const QJsonValue& layoutVal : kzonesArray) {
         if (!layoutVal.isObject()) {
@@ -141,10 +160,15 @@ ImportResult importLayouts(const QJsonArray& kzonesArray)
         const QJsonObject kzLayout = layoutVal.toObject();
 
         // Build PlasmaZones layout JSON.
+        QString layoutName = PhosphorEngineRuntime::clampName(
+            kzLayout[QStringLiteral("name")].toString(QStringLiteral("Imported Layout")).trimmed());
+        if (layoutName.isEmpty()) {
+            layoutName = QStringLiteral("Imported Layout");
+        }
+
         QJsonObject pLayout;
         pLayout[QLatin1String(::PhosphorZones::ZoneJsonKeys::Id)] = QUuid::createUuid().toString(QUuid::WithBraces);
-        pLayout[QLatin1String(::PhosphorZones::ZoneJsonKeys::Name)] =
-            kzLayout[QStringLiteral("name")].toString(QStringLiteral("Imported Layout"));
+        pLayout[QLatin1String(::PhosphorZones::ZoneJsonKeys::Name)] = layoutName;
         pLayout[QLatin1String(::PhosphorZones::ZoneJsonKeys::Description)] = QStringLiteral("Imported from KZones");
         pLayout[QLatin1String(::PhosphorZones::ZoneJsonKeys::ShowZoneNumbers)] = true;
 
@@ -160,10 +184,11 @@ ImportResult importLayouts(const QJsonArray& kzonesArray)
         }
 
         QJsonArray pZones;
-        // app class → 1-based zone number. The per-layout appRules concept was
-        // retired; these become SnapToZone rules after the layout is
-        // created. First zone wins per app within this layout.
-        QHash<QString, int> appToZone;
+        // app class -> 1-based zone number. The per-layout appRules concept was
+        // retired; these become SnapToZone rules after the layout is created.
+        // Keep deterministic source order while deduplicating first-zone-wins.
+        QList<QPair<QString, int>> appToZone;
+        QSet<QString> seenApps;
 
         for (int i = 0; i < kzZones.size(); ++i) {
             const QJsonObject kzZone = kzZones[i].toObject();
@@ -187,7 +212,8 @@ ImportResult importLayouts(const QJsonArray& kzonesArray)
             pZone[QLatin1String(::PhosphorZones::ZoneJsonKeys::ZoneNumber)] = zoneNum;
             // The editor's default zone name (ZoneManager), so an imported
             // zone reads like one drawn there, in the user's language.
-            pZone[QLatin1String(::PhosphorZones::ZoneJsonKeys::Name)] = PhosphorI18n::tr("Zone %1").arg(zoneNum);
+            pZone[QLatin1String(::PhosphorZones::ZoneJsonKeys::Name)] =
+                PhosphorEngineRuntime::clampName(PhosphorI18n::tr("Zone %1").arg(zoneNum));
 
             QJsonObject relGeo;
             relGeo[QLatin1String(::PhosphorZones::ZoneJsonKeys::X)] = x;
@@ -198,68 +224,73 @@ ImportResult importLayouts(const QJsonArray& kzonesArray)
 
             pZones.append(pZone);
 
-            // Collect per-zone applications as app→zone pairs.
+            // Collect per-zone applications as app->zone pairs.
             const QJsonArray apps = kzZone[QStringLiteral("applications")].toArray();
             for (const QJsonValue& appVal : apps) {
                 const QString appClass = appVal.toString().trimmed();
-                if (!appClass.isEmpty() && !appToZone.contains(appClass)) {
-                    appToZone.insert(appClass, zoneNum);
+                if (!appClass.isEmpty() && !seenApps.contains(appClass)) {
+                    seenApps.insert(appClass);
+                    appToZone.append({appClass, zoneNum});
                 }
             }
         }
 
+        if (pZones.isEmpty()) {
+            continue;
+        }
+
         pLayout[QLatin1String(::PhosphorZones::ZoneJsonKeys::Zones)] = pZones;
 
-        // Send to daemon via createLayoutFromJson D-Bus method.
-        const QString layoutJson = QString::fromUtf8(QJsonDocument(pLayout).toJson(QJsonDocument::Compact));
-        const QDBusMessage reply =
-            PhosphorProtocol::ClientHelpers::syncCall(QString(PhosphorProtocol::Service::Interface::LayoutRegistry),
-                                                      QStringLiteral("createLayoutFromJson"), {layoutJson});
+        if (!PhosphorZones::LayoutRegistry::isLayoutJsonValid(pLayout, QStringLiteral("KZones import"))) {
+            continue;
+        }
 
-        if (reply.type() == QDBusMessage::ReplyMessage && !reply.arguments().isEmpty()) {
-            const QString newId = reply.arguments().first().toString();
-            if (!newId.isEmpty()) {
-                ++result.imported;
-                if (result.pendingSelectLayoutId.isEmpty()) {
-                    result.pendingSelectLayoutId = newId;
-                }
+        PhosphorZones::LayoutUtils::reissueTakenZoneIds(pLayout, layoutRegistry.layouts());
+        std::unique_ptr<PhosphorZones::Layout> parsed(PhosphorZones::Layout::fromJson(pLayout));
+        if (!parsed) {
+            continue;
+        }
+        if (layoutRegistry.layoutById(parsed->id())) {
+            parsed.reset(parsed->clone());
+        }
 
-                // The KZones per-zone app assignments become SnapToZone window
-                // rules (the per-layout appRules concept was retired): one rule
-                // per app, `AppId appIdMatches <appClass> → SnapToZone [zone]`.
-                // AppId / AppIdMatches matches the daemon placement path (which
-                // resolves on appId — windowClass is not tracked daemon-side, so a
-                // WindowClass leaf would never fire) and the retired matchAppRule's
-                // segment-aware semantics.
-                namespace PWR = PhosphorRules;
-                for (auto it = appToZone.constBegin(); it != appToZone.constEnd(); ++it) {
-                    PWR::Rule rule;
-                    rule.id = QUuid::createUuid();
-                    rule.enabled = true;
-                    rule.priority = 0;
-                    rule.match =
-                        PWR::MatchExpression::makeLeaf(PWR::Field::AppId, PWR::Operator::AppIdMatches, it.key());
-                    PWR::RuleAction action;
-                    action.type = QString(PhosphorEngineRules::ActionType::SnapToZone);
-                    QJsonObject params;
-                    params.insert(QString(PhosphorEngineRules::ActionParam::Zones), QJsonArray{it.value()});
-                    action.params = params;
-                    rule.actions.append(action);
-                    const QString ruleJson =
-                        QString::fromUtf8(QJsonDocument(rule.toJson()).toJson(QJsonDocument::Compact));
-                    const QDBusMessage ruleReply = PhosphorProtocol::ClientHelpers::syncCall(
-                        QString(PhosphorProtocol::Service::Interface::Rules), QStringLiteral("addRule"), {ruleJson});
-                    // addRule returns false on daemon-side validation/persistence
-                    // failure. Surface a dropped app→zone rule rather than reporting
-                    // the import as fully successful (the layout still imported).
-                    const bool ruleAdded = ruleReply.type() == QDBusMessage::ReplyMessage
-                        && !ruleReply.arguments().isEmpty() && ruleReply.arguments().first().toBool();
-                    if (!ruleAdded) {
-                        qWarning(
-                            "KZonesImporter: failed to add SnapToZone rule for app '%s' (zone %d) — the layout "
-                            "imported but this app-to-zone assignment was dropped.",
-                            qPrintable(it.key()), it.value());
-                    }
+        const PhosphorZones::Layout* const saved = layoutRegistry.addSavedLayout(std::move(parsed));
+        if (!saved) {
+            continue;
+        }
+
+        const QString newId = saved->id().toString();
+        if (!newId.isEmpty()) {
+            ++result.imported;
+            if (result.pendingSelectLayoutId.isEmpty()) {
+                result.pendingSelectLayoutId = newId;
+            }
+
+            // The KZones per-zone app assignments become SnapToZone window
+            // rules (the per-layout appRules concept was retired): one rule
+            // per app, `AppId appIdMatches <appClass> -> SnapToZone [zone]`.
+            // AppId / AppIdMatches matches the daemon placement path (which
+            // resolves on appId; windowClass is not tracked daemon-side, so a
+            // WindowClass leaf would never fire) and the retired matchAppRule's
+            // segment-aware semantics.
+            namespace PWR = PhosphorRules;
+            for (const auto& [appClass, zoneNum] : std::as_const(appToZone)) {
+                PWR::Rule rule;
+                rule.id = QUuid::createUuid();
+                rule.enabled = true;
+                rule.priority = 0;
+                rule.match = PWR::MatchExpression::makeLeaf(PWR::Field::AppId, PWR::Operator::AppIdMatches, appClass);
+                PWR::RuleAction action;
+                action.type = QString(PhosphorEngineRules::ActionType::SnapToZone);
+                QJsonObject params;
+                params.insert(QString(PhosphorEngineRules::ActionParam::Zones), QJsonArray{zoneNum});
+                action.params = params;
+                rule.actions.append(action);
+                if (!ruleStore.addRule(rule)) {
+                    qWarning(
+                        "KZonesImporter: failed to add SnapToZone rule for app '%s' (zone %d); the layout "
+                        "imported but this app-to-zone assignment was dropped.",
+                        qPrintable(appClass), zoneNum);
                 }
             }
         }
