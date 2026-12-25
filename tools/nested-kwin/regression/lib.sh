@@ -681,20 +681,8 @@ shortcut() {
     if [ "$PZR_HOST" = phosphor ]; then
         case "$1" in
         toggle_window_float)
-            local sid
-            sid=$(pctl call windows.list 2>/dev/null | python3 -c '
-import json, sys
-try:
-    wins = json.load(sys.stdin)
-except Exception:
-    sys.exit()
-for w in wins:
-    if w.get("focused"):
-        print(w.get("stableId", ""))
-        sys.exit()')
-            [ -n "$sid" ] || stage_fail "shortcut toggle_window_float: no active window"
-            pctl call placement.toggleFloat --arg windowId="$sid" >/dev/null \
-                || stage_fail "shortcut toggle_window_float: placement.toggleFloat failed for $sid"
+            pctl call placement.toggleFloating --arg windowId=active >/dev/null \
+                || stage_fail "shortcut toggle_window_float: placement.toggleFloating failed for the active window"
             return 0
             ;;
         *)
