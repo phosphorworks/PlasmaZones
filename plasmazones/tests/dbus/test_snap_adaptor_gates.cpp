@@ -33,6 +33,8 @@
 #include <QSignalSpy>
 #include <QUuid>
 
+#include <expected>
+
 namespace {
 
 using PhosphorPlacementDBus::SnapAdaptor;
@@ -978,10 +980,12 @@ private Q_SLOTS:
         f.wta->cursorScreenChanged(vs1);
         ControlService* control = f.control();
         QStringList toggled;
-        control->setModeToggleHandler([&toggled](const QString& screenId) {
-            toggled.append(screenId);
-        });
-        control->toggleAutotileForScreen(kRight);
+        control->setModeToggleHandler(
+            [&toggled](const QString& screenId) -> std::expected<void, LayoutService::ModeChoiceFault> {
+                toggled.append(screenId);
+                return {};
+            });
+        QVERIFY(control->toggleAutotileForScreen(kRight).has_value());
         QCOMPARE(toggled, QStringList{vs1});
     }
 
@@ -990,11 +994,13 @@ private Q_SLOTS:
         GateFixture f;
         ControlService* control = f.control();
         QStringList toggled;
-        control->setModeToggleHandler([&toggled](const QString& screenId) {
-            toggled.append(screenId);
-        });
-        control->toggleAutotileForScreen(QStringLiteral("DP-9"));
-        control->toggleAutotileForScreen(QString());
+        control->setModeToggleHandler(
+            [&toggled](const QString& screenId) -> std::expected<void, LayoutService::ModeChoiceFault> {
+                toggled.append(screenId);
+                return {};
+            });
+        QVERIFY(!control->toggleAutotileForScreen(QStringLiteral("DP-9")));
+        QVERIFY(!control->toggleAutotileForScreen(QString()));
         QVERIFY(toggled.isEmpty());
     }
 
