@@ -17,8 +17,12 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `assignedMode`.
 - **The shortcut for the next mode turns the placement on for a desktop where it is off**. Before, it only told you why
   nothing happened. PlasmaZones then saves the mode, also with "This session only". A screen or an activity that is off
-  stays off. The shortcut tells you so, and also when a rule stops the switch. `Control.toggleAutotileForScreen` does
-  the same.
+  stays off. The shortcut tells you so, and also when a rule stops the switch. It goes past a mode that is off
+  for the screen or the activity. `Control.toggleAutotileForScreen` turns the desktop on too, but it only shows the
+  reason when the other mode is off.
+- **The shortcut for the next mode shows "No layout for this mode"** when tiling has no algorithm and the default
+  one is suppressed. Before, it showed "No layout assigned". The desktop keeps the mode tiling, but it snaps until you
+  choose an algorithm. `getScreenStates` has the algorithm that tiles in the new `activeAlgorithmId`.
 - **`LayoutRegistry.screenLayoutChanged` comes for each desktop that changes**, also for one that is not on screen and
   after an edit of a rule. Desktop 0 is each desktop of the screen.
 - **`LayoutRegistry` tells whether a call is saved**: `deleteLayout`, `setLayoutHidden`, `setLayoutAutoAssign` and
@@ -61,7 +65,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - **`LayoutRegistry.chooseMode`** gives one desktop a mode and turns the placement on there. Its answer is empty, or it
-  tells why the desktop cannot get the mode.
+  tells why the mode does not run there.
 - **The service answers on two local sockets**. One has the name `phosphor-placement`, which is the same for each
   program that places windows. The other has the name `plasmazones`. Both have the targets `assignments`, `desktops`,
   `layouts`, `overlay`, `placement`, `rules`, `screens`, `settings` and `strip`.
@@ -93,6 +97,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The shortcut for the next mode changes nothing when the mode cannot be saved**, and shows "Could not save the mode".
+  Before, the mode changed until the next start.
 - **Windows of an application no longer open floating after a monitor was away**. When a monitor goes away, PlasmaZones
   floats its tiles on another one. Before, it saved such a float as one that you made. After a restart, other windows of
   the application then floated. The same was true for a minimized window, one past the window limit and one that a rule
