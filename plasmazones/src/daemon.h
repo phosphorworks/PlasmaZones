@@ -12,6 +12,7 @@
 
 #include "common/engineruntimenamespace.h"
 #include "host/effectsnotification.h"
+#include "host/settingsfilenotification.h"
 
 #include <PhosphorAnimation/QtQuickClockManager.h>
 
@@ -165,6 +166,7 @@ private:
     bool m_aboutToQuitConnected = false;
     /// The notification that emitBridgeMissingWarning shows.
     EffectsNotification m_effectsNotification;
+    SettingsFileNotification m_settingsFileNotification;
     /// Monitors ScreenSaver and logind lock state for IPC gating.
     std::unique_ptr<SessionLockMonitor> m_sessionLockMonitor;
 };

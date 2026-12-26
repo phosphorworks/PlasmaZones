@@ -15,10 +15,12 @@
 #include "version.h"
 #include "rendering/vulkansupport.h"
 #include "daemoninstance.h"
+#include "host/desktopnotification.h"
 #include "earlycommandline.h"
 #include "waylandsessioncheck.h"
 
 #include <PhosphorConfig/HostDirectory.h>
+#include <PhosphorFsLoader/SettingsFile.h>
 #include <PhosphorPaths/QmlRuntime.h>
 #include <PhosphorProtocol/Registration.h>
 #include <PhosphorProtocol/ServiceConstants.h>
@@ -263,19 +265,23 @@ void notifyVulkanUnavailable(PlasmaZones::VulkanUnavailable reason)
               "PlasmaZones needs Vulkan to draw its overlays, but the Vulkan driver found no usable "
               "GPU. Install the Vulkan driver for your GPU. After a driver upgrade, restart the "
               "computer.");
-    QDBusMessage notify = QDBusMessage::createMethodCall(
-        QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
-        QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
-    notify << QStringLiteral("PlasmaZones") // app_name
-           << 0u // replaces_id
-           << QStringLiteral("org.phosphor_works.PlasmaZones") // app_icon
-           << PhosphorI18n::tr("PlasmaZones cannot start") // summary
-           << body // body
-           << QStringList() // actions
-           << QVariantMap() // hints
-           << -1; // timeout (server default)
+    const QDBusMessage notify = PlasmaZones::desktopNotification(PhosphorI18n::tr("PlasmaZones cannot start"), body);
     constexpr int NotifyTimeoutMs = 2000;
     QDBusConnection::sessionBus().call(notify, QDBus::Block, NotifyTimeoutMs);
+}
+
+// Tell the user about the settings files that the migration moved away, when no
+// Daemon starts that does it. The next start finds nothing to tell. The calls
+// block for the reason that notifyVulkanUnavailable gives.
+void notifyMovedSettingsFiles()
+{
+    constexpr int NotifyTimeoutMs = 2000;
+    const QStringList messages = PlasmaZones::ConfigMigration::takeFileMessages();
+    for (const QString& message : messages) {
+        QDBusConnection::sessionBus().call(
+            PlasmaZones::desktopNotification(PhosphorFsLoader::settingsFileMessageTitle(), message), QDBus::Block,
+            NotifyTimeoutMs);
+    }
 }
 
 // What the session bus said about org.kde.KWin. Unknown is kept apart from
@@ -716,6 +722,7 @@ int main(int argc, char* argv[])
         qCCritical(PlasmaZones::lcDaemon).noquote()
             << "PlasmaZones requires Vulkan to draw its overlays, and Vulkan is not available."
             << PlasmaZones::vulkanUnavailableMessage(*unavailable) << "The daemon stops.";
+        notifyMovedSettingsFiles();
         notifyVulkanUnavailable(*unavailable);
         restoreInheritedSignalDispositions();
         return kExitVulkanUnavailable;
@@ -736,6 +743,7 @@ int main(int argc, char* argv[])
 
     if (!daemon.init()) {
         qCCritical(PlasmaZones::lcDaemon) << "Failed to initialize daemon";
+        notifyMovedSettingsFiles();
         // The event loop never starts on this path, so nothing will read the
         // signal pipe while the Daemon and the application are torn down.
         restoreInheritedSignalDispositions();

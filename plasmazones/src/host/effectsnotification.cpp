@@ -4,6 +4,7 @@
 #include "effectsnotification.h"
 
 #include "common/engineruntimenamespace.h"
+#include "desktopnotification.h"
 #include "phosphor_i18n.h"
 
 #include <PhosphorEngineRuntime/Logging.h>
@@ -13,7 +14,6 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QStringList>
-#include <QVariantMap>
 
 #include <utility>
 
@@ -46,19 +46,8 @@ void EffectsNotification::show(const QString& diagnosis)
                                               SLOT(onActionInvoked(uint, QString)));
     }
 
-    // A direct method call (rather than QDBusInterface) keeps this off the
-    // main thread's critical path: QDBusInterface's constructor does a blocking
-    // Introspect round-trip, whereas createMethodCall + asyncCall does not wait.
-    // A missing notification server just makes the async call error out.
-    QDBusMessage notify = QDBusMessage::createMethodCall(kService, kPath, kService, QStringLiteral("Notify"));
-    notify << QStringLiteral("PlasmaZones") // app_name
-           << 0u // replaces_id
-           << QStringLiteral("org.phosphor_works.PlasmaZones") // app_icon
-           << PhosphorI18n::tr("PlasmaZones cannot move windows") // summary
-           << body // body
-           << actions // actions
-           << QVariantMap() // hints
-           << -1; // timeout (server default)
+    // Asynchronous, so that the main thread does not wait for the server.
+    const QDBusMessage notify = desktopNotification(PhosphorI18n::tr("PlasmaZones cannot move windows"), body, actions);
     auto* watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(notify), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher* call) {
         call->deleteLater();

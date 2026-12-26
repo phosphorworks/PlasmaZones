@@ -146,8 +146,7 @@
                 "StickyWindowHandling": 1
             },
             "ZoneSpan": {
-                "Enabled": true,
-                "Triggers": "{\"modifier\":4}"
+                "Enabled": true
             }
         },
         "Effects": {

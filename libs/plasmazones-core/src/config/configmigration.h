@@ -162,9 +162,10 @@ public:
     /// session, drop the guard first via resetMigrationGuardForTesting().
     static bool ensureJsonConfig();
 
-    /// What ensureJsonConfig does with a config.json that does not parse.
+    /// What ensureJsonConfig does with a config.json that does not parse, and
+    /// with a rules.json that does not load.
     enum class CorruptConfigHandling {
-        /// Move it to config.json.corrupt.bak and start from defaults (or the
+        /// Move it, or an empty one, to config.json.corrupt.bak and start from defaults (or the
         /// INI). The daemon's choice: it owns the config, and it needs a file
         /// it can run on. A settings app or editor already open on the broken
         /// file (the daemon can be started by one of them over D-Bus) is not
@@ -182,6 +183,11 @@ public:
     /// Set this process's handling. Call before the first ensureJsonConfig.
     /// The default is Quarantine.
     static void setCorruptConfigHandling(CorruptConfigHandling handling);
+
+    /// The messages about the settings files that ensureJsonConfig() moved away
+    /// in this process, ready to show, and forget them. Call it from the thread
+    /// of ensureJsonConfig().
+    static QStringList takeFileMessages();
 
     /// The quarantine copies of @p filePath that exist now, under the names
     /// Quarantine gives them (`<file>.corrupt.bak`, then `.2` up to `.99`,

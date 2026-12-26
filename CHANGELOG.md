@@ -29,9 +29,12 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `setLayoutAspectRatioClass` return a boolean. Before, they returned nothing.
 - **A window with its own float on one desktop gets a tile on a new one** when it has a tile on another desktop. Before, it
   floated there too. A window that floats on each of its desktops also floats on a new one.
-- **A wrong value in the settings file keeps the default** when the daemon starts, or the value from before while it runs.
-  Before, it took the nearest limit or the default, and the next save removed it. The entry stays in the file until you correct it or
-  change that setting. The settings of one screen and the splits of a screen do the same.
+- **A wrong value in the settings file keeps the default** when the daemon starts, or the value from before while it
+  runs. Before, it took the nearest limit or the default, and the next save removed it. The entry stays in the file
+  until you correct it or change that setting. The settings of one screen and the splits of a screen do the same.
+  In the file of an earlier version, the update sets a number outside its limits to the nearest limit.
+- **An empty settings file moves to `config.json.corrupt.bak` or `rules.json.corrupt.bak`** when the daemon starts, as
+  another faulty file does. Before, the daemon removed an empty `config.json` and wrote over an empty `rules.json`.
 - **A wrong rule in `rules.json` keeps its version from before**, or it does not count when the daemon starts with it.
   Before, a rule lost only the wrong action, and a wrong "enabled" or priority became the default. The entry stays in
   the file until you correct it. When the list of the rules itself is wrong, the rules from before stay, and no save
@@ -73,6 +76,9 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A notification tells about a mistake in `config.json` or `rules.json`**: it names the file and the reason, for example
+  "config.json, line 12: a comma is missing. Keeping the current settings.". It comes when you save the file, or when
+  the daemon starts. While the session is locked, it waits for the unlock.
 - **`LayoutRegistry.chooseMode`** gives one desktop a mode and turns the placement on there. Its answer is empty, or it
   tells why the mode does not run there.
 - **The service answers on two local sockets**. One has the name `phosphor-placement`, which is the same for each
@@ -106,6 +112,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The settings app and the layout editor leave a faulty `rules.json` in place**. Before, they moved it away at their
+  start, and a daemon that ran on the last good rules lost them.
 - **A window on several desktops gets its own zone or float back on each one after a restart**, and when tiling or
   scrolling turns off. Before, one state counted for all desktops, so a float could end or show on another desktop.
   PlasmaZones 3.7 still reads the new file, and a file of 3.7 loads as before.

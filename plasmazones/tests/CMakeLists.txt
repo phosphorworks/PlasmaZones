@@ -2478,6 +2478,7 @@ endif()
 # The notification that the KWin effect does not run: its button opens the
 # Desktop Effects page. The test plays the notification server on its private bus.
 add_executable(test_effects_notification daemon/test_effects_notification.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/desktopnotification.cpp
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/effectsnotification.cpp
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/effectsnotification.h
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/plasmazonesapps.cpp)
@@ -2529,6 +2530,26 @@ target_link_libraries(test_daemon_ipc_server PRIVATE
     PhosphorWorkspaces::PhosphorWorkspaces)
 add_dependencies(test_daemon_ipc_server plasmazonesctl)
 add_test(NAME test_daemon_ipc_server COMMAND test_daemon_ipc_server)
+
+# A mistake in config.json, while the engine of the daemon runs and at its start.
+add_executable(test_daemon_settings_file daemon/test_daemon_settings_file.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/desktopnotification.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/settingsfilenotification.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/settingsfilenotification.h)
+target_include_directories(test_daemon_settings_file PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
+target_link_libraries(test_daemon_settings_file PRIVATE
+    pz_test_fake_screens
+    Qt6::Test
+    Qt6::Core
+    Qt6::DBus
+    Qt6::Gui
+    plasmazones_core
+    PhosphorEngineRules::PhosphorEngineRules
+    PhosphorEngineRuntime::PhosphorEngineRuntime
+    PhosphorFsLoader::PhosphorFsLoader
+    PhosphorLayer::PhosphorLayer
+    PhosphorRules::PhosphorRules)
+add_test(NAME test_daemon_settings_file COMMAND test_daemon_settings_file)
 
 # Hot-path compositor bridge IPC latency benchmark (IpcPlacementTransport ->
 # IpcRouter -> BridgeTarget -> EngineRuntime, including SCM_RIGHTS memfd pass).

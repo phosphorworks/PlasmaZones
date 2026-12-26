@@ -1971,6 +1971,136 @@
         <source>Off on this activity</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/osd.cpp" line="448"/>
+        <source>Snapping is off in the settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/osd.cpp" line="449"/>
+        <source>Tiling is off in the settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/osd.cpp" line="450"/>
+        <source>Scrolling is off in the settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/config/configmistakes.cpp" line="142"/>
+        <source>%1 must be an object</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/config/configmistakes.cpp" line="147"/>
+        <source>%1 must be true or false</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/config/configmistakes.cpp" line="152"/>
+        <source>%1 must be a whole number from %2 to %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/config/configmistakes.cpp" line="157"/>
+        <source>%1 must be a number from %2 to %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/config/configmistakes.cpp" line="162"/>
+        <source>%1 has a value that is not valid</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/config/configmistakes.cpp" line="167"/>
+        <source>%1 is not a valid split of the screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/config/configmistakes.cpp" line="172"/>
+        <source>%1 has a period in its name, so it must be an object in another object</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/config/configmistakes.cpp" line="186"/>
+        <source>%1 must be one of: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/config/configmistakes.cpp" line="197"/>
+        <source>%1 has an entry that is not valid</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/config/configmistakes.cpp" line="204"/>
+        <source>%1 must be a whole number</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/config/configmistakes.cpp" line="206"/>
+        <source>%1 must be a number</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/config/configmistakes.cpp" line="208"/>
+        <source>%1 must be a text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/config/configmistakes.cpp" line="210"/>
+        <source>%1 must be a list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/autotile_init.cpp" line="222"/>
+        <source>Snapping is off for this screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/autotile_init.cpp" line="223"/>
+        <source>Tiling is off for this screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/autotile_init.cpp" line="224"/>
+        <source>Scrolling is off for this screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/autotile_init.cpp" line="227"/>
+        <source>Snapping is off for this activity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/autotile_init.cpp" line="228"/>
+        <source>Tiling is off for this activity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/autotile_init.cpp" line="229"/>
+        <source>Scrolling is off for this activity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/autotile_init.cpp" line="232"/>
+        <source>A rule sets the mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/autotile_init.cpp" line="238"/>
+        <source>No layout for this mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/autotile_init.cpp" line="242"/>
+        <source>Could not save the mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/engineruntime.cpp" line="139"/>
+        <source>%1 must be %2</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>RenderNodeOverlayContent</name>

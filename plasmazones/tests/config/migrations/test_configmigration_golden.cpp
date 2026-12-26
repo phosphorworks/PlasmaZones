@@ -35,6 +35,8 @@
 #include <QStringList>
 
 #include "config/configmigration.h"
+#include <PhosphorEngineRuntime/ConfigDefaults.h>
+#include <PhosphorEngineRuntime/Settings.h>
 #include <PhosphorPaths/SuiteDirectories.h>
 
 #include "helpers/IsolatedConfigGuard.h"
@@ -210,6 +212,12 @@ private Q_SLOTS:
         QVERIFY(copyTree(caseDir + QStringLiteral("/input"), home));
 
         QVERIFY(ConfigMigration::ensureJsonConfig());
+
+        // The user of an earlier version made none of the mistakes that the daemon tells.
+        const QJsonObject config =
+            QJsonDocument::fromJson(readAll(PhosphorEngineRuntime::ConfigDefaults::configFilePath())).object();
+        QCOMPARE(PhosphorEngineRuntime::Settings().fileMistakes(config), QStringList());
+        QCOMPARE(ConfigMigration::takeFileMessages(), QStringList());
 
         const QStringList actualFiles = filesUnder(home);
         const QString expectedDir = caseDir + QStringLiteral("/expected");

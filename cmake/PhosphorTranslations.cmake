@@ -57,6 +57,13 @@ file(GLOB_RECURSE PLASMAZONES_I18N_SOURCES CONFIGURE_DEPENDS
     "${PROJECT_SOURCE_DIR}/kwin-effect/*.cpp"
     "${PROJECT_SOURCE_DIR}/kwin-effect/*.h"
 )
+# The messages about a mistake in a settings file, which the daemon shows. The libraries that write them have no
+# catalog of their own.
+file(GLOB _settings_message_sources CONFIGURE_DEPENDS
+    "${phosphor-libs_SOURCE_DIR}/libs/phosphor-fsloader/src/settingsfile.cpp"
+    "${phosphor-libs_SOURCE_DIR}/libs/phosphor-rules/src/*.cpp"
+)
+list(APPEND PLASMAZONES_I18N_SOURCES ${_settings_message_sources})
 # The engine runtime is NOT in PlasmaZones' catalog. Its C++ translates under
 # its own context (RuntimeI18n, <PhosphorEngineRuntime/RuntimeI18n.h>), and its overlay
 # QML (the library's qml/, loaded only by the runtime's overlay engine) through qsTr(), each
