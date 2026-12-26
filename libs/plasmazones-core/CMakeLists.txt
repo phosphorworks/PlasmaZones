@@ -18,8 +18,6 @@ set(plasmazones_core_SRCS
     # PhosphorZones/ILayoutManager.h; that name survives only in prose.)
     # virtualscreenswapper.{h,cpp} lifted to phosphor-libs/libs/phosphor-screens/Swapper.h -
     # callers include <PhosphorScreens/Swapper.h> directly.
-    src/core/utils/dbusvariantutils.cpp
-    src/core/utils/dbusvariantutils.h
     # zone, layout, layoututils, zonedetector, zonehighlighter, LayoutRegistry,
     # AssignmentEntry, LayoutAssignmentKey live in phosphor-engine-libs/libs/phosphor-zones/ -
     # consumers include <PhosphorZones/...> directly and construct the registry

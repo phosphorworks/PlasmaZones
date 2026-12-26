@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# plasmazonesd, the PlasmaZones daemon. Its org.phosphor_works.Placement D-Bus
-# surface comes from PhosphorPlacementDBus in phosphor-engine-libs.
+# plasmazonesd, the PlasmaZones daemon. Its placement IPC surface comes from
+# PhosphorPlacementIpcHost in phosphor-engine-libs.
 
 # QTP0004: All QML files are explicitly listed in qt_add_qml_module.
 qt_policy(SET QTP0004 NEW)
@@ -54,7 +54,6 @@ add_executable(plasmazonesd ${plasmazones_daemon_SRCS})
 target_link_libraries(plasmazonesd
     PRIVATE
         plasmazones_core
-        PhosphorPlacementDBus::PhosphorPlacementDBus  # shared org.phosphor_works.Placement D-Bus host and adaptors
         PhosphorPlacementIpc::PhosphorPlacementIpc
         PhosphorPlacementIpcHost::PhosphorPlacementIpcHost
         PhosphorZoneRendering::PhosphorZoneRendering
@@ -102,12 +101,16 @@ target_link_libraries(plasmazonesd
         # The daemon owns a `ContextResolver` over three local adapters
         # (DaemonWorkspaceStateAdapter / DaemonScreenModeAdapter /
         # DaemonSettingsGateAdapter in
-        # the engine runtime's ContextResolverWiring.h) and lets D-Bus adaptors
+        # the engine runtime's ContextResolverWiring.h) and lets IPC targets
         # + OverlayService borrow it via `EngineRuntime::contextResolver()`.
         PhosphorContextResolver::PhosphorContextResolver
         # Daemon is headless: runs under QGuiApplication. No Qt6::Widgets
         # link: it was unused and pulled QtWidgets + xcb deps into a binary
         # that never instantiates a QWidget.
+        # Qt6::DBus is kept only for external desktop/OS services
+        # (org.kde.KWin, org.freedesktop.Notifications, org.freedesktop.systemd1,
+        # org.freedesktop.login1, org.freedesktop.ScreenSaver).
+        Qt6::DBus
         Qt6::Quick
         Qt6::QuickControls2
         Qt6::Concurrent  # Pre-load shader bake cache on registry refresh
@@ -165,21 +168,11 @@ install(FILES
     DESTINATION ${KDE_INSTALL_SYSTEMDUSERUNITDIR}
 )
 
-# Daemon desktop file: use full Exec path so KWin's fetchRestrictedDBusInterfacesFromPid
-# can match the process (it compares executable path to desktop Exec).
+# Daemon desktop file: use full Exec path so portal and desktop registration
+# can match the process.
 configure_file(
     ${PROJECT_SOURCE_DIR}/plasmazones/data/org.phosphor_works.PlasmaZones.desktop.in
     ${CMAKE_CURRENT_BINARY_DIR}/org.phosphor_works.PlasmaZones.desktop
-    @ONLY
-)
-
-# D-Bus service activation: lets a client method-call wake the daemon on
-# first contact without requiring the systemd user unit to be already
-# running. Installed to ${KDE_INSTALL_DBUSSERVICEDIR}; install() rule is
-# in the install block lower in this file.
-configure_file(
-    ${PROJECT_SOURCE_DIR}/plasmazones/data/org.phosphor_works.Placement.service.in
-    ${CMAKE_CURRENT_BINARY_DIR}/org.phosphor_works.Placement.service
     @ONLY
 )
 
@@ -229,16 +222,9 @@ if(BUILD_TESTING)
 endif()
 
 # Desktop file for the daemon (for XDG portal registration, NoDisplay=true).
-# Uses configured .desktop with full Exec path for KWin screenshot auth.
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/org.phosphor_works.PlasmaZones.desktop
     DESTINATION ${KDE_INSTALL_APPDIR}
-)
-
-# D-Bus session activation file. Wakes the daemon on first bus call.
-install(FILES
-    ${CMAKE_CURRENT_BINARY_DIR}/org.phosphor_works.Placement.service
-    DESTINATION ${KDE_INSTALL_DBUSSERVICEDIR}
 )
 
 # KGlobalAccel component desktop file - provides display name + icon in

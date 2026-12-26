@@ -19,7 +19,6 @@
 #include <QTest>
 #include "common/engineruntimenamespace.h"
 #include <QColor>
-#include <QDBusVariant>
 #include <QHash>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -35,17 +34,11 @@
 #include <PhosphorAnimation/ProfilePaths.h>
 #include <PhosphorAnimation/ProfileTree.h>
 
-#include <PhosphorPlacementDBus/SettingsAdaptor.h>
 #include <PhosphorEngineRuntime/SettingsService.h>
-#include "helpers/BusPeer.h"
 #include "helpers/StubSettings.h"
 #include "helpers/IsolatedConfigGuard.h"
 
 using namespace PlasmaZones;
-using namespace PhosphorPlacementDBus;
-using PlasmaZones::TestHelpers::BusHost;
-using PlasmaZones::TestHelpers::BusPeer;
-using PlasmaZones::TestHelpers::isBusError;
 using PlasmaZones::TestHelpers::IsolatedConfigGuard;
 
 namespace {
@@ -98,11 +91,8 @@ private Q_SLOTS:
     {
         m_guard = std::make_unique<IsolatedConfigGuard>();
         m_settings = new CountingStubSettings(nullptr);
-        // Exported through a host carrying the call context, as Daemon does,
-        // so the rows that call over the bus see their error replies.
-        m_parent = new BusHost;
-        m_adaptor =
-            new SettingsAdaptor(new SettingsService(m_settings, /*profileRegistry=*/nullptr, m_parent), m_parent);
+        m_parent = new QObject;
+        m_adaptor = new SettingsService(m_settings, /*profileRegistry=*/nullptr, m_parent);
     }
 
     void cleanup()
@@ -232,7 +222,7 @@ private Q_SLOTS:
     {
         m_settings->setAdjacentThresholdCalls = 0;
         const int current = m_settings->adjacentThreshold();
-        const bool ok = m_adaptor->setSetting(QStringLiteral("adjacentThreshold"), QDBusVariant(QVariant(current)));
+        const bool ok = m_adaptor->setSetting(QStringLiteral("adjacentThreshold"), QVariant(current));
         QVERIFY(ok);
         QCOMPARE(m_settings->setAdjacentThresholdCalls, 0);
     }
@@ -243,7 +233,7 @@ private Q_SLOTS:
     void testSetSetting_changedScalar_invokesSetter()
     {
         m_settings->setAdjacentThresholdCalls = 0;
-        const bool ok = m_adaptor->setSetting(QStringLiteral("adjacentThreshold"), QDBusVariant(QVariant(42)));
+        const bool ok = m_adaptor->setSetting(QStringLiteral("adjacentThreshold"), QVariant(42));
         QVERIFY(ok);
         QCOMPARE(m_settings->setAdjacentThresholdCalls, 1);
         QCOMPARE(m_settings->lastAdjacentThreshold, 42);
@@ -256,7 +246,7 @@ private Q_SLOTS:
     void testSetSetting_unchangedStringScalar_guardShortCircuits()
     {
         m_settings->setDefaultLayoutIdCalls = 0;
-        const bool ok = m_adaptor->setSetting(QStringLiteral("defaultLayoutId"), QDBusVariant(QVariant(QString())));
+        const bool ok = m_adaptor->setSetting(QStringLiteral("defaultLayoutId"), QVariant(QString()));
         QVERIFY(ok);
         QCOMPARE(m_settings->setDefaultLayoutIdCalls, 0);
     }
@@ -265,8 +255,7 @@ private Q_SLOTS:
     void testSetSetting_changedStringScalar_invokesSetter()
     {
         m_settings->setDefaultLayoutIdCalls = 0;
-        const bool ok =
-            m_adaptor->setSetting(QStringLiteral("defaultLayoutId"), QDBusVariant(QVariant(QStringLiteral("grid"))));
+        const bool ok = m_adaptor->setSetting(QStringLiteral("defaultLayoutId"), QVariant(QStringLiteral("grid")));
         QVERIFY(ok);
         QCOMPARE(m_settings->setDefaultLayoutIdCalls, 1);
     }
@@ -283,8 +272,7 @@ private Q_SLOTS:
         one[QStringLiteral("modifier")] = 4;
         one[QStringLiteral("mouseButton")] = 0;
         triggers.append(one);
-        const bool ok = m_adaptor->setSetting(QStringLiteral("dragActivationTriggers"),
-                                              QDBusVariant(QVariant::fromValue(triggers)));
+        const bool ok = m_adaptor->setSetting(QStringLiteral("dragActivationTriggers"), QVariant::fromValue(triggers));
         QVERIFY(ok);
     }
 
@@ -296,8 +284,8 @@ private Q_SLOTS:
         const QVariantList before = m_settings->dragActivationTriggers();
         const QVariantMap malformed{{QStringLiteral("key"), QStringLiteral("Meta")}};
         QVERIFY(!m_adaptor->setSetting(QStringLiteral("dragActivationTriggers"),
-                                       QDBusVariant(QVariant::fromValue(QVariantList{malformed}))));
-        QVERIFY(!m_adaptor->setSetting(QStringLiteral("dragActivationTriggers"), QDBusVariant(QVariant(5))));
+                                       QVariant::fromValue(QVariantList{malformed})));
+        QVERIFY(!m_adaptor->setSetting(QStringLiteral("dragActivationTriggers"), QVariant(5)));
         QCOMPARE(m_settings->dragActivationTriggers(), before);
     }
 
@@ -481,53 +469,6 @@ private Q_SLOTS:
     }
 
     // ─────────────────────────────────────────────────────────────────────
-    // Error replies over the bus. getSetting answers an unknown or empty key
-    // with InvalidArgs, and the void per-screen writes answer each rejection
-    // the same way, so a caller can tell a refused call from an applied one.
-    // A peer on the private test bus calls the adaptor through its host.
-    // ─────────────────────────────────────────────────────────────────────
-    void testGetSetting_overTheBus_unknownAndEmptyKeysAnswerInvalidArgs()
-    {
-        BusPeer peer(m_parent, QStringLiteral("GetSetting"));
-        QVERIFY(peer.ready());
-        const QString settings = QStringLiteral("org.phosphor_works.Placement.Settings");
-
-        const QDBusMessage unknown =
-            peer.call(settings, QStringLiteral("getSetting"), {QStringLiteral("noSuchSetting")}, 2000);
-        QVERIFY2(isBusError(unknown, QDBusError::InvalidArgs), qPrintable(unknown.errorMessage()));
-
-        const QDBusMessage empty = peer.call(settings, QStringLiteral("getSetting"), {QString()}, 2000);
-        QVERIFY2(isBusError(empty, QDBusError::InvalidArgs), qPrintable(empty.errorMessage()));
-
-        const QDBusMessage known =
-            peer.call(settings, QStringLiteral("getSetting"), {QStringLiteral("adjacentThreshold")}, 2000);
-        QCOMPARE(known.type(), QDBusMessage::ReplyMessage);
-        QCOMPARE(known.arguments().value(0).value<QDBusVariant>().variant().toInt(), m_settings->adjacentThreshold());
-    }
-
-    void testPerScreenWrites_overTheBus_rejectionsAnswerInvalidArgs()
-    {
-        BusPeer peer(m_parent, QStringLiteral("PerScreen"));
-        QVERIFY(peer.ready());
-        const QString settings = QStringLiteral("org.phosphor_works.Placement.Settings");
-        const QVariant value = QVariant::fromValue(QDBusVariant(2));
-
-        const QDBusMessage bogus =
-            peer.call(settings, QStringLiteral("setPerScreenSetting"),
-                      {QStringLiteral("DP-1"), QStringLiteral("bogus"), QStringLiteral("masterCount"), value}, 2000);
-        QVERIFY2(isBusError(bogus, QDBusError::InvalidArgs), qPrintable(bogus.errorMessage()));
-
-        const QDBusMessage readOnly = peer.call(settings, QStringLiteral("clearPerScreenSettings"),
-                                                {QStringLiteral("DP-1"), QStringLiteral("snapping")}, 2000);
-        QVERIFY2(isBusError(readOnly, QDBusError::InvalidArgs), qPrintable(readOnly.errorMessage()));
-
-        const QDBusMessage applied =
-            peer.call(settings, QStringLiteral("setPerScreenSetting"),
-                      {QStringLiteral("DP-1"), QStringLiteral("autotile"), QStringLiteral("masterCount"), value}, 2000);
-        QCOMPARE(applied.type(), QDBusMessage::ReplyMessage);
-    }
-
-    // ─────────────────────────────────────────────────────────────────────
     // Per-event motion-profile tree surface (PR #457).
     //
     // The motionProfileTree getter and the motionProfileTreeChanged signal
@@ -572,14 +513,12 @@ private Q_SLOTS:
     void testResolvedFallbackColors_setterContract()
     {
         // Garbage is refused and nothing is written.
-        QVERIFY(!m_adaptor->setSetting(QStringLiteral("windowBorderColorActive"),
-                                       QDBusVariant(QStringLiteral("not-a-color"))));
+        QVERIFY(!m_adaptor->setSetting(QStringLiteral("windowBorderColorActive"), QStringLiteral("not-a-color")));
         QCOMPARE(m_settings->windowBorderColorActive(), QString());
 
         // A concrete pick pins; the raw companion key serves the stored
         // value verbatim.
-        QVERIFY(m_adaptor->setSetting(QStringLiteral("windowBorderColorActive"),
-                                      QDBusVariant(QStringLiteral("#ff123456"))));
+        QVERIFY(m_adaptor->setSetting(QStringLiteral("windowBorderColorActive"), QStringLiteral("#ff123456")));
         QCOMPARE(m_settings->windowBorderColorActive(), QStringLiteral("#ff123456"));
         const QVariantMap raw = m_adaptor->getSettings(QStringList{QStringLiteral("windowBorderColorActiveRaw")});
         QCOMPARE(raw.value(QStringLiteral("windowBorderColorActiveRaw")).toString(), QStringLiteral("#ff123456"));
@@ -587,12 +526,12 @@ private Q_SLOTS:
         // The empty sentinel un-pins. The pre-v6 "accent" token is no longer
         // an alias for it: it is refused like any other non-color and the
         // pin stays.
-        QVERIFY(m_adaptor->setSetting(QStringLiteral("windowBorderColorActive"), QDBusVariant(QString())));
+        QVERIFY(m_adaptor->setSetting(QStringLiteral("windowBorderColorActive"), QString()));
         QCOMPARE(m_settings->windowBorderColorActive(), QString());
-        QVERIFY(m_adaptor->setSetting(QStringLiteral("windowTintColor"), QDBusVariant(QStringLiteral("#ff222222"))));
-        QVERIFY(!m_adaptor->setSetting(QStringLiteral("windowTintColor"), QDBusVariant(QStringLiteral("accent"))));
+        QVERIFY(m_adaptor->setSetting(QStringLiteral("windowTintColor"), QStringLiteral("#ff222222")));
+        QVERIFY(!m_adaptor->setSetting(QStringLiteral("windowTintColor"), QStringLiteral("accent")));
         QCOMPARE(m_settings->windowTintColor(), QStringLiteral("#ff222222"));
-        QVERIFY(m_adaptor->setSetting(QStringLiteral("windowTintColor"), QDBusVariant(QString())));
+        QVERIFY(m_adaptor->setSetting(QStringLiteral("windowTintColor"), QString()));
         QCOMPARE(m_settings->windowTintColor(), QString());
     }
 
@@ -604,14 +543,14 @@ private Q_SLOTS:
         // A caller that wants an exact pin uses the *Raw companion.
         QCOMPARE(m_settings->windowBorderColorInactive(), QString());
         const QString resolved = m_settings->inactiveColor().name(QColor::HexArgb);
-        QVERIFY(m_adaptor->setSetting(QStringLiteral("windowBorderColorInactive"), QDBusVariant(resolved)));
+        QVERIFY(m_adaptor->setSetting(QStringLiteral("windowBorderColorInactive"), resolved));
         QCOMPARE(m_settings->windowBorderColorInactive(), QString());
         // The raw companion pins the identical value when that is the intent.
-        QVERIFY(m_adaptor->setSetting(QStringLiteral("windowBorderColorInactiveRaw"), QDBusVariant(resolved)));
+        QVERIFY(m_adaptor->setSetting(QStringLiteral("windowBorderColorInactiveRaw"), resolved));
         QCOMPARE(m_settings->windowBorderColorInactive(), resolved);
         // Clean up for later slots (the fixture is rebuilt per test, but be
         // explicit about the state this test leaves).
-        QVERIFY(m_adaptor->setSetting(QStringLiteral("windowBorderColorInactiveRaw"), QDBusVariant(QString())));
+        QVERIFY(m_adaptor->setSetting(QStringLiteral("windowBorderColorInactiveRaw"), QString()));
     }
 
     void testMotionProfileTree_absentWhenNoRegistry()
@@ -631,7 +570,6 @@ private Q_SLOTS:
     {
         QObject parent;
         auto* service = new SettingsService(m_settings, /*profileRegistry=*/nullptr, &parent);
-        auto* adaptor = new SettingsAdaptor(service, &parent);
         QString stored = QStringLiteral("auto");
         StubSettings* const settings = m_settings;
         service->registerHostSetting(
@@ -649,14 +587,15 @@ private Q_SLOTS:
                 return true;
             });
 
-        QVERIFY(adaptor->getSettingKeys().contains(QStringLiteral("hostBackend")));
-        QCOMPARE(adaptor->getSetting(QStringLiteral("hostBackend")).variant().toString(), QStringLiteral("auto"));
-        QVERIFY(adaptor->getSettingSchema(QStringLiteral("hostBackend")).contains(QLatin1String("string")));
+        QVERIFY(service->getSettingKeys().contains(QStringLiteral("hostBackend")));
+        QCOMPARE(service->getSetting(QStringLiteral("hostBackend")).value_or(QVariant()).toString(),
+                 QStringLiteral("auto"));
+        QVERIFY(service->getSettingSchema(QStringLiteral("hostBackend")).contains(QLatin1String("string")));
 
         QSignalSpy hostChanged(m_settings, &ISettings::hostValueChanged);
         const QVariantMap batch{{QStringLiteral("hostBackend"), QStringLiteral("vulkan")},
                                 {QStringLiteral("innerGap"), 12}};
-        QVERIFY(adaptor->setSettings(batch));
+        QVERIFY(service->setSettings(batch));
         QCOMPARE(stored, QStringLiteral("vulkan"));
         QCOMPARE(hostChanged.count(), 1);
         QCOMPARE(hostChanged.first().at(0).toString(), QStringLiteral("HostGroup"));
@@ -674,11 +613,11 @@ private Q_SLOTS:
         registry.registerProfile(QStringLiteral("window.open"), profileWithDuration(900.0));
 
         QObject parent;
-        auto* adaptor = new SettingsAdaptor(new SettingsService(m_settings, &registry, &parent), &parent);
+        auto* service = new SettingsService(m_settings, &registry, &parent);
 
-        QVERIFY(adaptor->getSettingKeys().contains(QStringLiteral("motionProfileTree")));
+        QVERIFY(service->getSettingKeys().contains(QStringLiteral("motionProfileTree")));
 
-        const QString json = adaptor->getSetting(QStringLiteral("motionProfileTree")).variant().toString();
+        const QString json = service->getSetting(QStringLiteral("motionProfileTree")).value_or(QVariant()).toString();
         QVERIFY(!json.isEmpty());
 
         const QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8());
@@ -697,17 +636,17 @@ private Q_SLOTS:
 
     // A single reloadFromOwner() batch emits one profileChanged per touched
     // path plus a closing ownerReloaded — N+1 registry signals for one
-    // logical change. The adaptor's debounce timer must collapse that burst
-    // into exactly one motionProfileTreeChanged D-Bus emission.
+    // logical change. The service's debounce timer must collapse that burst
+    // into exactly one motionProfileTreeChanged emission.
     void testMotionProfileTreeChanged_coalescesRegistryBurst()
     {
         PhosphorAnimation::PhosphorProfileRegistry registry;
         registry.registerProfile(PhosphorAnimation::ProfilePaths::Global, profileWithDuration(400.0));
 
         QObject parent;
-        auto* adaptor = new SettingsAdaptor(new SettingsService(m_settings, &registry, &parent), &parent);
+        auto* service = new SettingsService(m_settings, &registry, &parent);
 
-        QSignalSpy spy(adaptor, &SettingsAdaptor::motionProfileTreeChanged);
+        QSignalSpy spy(service, &SettingsService::motionProfileTreeChanged);
         QVERIFY(spy.isValid());
 
         QHash<QString, PhosphorAnimation::Profile> batch;
@@ -731,7 +670,7 @@ private:
     // CountingStubSettings publicly inherits StubSettings, whose getters back
     // the value assertions in the batch get-settings tests.
     QObject* m_parent = nullptr;
-    SettingsAdaptor* m_adaptor = nullptr;
+    SettingsService* m_adaptor = nullptr;
 };
 
 QTEST_MAIN(TestSettingsAdaptorBatch)

@@ -61,7 +61,7 @@ cmake --build build --target plasmazones-editor && build/bin/plasmazones-editor 
 cmake --build build --target plasmazonesd && build/bin/plasmazonesd
 ```
 
-Stop the installed daemon before you start one from the build tree. Only one daemon can own the D-Bus name.
+Stop the installed daemon before you start one from the build tree. Only one daemon can hold the single-instance socket.
 
 ## Install
 

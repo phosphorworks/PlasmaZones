@@ -9,9 +9,7 @@ Exec=@KDE_INSTALL_FULL_BINDIR@/plasmazonesd
 Icon=org.phosphor_works.PlasmaZones
 NoDisplay=true
 X-KDE-StartupNotify=false
-X-DBUS-ServiceName=org.phosphor_works.Placement
-# Categories aren't user-visible (NoDisplay=true) but KWin's
-# fetchRestrictedDBusInterfacesFromPid + the portal layer both inspect
+# Categories aren't user-visible (NoDisplay=true) but the portal layer inspects
 # them, so keep at least one Qt/KDE marker present.
 Categories=Qt;KDE;Utility;
 Keywords=window;tiling;zones;snap;scrolling;daemon;

@@ -4,35 +4,41 @@
 /**
  * @file test_control_shortcuts.cpp
  * @brief ControlService's shortcut catalog read (controlservice_shortcuts.cpp)
- *        and its support report's shutdown answer.
+ *        and full state snapshot.
  *
  *  1. getShortcutsJson answers "[]" without a provider, and after detach().
  *  2. With a provider it serializes every row's keys as a JSON array, the
  *     triggers as a string array, in the provider's order.
  *  3. notifyShortcutsChanged emits shortcutsChanged once per call.
- *  4. generateSupportReport after detach() answers the Shutdown error over
- *     the bus (F847's Shutdown half). The Busy reply to a concurrent call
- *     needs a report in flight, with the screen, layout and autotile
- *     services behind it, and has no row here.
+ *  4. getFullState returns valid JSON with layouts, windows, and activeLayoutId.
  */
 
-#include <QDBusConnection>
 #include "common/engineruntimenamespace.h"
-#include <QDBusMessage>
-#include <QDBusPendingCall>
+#include "helpers/IsolatedConfigGuard.h"
+#include "helpers/LayoutRegistryTestHelpers.h"
+#include "helpers/StubSettings.h"
+#include "helpers/StubZoneDetector.h"
+
+#include <PhosphorEngineRuntime/ControlService.h>
+#include <PhosphorEngineRuntime/WindowTracker.h>
+#include <PhosphorSnapEngine/SnapEngine.h>
+#include <PhosphorZones/Layout.h>
+#include <PhosphorZones/LayoutRegistry.h>
+#include <PhosphorZones/Zone.h>
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRectF>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTest>
 
-#include <PhosphorPlacementDBus/ControlAdaptor.h>
-#include <PhosphorEngineRuntime/ControlService.h>
-
-#include <PhosphorProtocol/ServiceConstants.h>
+#include <memory>
 
 using namespace PlasmaZones;
-using namespace PhosphorPlacementDBus;
+using namespace PhosphorSnapEngine;
+using PlasmaZones::TestHelpers::IsolatedConfigGuard;
 
 class TestControlShortcuts : public QObject
 {
@@ -113,33 +119,50 @@ private Q_SLOTS:
         QCOMPARE(spy.count(), 2);
     }
 
-    // The caller of a report the daemon can no longer build gets a typed
-    // error, not a hang until its timeout.
-    void supportReportAfterDetachRepliesShutdown()
+    void getFullStateReturnsValidJson()
     {
-        QDBusConnection bus = QDBusConnection::sessionBus();
-        QVERIFY(bus.isConnected());
-        QObject host;
-        auto* service = new ControlService(nullptr, nullptr, nullptr, nullptr, &host);
-        auto* control = new ControlAdaptor(service, &host);
-        control->detach();
-        const QString path = QStringLiteral("/TestControlReport");
-        QVERIFY(bus.registerObject(path, &host));
+        IsolatedConfigGuard guard;
+        std::unique_ptr<PhosphorZones::LayoutRegistry> layoutManager(
+            PlasmaZones::TestHelpers::makeLayoutRegistry(QStringLiteral("phosphor-works/layouts")));
+        StubSettings settings;
+        PlasmaZones::StubZoneDetector zoneDetector;
+        QObject wtaParent;
+        auto* wta =
+            new WindowTracker(layoutManager.get(), &zoneDetector, nullptr, &settings, nullptr, nullptr, &wtaParent);
+        SnapEngine snapEngine(layoutManager.get(), wta->service(), &zoneDetector, nullptr, nullptr);
+        snapEngine.setEngineSettings(&settings);
+        wta->service()->setSnapState(snapEngine.snapState());
+        wta->service()->setSnapEngine(&snapEngine);
+        wta->setEngines(&snapEngine, nullptr, nullptr);
+        const auto detach = qScopeGuard([wta]() {
+            wta->service()->setSnapState(nullptr);
+            wta->service()->setSnapEngine(nullptr);
+            wta->setEngines(nullptr, nullptr, nullptr);
+        });
 
-        QDBusConnection peer =
-            QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("support-report-peer"));
-        QVERIFY(peer.isConnected());
-        QDBusMessage call = QDBusMessage::createMethodCall(bus.baseService(), path,
-                                                           QStringLiteral("org.phosphor_works.Placement.Control"),
-                                                           QStringLiteral("generateSupportReport"));
-        call << 1;
-        QDBusPendingCall pending = peer.asyncCall(call, 5000);
-        QTRY_VERIFY(pending.isFinished());
-        QVERIFY(pending.isError());
-        QCOMPARE(pending.error().name(), QString(PhosphorProtocol::Service::Error::Shutdown));
+        auto* layout = new PhosphorZones::Layout(QStringLiteral("TestLayout"), layoutManager.get());
+        auto* zone = new PhosphorZones::Zone(layout);
+        zone->setRelativeGeometry(QRectF(0.0, 0.0, 1.0, 1.0));
+        zone->setZoneNumber(1);
+        layout->addZone(zone);
+        layoutManager->addLayout(layout);
+        layoutManager->setActiveLayout(layout);
 
-        bus.unregisterObject(path);
-        QDBusConnection::disconnectFromBus(QStringLiteral("support-report-peer"));
+        QObject controlParent;
+        auto* control = new ControlService(wta, nullptr, layoutManager.get(), nullptr, &controlParent);
+        const QString stateJson = control->getFullState();
+        const QJsonDocument doc = QJsonDocument::fromJson(stateJson.toUtf8());
+        QVERIFY(!doc.isNull());
+        QVERIFY(doc.isObject());
+
+        const QJsonObject obj = doc.object();
+        QVERIFY(obj.contains(QLatin1String("layouts")));
+        QVERIFY(obj.value(QLatin1String("layouts")).isArray());
+        QVERIFY(obj.value(QLatin1String("layouts")).toArray().size() >= 1);
+        QVERIFY(obj.contains(QLatin1String("windows")));
+        QVERIFY(obj.value(QLatin1String("windows")).isArray());
+        QVERIFY(obj.contains(QLatin1String("activeLayoutId")));
+        QCOMPARE(obj.value(QLatin1String("activeLayoutId")).toString(), layout->id().toString());
     }
 };
 

@@ -54,8 +54,9 @@ endif()
 message(STATUS "")
 message(STATUS "[2/5] Removing all known PlasmaZones files and directories...")
 
-# Known files (manifest is primary; this covers installs without manifest)
-# D-Bus XML files are installed individually; manifest lists them
+# Known files (manifest is primary; this covers installs without manifest and
+# also cleans up legacy 3.x org.phosphor_works.Placement D-Bus service and
+# interface XML files left behind by earlier installations).
 # Daemon uses systemd user service, not XDG autostart
 set(KNOWN_FILES
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazonesd"
@@ -272,5 +273,5 @@ message(STATUS "")
 message(STATUS "Post-uninstall steps (if PlasmaZones was running):")
 message(STATUS "  1. Log out and log back in, OR")
 message(STATUS "  2. Run: qdbus6 org.kde.KWin /KWin reconfigure")
-message(STATUS "  3. Run: kquitapp6 plasmazonesd (if daemon is still running)")
+message(STATUS "  3. Run: systemctl --user stop plasmazones.service (or @CMAKE_BINARY_DIR@/bin/plasmazonesctl daemon quit if started outside systemd)")
 message(STATUS "")

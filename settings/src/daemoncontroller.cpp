@@ -113,14 +113,12 @@ void DaemonController::setChainInFlight(bool inFlight)
 
 void DaemonController::setEnabled(bool enabled)
 {
-    // setAutostart does unmask+enable / disable+mask (see the rationale
+    // setAutostart runs unmask+enable / unmask+disable (see the rationale
     // there). Both sides chain the side-effect through onComplete so the
     // systemctl invocations run strictly sequenced and we never race:
-    //   enable:  unmask → enable → start  (start needs the unit unmasked)
-    //   disable: disable → mask → stop    (stop happens AFTER mask so a
-    //                                      concurrent activation during the
-    //                                      shutdown window hits a masked unit
-    //                                      and is refused)
+    //   enable:  unmask -> enable -> start   (start needs the unit unmasked)
+    //   disable: unmask -> disable -> stop   (unmasks any legacy 3.x mask,
+    //                                         removes autostart, then stops)
     //
     // No optimistic m_enabled flip here: refreshEnabledState() in
     // setAutostart's tail reads the unit's real on-disk state and emits
@@ -166,94 +164,104 @@ void DaemonController::refreshEnabledState()
                 return;
             }
             // systemctl is-enabled returns: enabled, enabled-runtime, static,
-            // linked, indirect, disabled, masked, not-found, etc.
+            // linked, indirect, disabled, masked, masked-runtime, not-found, etc.
+            // Only unmask persistent user masks ("masked"), never runtime-only
+            // masks ("masked-runtime").
+            const bool masked = (output == QLatin1String("masked"));
             const bool enabled = output.startsWith(QLatin1String("enabled"));
             if (m_enabled != enabled) {
                 m_enabled = enabled;
                 Q_EMIT enabledChanged();
+            }
+            // PlasmaZones 3.x masked plasmazones.service when autostart was
+            // turned off to prevent D-Bus activation. Now that
+            // org.phosphor_works.Placement.service is retired, unmask any
+            // previously masked unit once so upgrades leave a clean disabled
+            // state. Guard with m_legacyUnmaskAttempted so a read-only system
+            // mask cannot loop refreshEnabledState(), and avoid overlapping
+            // any autostart or start/stop systemctl operation.
+            if (masked && !m_legacyUnmaskAttempted && !m_chainInFlight && m_activeLifecycleOps == 0) {
+                m_legacyUnmaskAttempted = true;
+                setChainInFlight(true);
+                const QLatin1String unit(KCMConstants::SystemdServiceName);
+                runSystemctl({QStringLiteral("--user"), QStringLiteral("unmask"), unit},
+                             [this](bool success, const QString& /*unmaskOutput*/) {
+                                 if (!success) {
+                                     qCDebug(lcKcm) << "systemctl --user unmask failed while cleaning up a masked unit";
+                                 }
+                                 setChainInFlight(false);
+                                 refreshEnabledState();
+                             });
             }
         });
 }
 
 void DaemonController::setAutostart(bool enabled, std::function<void()> onComplete)
 {
-    // Disable-only (the historical behavior) is insufficient: the unit or
-    // activation file can respawn plasmazones.service regardless of whether
-    // the unit is enabled at login. The user toggled the daemon off and
-    // expected it to stay off; instead it silently respawned (discussion #461
-    // item 4, discussion #497).
-    //
-    // mask makes systemd refuse activation outright so PlasmaZones stays off
-    // until the user re-enables. unmask+enable on the way back in mirrors
-    // that: a previously masked unit must be unmasked before enable can take
-    // effect. The disable+mask pair on the way out leaves both the autostart
-    // symlink gone (clean state) and activation blocked (effective state).
-    const QString primaryAction = enabled ? QStringLiteral("unmask") : QStringLiteral("disable");
-    const QString followupAction = enabled ? QStringLiteral("enable") : QStringLiteral("mask");
+    m_legacyUnmaskAttempted = true;
+    // PlasmaZones 3.x masked plasmazones.service on disable because
+    // org.phosphor_works.Placement.service could D-Bus-activate it again.
+    // With that D-Bus activation file retired, plain disable stops autostart
+    // cleanly without masking. Always run unmask first so a unit masked by 3.x
+    // is cleanly unmasked on both enable and disable; unmask is a harmless
+    // no-op on an already-unmasked unit.
+    const QString primaryAction = QStringLiteral("unmask");
+    const QString followupAction = enabled ? QStringLiteral("enable") : QStringLiteral("disable");
     const QLatin1String unit(KCMConstants::SystemdServiceName);
-    runSystemctl(
-        {QStringLiteral("--user"), primaryAction, unit},
-        // mutable so the inner `std::move(onComplete)` actually moves —
-        // without it the outer capture is implicit-const and std::move
-        // silently degrades to a copy.
-        [this, primaryAction, followupAction, unit,
-         onComplete = std::move(onComplete)](bool success, const QString& /*output*/) mutable {
-            // Don't abort on primaryAction failure: unmask on an un-masked
-            // unit and disable on an already-disabled unit are no-ops
-            // (and systemctl reports them as failures with a benign
-            // "Unit not loaded" warning). We chain unconditionally so
-            // the second action always runs; refreshEnabledState then
-            // reconciles whatever the final on-disk state is.
-            //
-            // Log the failure at debug level so an operator investigating
-            // "the toggle didn't take" can distinguish "already in the
-            // target state" (expected) from a real systemctl error like
-            // "Permission denied" or "Failed to connect to bus" (which
-            // will also fail the followup, and that failure surfaces as
-            // a qCWarning below).
-            if (!success) {
-                qCDebug(lcKcm) << "systemctl --user" << primaryAction
-                               << "reported failure (often a no-op when the unit is already in the target state); "
-                                  "chaining followup anyway";
-            }
-            runSystemctl(
-                {QStringLiteral("--user"), followupAction, unit},
-                [this, followupAction, onComplete = std::move(onComplete)](bool success, const QString& /*output*/) {
-                    // Always refresh against on-disk state — even
-                    // on a failed followup, QML must reflect the
-                    // unit's actual is-enabled value so the user
-                    // isn't stranded on a stale toggle position.
-                    // runSystemctl already logs the stderr for
-                    // failed invocations; the followup is the
-                    // load-bearing step (mask / enable) so a
-                    // failure here means the toggle did NOT
-                    // take full effect.
-                    if (!success) {
-                        qCWarning(lcKcm) << "systemctl --user" << followupAction
-                                         << "failed — toggle may not have taken full effect; QML will reflect "
-                                            "actual on-disk state after refresh";
-                    }
-                    refreshEnabledState();
-                    // startDaemon() / stopDaemon() each issue
-                    // their own runSystemctl call (`start` / `stop`)
-                    // that is independent of the autostart chain
-                    // this guard is scoped to (`unmask`+`enable` /
-                    // `disable`+`mask`). Clearing first releases
-                    // the guard the moment the chain it covers
-                    // has finished — the tail action's systemctl
-                    // does not need to run under it.
-                    setChainInFlight(false);
-                    // Invoke the caller's tail action AFTER the
-                    // followup action lands so a `start` issued
-                    // here never races a still-pending unmask
-                    // (and on disable: stop runs only after mask
-                    // completes, so the daemon dies into a
-                    // masked unit and can't be re-activated).
-                    if (onComplete) {
-                        onComplete();
-                    }
-                });
-        });
+    runSystemctl({QStringLiteral("--user"), primaryAction, unit},
+                 // mutable so the inner `std::move(onComplete)` actually moves —
+                 // without it the outer capture is implicit-const and std::move
+                 // silently degrades to a copy.
+                 [this, primaryAction, followupAction, unit,
+                  onComplete = std::move(onComplete)](bool success, const QString& /*output*/) mutable {
+                     // Don't abort on primaryAction failure: unmask on an un-masked
+                     // unit is a no-op (and systemctl can report a benign warning).
+                     // Chain unconditionally so enable/disable always runs;
+                     // refreshEnabledState then reconciles whatever the final on-disk
+                     // state is.
+                     if (!success) {
+                         qCDebug(lcKcm) << "systemctl --user" << primaryAction
+                                        << "reported failure (often a no-op when the unit is already unmasked); "
+                                           "chaining followup anyway";
+                     }
+                     runSystemctl({QStringLiteral("--user"), followupAction, unit},
+                                  [this, followupAction,
+                                   onComplete = std::move(onComplete)](bool success, const QString& /*output*/) {
+                                      // Always refresh against on-disk state — even
+                                      // on a failed followup, QML must reflect the
+                                      // unit's actual is-enabled value so the user
+                                      // isn't stranded on a stale toggle position.
+                                      // runSystemctl already logs the stderr for
+                                      // failed invocations; the followup is the
+                                      // load-bearing step (enable / disable) so a
+                                      // failure here means the toggle did NOT
+                                      // take full effect.
+                                      if (!success) {
+                                          qCWarning(lcKcm)
+                                              << "systemctl --user" << followupAction
+                                              << "failed — toggle may not have taken full effect; QML will reflect "
+                                                 "actual on-disk state after refresh";
+                                      }
+                                      refreshEnabledState();
+                                      // startDaemon() / stopDaemon() each issue
+                                      // their own runSystemctl call (`start` / `stop`)
+                                      // that is independent of the autostart chain
+                                      // this guard is scoped to (`unmask`+`enable` /
+                                      // `unmask`+`disable`). Clearing first releases
+                                      // the guard the moment the chain it covers
+                                      // has finished — the tail action's systemctl
+                                      // does not need to run under it.
+                                      setChainInFlight(false);
+                                      // Invoke the caller's tail action AFTER the
+                                      // followup action lands so a `start` issued
+                                      // here never races a still-pending unmask
+                                      // (and on disable: stop runs after disable
+                                      // completes).
+                                      if (onComplete) {
+                                          onComplete();
+                                      }
+                                  });
+                 });
 }
 
 void DaemonController::startDaemon()
@@ -262,6 +270,8 @@ void DaemonController::startDaemon()
     if (isRunning()) {
         return;
     }
+    m_legacyUnmaskAttempted = true;
+    ++m_activeLifecycleOps;
     const quint64 gen = ++m_startGen;
     const QLatin1String unit(KCMConstants::SystemdServiceName);
     // Defensive unmask. In the setEnabled(true) flow setAutostart's
@@ -275,6 +285,7 @@ void DaemonController::startDaemon()
     runSystemctl({QStringLiteral("--user"), QStringLiteral("unmask"), unit},
                  [this, unit, gen](bool /*success*/, const QString& /*output*/) {
                      if (gen != m_startGen) {
+                         --m_activeLifecycleOps;
                          return;
                      }
                      // Clear any stuck failed-state before issuing start. This is needed when
@@ -293,6 +304,7 @@ void DaemonController::startDaemon()
                      runSystemctl({QStringLiteral("--user"), QStringLiteral("reset-failed"), unit},
                                   [this, unit, gen](bool /*success*/, const QString& /*output*/) {
                                       if (gen != m_startGen) {
+                                          --m_activeLifecycleOps;
                                           return;
                                       }
                                       // Ignore reset-failed's exit code: the unit may not
@@ -308,9 +320,13 @@ void DaemonController::startDaemon()
                                       // harmless but emits a "Unit is already active"
                                       // warning; skipping is cleaner.
                                       if (isRunning()) {
+                                          --m_activeLifecycleOps;
                                           return;
                                       }
-                                      runSystemctl({QStringLiteral("--user"), QStringLiteral("start"), unit});
+                                      runSystemctl({QStringLiteral("--user"), QStringLiteral("start"), unit},
+                                                   [this](bool /*success*/, const QString& /*output*/) {
+                                                       --m_activeLifecycleOps;
+                                                   });
                                   });
                  });
 }
@@ -321,9 +337,11 @@ void DaemonController::stopDaemon()
     if (!isRunning()) {
         return;
     }
+    ++m_activeLifecycleOps;
     const quint64 gen = ++m_stopGen;
     runSystemctl({QStringLiteral("--user"), QStringLiteral("stop"), QLatin1String(KCMConstants::SystemdServiceName)},
                  [this, gen](bool /*success*/, const QString& /*output*/) {
+                     --m_activeLifecycleOps;
                      if (gen != m_stopGen || !m_running || !m_client) {
                          return;
                      }

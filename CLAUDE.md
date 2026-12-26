@@ -29,9 +29,9 @@ phosphor-engine-libs (see Other repositories).
 | `org.phosphor_works.PlasmaZones.Editor` | `plasmazones-editor`, the layout editor |
 | `org.phosphor_works.Facet` | `plasmazones-settings`, the settings app |
 
-The D-Bus interfaces live under `org.phosphor_works.*` (for example `org.phosphor_works.Placement.Snap`). User docs
-are at [phosphor-works.org/plasmazones](https://phosphor-works.org/plasmazones/), and issues are in
-[the PlasmaZones repository](https://github.com/phosphorworks/PlasmaZones/issues).
+`plasmazonesd` exposes placement control, queries and events over local Unix sockets (`PhosphorPlacementIpc` and
+`plasmazonesctl`). User docs are at [phosphor-works.org/plasmazones](https://phosphor-works.org/plasmazones/), and
+issues are in [the PlasmaZones repository](https://github.com/phosphorworks/PlasmaZones/issues).
 
 ### Placement modes
 
@@ -55,7 +55,8 @@ name. Code shared across programs lives in `libs/`.
 
 | Folder | Program or library | Contents |
 | --- | --- | --- |
-| `plasmazones/` | `plasmazonesd` | `src/` (hosts `PhosphorPlacementDBus::PlacementDBusHost` from `phosphor-engine-libs`), `data/` (systemd unit, D-Bus activation and XML, desktop entries, `translations/`, What's New list), `tests/` |
+| `plasmazones/` | `plasmazonesd` | `src/` (hosts `PhosphorPlacementIpc::PlacementIpcHost` from `phosphor-engine-libs`), `data/` (systemd unit, desktop entries, `translations/`, What's New list), `tests/` |
+| `ctl/` | `plasmazonesctl` | Command-line client for placement IPC sockets (`PhosphorIpcCli`) |
 | `editor/` | `plasmazones-editor` | `src/`, `qml/`, `data/` (desktop entry and AppStream), `tests/` |
 | `settings/` | `plasmazones-settings` | `host/` (the host tier behind its firewall), `src/` (the window shell), `qml/`, `modules/plasmazones/` (the `plasmazones` control module), `placementhost/` (what PlasmaZones gives the `placement` module), `data/`, `tests/` (self-contained for Facet) |
 | `kwin-effect/` | `kwin_effect_plasmazones` | KWin effect: overlays, decorations, tab indicators and transitions |
@@ -111,7 +112,7 @@ python3 tools/check-conventions.py                                              
   is Wayland-only (custom layer-shell QPA plugin; XWayland windows run inside the Wayland session).
 - **Path-scoped code rules.** Detailed rules load automatically when editing matching files:
   - `.claude/rules/cpp-and-engine.md`: naming, `PhosphorEngineRuntime` namespace/forward-declaration rules, include
-    roots, export macros, `PhosphorI18n::tr()`, hand-written D-Bus adaptors and Qt Test rules.
+    roots, export macros, `PhosphorI18n::tr()`, placement IPC, external D-Bus and Qt Test rules.
   - `.claude/rules/qml.md`: `qt_add_qml_module` aliases, Kirigami tokens ([docs/kirigami-color-map.md](docs/kirigami-color-map.md)),
     `QUuid` zone ids, `Accessible.name`, `.pragma library` within 128 bytes and QML i18n.
   - `.claude/rules/config-and-settings.md`: settings store, `ConfigDefaults::` keys, `HostSettings`, schema migrations

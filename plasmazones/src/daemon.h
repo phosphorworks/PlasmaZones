@@ -2,12 +2,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // plasmazonesd: the engine runtime as a KWin daemon. Daemon owns one
-// EngineRuntime and everything that is about being a process on the session
-// bus beside KWin and Plasma: the D-Bus bindings of the runtime's services,
-// the bus name and object, the KWin plugin's protocol endpoints (the
-// compositor bridge and the screen reports), the KWin and Plasma host
-// implementations, the runtime's platform (wlr-layer-shell, Plasma's panels),
-// logind's sleep notice, the bridge watchdog and the plasma-workspace gate.
+// EngineRuntime and everything that is about being a process beside KWin and
+// Plasma: the placement IPC server (role and app sockets), the KWin plugin's
+// compositor bridge, the KWin and Plasma host implementations, the runtime's
+// platform (wlr-layer-shell, Plasma's panels), logind's sleep notice, the
+// bridge watchdog and the plasma-workspace gate.
 
 #pragma once
 
@@ -27,10 +26,6 @@ namespace PhosphorEngineRuntime {
 class EngineRuntime;
 } // namespace PhosphorEngineRuntime
 
-namespace PhosphorPlacementDBus {
-class PlacementDBusHost;
-} // namespace PhosphorPlacementDBus
-
 namespace PlasmaZones {
 
 class DaemonIpcServer;
@@ -41,7 +36,7 @@ class SessionLockMonitor;
 class ShellCheatsheetBridge;
 
 /**
- * @brief plasmazonesd: an EngineRuntime bound to the session bus beside KWin.
+ * @brief plasmazonesd: an EngineRuntime hosted beside KWin over placement IPC.
  */
 class Daemon : public QObject
 {
@@ -51,7 +46,7 @@ public:
     explicit Daemon(QObject* parent = nullptr);
     ~Daemon() override;
 
-    /// Build the runtime's services and bind them to the bus.
+    /// Build the runtime's services and register host settings.
     bool init();
     void start();
     void stop();
@@ -65,18 +60,17 @@ public:
     [[nodiscard]] bool isSessionLocked() const;
 
 private:
-    /// Bind the runtime's freshly built services. Drops the previous cycle's
-    /// bindings first: the runtime deletes the services they forward to on
-    /// every init().
+    /// Register host settings with the runtime's freshly built services.
+    /// Drops the previous cycle's bindings first: the runtime deletes the
+    /// services on every init().
     void createBindings();
     void deleteBindings();
-    bool registerDBusService();
-    /// The runtime's stop() reached the point where nothing may reach it from
-    /// the bus any more: the shortcut grabs are gone, no service is detached yet.
-    void withdrawFromBus();
+    /// The runtime's stop() reached the point where nothing may reach it over
+    /// IPC any more: the shortcut grabs are gone, no service is detached yet.
+    void withdrawFromIpc();
     /// Handle a graceful quit request received over placement IPC.
     void requestQuit();
-    /// True when a compositor bridge is registered over placement IPC or D-Bus.
+    /// True when a compositor bridge is registered over placement IPC.
     [[nodiscard]] bool hasRegisteredCompositorBridge() const;
     /// Collect a main-thread snapshot and build the redacted support report off-thread.
     [[nodiscard]] QFuture<QString> generateSupportReport(int sinceMinutes) const;
@@ -138,17 +132,15 @@ private:
     // The Phosphor shell's cheatsheet, over its local socket.
     std::unique_ptr<ShellCheatsheetBridge> m_shellCheatsheet;
 
-    // Shared org.phosphor_works.Placement D-Bus host and its 15 adaptors.
-    // Destroyed before the runtime and before every re-init(), while the
-    // services the adaptors forward to are still alive.
-    std::unique_ptr<PhosphorPlacementDBus::PlacementDBusHost> m_dbusHost;
     // Dual-socket placement IPC server (phosphor-placement and plasmazones).
+    // Stopped before the runtime tears down and before every re-init(), while
+    // the services the IPC targets forward to are still alive.
     std::unique_ptr<DaemonIpcServer> m_ipcServer;
 
     QTimer m_bridgeWatchdogTimer;
     // Grace period (ms) for the KWin effect to register as a compositor bridge
     // after daemon startup. Comfortably longer than a healthy effect takes to
-    // register (sub-second once KWin and the daemon's D-Bus name are both up),
+    // register (sub-second once KWin and the placement IPC socket are both up),
     // even when the daemon starts before KWin during login, so a timeout means
     // a genuine failure, not a race.
     static constexpr int BridgeWatchdogTimeoutMs = 20000;

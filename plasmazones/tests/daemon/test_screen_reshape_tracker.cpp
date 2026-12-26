@@ -28,8 +28,8 @@
 
 #include <functional>
 
-#include "common/daemonscreenscale.h"
 #include <PhosphorEngineRuntime/ScreenReshapeTracker.h>
+#include <PhosphorEngineRuntime/ScreenScale.h>
 
 using namespace PlasmaZones;
 using Action = ScreenReshapeTracker::ReportAction;

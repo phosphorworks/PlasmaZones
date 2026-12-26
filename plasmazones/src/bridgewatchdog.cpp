@@ -64,7 +64,7 @@ void Daemon::warnCompositorBridgeMissing()
     }
 
     // Defensive check: return silently if a compositor bridge registered over
-    // placement IPC or D-Bus before the watchdog fired.
+    // placement IPC before the watchdog fired.
     if (hasRegisteredCompositorBridge()) {
         return;
     }

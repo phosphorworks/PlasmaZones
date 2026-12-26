@@ -22,9 +22,7 @@
  *     no longer runs snapping is not reported (F464).
  */
 
-#include <QDBusConnection>
 #include "common/engineruntimenamespace.h"
-#include <QDBusMessage>
 #include <QScopeGuard>
 #include <QTest>
 #include <QVariantMap>
@@ -39,7 +37,6 @@
 #include <PhosphorZones/LayoutRegistry.h>
 
 #include <PhosphorEngineRuntime/WindowTracker.h>
-#include <PhosphorPlacementDBus/WindowTrackingAdaptor.h>
 
 #include "helpers/IsolatedConfigGuard.h"
 #include "helpers/LayoutRegistryTestHelpers.h"
@@ -48,23 +45,8 @@
 #include "helpers/StubZoneDetector.h"
 
 using namespace PlasmaZones;
-using namespace PhosphorPlacementDBus;
 using PlasmaZones::TestHelpers::IsolatedConfigGuard;
 namespace Key = PhosphorProtocol::Service::WindowMetadataKey;
-
-/// Echoes an a{sv} map over the session bus, so a test can hand the adaptor
-/// the snapshot as the effect's push really delivers it: a nested list comes
-/// back as a QDBusArgument, not a QVariantList.
-class SnapshotEcho : public QObject
-{
-    Q_OBJECT
-
-public Q_SLOTS:
-    QVariantMap echoMap(const QVariantMap& map) const
-    {
-        return map;
-    }
-};
 
 class TestWtaShellDesktop : public QObject
 {
@@ -82,15 +64,12 @@ private:
     }
 
     /// One metadata push. @p desktop is the 1-based desktop (0 = all), and
-    /// @p extended the a{sv} snapshot (non-empty, so it is a full push).
-    /// Through the D-Bus binding, as the effect's report arrives: it unwraps
-    /// the span lists a bus round trip leaves as QDBusArgument.
+    /// @p extended the snapshot map (non-empty, so it is a full push).
     void push(const char* instance, int pid, int desktop, const QVariantMap& extended)
     {
-        m_adaptor->setWindowMetadata(QLatin1String(instance), QLatin1String(App),
-                                     QStringLiteral("org.kde.dolphin.desktop"), QStringLiteral("Home"), QString(), pid,
-                                     desktop, QString(), static_cast<int>(PhosphorProtocol::WindowType::Normal),
-                                     extended);
+        m_wta->setWindowMetadata(QLatin1String(instance), QLatin1String(App), QStringLiteral("org.kde.dolphin.desktop"),
+                                 QStringLiteral("Home"), QString(), pid, desktop, QString(),
+                                 static_cast<int>(PhosphorProtocol::WindowType::Normal), extended);
     }
 
     static QVariantMap snapshot(int width = 640)
@@ -128,7 +107,6 @@ private Q_SLOTS:
         m_registry = new PhosphorEngine::WindowRegistry(nullptr);
         m_parent = new QObject(nullptr);
         m_wta = new WindowTracker(m_layoutManager, m_zoneDetector, nullptr, m_settings, nullptr, nullptr, m_parent);
-        m_adaptor = new WindowTrackingAdaptor(m_wta, m_parent);
         m_wta->setWindowRegistry(m_registry);
         // The service asserts on a snap state for every zone / float read,
         // so the harness gives it a real (inert) SnapEngine, as
@@ -150,7 +128,6 @@ private Q_SLOTS:
         delete m_parent;
         m_parent = nullptr;
         m_wta = nullptr;
-        m_adaptor = nullptr;
         delete m_registry;
         m_registry = nullptr;
         delete m_zoneDetector;
@@ -219,34 +196,6 @@ private Q_SLOTS:
         QCOMPARE(ids(m_wta->getWindowStatesForDesktop(QString(), 4)), QStringList{windowId(InstanceA)});
         m_wta->setWindowSticky(windowId(InstanceB), true);
         QCOMPARE(ids(m_wta->getWindowStatesForDesktop(QString(), 4)), everywhere);
-    }
-
-    // The span list as it arrives over the bus is a QDBusArgument, which a
-    // plain toList() read as empty, so a window on desktops 2 and 3 counted
-    // as desktop 2 only and no context ever learned it spans 3 (F1003).
-    void statesForDesktop_spanSurvivesTheBus()
-    {
-        QDBusConnection bus = QDBusConnection::sessionBus();
-        if (!bus.isConnected()) {
-            QSKIP("No session bus available for a wire round-trip");
-        }
-        SnapshotEcho echo;
-        const QString path = QStringLiteral("/test/wtashelldesktop/echo");
-        QVERIFY(bus.registerObject(path, &echo, QDBusConnection::ExportAllSlots));
-        QVariantMap spanned = snapshot();
-        spanned.insert(QString(Key::VirtualDesktops), QVariantList{2, 3});
-        QDBusMessage call =
-            QDBusMessage::createMethodCall(bus.baseService(), path, QString(), QStringLiteral("echoMap"));
-        call << spanned;
-        const QDBusMessage reply = bus.call(call);
-        bus.unregisterObject(path);
-        QCOMPARE(reply.type(), QDBusMessage::ReplyMessage);
-        const QVariantMap delivered = qdbus_cast<QVariantMap>(reply.arguments().value(0));
-        QVERIFY(delivered.value(QString(Key::VirtualDesktops)).canConvert<QDBusArgument>());
-
-        push(InstanceC, 300, 2, delivered);
-        track(InstanceC);
-        QCOMPARE(ids(m_wta->getWindowStatesForDesktop(QString(), 3)), QStringList{windowId(InstanceC)});
     }
 
     void statesForDesktop_dropsUnregisteredAndFiltersScreen()
@@ -371,7 +320,6 @@ private:
     PhosphorSnapEngine::SnapEngine* m_snapEngine = nullptr;
     QObject* m_parent = nullptr;
     WindowTracker* m_wta = nullptr;
-    WindowTrackingAdaptor* m_adaptor = nullptr;
 };
 
 QTEST_MAIN(TestWtaShellDesktop)

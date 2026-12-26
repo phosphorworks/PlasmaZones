@@ -19,28 +19,14 @@
 #include "common/engineruntimenamespace.h"
 
 #include <PhosphorEngineRuntime/WindowTrackerInternal.h>
-#include <PhosphorPlacementDBus/WindowTrackingAdaptor.h>
 #include "helpers/ScreenDisablingResolver.h"
 #include "helpers/VirtualScreenTestHelpers.h"
 #include "helpers/WindowPlacementBuilders.h"
 
-#include <QDBusConnection>
-#include <QDBusContext>
-#include <QDBusMessage>
-#include <QDBusPendingCall>
 #include <QScopeGuard>
 #include <QSignalSpy>
 
 #include <optional>
-
-using PhosphorPlacementDBus::WindowTrackingAdaptor;
-
-/// The object an adaptor is exported through, as Daemon is: Qt sets a bus
-/// call's QDBusContext on it, not on the adaptor (DbusHelpers::busCaller).
-class BusHost : public QObject, public QDBusContext
-{
-    Q_OBJECT
-};
 
 class TestWtaFloatBackModel : public QObject
 {
@@ -523,16 +509,14 @@ private Q_SLOTS:
 
     // The screen form holds a bus caller other than the compositor bridge,
     // such as the shell's placement map drawing a desktop not in view, to the
-    // same refusal. The bridge's own calls are not held (F1108). The adaptor
-    // is exported through a host that carries the call's context, as Daemon
-    // does.
+    // same refusal. The bridge's own calls are not held (F1108).
     void busSetWindowFloatingForScreenRefusesAHiddenWindowForAnotherCaller()
     {
         FloatBackFixture f;
         FloatLoggingEngine tile;
         tile.activeScreens = {kRight};
-        BusHost host;
-        const auto [wta, adaptor] = hostedTracker(f, tile, host);
+        QObject host;
+        WindowTracker* wta = hostedTracker(f, tile, host);
         const auto detach = qScopeGuard([wta] {
             wta->setEngines(nullptr, nullptr, nullptr);
             wta->setWindowRegistry(nullptr);
@@ -544,16 +528,11 @@ private Q_SLOTS:
         const QString w = QStringLiteral("app|f1108-hidden");
         f.registry.canonicalizeWindowId(w);
         tile.heldScreen.insert(w, kRight);
-        BusPeer peer(&host, QStringLiteral("F1108"));
-        QVERIFY(peer.ready());
 
-        QVERIFY(peer.floatOn(w, kRight));
+        wta->setWindowFloatingForScreen(w, kRight, true, QStringLiteral("external-peer"));
         QVERIFY2(tile.floatCalls.isEmpty(), "another caller may not float a window on a hidden desktop");
 
-        adaptor->setBridgeCallerCheck([service = peer.peer.baseService()](const QString& busName) {
-            return busName == service;
-        });
-        QVERIFY(peer.floatOn(w, kRight));
+        wta->setWindowFloatingForScreen(w, kRight, true);
         QCOMPARE(tile.floatCalls.size(), 1);
     }
 
@@ -564,8 +543,8 @@ private Q_SLOTS:
         FloatBackFixture f;
         FloatLoggingEngine tile;
         tile.activeScreens = {kLeft, kRight};
-        BusHost host;
-        const auto [wta, adaptor] = hostedTracker(f, tile, host);
+        QObject host;
+        WindowTracker* wta = hostedTracker(f, tile, host);
         const auto detach = qScopeGuard([wta] {
             wta->setEngines(nullptr, nullptr, nullptr);
             wta->setWindowRegistry(nullptr);
@@ -573,13 +552,11 @@ private Q_SLOTS:
         const QString w = f.registerWindow(QStringLiteral("f1123"));
         tile.heldScreen.insert(w, kLeft);
         wta->setFrameGeometry(w, 100, 100, 800, 600);
-        BusPeer peer(&host, QStringLiteral("F1123"));
-        QVERIFY(peer.ready());
 
-        QVERIFY(peer.floatOn(w, kRight));
+        wta->setWindowFloatingForScreen(w, kRight, true, QStringLiteral("external-peer"));
         QVERIFY2(tile.floatCalls.isEmpty(), "the window is on DP-1, not DP-2");
 
-        QVERIFY(peer.floatOn(w, kLeft));
+        wta->setWindowFloatingForScreen(w, kLeft, true, QStringLiteral("external-peer"));
         QCOMPARE(tile.floatCalls.size(), 1);
         QCOMPARE(tile.floatCalls.first(), (FloatLoggingEngine::Call{w, true, kLeft}));
     }
@@ -594,8 +571,8 @@ private Q_SLOTS:
         const QString vs1 = QStringLiteral("DP-2/vs:1");
         FloatLoggingEngine tile;
         tile.activeScreens = {vs0, vs1};
-        BusHost host;
-        const auto [wta, adaptor] = hostedTracker(f, tile, host);
+        QObject host;
+        WindowTracker* wta = hostedTracker(f, tile, host);
         const auto detach = qScopeGuard([wta] {
             wta->setEngines(nullptr, nullptr, nullptr);
             wta->setWindowRegistry(nullptr);
@@ -603,13 +580,11 @@ private Q_SLOTS:
         const QString w = f.registerWindow(QStringLiteral("f1144"));
         tile.heldScreen.insert(w, vs1);
         wta->setFrameGeometry(w, 3000, 200, 400, 300);
-        BusPeer peer(&host, QStringLiteral("F1144"));
-        QVERIFY(peer.ready());
 
-        QVERIFY(peer.floatOn(w, vs0));
+        wta->setWindowFloatingForScreen(w, vs0, true, QStringLiteral("external-peer"));
         QVERIFY2(tile.floatCalls.isEmpty(), "the window is on the right half");
 
-        QVERIFY(peer.floatOn(w, kRight));
+        wta->setWindowFloatingForScreen(w, kRight, true, QStringLiteral("external-peer"));
         QCOMPARE(tile.floatCalls.size(), 1);
         QCOMPARE(tile.floatCalls.first(), (FloatLoggingEngine::Call{w, true, vs1}));
     }
@@ -849,67 +824,15 @@ private:
         }
     };
 
-    struct Hosted
-    {
-        WindowTracker* tracker;
-        WindowTrackingAdaptor* adaptor;
-    };
-
-    /// A second tracker on the fixture's outputs, with its D-Bus binding
-    /// exported through @p host as Daemon's is, and @p tile in the autotile
+    /// A second tracker on the fixture's outputs with @p tile in the autotile
     /// slot and nothing else.
-    static Hosted hostedTracker(FloatBackFixture& f, FloatLoggingEngine& tile, BusHost& host)
+    static WindowTracker* hostedTracker(FloatBackFixture& f, FloatLoggingEngine& tile, QObject& host)
     {
         auto* wta = new WindowTracker(f.layouts, &f.detector, f.screenMgr.get(), &f.settings, nullptr, nullptr, &host);
-        auto* adaptor = new WindowTrackingAdaptor(wta, &host);
         wta->setWindowRegistry(&f.registry);
         wta->setEngines(nullptr, &tile, nullptr);
-        return {wta, adaptor};
+        return wta;
     }
-
-    /// Another bus connection calling the screen-form float on the object
-    /// @p host exports at /TestWta<name>, unregistered when it goes.
-    struct BusPeer
-    {
-        BusPeer(QObject* host, const QString& name)
-            : path(QStringLiteral("/TestWta") + name)
-            , peerName(name + QStringLiteral("-peer"))
-            , registered(bus.registerObject(path, host))
-            , peer(QDBusConnection::connectToBus(QDBusConnection::SessionBus, peerName))
-        {
-        }
-        ~BusPeer()
-        {
-            bus.unregisterObject(path);
-            QDBusConnection::disconnectFromBus(peerName);
-        }
-        bool ready() const
-        {
-            return bus.isConnected() && registered && peer.isConnected();
-        }
-        /// Floats @p windowId on @p screen; true once answered without an
-        /// error (a refusal answers too, silent toward the caller).
-        bool floatOn(const QString& windowId, const QString& screen)
-        {
-            QDBusMessage call = QDBusMessage::createMethodCall(
-                bus.baseService(), path, QStringLiteral("org.phosphor_works.Placement.WindowTracking"),
-                QStringLiteral("setWindowFloatingForScreen"));
-            call << windowId << screen << true;
-            const QDBusPendingCall pending = peer.asyncCall(call, 5000);
-            return QTest::qWaitFor(
-                       [&pending] {
-                           return pending.isFinished();
-                       },
-                       5000)
-                && !pending.isError();
-        }
-
-        QDBusConnection bus = QDBusConnection::sessionBus();
-        const QString path;
-        const QString peerName;
-        const bool registered;
-        QDBusConnection peer;
-    };
 
     /// @p w tiled on DP-1 by the stub engine, which emitted the whole right
     /// half of the output for it; the tracking service reads it as tiled in

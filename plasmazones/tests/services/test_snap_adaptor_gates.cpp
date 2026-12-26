@@ -19,8 +19,6 @@
 #include "helpers/VirtualScreenTestHelpers.h"
 #include <PhosphorEngineRuntime/ControlService.h>
 #include <PhosphorEngineRuntime/SnapService.h>
-#include <PhosphorPlacementDBus/SnapAdaptor.h>
-#include "helpers/BusPeer.h"
 #include "helpers/ScreenDisablingResolver.h"
 
 #include <PhosphorEngine/EngineTypes.h>
@@ -28,7 +26,6 @@
 #include <PhosphorEngine/WindowPlacement.h>
 #include <PhosphorRules/WindowQuery.h>
 
-#include <QDBusMessage>
 #include <QScopeGuard>
 #include <QSignalSpy>
 #include <QUuid>
@@ -37,7 +34,6 @@
 
 namespace {
 
-using PhosphorPlacementDBus::SnapAdaptor;
 using PlasmaZones::TestHelpers::ScreenDisablingResolver;
 
 struct GateFixture : FloatBackFixture
@@ -637,8 +633,7 @@ private Q_SLOTS:
     // A client that resized itself in its zone (it snapped before it grew)
     // gives its free frame the new size, so leaving the zone gives back the
     // size the client asks for. The capture's terminal came back 60 px short.
-    // A window in no zone keeps its free frame, and a stranger on the bus
-    // changes nothing.
+    // A window in no zone keeps its free frame.
     void selfResizeInZoneResizesTheFreeFrame()
     {
         GateFixture f;
@@ -646,20 +641,6 @@ private Q_SLOTS:
         const QString w = f.registerOn(QStringLiteral("grow-1"), 1, free);
         f.adaptor->moveWindowToZoneOnScreen(w, f.zone(0), kLeft);
         QCOMPARE(f.snap->zoneForWindow(w), f.zone(0));
-        {
-            PlasmaZones::TestHelpers::BusHost host;
-            auto* exported = new SnapService(f.snap.get(), f.wta, &f.settings, &host);
-            new SnapAdaptor(exported, &host);
-            const auto detach = qScopeGuard([exported] {
-                exported->clearEngine();
-            });
-            PlasmaZones::TestHelpers::BusPeer stranger(&host, QStringLiteral("GrowStranger"));
-            QVERIFY(stranger.ready());
-            const QDBusMessage reply = stranger.call(QStringLiteral("org.phosphor_works.Placement.Snap"),
-                                                     QStringLiteral("windowResizedItselfInZone"), {w, 400, 999});
-            QCOMPARE(reply.type(), QDBusMessage::ErrorMessage);
-            QCOMPARE(reply.errorName(), QStringLiteral("org.freedesktop.DBus.Error.AccessDenied"));
-        }
         const auto freeSize = [service = f.wta->service(), &w]() {
             const auto rec = service->placementStore().peekExact(w);
             return rec ? rec->freeGeometryFor(kLeft).size() : QSize();
@@ -905,9 +886,9 @@ private Q_SLOTS:
     }
 
     // A restore entry unsnaps the window, floats it and moves it, none of
-    // which the snap gate checks, so a bus batch takes one only from the
-    // registered compositor bridge. A stranger's restore leaves the window
-    // snapped. A direct call, the daemon's own, commits it.
+    // which the snap gate checks, so handleBatchedResnap() honors a restore
+    // entry only when restoresAdmitted is true. With restoresAdmitted false,
+    // the window stays snapped; with restoresAdmitted true, it commits.
     void busBatchRestoreIsTakenOnlyFromTheBridge()
     {
         GateFixture f;
@@ -921,21 +902,7 @@ private Q_SLOTS:
         restore.targetScreenId = kLeft;
         const QString payload = PhosphorEngine::GeometryUtils::serializeZoneAssignments({restore});
 
-        {
-            // Exported through a host as Daemon exports its adaptors, so a bus
-            // call's context reaches the adaptor. No bridge is registered.
-            PlasmaZones::TestHelpers::BusHost host;
-            auto* exported = new SnapService(f.snap.get(), f.wta, &f.settings, &host);
-            new SnapAdaptor(exported, &host);
-            const auto detach = qScopeGuard([exported] {
-                exported->clearEngine();
-            });
-            PlasmaZones::TestHelpers::BusPeer stranger(&host, QStringLiteral("BatchStranger"));
-            QVERIFY(stranger.ready());
-            const QDBusMessage reply = stranger.call(QStringLiteral("org.phosphor_works.Placement.Snap"),
-                                                     QStringLiteral("handleBatchedResnap"), {payload});
-            QVERIFY2(reply.type() != QDBusMessage::InvalidMessage, "the call must have been answered");
-        }
+        f.adaptor->handleBatchedResnap(payload, /*restoresAdmitted=*/false);
         QCOMPARE(f.snap->zoneForWindow(w), f.zone(0));
         QVERIFY(!f.snap->isFloating(w));
 

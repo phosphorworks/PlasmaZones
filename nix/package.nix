@@ -381,8 +381,9 @@ stdenv.mkDerivation (finalAttrs: {
       integration via a KWin effect plugin and System Settings module.
 
       The daemon (plasmazonesd) runs as a systemd user service and communicates
-      over D-Bus. The settings app (plasmazones-settings) and layout editor are
-      standalone Qt applications.
+      over a local placement IPC socket. The settings app (plasmazones-settings),
+      command-line tool (plasmazonesctl) and layout editor are standalone Qt
+      applications.
     '';
     homepage = "https://github.com/phosphorworks/PlasmaZones";
     # GPL-3.0-or-later for the app, daemon, editor, settings and KCM;

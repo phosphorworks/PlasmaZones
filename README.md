@@ -84,7 +84,7 @@ A shortcut family on `Meta+Alt` controls the strip. See
   scope. Virtual screens divide a physical monitor into independent logical workspaces with their own settings.
 - **Window rules**: a rule matches on class, title, active layout, screen orientation and more. It then sets
   placement, floating, opacity, borders, animations, scroll speed and the behavior of each app in every mode.
-- **Scripting**: a D-Bus API on `org.phosphor_works.Placement` covers every mode. See [D-Bus API](docs/DBUS.md).
+- **Scripting**: `plasmazonesctl` and local placement IPC sockets cover every mode. See [D-Bus API and IPC migration](docs/DBUS.md).
 
 ## Install
 
@@ -129,7 +129,7 @@ for all apps configures with `-DPLASMAZONES_INSTALL_SHADER_PACKS=OFF`.
 ## Documentation
 
 - [phosphor-works.org/plasmazones](https://phosphor-works.org/plasmazones/) has the user documentation and screenshots.
-- [docs/README.md](docs/README.md) lists the pages in this repository: install, use, troubleshooting and the D-Bus API.
+- [docs/README.md](docs/README.md) lists the pages in this repository: install, use, troubleshooting and the IPC migration guide.
 - [Project Structure](https://github.com/phosphorworks/PlasmaZones/wiki/Project-Structure) on the wiki shows the
   directory tree and the data locations.
 - For questions, ideas or bug reports, [join the Discord](https://discord.gg/9CQzAptdJ5) or open a

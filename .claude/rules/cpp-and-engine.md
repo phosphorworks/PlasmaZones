@@ -9,7 +9,7 @@ paths:
 <!-- SPDX-FileCopyrightText: 2026 Phosphor Works Team -->
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# C++, engine runtime and D-Bus conventions
+# C++, engine runtime and IPC conventions
 
 ## Names
 
@@ -29,7 +29,7 @@ paths:
 - Always forward-declare engine runtime types inside `namespace PhosphorEngineRuntime`. Forward-declaring them inside
   `namespace PlasmaZones` defines a separate, incomplete type.
 - `libs/plasmazones-core/src/core/` and `config/` hold only PlasmaZones-specific code (`supportreport`,
-  `modifierutils`, `dbusvariantutils`, `settingsvaluelabels`, config migration and `version.h`). The single-instance
+  `modifierutils`, `settingsvaluelabels`, config migration and `version.h`). The single-instance
   service and the translation loader are in phosphor-libs (`PhosphorIpc::SingleInstanceSocket`,
   `PhosphorPaths::loadTranslations`). `common/appidentity.h` holds the app id of the editor.
   `common/translationcatalogs.h` installs their catalogs: plasmazones, then phosphor-components.
@@ -45,11 +45,11 @@ paths:
 - `QUuid::toString()` keeps braces everywhere except filesystem paths, which use `WithoutBraces`.
 - C++ uses `PhosphorI18n::tr()`. Never use `KLocalizedString`, `i18n()` or `i18nc()` in C++.
 
-## D-Bus and tests
+## IPC, external D-Bus and tests
 
-- Placement D-Bus adaptors live in `PhosphorPlacementDBus` in `phosphor-engine-libs` as hand-written
-  `QDBusAbstractAdaptor` subclasses. Keep them synchronized with `plasmazones/data/dbus/*.xml`. Only shell service
-  libraries generate adaptors with `qt6_add_dbus_adaptor()`.
-- Use `QDBusConnection::sessionBus()` and `QVariantMap` for complex payloads.
-- Write Qt Test cases (`QTEST_MAIN`, `QCOMPARE`, `QVERIFY`) testing behavior over implementation. Mock D-Bus in daemon
-  tests and cover edge cases (empty zones, overlapping zones, invalid coordinates).
+- Placement control, queries, events and the KWin compositor bridge use `PhosphorPlacementIpc` over local Unix sockets.
+  `org.phosphor_works.Placement` D-Bus adaptors and XML files are retired from PlasmaZones.
+- Use `QDBusConnection` only for mandatory external desktop and OS services (`org.kde.KWin`, `org.kde.kglobalaccel`,
+  `org.freedesktop.systemd1`, `org.freedesktop.login1`, `org.freedesktop.Notifications`, `org.freedesktop.ScreenSaver`).
+- Write Qt Test cases (`QTEST_MAIN`, `QCOMPARE`, `QVERIFY`) testing behavior over implementation. Use isolated local
+  sockets in IPC tests and cover edge cases (empty zones, overlapping zones, invalid coordinates).

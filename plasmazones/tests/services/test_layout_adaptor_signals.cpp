@@ -31,13 +31,11 @@
 #include <QTest>
 #include "common/engineruntimenamespace.h"
 #include <QGuiApplication>
-#include <QDBusVariant>
 #include <QScopeGuard>
 #include <QSignalSpy>
 
 #include <limits>
 
-#include <PhosphorPlacementDBus/LayoutAdaptor.h>
 #include <PhosphorEngineRuntime/LayoutService.h>
 #include <PhosphorScreens/ScreenIdentity.h>
 #include <PhosphorZones/AssignmentEntry.h>
@@ -63,7 +61,6 @@
 #include <memory>
 
 using namespace PlasmaZones;
-using namespace PhosphorPlacementDBus;
 using PlasmaZones::TestHelpers::IsolatedConfigGuard;
 
 namespace {
@@ -127,8 +124,6 @@ private Q_SLOTS:
         m_layoutManager->addLayout(layout);
         m_layoutId = layout->id().toString();
         m_adaptor = new LayoutService(m_layoutManager, m_parent);
-        // The bus surface, whose layoutPropertyChanged carries a QDBusVariant.
-        m_binding = new LayoutAdaptor(m_adaptor, m_parent);
     }
 
     void cleanup()
@@ -137,7 +132,6 @@ private Q_SLOTS:
         m_parent = nullptr;
         m_layoutManager = nullptr;
         m_adaptor = nullptr;
-        m_binding = nullptr;
         m_guard.reset();
     }
 
@@ -176,7 +170,7 @@ private Q_SLOTS:
     {
         QSignalSpy changed(m_adaptor, &LayoutService::layoutChanged);
         QSignalSpy listChanged(m_adaptor, &LayoutService::layoutListChanged);
-        QSignalSpy propertyChanged(m_binding, &LayoutAdaptor::layoutPropertyChanged);
+        QSignalSpy propertyChanged(m_adaptor, &LayoutService::layoutPropertyChanged);
 
         m_adaptor->setLayoutHidden(m_layoutId, true);
 
@@ -187,18 +181,14 @@ private Q_SLOTS:
         const QList<QVariant> args = propertyChanged.takeFirst();
         QCOMPARE(args.at(0).toString(), m_layoutId);
         QCOMPARE(args.at(1).toString(), QStringLiteral("hidden"));
-        // QDBusVariant unwraps via .variant(); in-process connections keep
-        // the variant identity, so args.at(2) is a QVariant holding a
-        // QDBusVariant holding a bool.
-        const QDBusVariant wrapped = args.at(2).value<QDBusVariant>();
-        QCOMPARE(wrapped.variant().toBool(), true);
+        QCOMPARE(args.at(2).toBool(), true);
     }
 
     void testSetLayoutAutoAssign_emitsCompactPropertySignalOnly()
     {
         QSignalSpy changed(m_adaptor, &LayoutService::layoutChanged);
         QSignalSpy listChanged(m_adaptor, &LayoutService::layoutListChanged);
-        QSignalSpy propertyChanged(m_binding, &LayoutAdaptor::layoutPropertyChanged);
+        QSignalSpy propertyChanged(m_adaptor, &LayoutService::layoutPropertyChanged);
 
         m_adaptor->setLayoutAutoAssign(m_layoutId, true);
 
@@ -207,14 +197,14 @@ private Q_SLOTS:
         QCOMPARE(propertyChanged.count(), 1);
         const QList<QVariant> args = propertyChanged.takeFirst();
         QCOMPARE(args.at(1).toString(), QStringLiteral("autoAssign"));
-        QCOMPARE(args.at(2).value<QDBusVariant>().variant().toBool(), true);
+        QCOMPARE(args.at(2).toBool(), true);
     }
 
     void testSetLayoutAspectRatioClass_emitsCompactPropertySignalOnly()
     {
         QSignalSpy changed(m_adaptor, &LayoutService::layoutChanged);
         QSignalSpy listChanged(m_adaptor, &LayoutService::layoutListChanged);
-        QSignalSpy propertyChanged(m_binding, &LayoutAdaptor::layoutPropertyChanged);
+        QSignalSpy propertyChanged(m_adaptor, &LayoutService::layoutPropertyChanged);
 
         m_adaptor->setLayoutAspectRatioClass(m_layoutId, 2);
 
@@ -223,7 +213,7 @@ private Q_SLOTS:
         QCOMPARE(propertyChanged.count(), 1);
         const QList<QVariant> args = propertyChanged.takeFirst();
         QCOMPARE(args.at(1).toString(), QStringLiteral("aspectRatioClass"));
-        QCOMPARE(args.at(2).value<QDBusVariant>().variant().toInt(), 2);
+        QCOMPARE(args.at(2).toInt(), 2);
     }
 
     // ─────────────────────────────────────────────────────────────────
@@ -326,7 +316,7 @@ private Q_SLOTS:
         // produce exactly one propertyChanged signal between them.
         m_adaptor->setLayoutHidden(m_layoutId, true);
 
-        QSignalSpy propertyChanged(m_binding, &LayoutAdaptor::layoutPropertyChanged);
+        QSignalSpy propertyChanged(m_adaptor, &LayoutService::layoutPropertyChanged);
         m_adaptor->setLayoutHidden(m_layoutId, true);
         QCOMPARE(propertyChanged.count(), 0);
     }
@@ -335,7 +325,7 @@ private Q_SLOTS:
     {
         m_adaptor->setLayoutAutoAssign(m_layoutId, true);
 
-        QSignalSpy propertyChanged(m_binding, &LayoutAdaptor::layoutPropertyChanged);
+        QSignalSpy propertyChanged(m_adaptor, &LayoutService::layoutPropertyChanged);
         m_adaptor->setLayoutAutoAssign(m_layoutId, true);
         QCOMPARE(propertyChanged.count(), 0);
     }
@@ -344,7 +334,7 @@ private Q_SLOTS:
     {
         m_adaptor->setLayoutAspectRatioClass(m_layoutId, 2);
 
-        QSignalSpy propertyChanged(m_binding, &LayoutAdaptor::layoutPropertyChanged);
+        QSignalSpy propertyChanged(m_adaptor, &LayoutService::layoutPropertyChanged);
         m_adaptor->setLayoutAspectRatioClass(m_layoutId, 2);
         QCOMPARE(propertyChanged.count(), 0);
     }
@@ -746,7 +736,6 @@ private:
     QObject* m_parent = nullptr;
     PhosphorZones::LayoutRegistry* m_layoutManager = nullptr;
     LayoutService* m_adaptor = nullptr;
-    LayoutAdaptor* m_binding = nullptr;
     QString m_layoutId;
 };
 

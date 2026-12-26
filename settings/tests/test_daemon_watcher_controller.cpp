@@ -282,6 +282,235 @@ private Q_SLOTS:
             }
         }
     }
+
+    void daemonController_unmasksLegacyMaskedUnitOnRefresh()
+    {
+        std::vector<PendingSystemctlCall> pending;
+        QList<QStringList> recorded;
+        auto runner = [&](const QStringList& args, DaemonController::SystemctlCallback cb) {
+            recorded.append(args);
+            pending.push_back(PendingSystemctlCall{args, std::move(cb)});
+        };
+        const auto finishNext = [&](bool success, const QString& output = {}) -> bool {
+            if (pending.empty()) {
+                return false;
+            }
+            PendingSystemctlCall call = std::move(pending.front());
+            pending.erase(pending.begin());
+            if (call.callback) {
+                call.callback(success, output);
+            }
+            return true;
+        };
+
+        DaemonController controller(QString{}, runner);
+        QSignalSpy busySpy(&controller, &DaemonController::busyChanged);
+        QCOMPARE(recorded.size(), 1);
+        QCOMPARE(recorded.last().at(1), QStringLiteral("is-enabled"));
+
+        // A unit masked by PlasmaZones 3.x triggers a one-shot unmask and re-check.
+        QVERIFY(finishNext(false, QStringLiteral("masked")));
+        QVERIFY(!controller.isEnabled());
+        QVERIFY(controller.isBusy());
+        QCOMPARE(busySpy.count(), 1);
+        QCOMPARE(
+            recorded.last(),
+            (QStringList{QStringLiteral("--user"), QStringLiteral("unmask"), QStringLiteral("plasmazones.service")}));
+
+        QVERIFY(finishNext(true));
+        QVERIFY(!controller.isBusy());
+        QCOMPARE(busySpy.count(), 2);
+        QCOMPARE(recorded.last().at(1), QStringLiteral("is-enabled"));
+
+        QVERIFY(finishNext(false, QStringLiteral("disabled")));
+        QVERIFY(!controller.isEnabled());
+        QVERIFY(pending.empty());
+
+        // Guard against an infinite loop if a system-level mask stays masked after unmask.
+        recorded.clear();
+        DaemonController stubborn(QString{}, runner);
+        QVERIFY(finishNext(false, QStringLiteral("masked")));
+        QCOMPARE(recorded.last().at(1), QStringLiteral("unmask"));
+        QVERIFY(finishNext(false));
+        QCOMPARE(recorded.last().at(1), QStringLiteral("is-enabled"));
+        QVERIFY(finishNext(false, QStringLiteral("masked")));
+        QVERIFY(pending.empty());
+        QCOMPARE(recorded.size(), 3);
+    }
+
+    void daemonController_setEnabledFalseUnmasksAndDisablesWithoutMasking()
+    {
+        FakeIpcServer server;
+        QVERIFY(server.start());
+
+        std::vector<PendingSystemctlCall> pending;
+        QList<QStringList> recorded;
+        auto runner = [&](const QStringList& args, DaemonController::SystemctlCallback cb) {
+            recorded.append(args);
+            pending.push_back(PendingSystemctlCall{args, std::move(cb)});
+        };
+        const auto finishNext = [&](bool success, const QString& output = {}) -> bool {
+            if (pending.empty()) {
+                return false;
+            }
+            PendingSystemctlCall call = std::move(pending.front());
+            pending.erase(pending.begin());
+            if (call.callback) {
+                call.callback(success, output);
+            }
+            return true;
+        };
+
+        DaemonController controller(server.socketPath, runner);
+        QTRY_VERIFY(controller.isRunning());
+        while (finishNext(true, QStringLiteral("enabled"))) { }
+        QVERIFY(controller.isEnabled());
+        recorded.clear();
+
+        QSignalSpy busySpy(&controller, &DaemonController::busyChanged);
+        controller.setEnabled(false);
+        QVERIFY(controller.isBusy());
+        QCOMPARE(busySpy.count(), 1);
+        QCOMPARE(recorded.last().at(1), QStringLiteral("unmask"));
+
+        // unmask -> disable -> is-enabled + stop (never mask).
+        QVERIFY(finishNext(true));
+        QCOMPARE(recorded.last().at(1), QStringLiteral("disable"));
+        QVERIFY(finishNext(true));
+        QVERIFY(!controller.isBusy());
+        QCOMPARE(busySpy.count(), 2);
+
+        QVERIFY(finishNext(false, QStringLiteral("disabled")));
+        QVERIFY(!controller.isEnabled());
+        QVERIFY(!pending.empty());
+        QCOMPARE(pending.front().args.at(1), QStringLiteral("stop"));
+        QVERIFY(finishNext(true));
+        QVERIFY(pending.empty());
+
+        for (const QStringList& args : std::as_const(recorded)) {
+            QVERIFY2(!args.contains(QStringLiteral("mask")),
+                     qPrintable(QStringLiteral("unexpected mask call: %1").arg(args.join(QLatin1Char(' ')))));
+        }
+    }
+
+    void daemonController_doesNotUnmaskRuntimeMaskedUnit()
+    {
+        std::vector<PendingSystemctlCall> pending;
+        QList<QStringList> recorded;
+        auto runner = [&](const QStringList& args, DaemonController::SystemctlCallback cb) {
+            recorded.append(args);
+            pending.push_back(PendingSystemctlCall{args, std::move(cb)});
+        };
+        const auto finishNext = [&](bool success, const QString& output = {}) -> bool {
+            if (pending.empty()) {
+                return false;
+            }
+            PendingSystemctlCall call = std::move(pending.front());
+            pending.erase(pending.begin());
+            if (call.callback) {
+                call.callback(success, output);
+            }
+            return true;
+        };
+
+        DaemonController controller(QString{}, runner);
+        QCOMPARE(recorded.size(), 1);
+        QCOMPARE(recorded.last().at(1), QStringLiteral("is-enabled"));
+
+        // Runtime masks ("masked-runtime") are not legacy 3.x persistent masks.
+        QVERIFY(finishNext(false, QStringLiteral("masked-runtime")));
+        QVERIFY(!controller.isEnabled());
+        QVERIFY(!controller.isBusy());
+        QVERIFY(pending.empty());
+        QCOMPARE(recorded.size(), 1);
+    }
+
+    void daemonController_noParallelUnmaskWhenActionStartsBeforeRefreshLands()
+    {
+        // Case 1: setEnabled(true) starts while initial is-enabled is still in flight.
+        {
+            std::vector<PendingSystemctlCall> pending;
+            QList<QStringList> recorded;
+            auto runner = [&](const QStringList& args, DaemonController::SystemctlCallback cb) {
+                recorded.append(args);
+                pending.push_back(PendingSystemctlCall{args, std::move(cb)});
+            };
+
+            DaemonController controller(QString{}, runner);
+            QCOMPARE(pending.size(), static_cast<size_t>(1));
+            QCOMPARE(pending.front().args.at(1), QStringLiteral("is-enabled"));
+
+            controller.setEnabled(true);
+            QCOMPARE(pending.size(), static_cast<size_t>(2));
+            QCOMPARE(pending.back().args.at(1), QStringLiteral("unmask"));
+
+            // Initial is-enabled lands with "masked" while setEnabled's unmask is in flight.
+            PendingSystemctlCall refresh = std::move(pending.front());
+            pending.erase(pending.begin());
+            refresh.callback(false, QStringLiteral("masked"));
+
+            // Must NOT enqueue a parallel unmask.
+            QCOMPARE(pending.size(), static_cast<size_t>(1));
+            QCOMPARE(pending.front().args.at(1), QStringLiteral("unmask"));
+        }
+
+        // Case 2: startDaemon() starts while initial is-enabled is still in flight.
+        {
+            std::vector<PendingSystemctlCall> pending;
+            QList<QStringList> recorded;
+            auto runner = [&](const QStringList& args, DaemonController::SystemctlCallback cb) {
+                recorded.append(args);
+                pending.push_back(PendingSystemctlCall{args, std::move(cb)});
+            };
+
+            DaemonController controller(QString{}, runner);
+            QCOMPARE(pending.size(), static_cast<size_t>(1));
+            QCOMPARE(pending.front().args.at(1), QStringLiteral("is-enabled"));
+
+            controller.startDaemon();
+            QCOMPARE(pending.size(), static_cast<size_t>(2));
+            QCOMPARE(pending.back().args.at(1), QStringLiteral("unmask"));
+
+            // Initial is-enabled lands with "masked" while startDaemon's unmask is in flight.
+            PendingSystemctlCall refresh = std::move(pending.front());
+            pending.erase(pending.begin());
+            refresh.callback(false, QStringLiteral("masked"));
+
+            // Must NOT enqueue a parallel unmask.
+            QCOMPARE(pending.size(), static_cast<size_t>(1));
+            QCOMPARE(pending.front().args.at(1), QStringLiteral("unmask"));
+        }
+
+        // Case 3: stopDaemon() is in flight when an IPC-driven refresh returns "masked".
+        {
+            FakeIpcServer server;
+            QVERIFY(server.start());
+
+            std::vector<PendingSystemctlCall> pending;
+            auto runner = [&](const QStringList& args, DaemonController::SystemctlCallback cb) {
+                pending.push_back(PendingSystemctlCall{args, std::move(cb)});
+            };
+
+            DaemonController controller(server.socketPath, runner);
+            QTRY_VERIFY(controller.isRunning());
+            // Keep only the latest in-flight is-enabled call from ready().
+            while (pending.size() > 1) {
+                pending.erase(pending.begin());
+            }
+            QCOMPARE(pending.front().args.at(1), QStringLiteral("is-enabled"));
+
+            controller.stopDaemon();
+            QCOMPARE(pending.size(), static_cast<size_t>(2));
+            QCOMPARE(pending.back().args.at(1), QStringLiteral("stop"));
+
+            // Refresh lands with "masked" while stopDaemon is active; must not overlap unmask.
+            PendingSystemctlCall refresh = std::move(pending.front());
+            pending.erase(pending.begin());
+            refresh.callback(false, QStringLiteral("masked"));
+            QCOMPARE(pending.size(), static_cast<size_t>(1));
+            QCOMPARE(pending.front().args.at(1), QStringLiteral("stop"));
+        }
+    }
 };
 
 QTEST_MAIN(TestDaemonWatcherController)

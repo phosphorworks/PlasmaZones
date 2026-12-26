@@ -16,7 +16,6 @@
 #include "rendering/vulkansupport.h"
 #include "daemoninstance.h"
 #include "earlycommandline.h"
-#include "replaceincumbent.h"
 #include "waylandsessioncheck.h"
 
 #include <PhosphorConfig/HostDirectory.h>
@@ -34,7 +33,6 @@
 #include <QDBusConnectionInterface>
 #include <QDBusError>
 #include <QDBusMessage>
-#include <QDBusPendingCall>
 #include <QDBusReply>
 #include <QFile>
 #include <QGuiApplication>
@@ -56,7 +54,6 @@
 #include <cstring>
 #include <fcntl.h>
 #include <iterator>
-#include <limits>
 #include <optional>
 #include <signal.h>
 #include <unistd.h>
@@ -184,9 +181,9 @@ PrivateEnvironmentChanges privateEnvironmentChanges(const QList<std::optional<QB
 // main thread from a QSocketNotifier slot.
 //
 // This is not a style preference. Daemon::stop() acquires QMutexes, frees heap,
-// makes blocking D-Bus round trips (unregisterObject / unregisterService), tears
-// down QFileSystemWatchers and joins a QThreadPool (waitForDone(500) in stop(),
-// then the pool's destructor joins whatever is still running). Running
+// stops IPC sockets, tears down QFileSystemWatchers and joins a QThreadPool
+// (waitForDone(500) in stop(), then the pool's destructor joins whatever is
+// still running). Running
 // that from signal context is a real deadlock: under --log-file the installed
 // message handler takes logMutex, so a signal arriving while any thread already
 // holds it wedges the process on the first log line stop() emits.
@@ -237,69 +234,11 @@ void restoreInheritedSignalDispositions()
     g_signalHandlerInstalled = false;
 }
 
-// How long --replace waits, once the bus name is ours, for the incumbent
-// PROCESS to exit, and how often it looks. The budget comes from what the
-// incumbent still has to do after Daemon::stop() releases the name. Some of
-// those steps bound their own wait: PersistenceWorker's destructor and
-// PhosphorZones::LayoutComputeService's destructor each wait for a thread,
-// stop() waits for the shader-bake pool, and PipeWireSpectrumProvider::stop()
-// joins its PipeWire thread loop. stop() runs twice, from main() and again from
-// Daemon's destructor, and the pool wait comes before its once-only part, so
-// that wait counts twice. The budget is those bounds added up and rounded up,
-// so it covers the case where each of them runs out. The steps with no bound
-// of their own (the synchronous session, layout and settings saves, the
-// shortcut and bus round trips, the bake pool's destructor joining what is
-// still running, and the window and application teardown) are not budgeted:
-// an incumbent that takes longer is warned about and not waited for, so a
-// hung one costs --replace a bounded delay.
-constexpr int kIncumbentExitBudgetMs = 12500;
-constexpr int kIncumbentExitPollMs = 50;
-
-// Wait up to kIncumbentExitBudgetMs for process @p pid to exit. True when
-// there is nothing left to wait for, false when it was still there at the end
-// of the budget. The caller passes a pid above zero that is not this process.
-//
-// kill() with signal 0 delivers nothing and only reports whether the pid can
-// be signaled. Any failure ends the wait: ESRCH is the process gone, and
-// EPERM is a pid this user may not signal, which cannot be the daemon that
-// held this session's bus name (a reused pid, or one from another pid
-// namespace). A process that has exited but that its parent has not reaped
-// still answers as alive, so an unreaped incumbent costs the full budget.
-bool waitForProcessExit(pid_t pid)
-{
-    for (int waitedMs = 0;; waitedMs += kIncumbentExitPollMs) {
-        if (::kill(pid, 0) != 0) {
-            return true;
-        }
-        if (waitedMs >= kIncumbentExitBudgetMs) {
-            return false;
-        }
-        QThread::msleep(kIncumbentExitPollMs);
-    }
-}
-
-// The incumbent's pid for --replace from the placement host record, when the
-// bus could not name it. believedIncumbentPid() (replaceincumbent.h) decides
-// whether the record still describes a live plasmazonesd. 0 when it does not.
-pid_t recordedIncumbentPid()
-{
-    return PlasmaZones::believedIncumbentPid(
-        PhosphorConfig::HostDirectory(QString(PhosphorProtocol::Service::HostApi)).record(),
-        QString(PlasmaZones::PlacementHostId), QCoreApplication::applicationPid());
-}
-
 // The exit status for a session this daemon does not serve: no usable
 // Wayland display, or no KWin on the session bus. EX_UNAVAILABLE from
 // sysexits.h. plasmazones.service lists it in RestartPreventExitStatus=, so
 // systemd does not restart the daemon for it, and records the start as
-// failed. Not 0, because a start that ends inactive is indistinguishable
-// from a successful one: systemd reports the start job as done and sends no
-// activation failure, and dbus-broker's launcher fails a pending bus
-// activation only when the unit's start job fails or the unit enters
-// "failed". With exit 0, a client call that bus-activated the daemon in
-// such a session waited until its own reply timeout while dbus-broker kept
-// the activation pending. test_daemon_lifecycle_order ties this value to the
-// unit file.
+// failed. test_daemon_lifecycle_order ties this value to the unit file.
 constexpr int kExitSessionNotServed = 69;
 
 // The exit status when this machine has no usable Vulkan. The daemon renders
@@ -349,13 +288,12 @@ enum class KWinPresence {
     Unknown,
 };
 
-// org.phosphor_works.Placement has one host per session. plasmazonesd is the
-// host under KWin, and the Phosphor compositor is the intended second host, for
-// its own session. This is the KWin host, so it runs only where KWin is on the
-// bus. The systemd unit is already scoped to plasma-workspace.target; this
-// covers D-Bus activation, autostart and a manual start. At login KWin can take
-// its name a moment after this process starts, so wait a bounded time before
-// deciding.
+// Placement has one host per session. plasmazonesd is the host under KWin,
+// and the Phosphor compositor is the host for its own session. This is the
+// KWin host, so it runs only where KWin is on the bus. The systemd unit is
+// already scoped to plasma-workspace.target; this covers autostart and a
+// manual start. At login KWin can take its name a moment after this process
+// starts, so wait a bounded time before deciding.
 KWinPresence waitForKWin(QDBusConnection& bus)
 {
     QDBusConnectionInterface* const iface = bus.interface();
@@ -536,7 +474,7 @@ int main(int argc, char* argv[])
     // The engine runtime's own strings, in its own catalog.
     PlasmaZones::loadRuntimeTranslations(&app);
 
-    // Register D-Bus struct types for typed signal/method exchange
+    // Register protocol wire metatypes for queued signal/slot delivery.
     PhosphorProtocol::registerWireTypes();
 
     // Register metatype for QVariant storage (LayerSurface stores itself
@@ -629,23 +567,12 @@ int main(int argc, char* argv[])
         QLoggingCategory::setFilterRules(QStringLiteral("plasmazones.*=true\norg.phosphor.*=true\nphosphor*=true"));
     }
 
-    // Connect to the session bus for KWin detection and dual-stack placement
-    // service registration.
-    const QString serviceName = QString(PhosphorProtocol::Service::Name);
+    // Connect to the session bus for KWin detection and external desktop services
+    // (notifications, KGlobalAccel, systemd user bus, screen lock monitoring).
     QDBusConnection bus = QDBusConnection::sessionBus();
-
-    // A missing session bus and an already-owned name both make registerService
-    // return false, and they need opposite exits: no bus is a hard failure that
-    // systemd should retry, a taken name is a duplicate start that must NOT
-    // trigger Restart=on-failure. The return value alone does not separate them,
-    // but QDBusConnection::lastError() does: an owned name leaves
-    // QDBusError::NoError, a failed request leaves the error (the disconnect is
-    // QDBusError::Disconnected). The registerService site below reads it. The
-    // connection is checked here first because waitForKWin() needs a live bus
-    // before the name is asked for at all.
     if (!bus.isConnected()) {
         qCCritical(PlasmaZones::lcDaemon) << "Cannot connect to the session D-Bus:" << bus.lastError().message()
-                                          << "— the daemon places every window over D-Bus and cannot run without it."
+                                          << "— the daemon requires KWin and desktop services on the session bus."
                                           << "Check that DBUS_SESSION_BUS_ADDRESS is set and the bus is running.";
         return 1;
     }
@@ -666,7 +593,9 @@ int main(int argc, char* argv[])
     }
 
     // Keep daemonInstance alive for the full daemon lifetime so replaceRequested
-    // stays connected until shutdown completes.
+    // stays connected until shutdown completes. The SingleInstanceSocket lock
+    // stays held until daemonInstance is destroyed after Daemon::~Daemon(), so
+    // a --replace successor waits until all shutdown saves complete.
     DaemonInstance daemonInstance;
     QObject::connect(&daemonInstance, &DaemonInstance::replaceRequested, &app, []() {
         qCWarning(PlasmaZones::lcDaemon) << "Received --replace request, shutting down";
@@ -681,139 +610,16 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    // Dual-stack D-Bus registration and 3.x-to-4.0 upgrade handling.
-    // When DaemonInstance returns Primary yet another process owns the D-Bus
-    // name, an older 3.x daemon without the SingleInstanceSocket lock runs.
-    // This block handles that upgrade cleanly.
-    // registerService does not queue: when another process owns the name it
-    // fails at once, so this daemon never waits to take a session's placement
-    // API over from another host.
-    if (!bus.registerService(serviceName)) {
-        // Read before any other call on this connection: every blocking call
-        // sets or clears QDBusConnection::lastError(). NoError here means the
-        // bus answered and another connection owns the name.
-        const QDBusError registerError = bus.lastError();
-        if (parser.isSet(options.replace)) {
-            // Ask the incumbent to quit through Control.quit, then wait for the
-            // name to come free. That needs an incumbent whose event loop still
-            // answers: a wedged one never dispatches the call, is not displaced,
-            // and the replace fails once the wait loop's budget is spent. The
-            // name is also bus-activatable, and between the incumbent releasing
-            // it and the next poll below it has no owner: a client call that
-            // reaches the bus in that gap can activate another daemon that
-            // takes the name first, and then this replace fails after its
-            // budget with that daemon running.
-            //
-            // Learn the incumbent's pid FIRST, while it still owns the name: once
-            // the name is ours the bus no longer knows who held it, and the wait
-            // for that process to exit (below) needs it. When the incumbent let
-            // go of the name between the failed registerService above and this
-            // call, the bus answers "no owner" while the incumbent is still in
-            // its shutdown saves, so the pid then comes from the host record
-            // (recordedIncumbentPid(), which checks the record still describes
-            // a live plasmazonesd). Not knowing is not a failure: the replace
-            // goes on without the wait.
-            pid_t incumbentPid = 0;
-            if (QDBusConnectionInterface* const busInterface = bus.interface()) {
-                const QDBusReply<uint> pidReply = busInterface->servicePid(serviceName);
-                if (!pidReply.isValid()) {
-                    qCDebug(PlasmaZones::lcDaemon)
-                        << "--replace: could not learn the running instance's pid:" << pidReply.error().message();
-                } else if (pidReply.value() > 0 && pidReply.value() <= uint(std::numeric_limits<pid_t>::max())
-                           && qint64(pidReply.value()) != QCoreApplication::applicationPid()) {
-                    // Zero and anything past pid_t would mean a process GROUP to
-                    // kill(), and our own pid would never be seen to exit.
-                    incumbentPid = pid_t(pidReply.value());
-                }
-            }
-            if (incumbentPid <= 0) {
-                incumbentPid = recordedIncumbentPid();
-                if (incumbentPid > 0) {
-                    qCDebug(PlasmaZones::lcDaemon)
-                        << "--replace: the bus did not name the running instance; the host record names pid"
-                        << incumbentPid;
-                }
-            }
-
-            // The object path and interface must be the ones the daemon actually
-            // exports: ControlAdaptor is Qt-parented to the Daemon, which is
-            // registered at Service::ObjectPath, so the shutdown verb lives at
-            // org.phosphor_works.Placement.Control.quit on /org/phosphor_works/Placement. Addressing anything
-            // else silently no-ops: the call is answered with an error reply
-            // that nothing reads, and the retry loop below just burns its
-            // budget while the old instance keeps the name.
-            //
-            // A bare method-call message, not a QDBusInterface: the proxy's
-            // constructor makes a blocking Introspect call on the incumbent,
-            // and against one that does not answer it sits on the default reply
-            // timeout before the first line after it runs.
-            QDBusMessage quitCall = QDBusMessage::createMethodCall(
-                serviceName, QString(PhosphorProtocol::Service::ObjectPath),
-                QString(PhosphorProtocol::Service::Interface::Control), QStringLiteral("quit"));
-            // Asking a daemon to quit must never start one: with auto-start on,
-            // the bus would activate the service for an incumbent that has just gone.
-            quitCall.setAutoStartService(false);
-            // asyncCall, NOT call(): an incumbent that does not answer would
-            // hold a blocking call on the default 25s reply timeout before the
-            // wait loop below even starts. Nothing reads the reply — the retry
-            // loop is what actually detects that the name came free.
-            bus.asyncCall(quitCall);
-            bool registered = false;
-            // 100, 200, 400, then 800ms x7 — 6.3s total.
-            for (int attempt = 0; attempt < 10; ++attempt) {
-                QThread::msleep(100 * (1 << qMin(attempt, 3)));
-                if (bus.registerService(serviceName)) {
-                    registered = true;
-                    break;
-                }
-            }
-            if (!registered) {
-                qCCritical(PlasmaZones::lcDaemon) << "Failed to register D-Bus service after --replace";
-                return 1;
-            }
-            // The name coming free does not mean the incumbent is done.
-            // Daemon::stop() releases it BEFORE its shutdown save of the window
-            // tracking state and its layout, assignment and settings saves, so
-            // a successor that went straight on would load state the incumbent
-            // is still writing and later save over it. Wait for the process
-            // itself, which is past every one of those saves once it is gone.
-            if (incumbentPid <= 0) {
-                qCDebug(PlasmaZones::lcDaemon)
-                    << "--replace: the previous instance's pid is unknown, so not waiting for it to exit";
-            } else if (!waitForProcessExit(incumbentPid)) {
-                // Warn and carry on, deliberately: no signal is sent to a
-                // process that is still saving.
-                qCWarning(PlasmaZones::lcDaemon)
-                    << "--replace: the previous instance released the bus name but had not exited after"
-                    << kIncumbentExitBudgetMs << "ms, pid=" << incumbentPid
-                    << "- starting anyway; state it has not finished saving may be missed or overwritten";
-            }
-        } else if (registerError.type() == QDBusError::NoError) {
-            qCWarning(PlasmaZones::lcDaemon) << "Already running (D-Bus name taken)";
-            return 0;
-        } else {
-            // The request itself failed, so nothing says another instance is
-            // running. Exit 1 so a supervised start is retried.
-            qCCritical(PlasmaZones::lcDaemon) << "Failed to register D-Bus service=" << serviceName
-                                              << "error=" << registerError.message() << "type=" << registerError.type();
-            return 1;
-        }
-    }
-
     // Record this daemon as the user's placement host. A settings module that
     // reads the record through PhosphorConfig::HostDirectory::resolve() then
-    // edits ConfigDefaults::configFilePath(). While this process owns the bus
-    // name, the record's pid matches the owner, so the record wins on any
-    // desktop and the module can also ask the process to reload. In a later
-    // session that starts with the daemon stopped, nothing owns the name and
-    // the record still names the file, but only where that session's
+    // edits ConfigDefaults::configFilePath(). In a session that starts with
+    // the daemon stopped, the record still names the file where that session's
     // XDG_CURRENT_DESKTOP names a desktop the descriptor serves (KDE for
     // plasmazones.json) or names none: a host's record does not cross
     // desktops. KDE covers every Plasma session, desktop and mobile alike:
     // startplasma sets XDG_CURRENT_DESKTOP to exactly "KDE" for each of them.
-    // The record is also what --replace falls back on to find the incumbent
-    // (recordedIncumbentPid()). The id is PlacementHostId, the one in
-    // data/placement-hosts/plasmazones.json, which the package installs.
+    // The id is PlacementHostId, the one in data/placement-hosts/plasmazones.json,
+    // which the package installs.
     if (!PhosphorConfig::HostDirectory(QString(PhosphorProtocol::Service::HostApi))
              .writeRecord(QString(PlasmaZones::PlacementHostId), PlasmaZones::ConfigDefaults::configFilePath(),
                           QCoreApplication::applicationPid())) {
@@ -898,10 +704,8 @@ int main(int argc, char* argv[])
     // Create the Vulkan instance. The daemon renders through Vulkan only, and
     // createAndRegisterVulkanInstance() selects the Vulkan RHI, which Qt
     // requires before the first QQuickWindow. The Daemon below makes that
-    // window. This runs with the bus name already held, so a Vulkan driver
-    // that hangs device enumeration (a driver upgraded without a reboot)
-    // leaves callers of org.phosphor_works.Placement waiting on their reply
-    // timeout rather than finding no owner.
+    // window. This runs with the single-instance lock already held, so no
+    // duplicate instance starts while Vulkan initializes.
     //
     // Store the instance pointer as a dynamic property (PVulkanInstanceProperty)
     // so the OverlayService constructor can read it and hand it to its
@@ -949,7 +753,7 @@ int main(int argc, char* argv[])
     }
 
     // The notifier slot restores the dispositions only when a signal ended the
-    // loop. Control.quit and --replace end it too, so restore on every exit:
+    // loop. daemon.quit and --replace end it too, so restore on every exit:
     // the teardown below is the window the slot's comment describes.
     restoreInheritedSignalDispositions();
 

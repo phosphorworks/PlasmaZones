@@ -12,19 +12,18 @@
  * is brittle against renaming the calls it looks for, and fails loudly when
  * one of them is not found rather than passing on a missing match.
  *
- *  - Shutdown releases the shortcut grabs before the bus name.
+ *  - Shutdown releases the shortcut grabs before stopping placement IPC.
  *    KGlobalAccel keys a shortcut by component and action name alone, so the
  *    setInactive and unregister calls the release sends would ungrab the keys
- *    of a --replace or bus-activated successor that registered first, and a
- *    successor can register as soon as the name is free. The release is in
- *    EngineRuntime::stop(), the name is plasmazonesd's: the runtime emits
- *    servicesClosing() after the release, and Daemon releases the name in
- *    the handler (withdrawFromBus), directly connected, and nowhere else.
+ *    of a --replace successor that registered first. The release is in
+ *    EngineRuntime::stop(), the IPC sockets are plasmazonesd's: the runtime
+ *    emits servicesClosing() after the release, and Daemon stops placement IPC
+ *    in the handler (withdrawFromIpc), directly connected.
  *  - EngineRuntime::stop() tears dynamic workspaces down before both. The
  *    teardown unregisters the named-workspace chords and gives KWin back its
  *    desktop chords, which needs the shortcut Registry still alive, and a
- *    restore sent after the bus name is free could hand the chords back to
- *    KWin underneath a successor that already took them.
+ *    restore sent after IPC stops could hand the chords back to KWin
+ *    underneath a successor that already took them.
  *  - main() selects Vulkan before the Daemon builds the first QQuickWindow,
  *    and stops with a status the unit does not restart when Vulkan is not
  *    available.
@@ -32,10 +31,9 @@
  *    RestartPreventExitStatus= of plasmazones.service and of the units the
  *    Nix and Home Manager modules declare, so systemd neither restarts the
  *    daemon for it nor reports the start as a success.
- *  - D-Bus activation for org.phosphor_works.Placement delegates to
- *    plasmazones.service. Every unit definition gates startup in its unit
- *    section with AssertEnvironment=XDG_CURRENT_DESKTOP=KDE, not
- *    ConditionEnvironment=.
+ *  - org.phosphor_works.Placement.service.in is retired and absent. Every unit
+ *    definition gates startup in its unit section with
+ *    AssertEnvironment=XDG_CURRENT_DESKTOP=KDE, not ConditionEnvironment=.
  */
 
 #include <QFile>
@@ -160,9 +158,9 @@ private Q_SLOTS:
         QVERIFY2(releaseAt >= 0, "EngineRuntime::stop() no longer calls m_shortcutManager->unregisterShortcuts()");
         QVERIFY2(closingAt >= 0, "EngineRuntime::stop() no longer emits servicesClosing()");
         QVERIFY2(releaseAt < closingAt,
-                 "EngineRuntime::stop() must release the shortcut grabs before the host releases the bus name");
+                 "EngineRuntime::stop() must release the shortcut grabs before the host stops placement IPC");
         QVERIFY2(stop.indexOf(release, releaseAt + 1) < 0,
-                 "EngineRuntime::stop() releases the shortcuts twice; a second release after the bus name reopens "
+                 "EngineRuntime::stop() releases the shortcuts twice; a second release after IPC stops reopens "
                  "the race");
         QVERIFY2(stop.indexOf(closing, closingAt + 1) < 0, "EngineRuntime::stop() emits servicesClosing() twice");
     }
@@ -184,40 +182,34 @@ private Q_SLOTS:
         QVERIFY2(teardownAt < releaseAt,
                  "EngineRuntime::stop() must tear workspaces down while the shortcut Registry is still alive");
         QVERIFY2(teardownAt < closingAt,
-                 "EngineRuntime::stop() must tear workspaces down before the host releases the bus name");
+                 "EngineRuntime::stop() must tear workspaces down before the host stops placement IPC");
         QVERIFY2(stop.indexOf(teardown, teardownAt + 1) < 0,
                  "EngineRuntime::stop() tears workspaces down twice; a second teardown after the release finds no "
                  "Registry");
     }
 
-    void daemonReleasesTheBusNameOnlyWhenTheServicesClose()
+    void daemonStopsIpcWhenTheServicesCloseAndHasNoPlacementDBusHost()
     {
         const QString source = readSource(QStringLiteral("/plasmazones/src/daemon.cpp"));
-        QVERIFY2(!source.isEmpty(), "could not read daemon/daemon.cpp");
+        QVERIFY2(!source.isEmpty(), "could not read plasmazones/src/daemon.cpp");
 
-        const QString withdraw = functionBody(source, QStringLiteral("void Daemon::withdrawFromBus()"));
-        QVERIFY2(!withdraw.isEmpty(), "Daemon::withdrawFromBus() not found in daemon.cpp");
-        QVERIFY2(withdraw.contains(QStringLiteral("unregisterFromBus(")),
-                 "Daemon::withdrawFromBus() no longer releases the bus name through PlacementDBusHost");
+        const QString withdraw = functionBody(source, QStringLiteral("void Daemon::withdrawFromIpc()"));
+        QVERIFY2(!withdraw.isEmpty(), "Daemon::withdrawFromIpc() not found in daemon.cpp");
+        QVERIFY2(withdraw.contains(QStringLiteral("m_ipcServer->stop()")),
+                 "Daemon::withdrawFromIpc() no longer stops m_ipcServer");
 
-        // Released anywhere else, the name could go before the runtime's
-        // shortcut release. Only withdrawFromBus may release it (and
-        // PlacementDBusHost::registerOnBus cleans up its own failure path).
-        const QString stop = functionBody(source, QStringLiteral("void Daemon::stop()"));
-        QVERIFY2(!stop.isEmpty(), "Daemon::stop() not found in daemon.cpp");
-        QVERIFY2(!stop.contains(QStringLiteral("unregisterFromBus("))
-                     && !stop.contains(QStringLiteral("unregisterService(")),
-                 "Daemon::stop() must leave the bus name to withdrawFromBus, which runs after the shortcut release");
-        QVERIFY2(source.count(QStringLiteral("unregisterFromBus(")) == 1
+        QVERIFY2(!source.contains(QStringLiteral("PlacementDBusHost")),
+                 "daemon.cpp must not construct or hold PlacementDBusHost");
+        QVERIFY2(!source.contains(QStringLiteral("registerService("))
                      && !source.contains(QStringLiteral("unregisterService(")),
-                 "daemon.cpp releases the bus name somewhere other than withdrawFromBus");
+                 "daemon.cpp must not register or unregister the retired placement D-Bus service");
 
-        // Queued, the handler would run after stop() returned, and the name
-        // would outlive the teardown it is supposed to precede.
+        // Queued, the handler would run after stop() returned, and the IPC
+        // sockets would outlive the teardown they are supposed to precede.
         static const QRegularExpression wiring(QStringLiteral(
-            R"(connect\(\s*m_runtime\.get\(\),\s*&EngineRuntime::servicesClosing,\s*this,\s*&Daemon::withdrawFromBus,\s*Qt::DirectConnection\s*\))"));
+            R"(connect\(\s*m_runtime\.get\(\),\s*&EngineRuntime::servicesClosing,\s*this,\s*&Daemon::withdrawFromIpc,\s*Qt::DirectConnection\s*\))"));
         QVERIFY2(wiring.match(source).hasMatch(),
-                 "Daemon no longer connects servicesClosing to withdrawFromBus with Qt::DirectConnection");
+                 "Daemon no longer connects servicesClosing to withdrawFromIpc with Qt::DirectConnection");
     }
 
     // The daemon renders through Vulkan only. createAndRegisterVulkanInstance()
@@ -275,19 +267,14 @@ private Q_SLOTS:
         }
     }
 
-    // D-Bus activation for org.phosphor_works.Placement delegates to
-    // plasmazones.service. Every systemd unit definition sets
-    // AssertEnvironment=XDG_CURRENT_DESKTOP=KDE in its unit section so non-KDE
-    // sessions never spawn plasmazonesd. AssertEnvironment= lets dbus-broker
-    // fail activation immediately instead of timing out on a Condition*= no-op.
-    void dbusActivationIsGatedToKdeSessions()
+    // org.phosphor_works.Placement.service is retired. Every systemd unit
+    // definition sets AssertEnvironment=XDG_CURRENT_DESKTOP=KDE in its unit
+    // section so non-KDE sessions never spawn plasmazonesd.
+    void systemdUnitIsGatedToKdeSessions()
     {
-        const QString dbusService =
-            readSource(QStringLiteral("/plasmazones/data/org.phosphor_works.Placement.service.in"));
-        QVERIFY2(!dbusService.isEmpty(), "could not read org.phosphor_works.Placement.service.in");
-        QVERIFY2(dbusService.contains(QRegularExpression(QStringLiteral(R"(^SystemdService=plasmazones\.service$)"),
-                                                         QRegularExpression::MultilineOption)),
-                 "org.phosphor_works.Placement.service.in must delegate to SystemdService=plasmazones.service");
+        QVERIFY2(
+            !QFile::exists(QStringLiteral(P_SOURCE_DIR "/plasmazones/data/org.phosphor_works.Placement.service.in")),
+            "retired org.phosphor_works.Placement.service.in must not exist");
 
         struct UnitSpec
         {
@@ -316,7 +303,7 @@ private Q_SLOTS:
             QVERIFY2(!unit.contains(QRegularExpression(QStringLiteral(R"(^\s*ConditionEnvironment\s*=)"),
                                                        QRegularExpression::MultilineOption)),
                      qPrintable(QStringLiteral("%1: must use AssertEnvironment=, not ConditionEnvironment=, so "
-                                               "dbus-broker fails activation cleanly")
+                                               "non-KDE sessions report a clean assertion failure")
                                     .arg(spec.path)));
         }
     }
