@@ -228,11 +228,11 @@ private Q_SLOTS:
         QVERIFY2(f.stateOn(2)->isFloating(kWindow), "the float state crosses with the window");
     }
 
-    // The float a window carries into a new desktop is read from EVERY
-    // context it holds, not from the primary: with no membership yet in the
-    // desktop being entered, the primary falls back to the first-adopted
-    // desktop, which is not the one the user floated it on.
-    void adoptionReadsTheFloatFromAnyHeldContext()
+    // Each desktop has its own float. A window with a tile on one desktop
+    // gets a tile on a desktop that is new to it, also when it floats on the
+    // desktop that showed last. The test above has the other case: the window
+    // floats on each desktop, so it floats on the new one.
+    void aFloatOnOneDesktopDoesNotCrossToANewOne()
     {
         Fixture f;
         f.open(1, {kOther, kWindow});
@@ -245,7 +245,9 @@ private Q_SLOTS:
 
         f.switchAndReconcile(3, sticky());
         QVERIFY(f.stateOn(3)->containsWindow(kWindow));
-        QVERIFY2(f.stateOn(3)->isFloating(kWindow), "the float the user last saw is the one that crosses");
+        QVERIFY2(!f.stateOn(3)->isFloating(kWindow), "a window with a tile gets a tile on a new desktop");
+        QVERIFY(f.stateOn(2)->isFloating(kWindow));
+        QVERIFY(!f.stateOn(1)->isFloating(kWindow));
     }
 
     // The minimize-suspension shape: floated on the desktop it was on, the

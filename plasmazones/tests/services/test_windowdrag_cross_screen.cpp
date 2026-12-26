@@ -782,9 +782,8 @@ private Q_SLOTS:
     // reaches endDrag with no tick at all, however far it moved. The drop
     // runs a begin and cancel the tick never did, so the tile goes back to
     // its slot and the engine re-emits its rect: nothing else does, since
-    // the engines leave a window alone when its drag mark clears. A flick
-    // onto another screen floats where it lands.
-    void activeDrag_reorderFlickWithNoTickReturnsTheTileOrFloatsOffScreen()
+    // the engines leave a window alone when its drag mark clears.
+    void activeDrag_reorderFlickWithNoTickReturnsTheTile()
     {
         Fixture f;
         f.tileTheOtherScreen();
@@ -799,11 +798,33 @@ private Q_SLOTS:
         QCOMPARE(flick.action, PhosphorProtocol::DragOutcome::NoOp);
         QVERIFY(!f.tiling->hasDragInsertPreview());
         QVERIFY2(tiledEmissionsCarryGeometryFor(tiled, w), "the flicked tile's slot rect must be re-emitted");
+    }
+    void activeDrag_reorderFlickToAnotherScreenEndsAsASlowDrag_data()
+    {
+        QTest::addColumn<bool>("isSlow");
+        QTest::newRow("with a tick there") << true;
+        QTest::newRow("without a tick") << false;
+    }
+    void activeDrag_reorderFlickToAnotherScreenEndsAsASlowDrag()
+    {
+        QFETCH(const bool, isSlow);
+        Fixture f;
+        f.tileTheOtherScreen();
+        f.tileThreeOnTheOtherScreen();
+        f.settings.setAutotileDragBehavior(AutotileDragBehavior::Reorder);
+        const QString w = QStringLiteral("t|B");
+        QVERIFY2(f.tiling->isWindowTiled(w), "precondition: the window is a tile");
 
         f.adaptor->beginDrag(w, f.otherGeometry.x() + 640, 0, 640, 1080, f.other, 0);
+        if (isSlow) {
+            f.adaptor->updateDragCursor(w, f.inFirst().x(), f.inFirst().y(), 0, 0);
+        }
         const PhosphorProtocol::DragOutcome away = f.adaptor->endDrag(w, f.inFirst().x(), f.inFirst().y(), 0, 0, false);
-        QCOMPARE(away.action, PhosphorProtocol::DragOutcome::ApplyFloat);
+
+        QCOMPARE(away.action, PhosphorProtocol::DragOutcome::NoOp);
         QVERIFY(!f.tiling->hasDragInsertPreview());
+        QVERIFY2(!f.tiling->isWindowTracked(w), "the tile left its screen");
+        QCOMPARE(f.tiling->tiledWindowOrder(f.other), QStringList({QStringLiteral("t|A"), QStringLiteral("t|C")}));
     }
 
     // The same no-tick drop on a strip, scrolling's always re-insert being

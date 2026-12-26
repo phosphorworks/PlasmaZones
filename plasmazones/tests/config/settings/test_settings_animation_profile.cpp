@@ -191,10 +191,10 @@ private Q_SLOTS:
         QCOMPARE(reloaded.animationStaggerInterval(), 42);
     }
 
-    /// A malformed Profile blob on disk must not crash the loader; the
-    /// getters must fall back to library defaults. Pre-PR-344 review:
-    /// no test exercised the malformed path.
-    void testAnimationProfile_malformedBlobFallsBackToDefaults()
+    /// A malformed Profile blob on disk is a mistake in the file. It must not
+    /// crash the loader, and the getters give the project defaults, as for an
+    /// absent blob.
+    void testAnimationProfile_malformedBlobKeepsTheProjectDefaults()
     {
         IsolatedConfigGuard guard;
         {
@@ -207,20 +207,17 @@ private Q_SLOTS:
         }
 
         Settings settings;
-        // Effective* values kick in — library defaults per Profile.h.
-        QCOMPARE(settings.animationDuration(), qRound(PhosphorAnimation::Profile::DefaultDuration));
-        QCOMPARE(settings.animationMinDistance(), PhosphorAnimation::Profile::DefaultMinDistance);
-        QCOMPARE(settings.animationSequenceMode(), static_cast<int>(PhosphorAnimation::Profile::DefaultSequenceMode));
-        QCOMPARE(settings.animationStaggerInterval(), PhosphorAnimation::Profile::DefaultStaggerInterval);
+        QCOMPARE(settings.animationDuration(), ConfigDefaults::animationDuration());
+        QCOMPARE(settings.animationMinDistance(), ConfigDefaults::animationMinDistance());
+        QCOMPARE(settings.animationSequenceMode(), ConfigDefaults::animationSequenceMode());
+        QCOMPARE(settings.animationStaggerInterval(), ConfigDefaults::animationStaggerInterval());
     }
 
     /// An absent Profile blob on disk — the PhosphorConfig schema
     /// substitutes the PROJECT-wide default built by
     /// `ConfigDefaults::animationProfile()` (which composes per-field
     /// defaults like `animationDuration() == 320` into a pre-serialized
-    /// blob). Contrast with the malformed-blob path above, which falls
-    /// through to LIBRARY defaults from `Profile::DefaultDuration`
-    /// because the schema hand-off happens before the JSON parse gate.
+    /// blob).
     void testAnimationProfile_missingBlobUsesProjectDefault()
     {
         IsolatedConfigGuard guard;

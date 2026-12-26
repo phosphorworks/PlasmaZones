@@ -6,9 +6,10 @@
  * @brief End-to-end validation tests for the PhosphorConfig::Store schema
  *
  * The tests here seed the backing JSON config with deliberately-invalid or
- * out-of-range values, then construct a Settings object and verify that the
- * schema validator coerces the value on read. Covers:
- *  1. clampInt validator -- out-of-range int snaps to the violated clamp bound.
+ * out-of-range values, then construct a Settings object and verify what the
+ * read gives. A number outside its range in the file is a mistake: the value
+ * from before stays, which is the default at a start. Covers:
+ *  1. clampInt validator -- an out-of-range int keeps the default.
  *  2. canonicalThemeFallbackColor -- an invalid color string snaps to the
  *     empty theme-fallback sentinel (all four zone keys).
  *  3. Trigger list JSON parse -- invalid JSON drops back to the default,
@@ -111,16 +112,15 @@ private Q_SLOTS:
     // =========================================================================
 
     /**
-     * The clampInt validator wired into a stored int KeyDef must coerce a
-     * hand-written 999 into the schema max, so the reader sees the canonical
-     * clamped value instead of the raw invalid value.
+     * A hand-written 999 in a stored int KeyDef with a clampInt validator is a
+     * mistake, so the reader sees the default instead of the raw invalid value.
      *
      * Uses adjacentThreshold (Snapping.Gaps/AdjacentThreshold, clamp max 500).
      * The shared inner/outer gaps are no longer stored config keys (their global
      * default is rule-backed), so this exercises the validator on a key that is
      * still schema-backed.
      */
-    void testReadValidatedInt_outOfRange_clampsToMax()
+    void testReadValidatedInt_outOfRange_keepsTheDefault()
     {
         IsolatedConfigGuard guard;
 
@@ -133,15 +133,15 @@ private Q_SLOTS:
         }
 
         Settings settings;
-        QCOMPARE(settings.adjacentThreshold(), ConfigDefaults::adjacentThresholdMax());
+        QCOMPARE(settings.adjacentThreshold(), ConfigDefaults::adjacentThreshold());
     }
 
     /**
-     * Same clampInt contract on the decoration focus cross-fade duration
-     * (Windows/FocusFadeDuration): a hand-written out-of-range value snaps to
-     * the declared max rather than reaching the effect raw.
+     * The same on the decoration focus cross-fade duration
+     * (Windows/FocusFadeDuration): a hand-written out-of-range value keeps the
+     * default rather than reaching the effect raw.
      */
-    void testReadValidatedFocusFadeDuration_outOfRange_clampsToMax()
+    void testReadValidatedFocusFadeDuration_outOfRange_keepsTheDefault()
     {
         IsolatedConfigGuard guard;
 
@@ -154,16 +154,15 @@ private Q_SLOTS:
         }
 
         Settings settings;
-        QCOMPARE(settings.focusFadeDuration(), ConfigDefaults::focusFadeDurationMax());
+        QCOMPARE(settings.focusFadeDuration(), ConfigDefaults::focusFadeDuration());
     }
 
     /**
-     * The min side of the same clamp: a negative on-disk value snaps up to the
-     * declared minimum (0 = instant), so the effect never divides by a negative
-     * duration. Without this case a validator that only clamps the upper bound
-     * would pass the suite.
+     * The min side of the same range: a negative on-disk value keeps the
+     * default, so the effect never divides by a negative duration. Without this
+     * case a validator that only checks the upper bound would pass the suite.
      */
-    void testReadValidatedFocusFadeDuration_belowMin_clampsToMin()
+    void testReadValidatedFocusFadeDuration_belowMin_keepsTheDefault()
     {
         IsolatedConfigGuard guard;
 
@@ -176,19 +175,19 @@ private Q_SLOTS:
         }
 
         Settings settings;
-        QCOMPARE(settings.focusFadeDuration(), ConfigDefaults::focusFadeDurationMin());
+        QCOMPARE(settings.focusFadeDuration(), ConfigDefaults::focusFadeDuration());
     }
 
     /**
-     * Same clampInt contract on the decoration idle timeout
+     * The same on the decoration idle timeout
      * (Decorations.Performance/IdleTimeoutSec). This one is load-bearing rather
      * than cosmetic: the daemon feeds the value straight into an
-     * ext-idle-notify-v1 timeout as `value * 1000`, so an unclamped on-disk value
+     * ext-idle-notify-v1 timeout as `value * 1000`, so a raw on-disk value
      * would arm a nonsensical timer. A zero or negative timeout is dropped by the
      * idle service, silently disabling the pause; a value at or above ~2147484
      * would overflow the int multiply outright.
      */
-    void testReadValidatedDecorationIdleTimeout_outOfRange_clampsToMax()
+    void testReadValidatedDecorationIdleTimeout_outOfRange_keepsTheDefault()
     {
         IsolatedConfigGuard guard;
 
@@ -201,10 +200,10 @@ private Q_SLOTS:
         }
 
         Settings settings;
-        QCOMPARE(settings.decorationIdleTimeoutSec(), ConfigDefaults::decorationIdleTimeoutSecMax());
+        QCOMPARE(settings.decorationIdleTimeoutSec(), ConfigDefaults::decorationIdleTimeoutSec());
     }
 
-    void testReadValidatedDecorationIdleTimeout_belowMin_clampsToMin()
+    void testReadValidatedDecorationIdleTimeout_belowMin_keepsTheDefault()
     {
         IsolatedConfigGuard guard;
 
@@ -217,19 +216,18 @@ private Q_SLOTS:
         }
 
         Settings settings;
-        QCOMPARE(settings.decorationIdleTimeoutSec(), ConfigDefaults::decorationIdleTimeoutSecMin());
+        QCOMPARE(settings.decorationIdleTimeoutSec(), ConfigDefaults::decorationIdleTimeoutSec());
     }
 
     /**
-     * Same clampDouble contract on the blur-scale multiplier
+     * The same on the blur-scale multiplier
      * (Decorations.Performance/BlurScaleMultiplier). Load-bearing like the
      * timeout above: the effect multiplies this straight into its buffer-target
      * sizing, and the settings combo assumes the stored value is inside the
      * declared band. The default (1.0) is neither the min (0.25) nor the max
-     * (2.0), so both legs are unambiguous — a fall-back-to-default validator
-     * fails both.
+     * (2.0), so a validator that takes the nearest limit fails both legs.
      */
-    void testReadValidatedBlurScaleMultiplier_aboveMax_clampsToMax()
+    void testReadValidatedBlurScaleMultiplier_aboveMax_keepsTheDefault()
     {
         IsolatedConfigGuard guard;
 
@@ -242,10 +240,10 @@ private Q_SLOTS:
         }
 
         Settings settings;
-        QCOMPARE(settings.decorationBlurScaleMultiplier(), ConfigDefaults::decorationBlurScaleMultiplierMax());
+        QCOMPARE(settings.decorationBlurScaleMultiplier(), ConfigDefaults::decorationBlurScaleMultiplier());
     }
 
-    void testReadValidatedBlurScaleMultiplier_belowMin_clampsToMin()
+    void testReadValidatedBlurScaleMultiplier_belowMin_keepsTheDefault()
     {
         IsolatedConfigGuard guard;
 
@@ -258,7 +256,7 @@ private Q_SLOTS:
         }
 
         Settings settings;
-        QCOMPARE(settings.decorationBlurScaleMultiplier(), ConfigDefaults::decorationBlurScaleMultiplierMin());
+        QCOMPARE(settings.decorationBlurScaleMultiplier(), ConfigDefaults::decorationBlurScaleMultiplier());
     }
 
     /**
@@ -347,13 +345,12 @@ private Q_SLOTS:
     // modulation. windowTintStrength spans [0.0, 1.0]. windowOpacity spans
     // [windowOpacityMin, 1.0] with a nonzero min, because at zero every matched
     // window would be drawn invisible. windowOpacity defaults to its max and
-    // windowTintStrength to its min, so a clamp-to-bound and a
-    // fall-back-to-default are indistinguishable on one side. Testing the OTHER
-    // side of each proves the value snaps to the violated bound rather than the
-    // default.
+    // windowTintStrength to its min, so the nearest limit and the default are
+    // the same on one side. The OTHER side of each proves that the value keeps
+    // the default.
     // =========================================================================
 
-    void testReadValidatedWindowOpacity_belowMin_clampsToMin()
+    void testReadValidatedWindowOpacity_belowMin_keepsTheDefault()
     {
         IsolatedConfigGuard guard;
 
@@ -366,16 +363,15 @@ private Q_SLOTS:
         }
 
         Settings settings;
-        // The min is distinct from the 1.0 default, so a fall-back-to-default
-        // validator would fail this.
-        QCOMPARE(settings.windowOpacity(), ConfigDefaults::windowOpacityMin());
+        // The min is distinct from the 1.0 default, so a validator that takes
+        // the nearest limit would fail this.
+        QCOMPARE(settings.windowOpacity(), ConfigDefaults::windowOpacity());
     }
 
     /**
-     * Opacity zero is refused. The slot above compares against
-     * windowOpacityMin() and would stay green if that min dropped back to 0.0,
-     * so this one pins the absolute property instead: neither a stored 0.0 nor
-     * a 0.0 written through the setter ever reads back as an invisible window.
+     * Opacity zero is refused. Neither a stored 0.0 nor a 0.0 written through
+     * the setter ever reads back as an invisible window. The slot above would
+     * stay green if windowOpacityMin() dropped to 0.0.
      */
     void testWindowOpacity_zeroIsRefused()
     {
@@ -391,7 +387,7 @@ private Q_SLOTS:
 
         Settings settings;
         QVERIFY2(settings.windowOpacity() > 0.0, "a stored opacity of 0.0 read back as fully transparent");
-        QCOMPARE(settings.windowOpacity(), ConfigDefaults::windowOpacityMin());
+        QCOMPARE(settings.windowOpacity(), ConfigDefaults::windowOpacity());
 
         settings.setWindowOpacity(0.5);
         QCOMPARE(settings.windowOpacity(), 0.5);
@@ -400,7 +396,7 @@ private Q_SLOTS:
         QCOMPARE(settings.windowOpacity(), ConfigDefaults::windowOpacityMin());
     }
 
-    void testReadValidatedWindowOpacity_aboveMax_clampsToMax()
+    void testReadValidatedWindowOpacity_aboveMax_keepsTheDefault()
     {
         IsolatedConfigGuard guard;
 
@@ -413,10 +409,10 @@ private Q_SLOTS:
         }
 
         Settings settings;
-        QCOMPARE(settings.windowOpacity(), ConfigDefaults::windowOpacityMax());
+        QCOMPARE(settings.windowOpacity(), ConfigDefaults::windowOpacity());
     }
 
-    void testReadValidatedWindowTintStrength_aboveMax_clampsToMax()
+    void testReadValidatedWindowTintStrength_aboveMax_keepsTheDefault()
     {
         IsolatedConfigGuard guard;
 
@@ -430,10 +426,10 @@ private Q_SLOTS:
 
         Settings settings;
         // 1.0 (max) is distinct from the 0.0 default.
-        QCOMPARE(settings.windowTintStrength(), ConfigDefaults::windowTintStrengthMax());
+        QCOMPARE(settings.windowTintStrength(), ConfigDefaults::windowTintStrength());
     }
 
-    void testReadValidatedWindowTintStrength_belowMin_clampsToMin()
+    void testReadValidatedWindowTintStrength_belowMin_keepsTheDefault()
     {
         IsolatedConfigGuard guard;
 
@@ -446,13 +442,13 @@ private Q_SLOTS:
         }
 
         Settings settings;
-        QCOMPARE(settings.windowTintStrength(), ConfigDefaults::windowTintStrengthMin());
+        QCOMPARE(settings.windowTintStrength(), ConfigDefaults::windowTintStrength());
     }
 
     /**
      * Sanity baseline: a valid mid-range value round-trips untouched, so the
-     * clamp tests above aren't masking a validator that snaps everything to a
-     * bound.
+     * range tests above aren't masking a validator that gives everything the
+     * default.
      */
     void testReadValidatedWindowOpacityTint_validValue_preserved()
     {

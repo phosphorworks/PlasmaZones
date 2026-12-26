@@ -413,9 +413,10 @@ private Q_SLOTS:
     {
         m_engine->setCurrentDesktopForScreen(kScreen, 1);
         m_engine->setFloatingWithResidence(kWindow, kScreen);
-        PhosphorEngine::EngineSlot slot;
-        slot.zonesByDesktop.insert(2, {m_destination->zones().at(0)->id().toString()});
-        m_engine->seedPersistedDesktopZones(kWindow, slot, kScreen, 1, QString());
+        WindowPlacement record;
+        record.engines[WindowPlacement::snapEngineId()].zonesByDesktop.insert(
+            2, {m_destination->zones().at(0)->id().toString()});
+        m_engine->seedPersistedDesktopZones(kWindow, record, kScreen, 1);
         QVERIFY(m_engine->isWindowTracked(kWindow));
         QVERIFY(m_engine->isFloating(kWindow));
 

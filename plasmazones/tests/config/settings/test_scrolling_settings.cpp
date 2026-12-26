@@ -459,8 +459,9 @@ private Q_SLOTS:
 
         // ── the label font ──
         // The three style flags are plain bools with nothing to validate. The
-        // weight is a ranged key and it CLAMPS rather than snapping back — a
-        // hand-edited 9999 is a user asking for the boldest face, not junk.
+        // weight is a ranged key, and its validator CLAMPS rather than snapping
+        // back. That is for a write: a 9999 in the file is a mistake, so the
+        // read keeps the default.
         // The family is free-form (EMPTY means the system font, which no
         // closed set can express alongside an arbitrary installed family), but
         // it is canonicalized: trimmed, and snapped back to empty when it is
@@ -1687,11 +1688,10 @@ private Q_SLOTS:
         // A legal pair is left completely alone, both ways round.
         QTest::newRow("fixed-in-range") << ConfigDefaults::scrollingWidthKindFixed() << 640.0 << 640.0;
         QTest::newRow("proportion-in-range") << ConfigDefaults::scrollingWidthKindProportion() << 0.25 << 0.25;
-        // NO rows for "in-kind but out of RANGE". They would be vacuous: the
-        // schema's clampDouble(ProportionMin, FixedMax) validator runs on the READ
-        // path as well as the write (PhosphorConfig::Schema), so a hand-edited
-        // Fixed=50000 is already 10000 by the time the getter returns it and
-        // the normalizer sees an in-range value. reseedColumnWidthForKind's
+        // NO rows for "in-kind but out of RANGE". They would be vacuous: a
+        // hand-edited Fixed=50000 is out of the range of the schema
+        // (ProportionMin to FixedMax), so the read keeps the default and the
+        // normalizer never sees the value. reseedColumnWidthForKind's
         // clamp tail is therefore unreachable defense, not a live path, and a
         // row asserting the clamped result would pass with the tail replaced
         // by `return value;` — coverage the test does not have.

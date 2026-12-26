@@ -27,6 +27,15 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   after an edit of a rule. Desktop 0 is each desktop of the screen.
 - **`LayoutRegistry` tells whether a call is saved**: `deleteLayout`, `setLayoutHidden`, `setLayoutAutoAssign` and
   `setLayoutAspectRatioClass` return a boolean. Before, they returned nothing.
+- **A window with its own float on one desktop gets a tile on a new one** when it has a tile on another desktop. Before, it
+  floated there too. A window that floats on each of its desktops also floats on a new one.
+- **A wrong value in the settings file keeps the default** when the daemon starts, or the value from before while it runs.
+  Before, it took the nearest limit or the default, and the next save removed it. The entry stays in the file until you correct it or
+  change that setting. The settings of one screen and the splits of a screen do the same.
+- **A wrong rule in `rules.json` keeps its version from before**, or it does not count when the daemon starts with it.
+  Before, a rule lost only the wrong action, and a wrong "enabled" or priority became the default. The entry stays in
+  the file until you correct it. When the list of the rules itself is wrong, the rules from before stay, and no save
+  replaces the file.
 - **A build needs CMake 3.24**, not 3.23. Phosphor.Design asks for it.
 - **The overlays have the look of the design system**: the displays, the layout picker, the zone selector, Snap Assist
   and the shortcut list use Phosphor.Design. They follow the Plasma color scheme, and the zones keep the colors that
@@ -97,6 +106,21 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A window on several desktops gets its own zone or float back on each one after a restart**, and when tiling or
+  scrolling turns off. Before, one state counted for all desktops, so a float could end or show on another desktop.
+  PlasmaZones 3.7 still reads the new file, and a file of 3.7 loads as before.
+- **A window that is on a hidden desktop or in a hidden activity at a restart keeps its place there**. Before, it got a
+  zone or a float on the desktop in view.
+- **A window that floats on one desktop and has a tile or a zone on another gets its free position and size back** when
+  you go to the desktop where it floats. Before, it stayed at the place and size of the tile or zone.
+- **A tile that is minimized while its desktop gets another mode stays a tile**. Before, it floated when the desktop got
+  its earlier mode back.
+- **A quick drag to another screen has the same result as a slow one**. Before, the window floated or kept the size of
+  its tile when you released it before the screen reacted.
+- **A tile that you drop on a screen without tiling, outside each zone, gets its earlier size back**. Before, it kept the
+  size of the tile.
+- **Of two windows of one application on a scrolling screen, the one that you floated floats after a restart**. Before,
+  both could get a column.
 - **A dropped window goes to the zone where you release it**. Before, a quick drop could use an earlier position, and
   the window then did not snap or went to another zone.
 - **A window on several desktops keeps its place when one of them changes its mode**. Before, it lost its tile, its column

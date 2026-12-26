@@ -406,15 +406,15 @@ private Q_SLOTS:
     }
 
     // =========================================================================
-    // E9: Partial invalidation — 3-screen config with 1 invalid region
+    // E9: 3-screen config with 1 invalid region
     // =========================================================================
 
     /**
      * Save a 3-screen config where one screen has x > 1.0 (invalid region).
-     * On load, the invalid screen is dropped but the two valid screens survive
-     * because the loader requires >= 2 valid screens for a meaningful subdivision.
+     * This is a mistake in the file, and the split of a screen counts as a
+     * whole. At a start there is no split from before, so the screen has none.
      */
-    void testLoad_partialInvalidation_threeScreenConfig()
+    void testLoad_oneInvalidScreenRefusesTheSplit()
     {
         IsolatedConfigGuard guard;
 
@@ -451,28 +451,29 @@ private Q_SLOTS:
             backend->sync();
         }
 
-        // Load: invalid screen 1 is dropped, 2 valid screens remain (>= 2 threshold met)
         Settings settings;
-        PhosphorScreens::VirtualScreenConfig loaded = settings.virtualScreenConfig(physId);
-        QVERIFY2(!loaded.isEmpty(), "Config with 2 valid screens after invalidation must be kept");
-        QCOMPARE(loaded.screens.size(), 2);
-        QCOMPARE(loaded.screens[0].displayName, QStringLiteral("Left"));
-        QVERIFY(qAbs(loaded.screens[0].region.width() - 0.5) < 1e-6);
-        QCOMPARE(loaded.screens[1].displayName, QStringLiteral("Right"));
-        QVERIFY(qAbs(loaded.screens[1].region.x() - 0.5) < 1e-6);
-        QVERIFY(qAbs(loaded.screens[1].region.width() - 0.5) < 1e-6);
+        QVERIFY2(settings.virtualScreenConfig(physId).isEmpty(), "a split with a wrong part must not count");
     }
 
     // =========================================================================
-    // E9: Max count boundary — 11 screens capped to 10
+    // E9: Max count boundary — 10 screens count, 11 do not
     // =========================================================================
 
     /**
-     * Write a config with count=11 to the backend. The loader caps at 10 via
-     * qBound(0, count, 10), so only the first 10 screens are read.
+     * A screen can have 10 parts at most. A file with 11 has a mistake, so the
+     * split does not count.
      */
+    void testLoad_maxCountBoundary_data()
+    {
+        QTest::addColumn<int>("count");
+        QTest::addColumn<int>("loadedCount");
+        QTest::newRow("10 screens") << 10 << 10;
+        QTest::newRow("11 screens") << 11 << 0;
+    }
     void testLoad_maxCountBoundary()
     {
+        QFETCH(const int, count);
+        QFETCH(const int, loadedCount);
         IsolatedConfigGuard guard;
 
         const QString physId = QStringLiteral("test:max-count");
@@ -480,21 +481,12 @@ private Q_SLOTS:
         {
             auto backend = PlasmaZones::createDefaultConfigBackend();
             auto group = backend->group(ConfigDefaults::virtualScreenGroupPrefix() + physId);
-            group->writeInt(ConfigDefaults::virtualScreenCountKey(), 11);
+            group->writeInt(ConfigDefaults::virtualScreenCountKey(), count);
 
-            // Write 11 screens: first 10 cover the full width equally,
-            // the 11th overlaps and will be dropped by the count cap
-            for (int i = 0; i < 11; ++i) {
+            for (int i = 0; i < count; ++i) {
                 const QString p = QString::number(i) + QLatin1Char('/');
-                qreal x, w;
-                if (i < 10) {
-                    w = 1.0 / 10.0;
-                    x = i * w;
-                } else {
-                    // This screen will be dropped by the count cap
-                    w = 0.05;
-                    x = 0.95;
-                }
+                const qreal w = 1.0 / count;
+                const qreal x = i * w;
                 group->writeString(p + ConfigDefaults::virtualScreenNameKey(), QStringLiteral("Screen %1").arg(i + 1));
                 group->writeDouble(p + ConfigDefaults::virtualScreenXKey(), x);
                 group->writeDouble(p + ConfigDefaults::virtualScreenYKey(), 0.0);
@@ -507,9 +499,7 @@ private Q_SLOTS:
         }
 
         Settings settings;
-        PhosphorScreens::VirtualScreenConfig loaded = settings.virtualScreenConfig(physId);
-        QVERIFY2(!loaded.isEmpty(), "Config with capped count must still load");
-        QCOMPARE(loaded.screens.size(), 10);
+        QCOMPARE(settings.virtualScreenConfig(physId).screens.size(), loadedCount);
     }
 
     // =========================================================================
