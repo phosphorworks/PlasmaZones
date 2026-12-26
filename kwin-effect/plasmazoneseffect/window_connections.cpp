@@ -888,6 +888,17 @@ void PlasmaZonesEffect::setupWindowConnections(KWin::EffectWindow* w)
         if (!safeW || safeW->isDeleted()) {
             return;
         }
+        // Before the push: its answer can move the window. The frame of a
+        // maximized or fullscreen window does not tell where it stands.
+        const QString windowId = getWindowId(safeW.data());
+        const KWin::Window* const underlying = safeW->window();
+        const bool standsInFrame =
+            underlying && !underlying->isFullScreen() && underlying->maximizeMode() == KWin::MaximizeRestore;
+        if (standsInFrame && safeW->isMinimized()) {
+            m_framesOfMinimized.forgetIfLeft(windowId, safeW->frameGeometry());
+        } else if (standsInFrame) {
+            m_framesOfMinimized.follow(windowId, safeW->frameGeometry());
+        }
         pushWindowMetadata(safeW.data());
         // IsMinimized is a matchable rule field stamped live into the
         // per-window query, but the verdict caches key on (windowId, ruleSet

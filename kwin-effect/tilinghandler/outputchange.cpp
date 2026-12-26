@@ -786,6 +786,7 @@ bool TilingHandler::handleWindowOutputChanged(KWin::EffectWindow* w, ReAdd readd
                     // snapping to None DESKTOP-WIDE for its duration — a global
                     // rendering side effect sourced from a window nobody can
                     // see.
+                    m_effect->m_framesOfMinimized.forget(wid);
                     m_effect->applyWindowGeometry(safeW, geo, /*allowDuringDrag=*/false,
                                                   /*skipAnimation=*/safeW->isMinimized(),
                                                   PhosphorAnimation::ProfilePaths::WindowPlaceOut);

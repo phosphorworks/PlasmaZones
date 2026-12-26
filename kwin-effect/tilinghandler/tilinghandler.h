@@ -178,9 +178,9 @@ public:
     /// Drop @p windowId from the minimize-float set and cancel EITHER deferred edge — the minimize debounce and
     /// the unminimize commit — mirroring SnapHandler::removeMinimizeFloated, plus the qualifier-marks drop (snap
     /// has no MinimizeFloatMarks counterpart). Returns true if the window was tracked. Callers: the effect's
-    /// authoritative visible unfloat (slotWindowFloatingChanged, including its dual-hold repair) and snap's
-    /// cross-mode adoption of an autotile minimize-float. Close and untrack do not call it:
-    /// cleanupAutotileTracking makes the same drops itself.
+    /// authoritative visible unfloat (slotWindowFloatingChanged, including its dual-hold repair), the end of
+    /// a minimize (dispatchUnminimizeUnfloat) and snap's cross-mode adoption of an autotile minimize-float. Close and
+    /// untrack do not call it: cleanupAutotileTracking makes the same drops itself.
     bool removeMinimizeFloated(const QString& windowId);
 
     /// Whether this handler currently owns @p windowId's minimize-float

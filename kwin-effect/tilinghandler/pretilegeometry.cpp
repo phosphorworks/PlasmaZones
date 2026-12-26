@@ -571,6 +571,8 @@ void TilingHandler::noteFreeGeometryAfterGesture(KWin::EffectWindow* w, bool res
     }
     const QString windowId = m_effect->getWindowId(w);
     const QString screenId = m_effect->getWindowScreenId(w);
+    // Ends the refusal below for a window that the user moved from its old tile.
+    m_effect->m_framesOfMinimized.forgetIfLeft(windowId, w->frameGeometry());
     const QRectF free = m_effect->freeGeometryForCapture(w, QRectF(w->frameGeometry()));
     if (windowId.isEmpty() || screenId.isEmpty() || !free.isValid()) {
         return;

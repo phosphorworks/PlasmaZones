@@ -451,6 +451,14 @@ void SnapHandler::handleMinimizeChanged(KWin::EffectWindow* window, const QStrin
             }
 
             m_minimizeFloatedWindows.insert(windowId);
+            // A snapped window that is maximized or fullscreen has its zone below that.
+            QRectF zoneFrame = live->frameGeometry();
+            if (const KWin::Window* const kw = live->window(); kw && kw->maximizeMode() != KWin::MaximizeRestore) {
+                zoneFrame = kw->geometryRestore();
+            } else if (kw && kw->isFullScreen()) {
+                zoneFrame = kw->fullscreenGeometryRestore();
+            }
+            m_effect->m_framesOfMinimized.note(windowId, zoneFrame);
             m_restartSnapCandidates.remove(windowId);
             qCInfo(lcEffect) << "Snap: window minimized (after debounce), floating:" << windowId << "on" << screenId;
             if (m_effect->isDaemonReady("snap minimize float")) {
@@ -676,29 +684,25 @@ void SnapHandler::commitUnminimizeUnfloat(KWin::EffectWindow* window, const QStr
                 return;
             }
 
-            m_effect->placementTransport()->callAsync(
-                this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("queryWindowFloating"),
-                {windowId}, [this, windowId, requestGeneration](const TransportReply& stateReply) {
+            m_effect->queryUnfloatResult(
+                this, windowId, [this, windowId, requestGeneration](UnfloatDecisions::Result result) {
                     const auto current = m_unfloatInFlight.constFind(windowId);
                     if (current == m_unfloatInFlight.constEnd() || current.value() != requestGeneration) {
                         return;
                     }
-                    if (!stateReply.ok || stateReply.count() < 1) {
+                    if (result == UnfloatDecisions::Result::Refused) {
                         m_unfloatInFlight.remove(windowId);
                         m_minimizeFloatedWindows.insert(windowId);
                         scheduleUnminimizeUnfloatRetry(windowId);
                         return;
                     }
-                    if (stateReply.argAt<bool>(0)) {
-                        m_unfloatInFlight.remove(windowId);
-                        m_minimizeFloatedWindows.insert(windowId);
-                        scheduleUnminimizeUnfloatRetry(windowId);
+                    // The minimize is over. A record that stays would say that
+                    // a free frame is that of a zone.
+                    removeMinimizeFloated(windowId);
+                    if (result == UnfloatDecisions::Result::Kept) {
+                        qCInfo(lcEffect) << "Snap: the restored window stays floating:" << windowId;
                         return;
                     }
-                    m_unfloatInFlight.remove(windowId);
-                    m_minimizeFloatedWindows.remove(windowId);
-                    m_unfloatRetryAttempts.remove(windowId);
-                    m_unfloatExhaustedScreens.remove(windowId);
                     m_effect->slotWindowFloatingChanged(windowId, false, QString());
                 });
         });

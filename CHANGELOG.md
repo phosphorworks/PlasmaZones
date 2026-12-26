@@ -102,6 +102,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A window on several desktops keeps its place when one of them changes its mode**. Before, it lost its tile, its column
   or its float on the other desktops.
 - **Only you end a float that you made**. Before, the end of a minimize could end it, on this desktop or on another one.
+- **A window that you restore on a desktop where it floats remembers its free position again**. This applies to a window on
+  several desktops that you minimized on one where it has a zone or a tile.
 - **A window that you minimize while its screen shows another desktop keeps its place**. Before, the mode of the desktop in
   view could take the window over.
 - **The message tells why the mode of a desktop does not run**, such as "Tiling is off in the settings". Before, it said

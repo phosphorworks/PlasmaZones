@@ -147,6 +147,12 @@ QRectF PlasmaZonesEffect::freeGeometryForCapture(KWin::EffectWindow* w, const QR
         && m_windowedFullscreenWindows.contains(getWindowId(w))) {
         return QRectF();
     }
+    // The old tile or zone of a window that floats after a minimize. Only the rect
+    // that this function would return is tested: KWin takes the restore rects from
+    // the live frame, and a maximized frame can equal an old tile.
+    const auto isOldPlace = [this, w](const QRectF& rect) {
+        return !w->isDeleted() && m_framesOfMinimized.holds(getWindowId(w), rect);
+    };
     // Off-screen poison guard: the scrolling engine parks off-viewport
     // columns and hidden tabs ENTIRELY outside every screen rect, so a
     // capture that runs while the frame is parked (float toggle on a parked
@@ -182,18 +188,18 @@ QRectF PlasmaZonesEffect::freeGeometryForCapture(KWin::EffectWindow* w, const QR
         if (kw->maximizeMode() != KWin::MaximizeRestore) {
             const QRectF unmaximized(kw->geometryRestore());
             if (unmaximized.width() > 0 && unmaximized.height() > 0 && onAnyScreen(unmaximized)) {
-                return unmaximized;
+                return isOldPlace(unmaximized) ? QRectF() : unmaximized;
             }
         }
         const QRectF restore(kw->fullscreenGeometryRestore());
         if (restore.width() > 0 && restore.height() > 0 && onAnyScreen(restore)) {
-            return restore;
+            return isOldPlace(restore) ? QRectF() : restore;
         }
     } else if (kw->maximizeMode() != KWin::MaximizeRestore) {
         restoreBranchEntered = true;
         const QRectF restore(kw->geometryRestore());
         if (restore.width() > 0 && restore.height() > 0 && onAnyScreen(restore)) {
-            return restore;
+            return isOldPlace(restore) ? QRectF() : restore;
         }
     }
     // A maximized/fullscreen window whose restore rects were all rejected
@@ -202,7 +208,7 @@ QRectF PlasmaZonesEffect::freeGeometryForCapture(KWin::EffectWindow* w, const QR
     if (restoreBranchEntered) {
         return QRectF();
     }
-    if (!onAnyScreen(fallback)) {
+    if (!onAnyScreen(fallback) || isOldPlace(fallback)) {
         return QRectF();
     }
     return fallback;
@@ -211,6 +217,29 @@ QRectF PlasmaZonesEffect::freeGeometryForCapture(KWin::EffectWindow* w, const QR
 bool PlasmaZonesEffect::isWindowFloating(const QString& windowId) const
 {
     return m_navigationHandler->isWindowFloating(windowId);
+}
+
+void PlasmaZonesEffect::queryUnfloatResult(QObject* context, const QString& windowId,
+                                           std::function<void(UnfloatDecisions::Result)> onResult)
+{
+    m_placementTransport->callAsync(
+        context, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("queryWindowFloating"),
+        {windowId}, [this, context, windowId, onResult = std::move(onResult)](const TransportReply& reply) {
+            const auto isFloating = reply.ok && reply.count() >= 1 ? std::optional(reply.argAt<bool>(0)) : std::nullopt;
+            if (!isFloating.value_or(false)) {
+                onResult(UnfloatDecisions::resultOf(windowId, isFloating, std::nullopt));
+                return;
+            }
+            // This list leaves out each float that a minimize made.
+            m_placementTransport->callAsync(context, PhosphorProtocol::Service::Interface::WindowTracking,
+                                            QStringLiteral("getFloatingWindows"), {},
+                                            [windowId, isFloating, onResult](const TransportReply& listReply) {
+                                                const auto otherFloats = listReply.ok && listReply.count() >= 1
+                                                    ? std::optional(listReply.argAt<QStringList>(0))
+                                                    : std::nullopt;
+                                                onResult(UnfloatDecisions::resultOf(windowId, isFloating, otherFloats));
+                                            });
+        });
 }
 
 bool PlasmaZonesEffect::isWindowSnapped(const QString& windowId) const
