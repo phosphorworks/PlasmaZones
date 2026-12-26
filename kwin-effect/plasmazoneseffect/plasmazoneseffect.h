@@ -43,6 +43,7 @@
 #include "types.h"
 
 #include "compositor/iplacementtransport.h"
+#include <PhosphorPlacementIpc/IpcPlacementTransport.h>
 #include "pointer/pointerdecorationpass.h"
 #include "transitions/desktoptransitionmanager.h"
 #include "transitions/shadertransitionmanager.h"
@@ -1368,8 +1369,8 @@ public:
         return m_host.get();
     }
 
-    /// Access the asynchronous placement transport (D-Bus under KWin, in-process
-    /// in an embedded compositor).
+    /// Access the asynchronous placement transport (placement IPC under KWin,
+    /// in-process in an embedded compositor).
     IPlacementTransport* placementTransport() const
     {
         return m_placementTransport.get();
@@ -1443,7 +1444,8 @@ private:
     /// it until they are destroyed. Written only by writePlacement and the
     /// handlers' bookkeeping-only forgets (a closed window, a teardown).
     PlacementRecord m_placement;
-    std::unique_ptr<IPlacementTransport> m_placementTransport;
+    QString m_placementSocketPath;
+    std::unique_ptr<PhosphorPlacementIpc::IpcPlacementTransport> m_placementTransport;
     std::unique_ptr<KWinHost> m_host;
     std::unique_ptr<TilingHandler> m_tilingHandler;
     std::unique_ptr<SnapHandler> m_snapHandler;
@@ -3609,8 +3611,8 @@ private:
     bool m_sessionIdle = false;
 
     // Placement runtime communication goes through m_placementTransport.
-    // Under KWin, DBusPlacementTransport uses QDBusMessage::createMethodCall
-    // so the compositor thread never blocks on introspection.
+    // Under KWin, IpcPlacementTransport connects asynchronously over the
+    // placement IPC socket so the compositor thread never blocks.
 
     // Screen change debouncing and reapply handled by ScreenChangeHandler
 

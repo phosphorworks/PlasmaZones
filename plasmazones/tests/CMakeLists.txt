@@ -1747,6 +1747,15 @@ target_link_libraries(test_dmabuf_thumbnail_decisions PRIVATE Qt6::Test Qt6::Cor
 target_include_directories(test_dmabuf_thumbnail_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 add_test(NAME test_dmabuf_thumbnail_decisions COMMAND test_dmabuf_thumbnail_decisions)
 
+# KWin effect placement role socket path resolution (placementsocketpath.h):
+# honors PHOSPHOR_PLACEMENT_SOCKET, then KWin::waylandServer()->socketName(),
+# and falls back to roleSocketPath() only when no server socket name exists.
+add_executable(test_placement_socket_path ui/effect/test_placement_socket_path.cpp)
+target_link_libraries(test_placement_socket_path PRIVATE Qt6::Test Qt6::Core PhosphorIpc::PhosphorIpcCore
+                                                         PhosphorPlacementIpc::PhosphorPlacementIpc)
+target_include_directories(test_placement_socket_path PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
+add_test(NAME test_placement_socket_path COMMAND test_placement_socket_path)
+
 # The snap hold (snapholddecisions.h): a window in a zone whose client resizes
 # itself goes back in the zone, once per size, within a bound, and keeps a
 # minimum larger than the zone.
@@ -2601,6 +2610,7 @@ target_link_libraries(test_daemon_ipc_server PRIVATE
     pz_test_fake_screens
     Qt6::Test
     Qt6::Core
+    Qt6::DBus
     Qt6::Gui
     plasmazones_core
     PhosphorEngineRules::PhosphorEngineRules
@@ -2608,11 +2618,39 @@ target_link_libraries(test_daemon_ipc_server PRIVATE
     PhosphorIpc::PhosphorIpcCore
     PhosphorLayer::PhosphorLayer
     PhosphorPlacementIpc::PhosphorPlacementIpc
+    PhosphorPlacementIpcBridge::PhosphorPlacementIpcBridge
     PhosphorPlacementIpcHost::PhosphorPlacementIpcHost
+    PhosphorProtocol::PhosphorProtocol
     PhosphorRules::PhosphorRules
     PhosphorWorkspaces::PhosphorWorkspaces)
 add_dependencies(test_daemon_ipc_server plasmazonesctl)
 add_test(NAME test_daemon_ipc_server COMMAND test_daemon_ipc_server)
+
+# Hot-path compositor bridge IPC latency benchmark (IpcPlacementTransport ->
+# IpcRouter -> BridgeTarget -> EngineRuntime, including SCM_RIGHTS memfd pass).
+add_executable(bench_bridge_ipc daemon/bench_bridge_ipc.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.h)
+target_include_directories(bench_bridge_ipc PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
+target_link_libraries(bench_bridge_ipc PRIVATE
+    pz_test_fake_screens
+    Qt6::Test
+    Qt6::Core
+    Qt6::DBus
+    Qt6::Gui
+    plasmazones_core
+    PhosphorEngineRules::PhosphorEngineRules
+    PhosphorEngineRuntime::PhosphorEngineRuntime
+    PhosphorIpc::PhosphorIpcCore
+    PhosphorLayer::PhosphorLayer
+    PhosphorPlacementIpc::PhosphorPlacementIpc
+    PhosphorPlacementIpcBridge::PhosphorPlacementIpcBridge
+    PhosphorPlacementIpcHost::PhosphorPlacementIpcHost
+    PhosphorProtocol::PhosphorProtocol
+    PhosphorRules::PhosphorRules
+    PhosphorWorkspaces::PhosphorWorkspaces)
+add_test(NAME bench_bridge_ipc COMMAND bench_bridge_ipc)
+set_tests_properties(bench_bridge_ipc PROPERTIES LABELS "bench" TIMEOUT 900)
 
 # ─── ABOVE THIS LINE: ADD NEW TESTS ───
 # The shared sweep: a private-bus TEST_LAUNCHER and a per-target XDG sandbox

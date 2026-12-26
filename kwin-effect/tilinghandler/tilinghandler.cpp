@@ -509,7 +509,8 @@ bool TilingHandler::notifyWindowAdded(KWin::EffectWindow* w, bool knownFreeFloat
 
     bool minimizedOnly = false;
     if (!isEligibleForTilingNotify(w, &minimizedOnly)) {
-        if (knownFreeFloating && minimizedOnly && m_initialScreenQueryPending) {
+        if (knownFreeFloating && minimizedOnly
+            && (m_initialScreenQueryPending || !m_effect->m_daemonGate.serviceRegistered)) {
             m_pendingFreshWindows.insert(windowId);
         }
         return false;
@@ -520,14 +521,19 @@ bool TilingHandler::notifyWindowAdded(KWin::EffectWindow* w, bool knownFreeFloat
     }
 
     const QString screenId = m_effect->getWindowScreenId(w);
-    if (knownFreeFloating && m_initialScreenQueryPending && !m_managedScreens.contains(screenId)) {
+    const bool canAnnounceNow = m_managedScreens.contains(screenId) && m_effect->m_daemonGate.serviceRegistered;
+    if (knownFreeFloating && !canAnnounceNow
+        && (m_initialScreenQueryPending || !m_effect->m_daemonGate.serviceRegistered)) {
         // Retain spawn provenance until the initial screen query reveals
         // whether this window belongs in its follow-up batch.
         m_pendingFreshWindows.insert(windowId);
     }
 
-    // Only notify autotile daemon for windows on autotile screens
-    if (m_managedScreens.contains(screenId)) {
+    // Only notify autotile daemon for windows on autotile screens once the
+    // compositor bridge is registered (BridgeTarget refuses calls before
+    // registerBridge with AccessDenied). Any window opened while disconnected
+    // or awaiting registration is announced by onDaemonReady -> loadSettings.
+    if (canAnnounceNow) {
         const bool wasFresh = trackWithoutAnnounce(w, screenId, knownFreeFloating);
 
         const QSize minSize = declaredMinSize(w);
@@ -928,8 +934,8 @@ void TilingHandler::onWindowClosed(const QString& windowId, const QString& scree
     // a bit the effect genuinely still owes.
     m_maximizedToEdgesWindows.remove(windowId);
 
-    // Notify autotile daemon
-    if (m_managedScreens.contains(screenId)) {
+    // Notify autotile daemon only when the compositor bridge is registered.
+    if (m_managedScreens.contains(screenId) && m_effect->m_daemonGate.serviceRegistered) {
         m_effect->placementTransport()->callFireAndForget(m_effect, PhosphorProtocol::Service::Interface::Tiling,
                                                           QStringLiteral("windowClosed"), {windowId},
                                                           QStringLiteral("windowClosed"));
@@ -942,7 +948,7 @@ void TilingHandler::releaseWindowTracking(const QString& windowId, const QString
 {
     cleanupAutotileTracking(windowId, scope);
 
-    if (m_managedScreens.contains(screenId)) {
+    if (m_managedScreens.contains(screenId) && m_effect->m_daemonGate.serviceRegistered) {
         m_effect->placementTransport()->callFireAndForget(m_effect, PhosphorProtocol::Service::Interface::Tiling,
                                                           QStringLiteral("releaseWindowTracking"), {windowId},
                                                           QStringLiteral("releaseWindowTracking"));

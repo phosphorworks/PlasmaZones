@@ -22,6 +22,7 @@
 #include <effect/effecthandler.h>
 #include <core/output.h>
 #include <virtualdesktops.h>
+#include <wayland_server.h>
 #include <workspace.h>
 
 #include <PhosphorPaths/SuiteDirectories.h>
@@ -42,7 +43,9 @@
 #include "compositor/compositorclock.h"
 #include "handlers/dragtracker.h"
 #include "compositor/kwinhost.h"
-#include <PhosphorCompositor/DBusPlacementTransport.h>
+#include "compositor/placementsocketpath.h"
+#include <PhosphorPlacementIpc/IpcPlacementTransport.h>
+#include <PhosphorPlacementIpc/Names.h>
 #include "handlers/navigationhandler.h"
 #include "handlers/screenchangehandler.h"
 #include "handlers/snapassisthandler.h"
@@ -54,12 +57,25 @@
 
 namespace PlasmaZones {
 
+namespace {
+
+QString resolveKWinPlacementSocketPath()
+{
+    const QString serverSocket = KWin::waylandServer() ? KWin::waylandServer()->socketName() : QString();
+    return PlacementSocketPath::resolveEffectPlacementSocketPath(qEnvironmentVariable("PHOSPHOR_PLACEMENT_SOCKET"),
+                                                                 serverSocket, qEnvironmentVariable("XDG_RUNTIME_DIR"),
+                                                                 PhosphorPlacementIpc::roleSocketPath());
+}
+
+} // namespace
+
 // `lcEffect` is defined in plasmazoneseffect.cpp via Q_LOGGING_CATEGORY. Re-declare
 // here so this TU can log under the same category without re-defining storage.
 
 PlasmaZonesEffect::PlasmaZonesEffect()
     : OffscreenEffect()
-    , m_placementTransport(std::make_unique<PhosphorCompositor::DBusPlacementTransport>(this))
+    , m_placementSocketPath(resolveKWinPlacementSocketPath())
+    , m_placementTransport(std::make_unique<PhosphorPlacementIpc::IpcPlacementTransport>(m_placementSocketPath, this))
     , m_host(std::make_unique<KWinHost>(*this))
     , m_tilingHandler(std::make_unique<TilingHandler>(this))
     , m_snapHandler(std::make_unique<SnapHandler>(this))
@@ -181,6 +197,16 @@ PlasmaZonesEffect::PlasmaZonesEffect()
     // change must refresh them even when the daemon's accent colors are pinned.
     if (auto* app = QCoreApplication::instance()) {
         app->installEventFilter(this);
+    }
+
+    // Start the placement IPC transport last, after every signal subscription,
+    // window connection, cursor output seed, and input filter is wired.
+    // IpcPlacementTransport emits connected() followed by LayoutRegistry.daemonReady
+    // as soon as the host socket is reachable.
+    if (m_placementSocketPath.isEmpty()) {
+        qCWarning(lcEffect) << "Placement IPC socket path is empty. Skipping transport start";
+    } else if (m_placementTransport) {
+        m_placementTransport->start();
     }
 }
 
@@ -564,6 +590,13 @@ PlasmaZonesEffect::~PlasmaZonesEffect()
         }
         for (auto* w : activeWindows) {
             endShaderTransition(w);
+        }
+        // Sever and stop the placement IPC transport before draining posted
+        // MetaCalls for `this` so no late connected/disconnected signal or
+        // reply runs against half-destroyed effect state.
+        if (m_placementTransport) {
+            disconnect(m_placementTransport.get(), nullptr, this, nullptr);
+            m_placementTransport->stop();
         }
         // endShaderTransition queues each window's `unrefWindow` via
         // QMetaObject::invokeMethod(this, ..., Qt::QueuedConnection) to

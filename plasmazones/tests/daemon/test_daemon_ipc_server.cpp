@@ -8,11 +8,19 @@
 
 #include <PhosphorEngineRules/MatchFields.h>
 #include <PhosphorEngineRules/Registration.h>
+#include <PhosphorEngineRuntime/DmabufThumbnail.h>
 #include <PhosphorEngineRuntime/EngineRuntime.h>
+#include <PhosphorEngineRuntime/ISurfacePresentationHost.h>
 #include <PhosphorIpc/IpcClient.h>
 #include <PhosphorIpc/IpcProtocol.h>
+#include <PhosphorIpc/UniqueFd.h>
 #include <PhosphorLayer/ILayerShellTransport.h>
+#include <PhosphorPlacementIpc/IpcPlacementTransport.h>
 #include <PhosphorPlacementIpc/Names.h>
+#include <PhosphorProtocol/BridgeMarshalling.h>
+#include <PhosphorProtocol/BridgeTypes.h>
+#include <PhosphorProtocol/Registration.h>
+#include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorRules/FieldRegistry.h>
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorWorkspaces/IActivityBackend.h>
@@ -20,6 +28,7 @@
 
 #include <QByteArray>
 #include <QCoreApplication>
+#include <QDBusUnixFileDescriptor>
 #include <QDir>
 #include <QEvent>
 #include <QEventLoop>
@@ -38,6 +47,7 @@
 #include <QPromise>
 #include <QRect>
 #include <QScopeGuard>
+#include <QSignalSpy>
 #include <QString>
 #include <QStringList>
 #include <QTemporaryDir>
@@ -48,6 +58,9 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <sys/un.h>
 #include <unistd.h>
 #include <utility>
 
@@ -212,6 +225,88 @@ public:
     }
 };
 
+} // namespace
+
+namespace DaemonIpcServerTestDetail {
+
+struct CapturedDmabuf
+{
+    int count = 0;
+    QString handle;
+    PhosphorEngineRuntime::DmabufThumbnailDesc desc;
+    ino_t fdInode = 0;
+    ino_t fenceInode = 0;
+};
+
+class RecordingPresentationHost final : public PhosphorEngineRuntime::ISurfacePresentationHost
+{
+public:
+    explicit RecordingPresentationHost(CapturedDmabuf* sink)
+        : m_sink(sink)
+    {
+    }
+
+    RenderBackend renderBackend() const override
+    {
+        return {};
+    }
+
+    void configureQmlEngine(QQmlEngine&) override
+    {
+    }
+
+    bool thumbnailImportReady() override
+    {
+        return true;
+    }
+
+    bool importThumbnail(const QString& handle, const PhosphorEngineRuntime::DmabufThumbnailDesc& desc,
+                         RevealThumbnail) override
+    {
+        const auto inodeOf = [](int fd) -> ino_t {
+            struct stat st{};
+            return fd >= 0 && ::fstat(fd, &st) == 0 ? st.st_ino : 0;
+        };
+        if (m_sink) {
+            m_sink->count += 1;
+            m_sink->handle = handle;
+            m_sink->desc = desc;
+            m_sink->fdInode = inodeOf(desc.fd);
+            m_sink->fenceInode = inodeOf(desc.fenceFd);
+        }
+        return true;
+    }
+
+    QString thumbnailUrlFor(const QString&) const override
+    {
+        return {};
+    }
+
+    void clearThumbnails() override
+    {
+    }
+
+private:
+    CapturedDmabuf* m_sink = nullptr;
+};
+
+} // namespace DaemonIpcServerTestDetail
+
+namespace {
+
+class BridgeReadyReceiver final : public QObject
+{
+    Q_OBJECT
+public:
+    int readyCount = 0;
+
+public Q_SLOTS:
+    void onDaemonReady()
+    {
+        ++readyCount;
+    }
+};
+
 struct ProcessResult
 {
     bool started = false;
@@ -332,11 +427,15 @@ private:
     std::unique_ptr<QTemporaryDir> m_xdgDir;
     std::unique_ptr<QTemporaryDir> m_socketDir;
     std::unique_ptr<EngineRuntime> m_runtime;
+    DaemonIpcServerTestDetail::CapturedDmabuf m_capturedDmabuf;
 
     bool startTestRuntime()
     {
+        m_capturedDmabuf = {};
         EngineRuntime::Platform platform;
         platform.layerShell = std::make_unique<StubLayerShellTransport>();
+        platform.presentation =
+            std::make_unique<DaemonIpcServerTestDetail::RecordingPresentationHost>(&m_capturedDmabuf);
         auto screens = std::make_unique<FakePhysicalScreenSource>();
         screens->addScreen(kScreenName, QRect(0, 0, 2560, 1440), kScreenId);
         platform.physicalScreens = std::move(screens);
@@ -397,6 +496,16 @@ private Q_SLOTS:
         // Keep the socket directory short so Unix socket paths stay within sun_path limits.
         m_socketDir = std::make_unique<QTemporaryDir>(QDir::tempPath() + QStringLiteral("/pzd-ipc-XXXXXX"));
         QVERIFY(m_socketDir->isValid());
+
+        // Isolate XDG_RUNTIME_DIR alongside XDG_*_HOME so default socket helpers
+        // never reach into the developer's live runtime directory.
+        const QByteArray runtimeVar("XDG_RUNTIME_DIR");
+        const std::optional<QByteArray> previousRuntime = qEnvironmentVariableIsSet(runtimeVar.constData())
+            ? std::optional<QByteArray>(qgetenv(runtimeVar.constData()))
+            : std::nullopt;
+        m_savedXdgEnv.append(SavedEnvVar{runtimeVar, previousRuntime});
+        qputenv(runtimeVar.constData(), m_socketDir->path().toUtf8());
+
         QVERIFY(startTestRuntime());
     }
 
@@ -1224,6 +1333,434 @@ private Q_SLOTS:
             QVERIFY(drainEventLoop());
 
             QCOMPARE(quitCalls, 0);
+        }
+    }
+
+    void bridgeEnforcesCompositorCheckAndRegistrationOrder()
+    {
+        namespace Interface = PhosphorProtocol::Service::Interface;
+        using PhosphorCompositor::TransportReply;
+        using PhosphorPlacementIpc::IpcPlacementTransport;
+
+        const auto ask = [](IpcPlacementTransport& transport, const QString& iface, const QString& method,
+                            const QVariantList& args) -> std::optional<TransportReply> {
+            std::optional<TransportReply> result;
+            QObject guard;
+            transport.callAsync(&guard, iface, method, args, [&result](const TransportReply& reply) {
+                result = reply;
+            });
+            if (!QTest::qWaitFor([&result]() {
+                    return result.has_value();
+                })) {
+                return std::nullopt;
+            }
+            return result;
+        };
+
+        // 1. Non-compositor PID is rejected on registerBridge (REJECTED) and on bridge.call (AccessDenied).
+        {
+            DaemonIpcServer::Options options;
+            options.roleSocketPath = m_socketDir->filePath(QStringLiteral("bridge-deny-role.sock"));
+            options.appSocketPath = m_socketDir->filePath(QStringLiteral("bridge-deny-app.sock"));
+            options.descriptorSocketPath = m_socketDir->filePath(QStringLiteral("bridge-deny-fd.sock"));
+            options.isCompositor = [](qint64) {
+                return false;
+            };
+
+            DaemonIpcServer server(options);
+            QSignalSpy registeredSpy(&server, &DaemonIpcServer::compositorBridgeRegistered);
+            QVERIFY(server.start(m_runtime.get()));
+            QVERIFY(!server.compositorBridge().registered);
+
+            IpcPlacementTransport transport(options.roleSocketPath);
+            int connectedCount = 0;
+            BridgeReadyReceiver receiver;
+            connect(&transport, &IpcPlacementTransport::connected, &receiver, [&connectedCount]() {
+                ++connectedCount;
+            });
+            QVERIFY(transport.connectSignal(QString(Interface::LayoutRegistry), QStringLiteral("daemonReady"),
+                                            &receiver, SLOT(onDaemonReady())));
+            transport.start();
+            QTRY_COMPARE(connectedCount, 1);
+            QTRY_COMPARE(receiver.readyCount, 1);
+
+            const auto regReply = ask(transport, QString(Interface::CompositorBridge), QStringLiteral("registerBridge"),
+                                      {QStringLiteral("kwin"), QString::number(PhosphorProtocol::Service::ApiVersion),
+                                       QStringList{QStringLiteral("borderless")}});
+            QVERIFY(regReply.has_value());
+            QVERIFY(regReply->ok);
+            const auto regResult = regReply->argAt<PhosphorProtocol::BridgeRegistrationResult>(0);
+            QCOMPARE(regResult.sessionId, QStringLiteral("REJECTED"));
+            QVERIFY(!m_runtime->hasCompositor());
+            QVERIFY(!server.compositorBridge().registered);
+            QCOMPARE(registeredSpy.count(), 0);
+
+            const auto deniedCall = ask(transport, QString(Interface::WindowTracking),
+                                        QStringLiteral("setFrameGeometry"), {QStringLiteral("w|1"), 0, 0, 800, 600});
+            QVERIFY(deniedCall.has_value());
+            QVERIFY(!deniedCall->ok);
+            QCOMPARE(deniedCall->errorName, QStringLiteral("org.freedesktop.DBus.Error.AccessDenied"));
+
+            transport.stop();
+            server.stop();
+        }
+
+        // 2. Compositor PID is accepted: calls before registerBridge fail with AccessDenied,
+        // and calls after registerBridge succeed (including while the session is locked).
+        {
+            const qint64 selfPid = QCoreApplication::applicationPid();
+            DaemonIpcServer::Options options;
+            options.roleSocketPath = m_socketDir->filePath(QStringLiteral("bridge-ok-role.sock"));
+            options.appSocketPath = m_socketDir->filePath(QStringLiteral("bridge-ok-app.sock"));
+            options.descriptorSocketPath = m_socketDir->filePath(QStringLiteral("bridge-ok-fd.sock"));
+            options.initialLocked = true;
+            options.isCompositor = [selfPid](qint64 pid) {
+                return pid == selfPid;
+            };
+
+            DaemonIpcServer server(options);
+            QSignalSpy registeredSpy(&server, &DaemonIpcServer::compositorBridgeRegistered);
+            QSignalSpy disconnectedSpy(&server, &DaemonIpcServer::compositorBridgeDisconnected);
+            QVERIFY(server.start(m_runtime.get()));
+            QCOMPARE(server.descriptorSocketPath(), options.descriptorSocketPath);
+            QVERIFY(!server.compositorBridge().registered);
+
+            IpcPlacementTransport transport(options.roleSocketPath);
+            int connectedCount = 0;
+            BridgeReadyReceiver receiver;
+            connect(&transport, &IpcPlacementTransport::connected, &receiver, [&connectedCount]() {
+                ++connectedCount;
+            });
+            QVERIFY(transport.connectSignal(QString(Interface::LayoutRegistry), QStringLiteral("daemonReady"),
+                                            &receiver, SLOT(onDaemonReady())));
+            transport.start();
+            QTRY_COMPARE(connectedCount, 1);
+            QTRY_COMPARE(receiver.readyCount, 1);
+
+            // Any bridge call ahead of registerBridge is refused with AccessDenied.
+            std::optional<TransportReply> preRegProp;
+            {
+                QObject guard;
+                transport.getPropertyAsync(&guard, QString(Interface::Tiling), QStringLiteral("managedScreens"),
+                                           [&preRegProp](const TransportReply& reply) {
+                                               preRegProp = reply;
+                                           });
+                QTRY_VERIFY(preRegProp.has_value());
+            }
+            QVERIFY(!preRegProp->ok);
+            QCOMPARE(preRegProp->errorName, QStringLiteral("org.freedesktop.DBus.Error.AccessDenied"));
+
+            // Register bridge, then verify subsequent property and method calls succeed.
+            const auto regReply = ask(transport, QString(Interface::CompositorBridge), QStringLiteral("registerBridge"),
+                                      {QStringLiteral("kwin"), QString::number(PhosphorProtocol::Service::ApiVersion),
+                                       QStringList{QStringLiteral("borderless"), QStringLiteral("animation")}});
+            QVERIFY(regReply.has_value());
+            QVERIFY2(regReply->ok, qPrintable(regReply->errorMessage));
+            const auto regResult = regReply->argAt<PhosphorProtocol::BridgeRegistrationResult>(0);
+            QVERIFY(!regResult.sessionId.isEmpty());
+            QVERIFY(regResult.sessionId != QLatin1String("REJECTED"));
+            QVERIFY(m_runtime->hasCompositor());
+
+            const QString expectedVersion = QString::number(PhosphorProtocol::Service::ApiVersion);
+            const QStringList expectedCapabilities{QStringLiteral("borderless"), QStringLiteral("animation")};
+            QCOMPARE(registeredSpy.count(), 1);
+            QCOMPARE(registeredSpy.at(0).at(0).toString(), QStringLiteral("kwin"));
+            QCOMPARE(registeredSpy.at(0).at(1).toString(), expectedVersion);
+            QCOMPARE(registeredSpy.at(0).at(2).toStringList(), expectedCapabilities);
+            const PhosphorPlacementIpc::CompositorBridgeInfo bridgeInfo = server.compositorBridge();
+            QVERIFY(bridgeInfo.registered);
+            QCOMPARE(bridgeInfo.name, QStringLiteral("kwin"));
+            QCOMPARE(bridgeInfo.version, expectedVersion);
+            QCOMPARE(bridgeInfo.capabilities, expectedCapabilities);
+
+            std::optional<TransportReply> postRegProp;
+            {
+                QObject guard;
+                transport.getPropertyAsync(&guard, QString(Interface::Tiling), QStringLiteral("managedScreens"),
+                                           [&postRegProp](const TransportReply& reply) {
+                                               postRegProp = reply;
+                                           });
+                QTRY_VERIFY(postRegProp.has_value());
+            }
+            QVERIFY2(postRegProp->ok, qPrintable(postRegProp->errorMessage));
+
+            const auto geoReply = ask(transport, QString(Interface::WindowTracking), QStringLiteral("setFrameGeometry"),
+                                      {QStringLiteral("app|1"), 10, 20, 800, 600});
+            QVERIFY(geoReply.has_value());
+            QVERIFY2(geoReply->ok, qPrintable(geoReply->errorMessage));
+
+            // Disconnecting the bridge updates EngineRuntime::hasCompositor() and emits disconnected.
+            transport.stop();
+            QTRY_VERIFY(!m_runtime->hasCompositor());
+            QTRY_COMPARE(disconnectedSpy.count(), 1);
+            QVERIFY(!server.compositorBridge().registered);
+
+            server.stop();
+        }
+    }
+
+    void bridgeTransfersDmabufDescriptorsAndCleansUpSocket()
+    {
+        namespace Interface = PhosphorProtocol::Service::Interface;
+        using PhosphorCompositor::TransportReply;
+        using PhosphorIpc::UniqueFd;
+        using PhosphorPlacementIpc::IpcPlacementTransport;
+
+        const qint64 selfPid = QCoreApplication::applicationPid();
+        DaemonIpcServer::Options options;
+        options.roleSocketPath = m_socketDir->filePath(QStringLiteral("dmabuf-role.sock"));
+        options.appSocketPath = m_socketDir->filePath(QStringLiteral("dmabuf-app.sock"));
+        options.descriptorSocketPath = m_socketDir->filePath(QStringLiteral("nested-fd/fd.sock"));
+        options.isCompositor = [selfPid](qint64 pid) {
+            return pid == selfPid;
+        };
+
+        DaemonIpcServer server(options);
+        QVERIFY(server.start(m_runtime.get()));
+        QCOMPARE(server.descriptorSocketPath(), options.descriptorSocketPath);
+
+        IpcPlacementTransport transport(options.roleSocketPath);
+        transport.start();
+        QTRY_VERIFY(transport.isConnected());
+
+        std::optional<TransportReply> regReply;
+        {
+            QObject guard;
+            transport.callAsync(&guard, QString(Interface::CompositorBridge), QStringLiteral("registerBridge"),
+                                {QStringLiteral("kwin"), QString::number(PhosphorProtocol::Service::ApiVersion),
+                                 QStringList{QStringLiteral("borderless")}},
+                                [&regReply](const TransportReply& reply) {
+                                    regReply = reply;
+                                });
+            QTRY_VERIFY(regReply.has_value());
+        }
+        QVERIFY2(regReply->ok, qPrintable(regReply->errorMessage));
+
+        // Descriptor socket exists with strict 0600 permissions after bridge open.
+        QVERIFY(QFileInfo::exists(options.descriptorSocketPath));
+        struct stat sockStat{};
+        QCOMPARE(::lstat(QFile::encodeName(options.descriptorSocketPath).constData(), &sockStat), 0);
+        QVERIFY(S_ISSOCK(sockStat.st_mode));
+        QCOMPARE(static_cast<mode_t>(sockStat.st_mode & 0777), static_cast<mode_t>(0600));
+
+        // Transfer two memfds and a 64-bit DRM modifier exceeding double precision (2^53).
+        const UniqueFd pictureFd(::memfd_create("pz-dmabuf-test", MFD_CLOEXEC));
+        const UniqueFd fenceFd(::memfd_create("pz-fence-test", MFD_CLOEXEC));
+        QVERIFY(pictureFd.isValid());
+        QVERIFY(fenceFd.isValid());
+        struct stat picStat{};
+        struct stat fenceStat{};
+        QCOMPARE(::fstat(pictureFd.get(), &picStat), 0);
+        QCOMPARE(::fstat(fenceFd.get(), &fenceStat), 0);
+
+        constexpr qulonglong kModifier = 0x0300000000606015ULL;
+        const QString handle = QStringLiteral("{11111111-2222-3333-4444-555555555555}");
+        std::optional<TransportReply> dmabufReply;
+        {
+            QObject guard;
+            transport.callAsync(&guard, QString(Interface::Overlay), QStringLiteral("setWindowThumbnailDmabuf"),
+                                {handle, 320, 180, uint{0x34325241}, kModifier, uint{1280}, uint{16},
+                                 QVariant::fromValue(QDBusUnixFileDescriptor(pictureFd.get())),
+                                 QVariant::fromValue(QDBusUnixFileDescriptor(fenceFd.get()))},
+                                [&dmabufReply](const TransportReply& reply) {
+                                    dmabufReply = reply;
+                                });
+            QTRY_VERIFY(dmabufReply.has_value());
+        }
+        QVERIFY2(dmabufReply->ok, qPrintable(dmabufReply->errorMessage));
+        QCOMPARE(dmabufReply->values, (QVariantList{true, false}));
+
+        QCOMPARE(m_capturedDmabuf.count, 1);
+        QCOMPARE(m_capturedDmabuf.handle, handle);
+        QCOMPARE(m_capturedDmabuf.fdInode, picStat.st_ino);
+        QCOMPARE(m_capturedDmabuf.fenceInode, fenceStat.st_ino);
+        QCOMPARE(m_capturedDmabuf.desc.width, 320);
+        QCOMPARE(m_capturedDmabuf.desc.height, 180);
+        QCOMPARE(m_capturedDmabuf.desc.fourcc, 0x34325241u);
+        QCOMPARE(m_capturedDmabuf.desc.modifier, static_cast<quint64>(kModifier));
+        QCOMPARE(m_capturedDmabuf.desc.stride, 1280u);
+        QCOMPARE(m_capturedDmabuf.desc.offset, 16u);
+
+        transport.stop();
+        server.stop();
+        // BridgeTarget::releaseAll() unlinks the descriptor socket synchronously during stop().
+        QVERIFY(server.descriptorSocketPath().isEmpty());
+        QVERIFY(!QFileInfo::exists(options.descriptorSocketPath));
+
+        // Immediate stop() -> start() rebind on the exact same descriptor socket path
+        // works without pumping DeferredDelete.
+        QVERIFY(server.start(m_runtime.get()));
+        QCOMPARE(server.descriptorSocketPath(), options.descriptorSocketPath);
+
+        IpcPlacementTransport rebindTransport(options.roleSocketPath);
+        rebindTransport.start();
+        QTRY_VERIFY(rebindTransport.isConnected());
+
+        std::optional<TransportReply> rebindRegReply;
+        {
+            QObject guard;
+            rebindTransport.callAsync(&guard, QString(Interface::CompositorBridge), QStringLiteral("registerBridge"),
+                                      {QStringLiteral("kwin"), QString::number(PhosphorProtocol::Service::ApiVersion),
+                                       QStringList{QStringLiteral("borderless")}},
+                                      [&rebindRegReply](const TransportReply& reply) {
+                                          rebindRegReply = reply;
+                                      });
+            QTRY_VERIFY(rebindRegReply.has_value());
+        }
+        QVERIFY2(rebindRegReply->ok, qPrintable(rebindRegReply->errorMessage));
+        QVERIFY(QFileInfo::exists(options.descriptorSocketPath));
+        struct stat rebindSockStat{};
+        QCOMPARE(::lstat(QFile::encodeName(options.descriptorSocketPath).constData(), &rebindSockStat), 0);
+        QVERIFY(S_ISSOCK(rebindSockStat.st_mode));
+        QCOMPARE(static_cast<mode_t>(rebindSockStat.st_mode & 0777), static_cast<mode_t>(0600));
+
+        std::optional<TransportReply> rebindDmabufReply;
+        {
+            QObject guard;
+            rebindTransport.callAsync(&guard, QString(Interface::Overlay), QStringLiteral("setWindowThumbnailDmabuf"),
+                                      {handle, 320, 180, uint{0x34325241}, kModifier, uint{1280}, uint{16},
+                                       QVariant::fromValue(QDBusUnixFileDescriptor(pictureFd.get())),
+                                       QVariant::fromValue(QDBusUnixFileDescriptor(fenceFd.get()))},
+                                      [&rebindDmabufReply](const TransportReply& reply) {
+                                          rebindDmabufReply = reply;
+                                      });
+            QTRY_VERIFY(rebindDmabufReply.has_value());
+        }
+        QVERIFY2(rebindDmabufReply->ok, qPrintable(rebindDmabufReply->errorMessage));
+        QCOMPARE(rebindDmabufReply->values, (QVariantList{true, false}));
+        QCOMPARE(m_capturedDmabuf.count, 2);
+        QCOMPARE(m_capturedDmabuf.fdInode, picStat.st_ino);
+        QCOMPARE(m_capturedDmabuf.fenceInode, fenceStat.st_ino);
+
+        rebindTransport.stop();
+        server.stop();
+        QVERIFY(server.descriptorSocketPath().isEmpty());
+        QVERIFY(!QFileInfo::exists(options.descriptorSocketPath));
+    }
+
+    void defaultDescriptorSocketPathValidatesRuntimeDir()
+    {
+        const auto savedDisplay = qEnvironmentVariableIsSet("WAYLAND_DISPLAY")
+            ? std::optional<QByteArray>(qgetenv("WAYLAND_DISPLAY"))
+            : std::nullopt;
+        const auto restoreDisplay = qScopeGuard([savedDisplay]() {
+            if (savedDisplay.has_value()) {
+                qputenv("WAYLAND_DISPLAY", *savedDisplay);
+            } else {
+                qunsetenv("WAYLAND_DISPLAY");
+            }
+        });
+
+        qputenv("WAYLAND_DISPLAY", "wayland-2");
+
+        // Unset XDG_RUNTIME_DIR yields empty path.
+        qunsetenv("XDG_RUNTIME_DIR");
+        QVERIFY(PlasmaZones::defaultPlacementDescriptorSocketPath().isEmpty());
+
+        // Relative XDG_RUNTIME_DIR yields empty path.
+        qputenv("XDG_RUNTIME_DIR", "relative/runtime");
+        QVERIFY(PlasmaZones::defaultPlacementDescriptorSocketPath().isEmpty());
+
+        // Overlong XDG_RUNTIME_DIR exceeding sun_path yields empty path.
+        const QByteArray overlongDir =
+            QByteArray("/") + QByteArray(static_cast<qsizetype>(sizeof(sockaddr_un::sun_path)), 'a');
+        qputenv("XDG_RUNTIME_DIR", overlongDir);
+        QVERIFY(PlasmaZones::defaultPlacementDescriptorSocketPath().isEmpty());
+
+        // Valid isolated runtime dir yields <runtime>/plasmazones-fd-<display>.sock.
+        qputenv("XDG_RUNTIME_DIR", m_socketDir->path().toUtf8());
+        QCOMPARE(PlasmaZones::defaultPlacementDescriptorSocketPath(),
+                 m_socketDir->filePath(QStringLiteral("plasmazones-fd-wayland-2.sock")));
+    }
+
+    void bridgeRejectsInvalidOrCollidingDescriptorSocketPath()
+    {
+        // Relative descriptor socket path is ignored while routers still bind.
+        {
+            DaemonIpcServer::Options options;
+            options.roleSocketPath = m_socketDir->filePath(QStringLiteral("rel-fd-role.sock"));
+            options.appSocketPath = m_socketDir->filePath(QStringLiteral("rel-fd-app.sock"));
+            options.descriptorSocketPath = QStringLiteral("relative-fd.sock");
+
+            DaemonIpcServer server(options);
+            QVERIFY(server.start(m_runtime.get()));
+            QVERIFY(server.isRoleListening());
+            QVERIFY(server.isAppListening());
+            QVERIFY(server.descriptorSocketPath().isEmpty());
+            server.stop();
+        }
+
+        // Overlong descriptor socket path exceeding sun_path is ignored while routers still bind.
+        {
+            DaemonIpcServer::Options options;
+            options.roleSocketPath = m_socketDir->filePath(QStringLiteral("long-fd-role.sock"));
+            options.appSocketPath = m_socketDir->filePath(QStringLiteral("long-fd-app.sock"));
+            options.descriptorSocketPath =
+                m_socketDir->filePath(QString(static_cast<qsizetype>(sizeof(sockaddr_un::sun_path)), QLatin1Char('x'))
+                                      + QStringLiteral(".sock"));
+
+            DaemonIpcServer server(options);
+            QVERIFY(server.start(m_runtime.get()));
+            QVERIFY(server.isRoleListening());
+            QVERIFY(server.isAppListening());
+            QVERIFY(server.descriptorSocketPath().isEmpty());
+            server.stop();
+        }
+
+        // Descriptor path whose directory leaves no room for listenPrivately's "/.ipc-XXXXXX/s" is rejected.
+        {
+            DaemonIpcServer::Options options;
+            options.roleSocketPath = m_socketDir->filePath(QStringLiteral("priv-fd-role.sock"));
+            options.appSocketPath = m_socketDir->filePath(QStringLiteral("priv-fd-app.sock"));
+            const qsizetype baseLen = QFile::encodeName(m_socketDir->path()).size();
+            const qsizetype targetDirLen = static_cast<qsizetype>(sizeof(sockaddr_un::sun_path)) - 6;
+            const QString deepSubdir = QString(qMax<qsizetype>(1, targetDirLen - baseLen - 1), QLatin1Char('d'));
+            options.descriptorSocketPath = m_socketDir->filePath(deepSubdir + QStringLiteral("/f"));
+            QVERIFY(static_cast<std::size_t>(QFile::encodeName(options.descriptorSocketPath).size())
+                    < sizeof(sockaddr_un::sun_path));
+
+            DaemonIpcServer server(options);
+            QVERIFY(server.start(m_runtime.get()));
+            QVERIFY(server.isRoleListening());
+            QVERIFY(server.isAppListening());
+            QVERIFY(server.descriptorSocketPath().isEmpty());
+            server.stop();
+        }
+
+        // Descriptor socket colliding with role socket is ignored while routers still bind.
+        {
+            const QString rolePath = m_socketDir->filePath(QStringLiteral("collide-role.sock"));
+            DaemonIpcServer::Options options;
+            options.roleSocketPath = rolePath;
+            options.appSocketPath = m_socketDir->filePath(QStringLiteral("collide-app.sock"));
+            options.descriptorSocketPath = rolePath;
+
+            DaemonIpcServer server(options);
+            QVERIFY(server.start(m_runtime.get()));
+            QVERIFY(server.isRoleListening());
+            QVERIFY(server.isAppListening());
+            QVERIFY(server.descriptorSocketPath().isEmpty());
+            server.stop();
+        }
+
+        // Symlink-aliased non-existent subdirectory colliding with role socket is caught before mkpath().
+        {
+            const QString realDir = m_socketDir->filePath(QStringLiteral("fd-real"));
+            QVERIFY(QDir().mkpath(realDir));
+            const QString linkDir = m_socketDir->filePath(QStringLiteral("fd-link"));
+            QCOMPARE(::symlink(QFile::encodeName(realDir).constData(), QFile::encodeName(linkDir).constData()), 0);
+
+            DaemonIpcServer::Options options;
+            options.roleSocketPath = realDir + QStringLiteral("/sub/shared.sock");
+            options.appSocketPath = m_socketDir->filePath(QStringLiteral("fd-alias-app.sock"));
+            options.descriptorSocketPath = linkDir + QStringLiteral("/sub/shared.sock");
+
+            DaemonIpcServer server(options);
+            QVERIFY(server.start(m_runtime.get()));
+            QVERIFY(server.isRoleListening());
+            QVERIFY(server.isAppListening());
+            QVERIFY(server.descriptorSocketPath().isEmpty());
+            server.stop();
         }
     }
 };

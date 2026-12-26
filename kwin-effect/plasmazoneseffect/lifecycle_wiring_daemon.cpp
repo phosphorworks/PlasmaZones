@@ -9,12 +9,11 @@
 #include "touchpad_gesture_filter.h"
 #include "compositor/effectlogging.h"
 
+#include <PhosphorPlacementIpc/IpcPlacementTransport.h>
 #include <PhosphorProtocol/ServiceConstants.h>
 
 #include <effect/effecthandler.h>
 
-#include <QDBusConnection>
-#include <QDBusServiceWatcher>
 #include <QLoggingCategory>
 
 #include "tilinghandler/tilinghandler.h"
@@ -29,8 +28,8 @@ namespace PlasmaZones {
 
 // Daemon-facing half of the constructor wiring, split from
 // lifecycle_wiring.cpp by concern (that file keeps the rendering/timer/
-// drag/window wiring): the D-Bus subscription block and the
-// service-(un)registration lifecycle it drives.
+// drag/window wiring): the placement IPC subscription block and the
+// transport connected/disconnected lifecycle it drives.
 //
 // Plus initExistingWindowsAndInput, which is NOT daemon-facing and lives here
 // only because it must run after the subscriptions above. It is a separate
@@ -95,36 +94,14 @@ void PlasmaZonesEffect::connectDaemonSubscriptions()
     // Connect to keyboard navigation signals
     connectNavigationSignals();
 
-    // Connect to autotile signals
+    // Connect to autotile signals. Initial settings load (loadSettings) runs
+    // after CompositorBridge.registerBridge succeeds (via onDaemonReady in
+    // processDaemonReadyWindowState), because BridgeTarget refuses every
+    // bridge.call before registerBridge.
     m_tilingHandler->connectSignals();
-    m_tilingHandler->loadSettings();
 
-    // Verify daemon availability asynchronously to avoid blocking the compositor.
-    // CRITICAL: Do NOT use synchronous isServiceRegistered() here. The daemon
-    // registers its D-Bus service name in init() BEFORE start() runs heavy
-    // initialization and BEFORE the event loop begins
-    // (plasmazones/src/main.cpp: init() → start() → app.exec()).
-    // During that window, isServiceRegistered() returns true but the daemon
-    // can't process messages. Any synchronous QDBusInterface creation would
-    // trigger Introspect, blocking KWin for up to the D-Bus timeout (~25s).
-    //
-    // Instead, send an async Introspect — if the daemon responds, it's fully
-    // operational and we trigger slotDaemonReady(). If it can't respond (still
-    // initializing), the call times out harmlessly and we wait for the
-    // daemonReady signal instead.
-    m_placementTransport->callAsync(
-        this, QStringLiteral("org.freedesktop.DBus.Introspectable"), QStringLiteral("Introspect"), {},
-        [this](const TransportReply& reply) {
-            if (reply.ok && !m_daemonGate.serviceRegistered) {
-                // Daemon responded — it's fully operational.
-                // Trigger the same ready flow as the daemonReady signal.
-                slotDaemonReady();
-            }
-        },
-        PhosphorProtocol::Service::DaemonReadyProbeTimeoutMs);
-
-    // Connect to daemon's daemonReady signal — emitted at the end of EngineRuntime::start()
-    // after all initialization is complete and the daemon can process requests.
+    // Connect to the daemonReady signal. IpcPlacementTransport delivers it
+    // right after connected() once the host socket is up.
     // Logged on failure like the sibling subscriptions above: this is the
     // one subscription gating ALL daemon state sync, so a silent miss would
     // be the most consequential of the set.
@@ -135,288 +112,265 @@ void PlasmaZonesEffect::connectDaemonSubscriptions()
         qCWarning(lcEffect) << "Failed to connect to daemon daemonReady signal - state sync will not start";
     }
 
-    // Watch for daemon D-Bus service registration and unregistration.
+    // Watch for daemon IPC connection and disconnection.
     // After a daemon restart, m_lastCursorOutput is still valid in the effect
     // but the daemon's lastCursorScreenName/lastActiveScreenName are empty.
     // Without this, keyboard shortcuts (rotate, etc.) operate on all screens
     // because resolveShortcutScreen returns nullptr.
-    //
-    // On Wayland, this watcher uses D-Bus monitoring (not X11 selection),
-    // which works reliably across both sessions.
-    auto* serviceWatcher = new QDBusServiceWatcher(
-        PhosphorProtocol::Service::Name, QDBusConnection::sessionBus(),
-        QDBusServiceWatcher::WatchForRegistration | QDBusServiceWatcher::WatchForUnregistration, this);
-    connect(serviceWatcher, &QDBusServiceWatcher::serviceUnregistered, this, [this]() {
-        qCInfo(lcEffect) << "Daemon service unregistered";
-        m_daemonGate.serviceRegistered = false;
-        // The pixel sizes died with the daemon. Forgetting what was sent makes
-        // the next bridge's pushOutputPixelSizes send every output again.
-        m_pixelSizeLedger.forgetSent();
-        // A drag's keyboard grab is there for Escape to reach the daemon, and
-        // none is left: give Escape back to KWin's move filter now rather than
-        // at the drop (F574, which drag start alone checked).
-        if (m_keyboardGrabbed && KWin::effects) {
-            KWin::effects->ungrabKeyboard();
-            m_keyboardGrabbed = false;
-        }
-        // Release the idle latch. m_sessionIdle is daemon-pushed state whose ONLY
-        // route back to false is a sessionIdleChanged(false) broadcast — and a
-        // restarted daemon arms a fresh ext-idle-notify-v1 notification on a seat
-        // that is already active, which never produces an idle->active edge and so
-        // never sends one. Left set, every decorated window's chain would stay
-        // frozen for the rest of the session. Repaint them so a chain paused under
-        // the latch is put back in the paint loop (a paused chain emits no damage
-        // of its own).
-        if (m_sessionIdle) {
-            m_sessionIdle = false;
-            repaintAllDecorations();
-        }
-        // Drop the virtual-screen readiness immediately. The defs from the
-        // previous daemon cycle are now stale; without clearing the flag here,
-        // the windowFrameGeometryChanged VS-crossing detector would keep
-        // resolving against stale virtual-screen boundaries during the gap
-        // between unregistration and the next daemon's fetch. continueDaemonReady
-        // setup re-clears and refetches on bringup; this closes the gap before it.
-        m_daemonGate.virtualScreensReady = false;
-        // The stale floating-window set is dropped further down in this same
-        // handler (clearAllFloatingState beside clearAllZoneState, paired with
-        // the rule-cache invalidation) — no separate clear here.
-        // Also clear the bridge-registration in-flight gate. Without
-        // this, a daemon-restart racing the in-flight registerBridge
-        // reply leaves the gate set: the new daemon's `daemonReady`
-        // signal arrives, slotDaemonReady sees the gate true and
-        // bails, and the gate only clears later when the stale call's
-        // error reply arrives — by which time no further signal will
-        // re-trigger slotDaemonReady. The effect would sit idle
-        // indefinitely. Resetting here keeps the gate authoritative
-        // across daemon restarts.
-        m_daemonGate.bridgeRegistrationInFlight = false;
-        // Retire the in-flight call along with the gate. Its reply is still
-        // coming, and without this bump it would land after the NEW daemon's
-        // registration has re-armed the gate and clear it out from under it.
-        ++m_daemonGate.bridgeRegistrationGeneration;
-        m_daemonGate.readyRestoresDone = false;
-        m_daemonGate.readyWindowStateProcessed = false;
-        m_snapHandler->clearRestoreCache();
-        // Reset the rules-subscription gate so the next daemon's
-        // `rulesChanged` broadcasts can be re-subscribed. Without this,
-        // the daemonReady disconnect+reconnect dance below would re-wire
-        // daemonReady against the new bus name but the rulesChanged
-        // subscription guard would still latch and skip the re-subscribe
-        // — silently dropping rule edits across daemon restarts.
-        //
-        // Disconnect the previous rulesChanged match rule BEFORE flipping
-        // the gate. Qt does not deduplicate match rules (same pitfall the
-        // daemonReady serviceRegistered handler addresses); without this
-        // disconnect, every daemon restart accumulates one extra match
-        // rule, and each rulesChanged emission then dispatches N times
-        // to slotRulesChanged across N restarts. The debounce
-        // collapses the work to a single fetch, but each dispatch still
-        // pays D-Bus delivery + Qt slot invocation.
-        if (m_placementTransport) {
-            m_placementTransport->disconnectSignal(PhosphorProtocol::Service::Interface::Rules,
-                                                   QStringLiteral("rulesChanged"), this, SLOT(slotRulesChanged()));
-        }
-        m_daemonGate.rulesSubscribed = false;
-        // Stop the debounce that subscription feeds. A `rulesChanged` landing
-        // under 50ms before the daemon died leaves the timer armed, and its
-        // timeout drives loadRuleAnimationsFromDbus at a service that is gone —
-        // 1 + retryMax getAllRules calls into nothing. The retry loop inside
-        // fetchAllRulesOnce is deliberately allowed to run against a
-        // not-yet-ready daemon at bring-up, so the gate belongs here on the
-        // teardown edge and NOT inside the fetch. Nothing is lost by dropping
-        // the pending fetch: the next daemon's own rulesChanged (and the
-        // bring-up seed) re-drive it.
-        m_animationRulesRefreshDebounce.stop();
-        // Release any pending first-frame open suppression. Without the
-        // daemon there is no `resolveWindowRestore` reply coming and no
-        // autotile reposition either, so the suppression entry would just
-        // hold the window invisible until its 250ms deadline. Releasing
-        // each entry through endRestoreSuppression also schedules the
-        // per-window repaint so the windows become visible immediately
-        // rather than at the next natural compositor cycle.
-        const auto suppressedWindows = m_restoreSuppress.keys();
-        for (KWin::EffectWindow* sw : suppressedWindows) {
-            endRestoreSuppression(sw);
-        }
+    connect(m_placementTransport.get(), &PhosphorPlacementIpc::IpcPlacementTransport::disconnected, this,
+            [this](const QString& reason) {
+                qCInfo(lcEffect) << "Placement IPC disconnected:" << reason;
+                m_daemonGate.serviceRegistered = false;
+                // The pixel sizes died with the daemon. Forgetting what was sent makes
+                // the next bridge's pushOutputPixelSizes send every output again.
+                m_pixelSizeLedger.forgetSent();
+                // A drag's keyboard grab is there for Escape to reach the daemon, and
+                // none is left: give Escape back to KWin's move filter now rather than
+                // at the drop (F574, which drag start alone checked).
+                if (m_keyboardGrabbed && KWin::effects) {
+                    KWin::effects->ungrabKeyboard();
+                    m_keyboardGrabbed = false;
+                }
+                // Release the idle latch. m_sessionIdle is daemon-pushed state whose ONLY
+                // route back to false is a sessionIdleChanged(false) broadcast — and a
+                // restarted daemon arms a fresh ext-idle-notify-v1 notification on a seat
+                // that is already active, which never produces an idle->active edge and so
+                // never sends one. Left set, every decorated window's chain would stay
+                // frozen for the rest of the session. Repaint them so a chain paused under
+                // the latch is put back in the paint loop (a paused chain emits no damage
+                // of its own).
+                if (m_sessionIdle) {
+                    m_sessionIdle = false;
+                    repaintAllDecorations();
+                }
+                // Drop the virtual-screen readiness immediately. The defs from the
+                // previous daemon cycle are now stale; without clearing the flag here,
+                // the windowFrameGeometryChanged VS-crossing detector would keep
+                // resolving against stale virtual-screen boundaries during the gap
+                // between unregistration and the next daemon's fetch. continueDaemonReady
+                // setup re-clears and refetches on bringup; this closes the gap before it.
+                m_daemonGate.virtualScreensReady = false;
+                // The stale floating-window set is dropped further down in this same
+                // handler (clearAllFloatingState beside clearAllZoneState, paired with
+                // the rule-cache invalidation) — no separate clear here.
+                // Also clear the bridge-registration in-flight gate. Without
+                // this, a daemon-restart racing the in-flight registerBridge
+                // reply leaves the gate set: the new daemon's `daemonReady`
+                // signal arrives, slotDaemonReady sees the gate true and
+                // bails, and the gate only clears later when the stale call's
+                // error reply arrives — by which time no further signal will
+                // re-trigger slotDaemonReady. The effect would sit idle
+                // indefinitely. Resetting here keeps the gate authoritative
+                // across daemon restarts.
+                m_daemonGate.bridgeRegistrationInFlight = false;
+                // Retire the in-flight call along with the gate. Its reply is still
+                // coming, and without this bump it would land after the NEW daemon's
+                // registration has re-armed the gate and clear it out from under it.
+                ++m_daemonGate.bridgeRegistrationGeneration;
+                m_daemonGate.readyRestoresDone = false;
+                m_daemonGate.readyWindowStateProcessed = false;
+                m_snapHandler->clearRestoreCache();
+                // Reset the rules-subscription gate so the next daemon cycle
+                // re-subscribes to `rulesChanged` during continueDaemonReadySetup.
+                // Disconnect first so the gate and transport subscription list
+                // stay in sync across reconnects.
+                if (m_placementTransport) {
+                    m_placementTransport->disconnectSignal(PhosphorProtocol::Service::Interface::Rules,
+                                                           QStringLiteral("rulesChanged"), this,
+                                                           SLOT(slotRulesChanged()));
+                }
+                m_daemonGate.rulesSubscribed = false;
+                // Stop the debounce that subscription feeds. A `rulesChanged` landing
+                // under 50ms before the daemon died leaves the timer armed, and its
+                // timeout drives loadRuleAnimationsFromDbus at a service that is gone —
+                // 1 + retryMax getAllRules calls into nothing. The retry loop inside
+                // fetchAllRulesOnce is deliberately allowed to run against a
+                // not-yet-ready daemon at bring-up, so the gate belongs here on the
+                // teardown edge and NOT inside the fetch. Nothing is lost by dropping
+                // the pending fetch: the next daemon's own rulesChanged (and the
+                // bring-up seed) re-drive it.
+                m_animationRulesRefreshDebounce.stop();
+                // Release any pending first-frame open suppression. Without the
+                // daemon there is no `resolveWindowRestore` reply coming and no
+                // autotile reposition either, so the suppression entry would just
+                // hold the window invisible until its 250ms deadline. Releasing
+                // each entry through endRestoreSuppression also schedules the
+                // per-window repaint so the windows become visible immediately
+                // rather than at the next natural compositor cycle.
+                const auto suppressedWindows = m_restoreSuppress.keys();
+                for (KWin::EffectWindow* sw : suppressedWindows) {
+                    endRestoreSuppression(sw);
+                }
 
-        // Restore borderless and monocle-maximized windows — daemon state is
-        // gone. Clear the handlers' tiled tracking FIRST: restoreAll() emits
-        // windowDecorationRestored per window, and the rebuild-on-restore
-        // handler would otherwise recreate a border item for every still-
-        // tracked window only for clearAllDecorations() to destroy it moments
-        // later. With tracking cleared, resolveSurfacePathFor resolves
-        // mode-tracked windows to window.floating during the restore burst and
-        // the handler drops their items. Windows matched by a still-live SetBorder rule
-        // (the rule sets deliberately survive daemon loss, see below) can
-        // still get an item recreated and immediately torn down by
-        // clearAllDecorations() — bounded, invisible churn that is cheaper than
-        // suppressing the handler across the burst.
-        // The dead session's deferred applies (the tile and snap cascades, the
-        // screen-change cascade, the mid-gesture replay) all fire against a
-        // command stamp; moving every stamp on retires them before the
-        // teardown below hands the windows back (F405).
-        m_daemonGate.commandStamps.supersedeAll();
-        // Parked strip columns first, while the strip records that tell them
-        // from a window the user put off screen still exist.
-        m_tilingHandler->unparkStripColumnsForTeardown();
-        m_tilingHandler->clearTiledTracking();
-        // The scrolling set is a dead session's Mode discriminator: keeping
-        // it would stamp Mode "scrolling" into rule verdicts resolved
-        // during the daemon-down interval (invalidateAllRuleCaches below
-        // bakes the stale set in otherwise). The TEARDOWN variant, not the
-        // live chokepoint: the live setter's scheduled border sweep would
-        // re-create rule-matched decorations right after
-        // clearAllDecorations below.
-        m_tilingHandler->clearScrollingScreensForTeardown();
-        // The view springs and the strip shader pass die with the session
-        // too. With the scrolling set cleared, scrollManagedOutputFor
-        // answers null for every column, so the paint path stops applying
-        // the offset — but a live spring and an armed pass would keep
-        // capturing and decorating a scene that is no longer scrolling for
-        // the leg's remainder. No per-screen list exists on this path, so
-        // reset both wholesale and repaint everything (the last presented
-        // frames carry the dying offset/pass and the daemon that would
-        // have damaged them is gone).
-        if (m_touchpadGestureFilter) {
-            m_touchpadGestureFilter->cancelActiveGesture();
-        }
-        m_stripTransition.reset();
-        m_stripViewAnimator->reset();
-        // The resize follow's offsets wait for a batch from the daemon that
-        // just died, so they go with it.
-        m_resizeFollow->reset();
-        // The tab-indicator model came from the daemon that just died, so
-        // every pill it described belongs to a strip nothing owns now: drop
-        // the handler's model, hover and cursor override with the painter's
-        // per-output state. The painter retires the per-output textures
-        // without GL, and clearScrollTabState then deletes them under a
-        // made-current context before it returns (left to releaseGl only at
-        // compositor teardown, when none can be made current). The
-        // bring-up fetches a dying daemon may still answer are voided first,
-        // so a late strips/overrides reply cannot re-seed what this clears.
-        m_tilingHandler->voidInFlightScrollTabFetches();
-        m_tilingHandler->clearScrollTabState();
-        // The KWin::effects test is belt and braces, as in repaintSnapRegions:
-        // the global outlives every effect (see PlasmaZonesEffect::windowOutput).
-        if (KWin::effects) {
-            KWin::effects->addRepaintFull();
-        }
-        // Parked columns' paint hints likewise. Their committed rect is the
-        // park, below the union of every output, so the relocation is the only
-        // thing drawing them anywhere visible; with the scrolling set cleared
-        // just above, paintWindow stops relocating them while prePaintWindow
-        // keeps marking them transformed off this map, and no re-tile can
-        // arrive to clear the entry. Dropping it here is what lets the next
-        // batch, or the next daemon, start from nothing.
-        m_scrollVisualDelta.clear();
-        // The commanded rects and the min-size cache are per-session scroll
-        // state like everything above: the counter-assert must not re-arm
-        // against a dead session's rects when a new daemon repopulates the
-        // scrolling set, and the min-size cache (like the caption stamp) says
-        // "already sent" about a daemon that no longer holds anything.
-        m_scrollCommandedRects.clear();
-        m_scrollOfferedColumn.clear();
-        m_lastReportedMinSize.clear();
-        // The daemon lacking reportCommittedSize was a fact about the one
-        // that just left (F215); the bring-up drain repeats this.
-        m_tilingHandler->resetCommittedSizeReportLatch();
-        m_lastPushedCaption.clear();
-        // The autotile centering targets too, mirroring the bring-up drain.
-        // Their consumer is the reactive centering pass, which is driven by
-        // KWin's frameGeometryChanged and has no daemon gate at all — so with
-        // the daemon down a user resize of an affected window would still
-        // moveResize it into a zone rect nothing owns any more, and clamp it
-        // onto that zone's output. Bounded today only by a daemon coming back.
-        m_tilingHandler->clearCenteringTargetsForTeardown();
-        // Same reasoning for the per-screen active-layout map: it is a pure
-        // ruleQuery input owned by the dead session, and the
-        // invalidateAllRuleCaches below would otherwise re-resolve every
-        // verdict against a layout the daemon may no longer publish. Also the
-        // TEARDOWN variant (no border sweep, no repaint) for the same reason.
-        m_tilingHandler->clearActiveLayoutsForTeardown();
-        // That call also re-slices the ActiveLayout-scoped rules back out of
-        // the five effect-bound rule sets, which the teardown otherwise
-        // preserves — bound against an empty map they over-match on their
-        // negated polarity — and SETS m_activeLayoutRulesWithheld when it
-        // removed any, so the next bring-up's seeding edge re-drives
-        // loadRuleAnimationsFromDbus and restores them.
-        //
-        // m_activeLayoutRulesWithheld is deliberately never CLEARED here. Each
-        // loadRuleAnimationsFromDbus reply that PARSES recomputes it from the
-        // live store (the refusal arms return before the assignment and re-arm
-        // the marker to true instead), so a clear here would disarm the next
-        // seeding edge (it
-        // is gated on the marker in TilingHandler's setActiveLayouts) if the
-        // next bring-up's getAllRules never lands, stranding the withheld
-        // ActiveLayout rules for the session. A stale-TRUE marker costs one
-        // redundant re-drive, the safe direction.
-        m_snapHandler->clearSnapTracking();
-        // Drop the zone / floating caches that feed the IsSnapped / Zone /
-        // IsFloating rule-match fields. Unlike the exclusion / animation rule
-        // sets (deliberately preserved below), these caches mirror per-window
-        // PLACEMENT state owned by the now-dead daemon session. Keeping them
-        // would let a `WHEN IsSnapped` / `Zone(...)` / `IsFloating` rule match
-        // against stale state during the bringup race until the async
-        // syncZonesFromDaemon / getFloatingWindows re-seed lands. Both are
-        // authoritatively repopulated on daemon-ready.
-        m_navigationHandler->clearAllZoneState();
-        m_navigationHandler->clearAllFloatingState();
-        // The evacuee parks died with the daemon: their records go too (F767).
-        m_screenChangeHandler->dropEvacueeRecords();
-        // The placement caches above feed placement-scoped rule match inputs. A
-        // SetOpacity rule keyed on IsSnapped/IsFloating/Zone caches its verdict
-        // per (windowId, ruleSet revision) — neither moves here — so drop the
-        // whole match cache; any decoration built after this resolves against
-        // the cleared placement. The folded opacity itself reverts with the
-        // decorations (clearAllDecorations below tears down the opacity-tint
-        // layer along with the border), so no repaint or re-fold is needed here.
-        // Also carries the window-layer sweep (see invalidateAllRuleCaches): a
-        // `WHEN IsFloating` layer rule releases its keep-above here (snapshot
-        // restore) instead of stranding it for the daemon-down interval.
-        invalidateAllRuleCaches();
-        m_decorationManager->restoreAll();
-        // Windowed fullscreen FIRST, per claimReleaseOrder: both maximize
-        // restores below skip a window that still holds fullscreen. The daemon
-        // that owned the windowed-fullscreen flags is gone; its restart
-        // restores them from the strip blob and re-flags via the
-        // adopt-on-batch arm, so releasing here is safe AND mandatory — a
-        // crashed daemon must not strand clients fullscreen at column rects.
-        m_tilingHandler->restoreAllWindowedFullscreen();
-        // The maximize claims (a monocle stack's, a column's or a tile's
-        // maximize to edges) are KEPT: the window stays maximized while the
-        // daemon is down, and the ledgers keep it, so the restarted daemon's
-        // first batch decides. Its flag keeps the window maximized (both
-        // engines save the maximize), and its absence releases it through the
-        // batch arms. Releasing here made every maximized tile restore for the
-        // daemon-down interval and maximize again on its return. The effect
-        // unload and an engine disable still restore, since no later batch
-        // comes for them.
-        clearAllDecorations();
-        // Deliberately do NOT clear `m_snappingExclusionRuleSet`,
-        // `m_decorationExclusionRuleSet`, `m_animationExclusionRuleSet`, the
-        // shader manager's animation rule set, or its effect-verdict rule set
-        // (the five this handler calls the effect-bound rule sets above).
-        // Across a daemon restart the user's last-known rule set
-        // remains authoritative — clearing here would briefly drop every
-        // exclusion / animation override during the bringup race, flashing
-        // un-filtered animations and unstyled snaps until the new daemon
-        // replays its rulesChanged broadcast. The sets get refreshed once
-        // the new daemon's `loadRuleAnimationsFromDbus` reply lands.
-    });
-    connect(serviceWatcher, &QDBusServiceWatcher::serviceRegistered, this, [this]() {
-        qCInfo(lcEffect) << "Daemon registered: waiting for daemonReady signal";
+                // Restore borderless and monocle-maximized windows — daemon state is
+                // gone. Clear the handlers' tiled tracking FIRST: restoreAll() emits
+                // windowDecorationRestored per window, and the rebuild-on-restore
+                // handler would otherwise recreate a border item for every still-
+                // tracked window only for clearAllDecorations() to destroy it moments
+                // later. With tracking cleared, resolveSurfacePathFor resolves
+                // mode-tracked windows to window.floating during the restore burst and
+                // the handler drops their items. Windows matched by a still-live SetBorder rule
+                // (the rule sets deliberately survive daemon loss, see below) can
+                // still get an item recreated and immediately torn down by
+                // clearAllDecorations() — bounded, invisible churn that is cheaper than
+                // suppressing the handler across the burst.
+                // The dead session's deferred applies (the tile and snap cascades, the
+                // screen-change cascade, the mid-gesture replay) all fire against a
+                // command stamp; moving every stamp on retires them before the
+                // teardown below hands the windows back (F405).
+                m_daemonGate.commandStamps.supersedeAll();
+                // Parked strip columns first, while the strip records that tell them
+                // from a window the user put off screen still exist.
+                m_tilingHandler->unparkStripColumnsForTeardown();
+                m_tilingHandler->clearTiledTracking();
+                // The scrolling set is a dead session's Mode discriminator: keeping
+                // it would stamp Mode "scrolling" into rule verdicts resolved
+                // during the daemon-down interval (invalidateAllRuleCaches below
+                // bakes the stale set in otherwise). The TEARDOWN variant, not the
+                // live chokepoint: the live setter's scheduled border sweep would
+                // re-create rule-matched decorations right after
+                // clearAllDecorations below.
+                m_tilingHandler->clearScrollingScreensForTeardown();
+                // The view springs and the strip shader pass die with the session
+                // too. With the scrolling set cleared, scrollManagedOutputFor
+                // answers null for every column, so the paint path stops applying
+                // the offset — but a live spring and an armed pass would keep
+                // capturing and decorating a scene that is no longer scrolling for
+                // the leg's remainder. No per-screen list exists on this path, so
+                // reset both wholesale and repaint everything (the last presented
+                // frames carry the dying offset/pass and the daemon that would
+                // have damaged them is gone).
+                if (m_touchpadGestureFilter) {
+                    m_touchpadGestureFilter->cancelActiveGesture();
+                }
+                m_stripTransition.reset();
+                m_stripViewAnimator->reset();
+                // The resize follow's offsets wait for a batch from the daemon that
+                // just died, so they go with it.
+                m_resizeFollow->reset();
+                // The tab-indicator model came from the daemon that just died, so
+                // every pill it described belongs to a strip nothing owns now: drop
+                // the handler's model, hover and cursor override with the painter's
+                // per-output state. The painter retires the per-output textures
+                // without GL, and clearScrollTabState then deletes them under a
+                // made-current context before it returns (left to releaseGl only at
+                // compositor teardown, when none can be made current). The
+                // bring-up fetches a dying daemon may still answer are voided first,
+                // so a late strips/overrides reply cannot re-seed what this clears.
+                m_tilingHandler->voidInFlightScrollTabFetches();
+                m_tilingHandler->clearScrollTabState();
+                // The KWin::effects test is belt and braces, as in repaintSnapRegions:
+                // the global outlives every effect (see PlasmaZonesEffect::windowOutput).
+                if (KWin::effects) {
+                    KWin::effects->addRepaintFull();
+                }
+                // Parked columns' paint hints likewise. Their committed rect is the
+                // park, below the union of every output, so the relocation is the only
+                // thing drawing them anywhere visible; with the scrolling set cleared
+                // just above, paintWindow stops relocating them while prePaintWindow
+                // keeps marking them transformed off this map, and no re-tile can
+                // arrive to clear the entry. Dropping it here is what lets the next
+                // batch, or the next daemon, start from nothing.
+                m_scrollVisualDelta.clear();
+                // The commanded rects and the min-size cache are per-session scroll
+                // state like everything above: the counter-assert must not re-arm
+                // against a dead session's rects when a new daemon repopulates the
+                // scrolling set, and the min-size cache (like the caption stamp) says
+                // "already sent" about a daemon that no longer holds anything.
+                m_scrollCommandedRects.clear();
+                m_scrollOfferedColumn.clear();
+                m_lastReportedMinSize.clear();
+                // The daemon lacking reportCommittedSize was a fact about the one
+                // that just left (F215); the bring-up drain repeats this.
+                m_tilingHandler->resetCommittedSizeReportLatch();
+                m_lastPushedCaption.clear();
+                // The autotile centering targets too, mirroring the bring-up drain.
+                // Their consumer is the reactive centering pass, which is driven by
+                // KWin's frameGeometryChanged and has no daemon gate at all — so with
+                // the daemon down a user resize of an affected window would still
+                // moveResize it into a zone rect nothing owns any more, and clamp it
+                // onto that zone's output. Bounded today only by a daemon coming back.
+                m_tilingHandler->clearCenteringTargetsForTeardown();
+                // Same reasoning for the per-screen active-layout map: it is a pure
+                // ruleQuery input owned by the dead session, and the
+                // invalidateAllRuleCaches below would otherwise re-resolve every
+                // verdict against a layout the daemon may no longer publish. Also the
+                // TEARDOWN variant (no border sweep, no repaint) for the same reason.
+                m_tilingHandler->clearActiveLayoutsForTeardown();
+                // That call also re-slices the ActiveLayout-scoped rules back out of
+                // the five effect-bound rule sets, which the teardown otherwise
+                // preserves — bound against an empty map they over-match on their
+                // negated polarity — and SETS m_activeLayoutRulesWithheld when it
+                // removed any, so the next bring-up's seeding edge re-drives
+                // loadRuleAnimationsFromDbus and restores them.
+                //
+                // m_activeLayoutRulesWithheld is deliberately never CLEARED here. Each
+                // loadRuleAnimationsFromDbus reply that PARSES recomputes it from the
+                // live store (the refusal arms return before the assignment and re-arm
+                // the marker to true instead), so a clear here would disarm the next
+                // seeding edge (it
+                // is gated on the marker in TilingHandler's setActiveLayouts) if the
+                // next bring-up's getAllRules never lands, stranding the withheld
+                // ActiveLayout rules for the session. A stale-TRUE marker costs one
+                // redundant re-drive, the safe direction.
+                m_snapHandler->clearSnapTracking();
+                // Drop the zone / floating caches that feed the IsSnapped / Zone /
+                // IsFloating rule-match fields. Unlike the exclusion / animation rule
+                // sets (deliberately preserved below), these caches mirror per-window
+                // PLACEMENT state owned by the now-dead daemon session. Keeping them
+                // would let a `WHEN IsSnapped` / `Zone(...)` / `IsFloating` rule match
+                // against stale state during the bringup race until the async
+                // syncZonesFromDaemon / getFloatingWindows re-seed lands. Both are
+                // authoritatively repopulated on daemon-ready.
+                m_navigationHandler->clearAllZoneState();
+                m_navigationHandler->clearAllFloatingState();
+                // The evacuee parks died with the daemon: their records go too (F767).
+                m_screenChangeHandler->dropEvacueeRecords();
+                // The placement caches above feed placement-scoped rule match inputs. A
+                // SetOpacity rule keyed on IsSnapped/IsFloating/Zone caches its verdict
+                // per (windowId, ruleSet revision) — neither moves here — so drop the
+                // whole match cache; any decoration built after this resolves against
+                // the cleared placement. The folded opacity itself reverts with the
+                // decorations (clearAllDecorations below tears down the opacity-tint
+                // layer along with the border), so no repaint or re-fold is needed here.
+                // Also carries the window-layer sweep (see invalidateAllRuleCaches): a
+                // `WHEN IsFloating` layer rule releases its keep-above here (snapshot
+                // restore) instead of stranding it for the daemon-down interval.
+                invalidateAllRuleCaches();
+                m_decorationManager->restoreAll();
+                // Windowed fullscreen FIRST, per claimReleaseOrder: both maximize
+                // restores below skip a window that still holds fullscreen. The daemon
+                // that owned the windowed-fullscreen flags is gone; its restart
+                // restores them from the strip blob and re-flags via the
+                // adopt-on-batch arm, so releasing here is safe AND mandatory — a
+                // crashed daemon must not strand clients fullscreen at column rects.
+                m_tilingHandler->restoreAllWindowedFullscreen();
+                // The maximize claims (a monocle stack's, a column's or a tile's
+                // maximize to edges) are KEPT: the window stays maximized while the
+                // daemon is down, and the ledgers keep it, so the restarted daemon's
+                // first batch decides. Its flag keeps the window maximized (both
+                // engines save the maximize), and its absence releases it through the
+                // batch arms. Releasing here made every maximized tile restore for the
+                // daemon-down interval and maximize again on its return. The effect
+                // unload and an engine disable still restore, since no later batch
+                // comes for them.
+                clearAllDecorations();
+                // Deliberately do NOT clear `m_snappingExclusionRuleSet`,
+                // `m_decorationExclusionRuleSet`, `m_animationExclusionRuleSet`, the
+                // shader manager's animation rule set, or its effect-verdict rule set
+                // (the five this handler calls the effect-bound rule sets above).
+                // Across a daemon restart the user's last-known rule set
+                // remains authoritative — clearing here would briefly drop every
+                // exclusion / animation override during the bringup race, flashing
+                // un-filtered animations and unstyled snaps until the new daemon
+                // replays its rulesChanged broadcast. The sets get refreshed once
+                // the new daemon's `loadRuleAnimationsFromDbus` reply lands.
+            });
+    connect(m_placementTransport.get(), &PhosphorPlacementIpc::IpcPlacementTransport::connected, this, [this]() {
+        qCInfo(lcEffect) << "Placement IPC connected: draining prior session state before bridge registration";
 
-        // Drop the dead session's state HERE, not at daemonReady. The daemon
-        // claims the name in init() and emits daemonReady only at the end of
-        // start(), and in between it restores its strip and pushes a tile batch
-        // and a tab-strip payload at an effect that has already re-announced its
-        // windows. Draining at daemonReady discarded those pushes; tiled
-        // membership in particular has no replay to restore it, so the tab
-        // indicators kept a correct model with no anchor to blit it against
-        // until the next relayout. This edge is the last moment at which
-        // everything the effect holds is provably the OLD session's. See
-        // TilingHandler::drainDeadSessionState.
+        // Drop the dead session's state HERE, before daemonReady triggers
+        // registerBridge and the new host pushes its initial state.
         //
         // The teardown above cannot be the sole drain site: it deliberately
         // drains a SMALLER set, because the maps this call clears have to keep
@@ -424,30 +378,9 @@ void PlasmaZonesEffect::connectDaemonSubscriptions()
         // cleared idempotently here.
         m_tilingHandler->drainDeadSessionState();
 
-        // DO NOT set m_daemonGate.serviceRegistered = true here.
-        // The daemon registers its D-Bus service name in init(), BEFORE start()
-        // runs heavy initialization and BEFORE the event loop begins. Keep the
-        // flag false until the daemon's own daemonReady signal fires (end of
-        // EngineRuntime::start()), confirming it can handle D-Bus requests.
-
-        // Defensive reconnect of daemonReady. Subscriptions against a
-        // WELL-KNOWN name survive daemon restarts (the bus re-resolves the
-        // owner per match rule — daemon_bringup.cpp's connectNavigationSignals
-        // note is the authoritative statement, and settingsChanged plus every
-        // navigation signal relies on it without any re-wire), so
-        // this refresh is belt-and-braces, not a requirement. Keep the
-        // disconnect-first pairing (Qt doesn't deduplicate match rules) and
-        // do NOT propagate the pattern to other signals.
-        if (m_placementTransport) {
-            m_placementTransport->disconnectSignal(PhosphorProtocol::Service::Interface::LayoutRegistry,
-                                                   QStringLiteral("daemonReady"), this, SLOT(slotDaemonReady()));
-            const bool readyReconnected =
-                m_placementTransport->connectSignal(PhosphorProtocol::Service::Interface::LayoutRegistry,
-                                                    QStringLiteral("daemonReady"), this, SLOT(slotDaemonReady()));
-            if (!readyReconnected) {
-                qCWarning(lcEffect) << "Failed to re-connect daemonReady signal after daemon restart";
-            }
-        }
+        // DO NOT set m_daemonGate.serviceRegistered = true here. Keep the flag
+        // false until slotDaemonReady() completes CompositorBridge.registerBridge
+        // with the connected host.
     });
 
     // NOTE: daemon state sync (floating windows, cached settings) is NOT done
@@ -497,10 +430,10 @@ void PlasmaZonesEffect::initExistingWindowsAndInput()
     // the daemon has a valid cursor screen even if no mouse movement occurs after login.
     // slotMouseChanged will overwrite this as soon as the cursor moves.
     //
-    // The actual D-Bus push to the daemon happens in slotDaemonReady(), which fires
-    // either from the async Introspect callback above (daemon already running) or
-    // from the daemonReady D-Bus signal (daemon starts later). We do NOT push here
-    // to avoid synchronous QDBusInterface creation on the compositor thread.
+    // The actual placement IPC push to the daemon happens in
+    // continueDaemonReadySetup(), which runs after IpcPlacementTransport emits
+    // connected() and daemonReady and CompositorBridge.registerBridge succeeds.
+    // We do not send calls here ahead of bridge registration.
     auto* initialScreen = KWin::effects->activeScreen();
     if (initialScreen) {
         m_lastCursorOutput = initialScreen->name();
@@ -523,7 +456,7 @@ void PlasmaZonesEffect::initExistingWindowsAndInput()
     // sweep above so the connections it relies on are in place.
     refreshFullscreenSuppression();
 
-    qCInfo(lcEffect) << "initialized: C++ effect with D-Bus support and mouseChanged connection";
+    qCInfo(lcEffect) << "initialized: C++ effect with placement IPC and mouseChanged connection";
 }
 
 } // namespace PlasmaZones

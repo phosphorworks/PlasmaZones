@@ -417,10 +417,12 @@ macro(plasmazones_add_phosphor_engine_libs)
     if(NOT TARGET PhosphorEngineRuntime::PhosphorEngineRuntime OR NOT TARGET PhosphorEngineRules::PhosphorEngineRules
        OR NOT TARGET PhosphorPlacementDBus::PhosphorPlacementDBus
        OR NOT TARGET PhosphorPlacementIpc::PhosphorPlacementIpc
+       OR NOT TARGET PhosphorPlacementIpcBridge::PhosphorPlacementIpcBridge
        OR NOT TARGET PhosphorPlacementIpcHost::PhosphorPlacementIpcHost)
         message(FATAL_ERROR "phosphor-engine-libs at ${phosphor-engine-libs_SOURCE_DIR} defines no "
                             "PhosphorEngineRuntime::PhosphorEngineRuntime, PhosphorEngineRules::PhosphorEngineRules, "
                             "PhosphorPlacementDBus::PhosphorPlacementDBus, PhosphorPlacementIpc::PhosphorPlacementIpc, "
+                            "PhosphorPlacementIpcBridge::PhosphorPlacementIpcBridge, "
                             "or PhosphorPlacementIpcHost::PhosphorPlacementIpcHost")
     endif()
 endmacro()

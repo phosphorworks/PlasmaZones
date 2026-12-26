@@ -232,6 +232,7 @@ set(plasmazones_effect_SRCS
     handlers/dragtracker.cpp
     handlers/dragtracker.h
     compositor/iplacementtransport.h
+    compositor/placementsocketpath.h
     compositor/kwinhost.h
     compositor/kwinhost.cpp
     compositor/snapassistthumbnailcapture.cpp
@@ -370,6 +371,9 @@ target_link_libraries(kwin_effect_plasmazones PRIVATE
     Qt6::Svg
     KF6::ColorScheme
     PhosphorCompositor::PhosphorCompositor
+    PhosphorIpc::PhosphorIpcCore
+    PhosphorPlacementIpc::PhosphorPlacementIpc
+    PhosphorPlacementIpcBridge::PhosphorPlacementIpcBridge
     # `handlers/snaphandler.h` and `daemon_bringup.cpp` directly include
     # `<PhosphorEngine/EngineTypes.h>` for RestoreReason. Direct include →
     # direct link, matching the PhosphorAnimation rationale below.

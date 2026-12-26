@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <QLatin1StringView>
+#include <QStringView>
+
 // The answers of the daemon to a dma-buf thumbnail, and the run of failures
 // that switches a session to raw pixels. Plain C++, so a test drives it
 // without KWin.
@@ -103,5 +106,15 @@ inline bool countNotReadyReply(NotReadyRun& run, DmabufReply reply, int generati
         return false;
     }
     return false;
+}
+
+/// Whether a failed setWindowThumbnailDmabuf reply should fall back to raw
+/// pixels for this candidate without counting toward DmabufFailureThreshold.
+/// InvalidArgs reports that the IPC descriptor side-channel could not deliver
+/// the file descriptor (socket missing, closed, or full) while the daemon
+/// itself is still connected.
+[[nodiscard]] inline bool shouldFallbackToPixelsOnFailure(QStringView errorName) noexcept
+{
+    return errorName == QLatin1StringView("org.freedesktop.DBus.Error.InvalidArgs");
 }
 } // namespace PlasmaZones::DmabufThumbnailDecisions

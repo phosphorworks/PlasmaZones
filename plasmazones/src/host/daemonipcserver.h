@@ -4,11 +4,14 @@
 #pragma once
 
 #include <PhosphorIpc/IpcRouter.h>
+#include <PhosphorPlacementIpc/PlacementIpcHost.h>
 
 #include <QFuture>
 #include <QMetaObject>
 #include <QObject>
 #include <QString>
+#include <QStringList>
+#include <QtTypes>
 #include <QtCore/qtclasshelpermacros.h>
 
 #include <functional>
@@ -18,14 +21,12 @@ namespace PhosphorEngineRuntime {
 class EngineRuntime;
 } // namespace PhosphorEngineRuntime
 
-namespace PhosphorPlacementIpc {
-class PlacementIpcHost;
-} // namespace PhosphorPlacementIpc
-
 namespace PlasmaZones {
 
 [[nodiscard]] QString defaultPlacementRoleSocketPath();
 [[nodiscard]] QString defaultPlacementAppSocketPath();
+[[nodiscard]] QString defaultPlacementDescriptorSocketPath();
+[[nodiscard]] std::function<bool(qint64 pid)> defaultPlacementCompositorCheck();
 [[nodiscard]] QString defaultPlacementHostVersion();
 
 /**
@@ -38,12 +39,16 @@ struct DaemonIpcServerOptions
 {
     using QuitCallback = std::function<void()>;
     using SupportReportCallback = std::function<QFuture<QString>(int sinceMinutes)>;
+    using CompositorCheck = std::function<bool(qint64 pid)>;
 
     QString roleSocketPath = defaultPlacementRoleSocketPath();
     QString appSocketPath = defaultPlacementAppSocketPath();
+    QString descriptorSocketPath = defaultPlacementDescriptorSocketPath();
     QString hostName = QStringLiteral("plasmazones");
     QString hostVersion = defaultPlacementHostVersion();
     bool initialLocked = true;
+    /// Predicate identifying the compositor process allowed to call target `bridge`.
+    CompositorCheck isCompositor = defaultPlacementCompositorCheck();
     /// Invoked from the event loop after daemon.quit() answers and routers flush.
     QuitCallback quit = {};
     /// Async support report provider for daemon.report(sinceMinutes).
@@ -82,9 +87,17 @@ public:
 
     [[nodiscard]] QString roleSocketPath() const;
     [[nodiscard]] QString appSocketPath() const;
+    [[nodiscard]] QString descriptorSocketPath() const;
     [[nodiscard]] bool isRoleListening() const;
     [[nodiscard]] bool isAppListening() const;
     [[nodiscard]] bool isSessionLocked() const;
+    [[nodiscard]] PhosphorPlacementIpc::CompositorBridgeInfo compositorBridge() const;
+
+Q_SIGNALS:
+    /// Forwarded from PlacementIpcHost when an external compositor registers via bridge.open().
+    void compositorBridgeRegistered(const QString& name, const QString& version, const QStringList& capabilities);
+    /// Forwarded from PlacementIpcHost when the registered external compositor disconnects or is released.
+    void compositorBridgeDisconnected();
 
 private:
     [[nodiscard]] std::unique_ptr<PhosphorIpc::IpcRouter> startRouter(const QString& label, const QString& socketPath);
@@ -92,6 +105,7 @@ private:
     Options m_options;
     bool m_locked = true;
     quint64 m_generation = 0;
+    QString m_descriptorSocketPath;
     QMetaObject::Connection m_servicesClosingConnection;
     std::unique_ptr<PhosphorPlacementIpc::PlacementIpcHost> m_host;
     std::unique_ptr<PhosphorIpc::IpcRouter> m_roleRouter;
