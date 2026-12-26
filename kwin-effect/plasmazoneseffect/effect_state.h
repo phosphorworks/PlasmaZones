@@ -507,18 +507,17 @@ struct ContextHoldState
 /// PlasmaZonesEffect's trailing member block; see PlasmaZonesEffect::m_daemonGate.
 struct DaemonGateState
 {
-    /// Cached daemon D-Bus service registration state, updated via
-    /// QDBusServiceWatcher signals to avoid synchronous isServiceRegistered()
-    /// calls that block the compositor thread.
+    /// Cached daemon bridge registration state, updated via
+    /// IpcPlacementTransport connected/disconnected and registerBridge reply so
+    /// the compositor thread never makes synchronous daemon checks.
     bool serviceRegistered = false;
     /// True between sending registerBridge and receiving its reply. Prevents
-    /// the Introspect probe + daemonReady signal racing into two concurrent
-    /// registrations before the first reply sets serviceRegistered.
-    /// Reset on every reply path (success / error / rejection / version-
-    /// mismatch) so a future retry can re-arm. ALSO reset in the
-    /// serviceUnregistered handler so a daemon restart with an in-flight
-    /// stale call doesn't leave the gate stuck and silently swallow the
-    /// new daemon's daemonReady signal.
+    /// duplicate concurrent registrations before the first reply sets
+    /// serviceRegistered. Reset on every reply path (success, error, rejection,
+    /// or version mismatch) so a future retry can re-arm. Also reset in the
+    /// transport disconnected handler so a daemon restart with an in-flight
+    /// stale call does not leave the gate stuck and swallow the new daemon's
+    /// daemonReady signal.
     bool bridgeRegistrationInFlight = false;
     /// Monotonic id of the registration attempt the gate above belongs to.
     /// Bumped when a call is sent AND when the daemon vanishes, and captured

@@ -10,8 +10,6 @@
 #include "common/engineruntimenamespace.h"
 
 #include <PhosphorEngineRuntime/Logging.h>
-#include <PhosphorPlacementDBus/CompositorBridgeAdaptor.h>
-#include <PhosphorPlacementDBus/PlacementDBusHost.h>
 #include "phosphor_i18n.h"
 
 #include <QCoreApplication>
@@ -65,10 +63,9 @@ void Daemon::warnCompositorBridgeMissing()
         return;
     }
 
-    // Defensive only: bridgeRegistered stops the watchdog through a direct
-    // connection (init_adaptors.cpp) and start() arms it only while unregistered,
-    // so neither a registered nor a null bridge reaches here today.
-    if (!m_dbusHost || !m_dbusHost->compositorBridge() || m_dbusHost->compositorBridge()->isBridgeRegistered()) {
+    // Defensive check: return silently if a compositor bridge registered over
+    // placement IPC or D-Bus before the watchdog fired.
+    if (hasRegisteredCompositorBridge()) {
         return;
     }
 
@@ -107,9 +104,7 @@ void Daemon::warnCompositorBridgeMissing()
                 // The 3s round-trip widens the window in which a late effect
                 // registration can land; stay silent if shutdown began or the
                 // bridge registered after all.
-                if (m_shuttingDown
-                    || (m_dbusHost && m_dbusHost->compositorBridge()
-                        && m_dbusHost->compositorBridge()->isBridgeRegistered())) {
+                if (m_shuttingDown || hasRegisteredCompositorBridge()) {
                     return;
                 }
 

@@ -1222,6 +1222,15 @@ void SnapAssistThumbnailCapture::postThumbnailDmabuf(const Pending& p, const Dma
             if (answer == DmabufReply::Failed) {
                 qCDebug(lcSnapAssistCapture) << "setWindowThumbnailDmabuf call failed for" << p.internalId.toString()
                                              << ":" << (reply.ok ? QStringLiteral("empty reply") : reply.errorMessage);
+                // When the IPC descriptor channel fails with InvalidArgs
+                // (broken or full descriptor socket), fall back to raw pixels
+                // for this candidate without blaming dma-buf capability
+                // permanently.
+                if (generation == m_queueGeneration && shouldFallbackToPixelsOnFailure(reply.errorName)) {
+                    Pending pixelCapture = p;
+                    pixelCapture.pixels = true;
+                    m_queue.enqueue(pixelCapture);
+                }
             } else if (answer == DmabufReply::NotReady) {
                 // The daemon does not know yet whether it can import, so the
                 // refusal says nothing about dma-buf here. Send this window
@@ -1258,15 +1267,15 @@ void SnapAssistThumbnailCapture::postThumbnailDmabuf(const Pending& p, const Dma
                 countNotReadyReply(m_dmabufNotReadyRun, answer, generation);
                 markRecentlyPosted(p.internalId, p.maxSize);
             }
-            // onDmabufRejected or the notReady branch may have re-enqueued p;
-            // if no capture is in flight, kick the queue so it isn't left
-            // stranded. Latch m_busy BEFORE posting, mirroring
-            // captureCandidates: several rejection replies can be delivered
-            // in ONE event-loop turn (posted D-Bus events drain before the
-            // zero-timers), and without the latch each reply observed
-            // m_busy == false and posted its own kick — forking one capture
-            // chain per reply and destroying the one-render-at-a-time
-            // throttle.
+            // onDmabufRejected, the notReady branch, or an InvalidArgs
+            // descriptor fallback may have re-enqueued p. If no capture is in
+            // flight, kick the queue so it is not left stranded. Latch m_busy
+            // BEFORE posting, mirroring captureCandidates: several failure or
+            // rejection replies can be delivered in ONE event-loop turn
+            // (posted transport events drain before the zero-timers), and
+            // without the latch each reply observed m_busy == false and posted
+            // its own kick, forking one capture chain per reply and destroying
+            // the one-render-at-a-time throttle.
             if (!m_busy && !m_queue.isEmpty()) {
                 m_busy = true;
                 QTimer::singleShot(0, this, &SnapAssistThumbnailCapture::processNext);

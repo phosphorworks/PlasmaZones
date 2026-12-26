@@ -320,6 +320,75 @@ private Q_SLOTS:
                                     .arg(spec.path)));
         }
     }
+
+    // The KWin effect connects over IpcPlacementTransport (target `bridge`).
+    // BridgeTarget refuses every bridge.call before CompositorBridge.registerBridge,
+    // and IpcPlacementTransport requires every signal to be connected before start().
+    void effectBringupRegistersBridgeBeforeLoadingSettings()
+    {
+        const QString lifecycle = readSource(QStringLiteral("/kwin-effect/plasmazoneseffect/lifecycle.cpp"));
+        const QString wiring = readSource(QStringLiteral("/kwin-effect/plasmazoneseffect/lifecycle_wiring_daemon.cpp"));
+        const QString bringup = readSource(QStringLiteral("/kwin-effect/plasmazoneseffect/daemon_bringup.cpp"));
+        QVERIFY2(!lifecycle.isEmpty(), "could not read kwin-effect/plasmazoneseffect/lifecycle.cpp");
+        QVERIFY2(!wiring.isEmpty(), "could not read kwin-effect/plasmazoneseffect/lifecycle_wiring_daemon.cpp");
+        QVERIFY2(!bringup.isEmpty(), "could not read kwin-effect/plasmazoneseffect/daemon_bringup.cpp");
+
+        // No D-Bus placement transport, service watcher, or Introspect probe in the effect bringup.
+        QVERIFY2(!lifecycle.contains(QStringLiteral("DBusPlacementTransport")),
+                 "kwin-effect must construct IpcPlacementTransport, not DBusPlacementTransport");
+        QVERIFY2(lifecycle.contains(QStringLiteral("IpcPlacementTransport")),
+                 "kwin-effect/plasmazoneseffect/lifecycle.cpp must construct IpcPlacementTransport");
+        QVERIFY2(!wiring.contains(QStringLiteral("QDBusServiceWatcher")),
+                 "kwin-effect must watch IpcPlacementTransport connected/disconnected, not QDBusServiceWatcher");
+        QVERIFY2(!wiring.contains(QStringLiteral("org.freedesktop.DBus.Introspectable")),
+                 "kwin-effect must rely on IpcPlacementTransport connected/daemonReady, not D-Bus Introspect");
+
+        // connectDaemonSubscriptions connects signals and lifecycle handlers,
+        // and never calls loadSettings() ahead of registerBridge.
+        const QString subBody =
+            functionBody(wiring, QStringLiteral("void PlasmaZonesEffect::connectDaemonSubscriptions()"));
+        QVERIFY2(!subBody.isEmpty(), "PlasmaZonesEffect::connectDaemonSubscriptions() not found");
+        QVERIFY2(subBody.contains(QStringLiteral("&PhosphorPlacementIpc::IpcPlacementTransport::connected")),
+                 "connectDaemonSubscriptions() must connect IpcPlacementTransport::connected");
+        QVERIFY2(subBody.contains(QStringLiteral("&PhosphorPlacementIpc::IpcPlacementTransport::disconnected")),
+                 "connectDaemonSubscriptions() must connect IpcPlacementTransport::disconnected");
+        QVERIFY2(subBody.contains(QStringLiteral("QStringLiteral(\"daemonReady\")")),
+                 "connectDaemonSubscriptions() must connect LayoutRegistry.daemonReady before start()");
+        QVERIFY2(!subBody.contains(QStringLiteral("loadSettings()")),
+                 "connectDaemonSubscriptions() must not call loadSettings() before registerBridge completes");
+
+        // Constructor resolves the socket via KWin::waylandServer()->socketName(),
+        // wires subscriptions and existing windows before calling start(), and skips
+        // start() when the resolved socket path is empty.
+        QVERIFY2(lifecycle.contains(QStringLiteral("KWin::waylandServer()")),
+                 "kwin-effect must resolve the placement socket from KWin::waylandServer()->socketName()");
+        const QString ctorBody = functionBody(lifecycle, QStringLiteral("PlasmaZonesEffect::PlasmaZonesEffect()"));
+        QVERIFY2(!ctorBody.isEmpty(), "PlasmaZonesEffect::PlasmaZonesEffect() not found");
+        const qsizetype subAt = ctorBody.indexOf(QStringLiteral("connectDaemonSubscriptions()"));
+        const qsizetype existingAt = ctorBody.indexOf(QStringLiteral("initExistingWindowsAndInput()"));
+        const qsizetype startAt = ctorBody.indexOf(QStringLiteral("m_placementTransport->start()"));
+        const qsizetype emptyGuardAt = ctorBody.indexOf(QStringLiteral("m_placementSocketPath.isEmpty()"));
+        QVERIFY2(subAt >= 0 && existingAt >= 0 && startAt >= 0 && emptyGuardAt >= 0,
+                 "PlasmaZonesEffect constructor must call connectDaemonSubscriptions, initExistingWindowsAndInput, "
+                 "guard empty m_placementSocketPath, and call m_placementTransport->start()");
+        QVERIFY2(subAt < startAt && existingAt < startAt && emptyGuardAt < startAt,
+                 "PlasmaZonesEffect constructor must wire all signals and guard empty socket before start()");
+
+        // slotDaemonReady registers the bridge before calling continueDaemonReadySetup(),
+        // and processDaemonReadyWindowState triggers m_tilingHandler->onDaemonReady().
+        const QString readyBody = functionBody(bringup, QStringLiteral("void PlasmaZonesEffect::slotDaemonReady()"));
+        QVERIFY2(!readyBody.isEmpty(), "PlasmaZonesEffect::slotDaemonReady() not found");
+        const qsizetype regAt = readyBody.indexOf(QStringLiteral("QStringLiteral(\"registerBridge\")"));
+        const qsizetype contAt = readyBody.indexOf(QStringLiteral("continueDaemonReadySetup()"));
+        QVERIFY2(regAt >= 0 && contAt >= 0 && regAt < contAt,
+                 "slotDaemonReady() must complete registerBridge before continueDaemonReadySetup()");
+
+        const QString stateBody =
+            functionBody(bringup, QStringLiteral("void PlasmaZonesEffect::processDaemonReadyWindowState()"));
+        QVERIFY2(!stateBody.isEmpty(), "PlasmaZonesEffect::processDaemonReadyWindowState() not found");
+        QVERIFY2(stateBody.contains(QStringLiteral("m_tilingHandler->onDaemonReady()")),
+                 "processDaemonReadyWindowState() must invoke m_tilingHandler->onDaemonReady() after registerBridge");
+    }
 };
 
 QTEST_GUILESS_MAIN(TestDaemonLifecycleOrder)

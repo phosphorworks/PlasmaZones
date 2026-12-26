@@ -91,6 +91,28 @@ private Q_SLOTS:
         QCOMPARE(run.shows, 1);
         QVERIFY(DmabufNotReadyThreshold > DmabufFailureThreshold);
     }
+
+    /// A failed descriptor side-channel transfer arrives as InvalidArgs.
+    /// The capture falls back to raw pixels for that candidate without counting
+    /// toward the session-wide dma-buf disable threshold. Other transport
+    /// failures (daemon restart / timeout) do not re-enqueue raw pixels.
+    void invalidArgsFailureTriggersPixelFallbackWithoutDisablingDmabuf()
+    {
+        QVERIFY(shouldFallbackToPixelsOnFailure(QStringLiteral("org.freedesktop.DBus.Error.InvalidArgs")));
+        QVERIFY(!shouldFallbackToPixelsOnFailure(QStringLiteral("org.freedesktop.DBus.Error.ServiceUnknown")));
+        QVERIFY(!shouldFallbackToPixelsOnFailure(QStringLiteral("org.freedesktop.DBus.Error.NoReply")));
+        QVERIFY(!shouldFallbackToPixelsOnFailure(QStringLiteral("org.freedesktop.DBus.Error.Failed")));
+        QVERIFY(!shouldFallbackToPixelsOnFailure(QString()));
+
+        int failures = 0;
+        NotReadyRun run;
+        const DmabufReply answer = classifyDmabufReply(false, false, false, false);
+        QCOMPARE(answer, DmabufReply::Failed);
+        QVERIFY(!countDmabufReply(failures, answer));
+        QVERIFY(!countNotReadyReply(run, answer, 1));
+        QCOMPARE(failures, 0);
+        QCOMPARE(run.shows, 0);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestDmabufThumbnailDecisions)

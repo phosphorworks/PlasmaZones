@@ -11,14 +11,20 @@
 #include <PhosphorIpc/IpcAccess.h>
 #include <PhosphorIpc/IpcProtocol.h>
 #include <PhosphorIpc/IpcRouter.h>
+#include <PhosphorPlacementIpc/CompositorProcess.h>
 #include <PhosphorPlacementIpc/Names.h>
 #include <PhosphorPlacementIpc/PlacementIpcHost.h>
 
+#include <QByteArray>
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QPointer>
+#include <QStringList>
 
+#include <cstddef>
+#include <sys/un.h>
 #include <utility>
 
 namespace PlasmaZones {
@@ -26,6 +32,7 @@ namespace PlasmaZones {
 namespace {
 
 const QString kAppSocketName = QStringLiteral("plasmazones");
+const QString kDescriptorSocketName = QStringLiteral("plasmazones-fd");
 const QString kRoleRouterLabel = QStringLiteral("role");
 const QString kAppRouterLabel = QStringLiteral("app");
 
@@ -35,12 +42,39 @@ QString normalizeSocketPath(const QString& path)
         return {};
     }
     const QString cleaned = QDir::cleanPath(QFileInfo(path).absoluteFilePath());
-    const QFileInfo cleanedInfo(cleaned);
-    const QString canonicalParent = cleanedInfo.dir().canonicalPath();
-    if (!canonicalParent.isEmpty()) {
-        return QDir(canonicalParent).filePath(cleanedInfo.fileName());
+    QString current = cleaned;
+    QStringList tail;
+    while (!current.isEmpty()) {
+        const QFileInfo info(current);
+        const QString canonical = info.canonicalFilePath();
+        if (!canonical.isEmpty()) {
+            QString resolved = canonical;
+            for (auto it = tail.crbegin(); it != tail.crend(); ++it) {
+                resolved = QDir(resolved).filePath(*it);
+            }
+            return QDir::cleanPath(resolved);
+        }
+        const QString parent = info.path();
+        if (parent == current) {
+            break;
+        }
+        tail.append(info.fileName());
+        current = parent;
     }
     return cleaned;
+}
+
+bool socketPathFitsSunPath(const QString& path)
+{
+    constexpr std::size_t kMaxSunPath = sizeof(sockaddr_un::sun_path);
+    const QByteArray target = QFile::encodeName(path);
+    if (static_cast<std::size_t>(target.size()) >= kMaxSunPath) {
+        return false;
+    }
+    // listenPrivately() binds <dir>/.ipc-XXXXXX/s before linking into place.
+    const QByteArray privateSocket =
+        QFile::encodeName(QFileInfo(path).absolutePath()) + QByteArrayLiteral("/.ipc-XXXXXX/s");
+    return static_cast<std::size_t>(privateSocket.size()) < kMaxSunPath;
 }
 
 bool sameSocketPath(const QString& first, const QString& second)
@@ -71,6 +105,16 @@ QString defaultPlacementRoleSocketPath()
 QString defaultPlacementAppSocketPath()
 {
     return PhosphorIpc::IpcRouter::displaySocketPathForApp(kAppSocketName);
+}
+
+QString defaultPlacementDescriptorSocketPath()
+{
+    return PhosphorIpc::IpcRouter::displaySocketPath(kDescriptorSocketName);
+}
+
+std::function<bool(qint64 pid)> defaultPlacementCompositorCheck()
+{
+    return PhosphorPlacementIpc::waylandCompositorCheck();
 }
 
 QString defaultPlacementHostVersion()
@@ -123,6 +167,27 @@ bool DaemonIpcServer::start(PhosphorEngineRuntime::EngineRuntime* runtime)
     hostOptions.hostName = m_options.hostName;
     hostOptions.hostVersion =
         m_options.hostVersion.isEmpty() ? QCoreApplication::applicationVersion() : m_options.hostVersion;
+    hostOptions.isCompositor = m_options.isCompositor;
+    if (!m_options.descriptorSocketPath.isEmpty()) {
+        const QFileInfo descInfo(m_options.descriptorSocketPath);
+        if (!descInfo.isAbsolute()) {
+            qCWarning(lcDaemon) << "DaemonIpcServer: refusing non-absolute descriptor socket path:"
+                                << m_options.descriptorSocketPath;
+        } else if (!socketPathFitsSunPath(m_options.descriptorSocketPath)) {
+            qCWarning(lcDaemon) << "DaemonIpcServer: refusing overlong descriptor socket path:"
+                                << m_options.descriptorSocketPath;
+        } else if (sameSocketPath(m_options.descriptorSocketPath, m_options.roleSocketPath)
+                   || sameSocketPath(m_options.descriptorSocketPath, m_options.appSocketPath)) {
+            qCWarning(lcDaemon) << "DaemonIpcServer: refusing descriptor socket path colliding with IPC router:"
+                                << m_options.descriptorSocketPath;
+        } else if (!descInfo.dir().mkpath(QStringLiteral("."))) {
+            qCWarning(lcDaemon) << "DaemonIpcServer: failed to create parent directory for descriptor socket:"
+                                << m_options.descriptorSocketPath;
+        } else {
+            hostOptions.descriptorSocket = m_options.descriptorSocketPath;
+            m_descriptorSocketPath = m_options.descriptorSocketPath;
+        }
+    }
     if (m_options.quit) {
         hostOptions.quit = [self = QPointer<DaemonIpcServer>(this), generation, quit = m_options.quit]() {
             if (!self || self->m_generation != generation) {
@@ -139,6 +204,10 @@ bool DaemonIpcServer::start(PhosphorEngineRuntime::EngineRuntime* runtime)
     }
 
     m_host = std::make_unique<PhosphorPlacementIpc::PlacementIpcHost>(runtime, std::move(hostOptions));
+    connect(m_host.get(), &PhosphorPlacementIpc::PlacementIpcHost::compositorBridgeRegistered, this,
+            &DaemonIpcServer::compositorBridgeRegistered);
+    connect(m_host.get(), &PhosphorPlacementIpc::PlacementIpcHost::compositorBridgeDisconnected, this,
+            &DaemonIpcServer::compositorBridgeDisconnected);
     m_host->setSessionLocked(m_locked);
 
     if (!m_options.roleSocketPath.isEmpty()) {
@@ -192,6 +261,7 @@ void DaemonIpcServer::stop(PhosphorIpc::IpcRouter::StopMode mode, int flushTimeo
     m_appRouter.reset();
     m_roleRouter.reset();
     m_host.reset();
+    m_descriptorSocketPath.clear();
 }
 
 void DaemonIpcServer::setSessionLocked(bool locked)
@@ -212,6 +282,11 @@ QString DaemonIpcServer::appSocketPath() const
     return m_appRouter ? m_appRouter->socketPath() : QString();
 }
 
+QString DaemonIpcServer::descriptorSocketPath() const
+{
+    return m_host ? m_descriptorSocketPath : QString();
+}
+
 bool DaemonIpcServer::isRoleListening() const
 {
     return m_roleRouter && !m_roleRouter->socketPath().isEmpty();
@@ -225,6 +300,11 @@ bool DaemonIpcServer::isAppListening() const
 bool DaemonIpcServer::isSessionLocked() const
 {
     return m_host ? m_host->isSessionLocked() : m_locked;
+}
+
+PhosphorPlacementIpc::CompositorBridgeInfo DaemonIpcServer::compositorBridge() const
+{
+    return m_host ? m_host->compositorBridge() : PhosphorPlacementIpc::CompositorBridgeInfo{};
 }
 
 std::unique_ptr<PhosphorIpc::IpcRouter> DaemonIpcServer::startRouter(const QString& label, const QString& socketPath)

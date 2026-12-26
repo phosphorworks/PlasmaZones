@@ -76,6 +76,8 @@ private:
     void withdrawFromBus();
     /// Handle a graceful quit request received over placement IPC.
     void requestQuit();
+    /// True when a compositor bridge is registered over placement IPC or D-Bus.
+    [[nodiscard]] bool hasRegisteredCompositorBridge() const;
     /// Collect a main-thread snapshot and build the redacted support report off-thread.
     [[nodiscard]] QFuture<QString> generateSupportReport(int sinceMinutes) const;
 

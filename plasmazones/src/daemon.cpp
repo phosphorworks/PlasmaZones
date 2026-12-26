@@ -96,6 +96,10 @@ Daemon::Daemon(QObject* parent)
     m_ipcServer->setSessionLocked(m_sessionLockMonitor->isLocked());
     connect(m_sessionLockMonitor.get(), &SessionLockMonitor::lockedChanged, m_ipcServer.get(),
             &DaemonIpcServer::setSessionLocked);
+    connect(m_ipcServer.get(), &DaemonIpcServer::compositorBridgeRegistered, this,
+            [this](const QString&, const QString&, const QStringList&) {
+                m_bridgeWatchdogTimer.stop();
+            });
     // The overlay QML loads in start(), after this.
     PhosphorAnimation::QtQuickClockManager::setDefaultManager(&m_clockManager);
     m_runtime->setWorkspaceHost(m_workspaceHost.get());
@@ -184,7 +188,7 @@ void Daemon::start()
     // Arm the compositor-bridge registration watchdog. See
     // BridgeWatchdogTimeoutMs for the grace-period rationale. Skip if the
     // effect already registered during init().
-    if (m_dbusHost && m_dbusHost->compositorBridge() && !m_dbusHost->compositorBridge()->isBridgeRegistered()) {
+    if (!hasRegisteredCompositorBridge()) {
         m_bridgeWatchdogTimer.start(BridgeWatchdogTimeoutMs);
     }
 }
@@ -242,6 +246,12 @@ void Daemon::requestQuit()
     QCoreApplication::quit();
 }
 
+bool Daemon::hasRegisteredCompositorBridge() const
+{
+    return (m_ipcServer && m_ipcServer->compositorBridge().registered) || (m_runtime && m_runtime->hasCompositor())
+        || (m_dbusHost && m_dbusHost->compositorBridge() && m_dbusHost->compositorBridge()->isBridgeRegistered());
+}
+
 QFuture<QString> Daemon::generateSupportReport(int sinceMinutes) const
 {
     if (m_shuttingDown) {
@@ -254,7 +264,17 @@ QFuture<QString> Daemon::generateSupportReport(int sinceMinutes) const
     auto snapshot =
         SupportReport::collectSnapshot(runtime->screenManager(), runtime->layoutManager(), runtime->autotileEngine(),
                                        runtime->scrollEngine(), runtime->screenModeRouter());
-    if (m_dbusHost && m_dbusHost->compositorBridge()) {
+    if (m_ipcServer) {
+        const PhosphorPlacementIpc::CompositorBridgeInfo ipcBridge = m_ipcServer->compositorBridge();
+        if (ipcBridge.registered) {
+            snapshot.hasBridgeInfo = true;
+            snapshot.bridgeRegistered = true;
+            snapshot.bridgeName = ipcBridge.name;
+            snapshot.bridgeVersion = ipcBridge.version;
+            snapshot.bridgeCapabilities = ipcBridge.capabilities;
+        }
+    }
+    if (!snapshot.bridgeRegistered && m_dbusHost && m_dbusHost->compositorBridge()) {
         const auto* bridge = m_dbusHost->compositorBridge();
         snapshot.hasBridgeInfo = true;
         snapshot.bridgeRegistered = bridge->isBridgeRegistered();
