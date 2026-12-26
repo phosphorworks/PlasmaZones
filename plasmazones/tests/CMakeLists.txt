@@ -2346,7 +2346,7 @@ add_executable(test_placement_transport
     compositor-common/test_placement_transport.cpp
 )
 target_include_directories(test_placement_transport PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
-target_link_libraries(test_placement_transport PRIVATE Qt6::Test Qt6::DBus PhosphorCompositor::PhosphorCompositor PhosphorProtocol::PhosphorProtocol)
+target_link_libraries(test_placement_transport PRIVATE Qt6::Test Qt6::DBus PhosphorCompositor::PhosphorCompositor)
 add_test(NAME test_placement_transport COMMAND test_placement_transport)
 
 # StripMotionSampler lives in PhosphorAnimation::PhosphorAnimation and uses
