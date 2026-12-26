@@ -23,6 +23,7 @@
 #include <effect/effect.h> // Effect::animationTime, the deferred-unfloat grace
 #include <effect/effecthandler.h>
 #include <effect/effectwindow.h>
+#include <window.h>
 
 #include <QLoggingCategory>
 #include <QPointer>
@@ -159,29 +160,25 @@ bool TilingHandler::dispatchUnminimizeUnfloat(const QString& windowId, const QSt
                 return;
             }
 
-            m_effect->placementTransport()->callAsync(
-                this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("queryWindowFloating"),
-                {windowId}, [this, windowId, requestGeneration](const TransportReply& stateReply) {
+            m_effect->queryUnfloatResult(
+                this, windowId, [this, windowId, requestGeneration](UnfloatDecisions::Result result) {
                     const auto current = m_unfloatInFlight.constFind(windowId);
                     if (current == m_unfloatInFlight.constEnd() || current.value() != requestGeneration) {
                         return;
                     }
-                    if (!stateReply.ok || stateReply.count() < 1) {
+                    if (result == UnfloatDecisions::Result::Refused) {
                         m_unfloatInFlight.remove(windowId);
                         m_minimizeFloatedWindows.insert(windowId);
                         scheduleUnminimizeUnfloatRetry(windowId);
                         return;
                     }
-                    if (stateReply.argAt<bool>(0)) {
-                        m_unfloatInFlight.remove(windowId);
-                        m_minimizeFloatedWindows.insert(windowId);
-                        scheduleUnminimizeUnfloatRetry(windowId);
+                    // The minimize is over. A record that stays would say that
+                    // a free frame is that of a tile.
+                    removeMinimizeFloated(windowId);
+                    if (result == UnfloatDecisions::Result::Kept) {
+                        qCInfo(lcEffect) << "Autotile: the restored window stays floating:" << windowId;
                         return;
                     }
-                    m_unfloatInFlight.remove(windowId);
-                    m_minimizeFloatedWindows.remove(windowId);
-                    m_minimizeFloatMarks.remove(windowId);
-                    m_unfloatRetryAttempts.remove(windowId);
                     m_effect->slotWindowFloatingChanged(windowId, false, QString());
                 });
         });
@@ -433,6 +430,11 @@ void TilingHandler::slotWindowMinimizedChanged(KWin::EffectWindow* w)
             }
 
             m_minimizeFloatedWindows.insert(windowId);
+            // The engine can maximize a tile. KWin restores it to a rect that can be free.
+            if (const KWin::Window* const kw = fw->window();
+                kw && kw->maximizeMode() == KWin::MaximizeRestore && !kw->isFullScreen()) {
+                m_effect->m_framesOfMinimized.note(windowId, fw->frameGeometry());
+            }
             m_minimizeFloatMarks.recordPeers(windowId, m_effect->m_placement.windowsOn(PlacementMode::Tiled, screenId));
 
             qCInfo(lcEffect) << "Autotile: window minimized (after debounce), floating:" << windowId << "on"

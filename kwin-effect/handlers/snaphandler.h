@@ -236,7 +236,8 @@ public:
 
     /// Drop @p windowId from the minimize-float set and cancel either deferred
     /// edge. Returns true if it was present. Used by close cleanup,
-    /// authoritative visible unfloat, and cross-mode adoption.
+    /// authoritative visible unfloat, the end of a minimize, and cross-mode
+    /// adoption.
     bool removeMinimizeFloated(const QString& windowId)
     {
         cancelPendingMinimizeFloat(windowId);

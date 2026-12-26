@@ -535,6 +535,7 @@ void PlasmaZonesEffect::slotWindowClosed(KWin::EffectWindow* w)
     m_windowedFullscreenWindows.remove(closingWindowId);
     m_tilingHandler->restoreWindowedFullscreenLayerDemotion(closingWindowId, w->window());
     m_lastReportedMinSize.remove(closingWindowId);
+    m_framesOfMinimized.forget(closingWindowId);
     m_scrollCommandedRects.remove(closingWindowId);
     m_scrollOfferedColumn.remove(closingWindowId);
 

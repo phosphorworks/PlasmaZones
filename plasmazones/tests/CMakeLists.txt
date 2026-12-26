@@ -1677,6 +1677,13 @@ target_link_libraries(test_instant_restore_decisions PRIVATE Qt6::Test Qt6::Core
 target_include_directories(test_instant_restore_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 add_test(NAME test_instant_restore_decisions COMMAND test_instant_restore_decisions)
 
+# What the effect does after the unfloat that ends a minimize
+# (handlers/unfloatdecisions.h). Same header-only reach.
+add_executable(test_unfloat_decisions ui/effect/test_unfloat_decisions.cpp)
+target_link_libraries(test_unfloat_decisions PRIVATE Qt6::Test Qt6::Core PhosphorIdentity::PhosphorIdentity)
+target_include_directories(test_unfloat_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
+add_test(NAME test_unfloat_decisions COMMAND test_unfloat_decisions)
+
 
 # The gate of the covered and revealed modes of the Focused animation setting
 # (plasmazoneseffect/raisedecisions.h). It decides whether a restack brought a

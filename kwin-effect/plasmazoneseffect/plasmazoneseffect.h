@@ -43,6 +43,7 @@
 #include "types.h"
 
 #include "compositor/iplacementtransport.h"
+#include "handlers/unfloatdecisions.h"
 #include <PhosphorPlacementIpc/IpcPlacementTransport.h>
 #include "pointer/pointerdecorationpass.h"
 #include "transitions/desktoptransitionmanager.h"
@@ -839,6 +840,9 @@ private:
      * @return true if window is floating
      */
     bool isWindowFloating(const QString& windowId) const;
+    /// Asks the daemon what it did with the unfloat that ends the minimize of @p windowId.
+    void queryUnfloatResult(QObject* context, const QString& windowId,
+                            std::function<void(UnfloatDecisions::Result)> onResult);
     /// True iff @p windowId is snapped into a zone (snap mode; delegates to the
     /// NavigationHandler zone cache). Autotile tiles carry no zone and are not
     /// snapped under this definition.
@@ -3145,6 +3149,8 @@ private:
     /// apply re-reports it past this cache whenever the window enters a screen's tiling, because the engines
     /// drop their copy on a float, an unminimize and a handoff (F911).
     QHash<QString, QSize> m_lastReportedMinSize;
+    /// Written by the handler that floats a minimized window, read by freeGeometryForCapture(), dropped on close.
+    UnfloatDecisions::ManagedFrames m_framesOfMinimized;
     /// Per scroll-managed X11 window, and per Wayland one maximized to the edges
     /// or placed outside its output: the rect the last batch commanded, so an
     /// EXTERNAL move can be detected and countered. X11 clients reposition
