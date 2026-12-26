@@ -310,8 +310,10 @@ private Q_SLOTS:
     {
         const QStringList destination = assignLayout(2, 3);
         snapOn(1, m_zoneIds[1]);
-        m_engine->setWindowFloat(kWindow, true, kScreen);
+        // What WindowTracker::setWindowFloatingForScreen() writes for a minimize.
         m_service->markSuspensionFloat(kWindow);
+        m_engine->setWindowFloat(kWindow, true, kScreen);
+        m_engine->setMinimizeFloat(kWindow, true);
 
         m_engine->reconcileWindowMemberships(kWindow, spanOf(on({2})));
 

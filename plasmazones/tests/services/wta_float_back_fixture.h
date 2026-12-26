@@ -103,6 +103,17 @@ struct FloatBackFixture
         registry.canonicalizeWindowId(windowId);
         return windowId;
     }
+    /// What the compositor reports of @p instance (app "app"), which is on each
+    /// of @p desktops.
+    void report(const QString& instance, const QList<int>& desktops, bool isMinimized)
+    {
+        PhosphorEngine::WindowMetadata meta;
+        meta.appId = QStringLiteral("app");
+        meta.virtualDesktop = desktops.first();
+        meta.virtualDesktops = desktops;
+        meta.isMinimized = isMinimized;
+        registry.upsert(instance, meta);
+    }
     QString zone(int index) const
     {
         return layout->zones().at(index)->id().toString();
