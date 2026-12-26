@@ -7,12 +7,14 @@
  *        SnapEngine::recordFreeFrameBeforeUserSnap before the commit puts the
  *        window in a zone: the keyboard sites, the float toggle, snap-all and
  *        the D-Bus moveWindowToZone, for a floating window and for a free one
- *        snap does not hold floating. Plus the helper's own refusals and the
+ *        snap does not hold floating. Also what the end of a minimize does to
+ *        a float of the user and to a zone. Plus the helper's own refusals and the
  *        snap intent the snap-all confirmation and a swap record.
  */
 
 #include "wta_convenience_fixture.h"
 #include "wta_float_back_fixture.h"
+#include "wta_snap_nav_fixture.h"
 
 #include <PhosphorEngine/NavigationContext.h>
 #include <PhosphorSnapEngine/IZoneAdjacencyResolver.h>
@@ -144,17 +146,19 @@ private Q_SLOTS:
         QCOMPARE(f.floatBack(w, kLeft), kFree);
     }
 
-    // Every user unfloat records the frame it leaves, from the D-Bus float
-    // calls as much as from Meta+F, so the next float returns there (F52).
-    void dbusUnfloatsRecordTheFreeFrame_data()
+    // Every user unfloat records the frame it leaves, from the calls of the
+    // tools as much as from Meta+F, so the next float returns there (F52).
+    void userUnfloatsRecordTheFreeFrame_data()
     {
         QTest::addColumn<int>("call");
         QTest::newRow("Snap.toggleFloatForWindow") << 0;
         QTest::newRow("Snap.setWindowFloat") << 1;
+        // A tool gives its name, as plasmazonesctl does. The compositor gives none and ends a minimize with this call.
         QTest::newRow("WindowTracking.setWindowFloatingForScreen") << 2;
         QTest::newRow("the engine's setWindowFloat") << 3;
+        QTest::newRow("placement.setFloating") << 4;
     }
-    void dbusUnfloatsRecordTheFreeFrame()
+    void userUnfloatsRecordTheFreeFrame()
     {
         QFETCH(int, call);
         PresnapFixture f;
@@ -165,12 +169,92 @@ private Q_SLOTS:
         } else if (call == 1) {
             f.adaptor->setWindowFloat(w, false);
         } else if (call == 2) {
-            f.wta->setWindowFloatingForScreen(w, kLeft, false);
-        } else {
+            f.wta->setWindowFloatingForScreen(w, kLeft, false, QStringLiteral("a tool"));
+        } else if (call == 3) {
             f.snap->setWindowFloat(w, false, kLeft);
+        } else {
+            f.wta->setWindowFloating(w, false, QStringLiteral("a tool"));
         }
         QCOMPARE(f.snap->zoneForWindow(w), f.zone(0));
         QCOMPARE(f.floatBack(w, kLeft), kFree);
+    }
+
+    // The window has a zone on desktop 1, and the user floats it on desktop 2.
+    // It is minimized on desktop 1 and restored on desktop 2, where the float
+    // stays. The effect finds it in the list of floats then, and forgets its
+    // record of the minimize.
+    void theEndOfAMinimizeKeepsTheFloatOfTheUser()
+    {
+        SnapNavFixture f;
+        const QString w = f.registerWindow(QStringLiteral("minimize-1"));
+        f.report(QStringLiteral("minimize-1"), {1, 2}, false);
+        f.snap->commitSnap(w, f.zone(1), kLeft);
+        f.showDesktop(kLeft, 2);
+        f.snapOn(w, {f.zone(0)}, kLeft, 2);
+        f.snap->setWindowFloat(w, true, kLeft);
+        f.showDesktop(kLeft, 1);
+        QCOMPARE(f.snap->zoneForWindow(w), f.zone(1));
+
+        f.report(QStringLiteral("minimize-1"), {1, 2}, true);
+        f.wta->setWindowFloatingForScreen(w, kLeft, true);
+        QVERIFY(f.wta->isWindowFloating(w));
+        QVERIFY(!f.wta->getFloatingWindows().contains(w));
+
+        f.showDesktop(kLeft, 2);
+        f.report(QStringLiteral("minimize-1"), {1, 2}, false);
+        f.wta->setWindowFloatingForScreen(w, kLeft, false);
+        QVERIFY(f.wta->isWindowFloating(w));
+        QVERIFY(f.snap->zoneForWindow(w).isEmpty());
+        QVERIFY(f.wta->getFloatingWindows().contains(w));
+
+        f.showDesktop(kLeft, 1);
+        QCOMPARE(f.snap->zoneForWindow(w), f.zone(1));
+    }
+
+    // The calls of the effect for a snapped window that is minimized, goes to
+    // desktop 2 with another layout, and is restored there. It takes the zone
+    // with the same number in that layout.
+    void aWindowThatChangesDesktopWhileMinimizedKeepsItsZone_data()
+    {
+        QTest::addColumn<bool>("isShownFirst");
+        QTest::newRow("moved to the desktop in view") << true;
+        QTest::newRow("moved to a hidden desktop") << false;
+    }
+    void aWindowThatChangesDesktopWhileMinimizedKeepsItsZone()
+    {
+        QFETCH(bool, isShownFirst);
+        SnapNavFixture f;
+        PhosphorZones::Layout* const other = createTestLayout(3, f.layouts);
+        f.layouts->addLayout(other);
+        f.layouts->assignLayout(kLeft, 1, QString(), f.layout);
+        f.layouts->assignLayout(kLeft, 2, QString(), other);
+        const QString w = f.registerWindow(QStringLiteral("carry-1"));
+        f.report(QStringLiteral("carry-1"), {1}, false);
+        f.snap->commitSnap(w, f.zone(1), kLeft);
+        QCOMPARE(f.snap->zoneForWindow(w), f.zone(1));
+
+        f.report(QStringLiteral("carry-1"), {1}, true);
+        f.wta->setWindowFloatingForScreen(w, kLeft, true);
+        QVERIFY(f.snap->isFloating(w));
+        QVERIFY(!f.wta->getFloatingWindows().contains(w));
+
+        if (isShownFirst) {
+            f.showDesktop(kLeft, 2);
+        }
+        f.report(QStringLiteral("carry-1"), {2}, true);
+        PhosphorEngine::DesktopSpan span;
+        span.known = true;
+        span.desktops = {2};
+        f.snap->reconcileWindowMemberships(w, [&span](const QString&) {
+            return span;
+        });
+        f.showDesktop(kLeft, 2);
+        f.report(QStringLiteral("carry-1"), {2}, false);
+        f.wta->setWindowFloatingForScreen(w, kLeft, false);
+
+        QVERIFY(!f.snap->isFloating(w));
+        QCOMPARE(f.snap->zoneForWindow(w), other->zones().at(1)->id().toString());
+        QVERIFY(!f.wta->service()->isSuspensionFloat(w));
     }
 
     // A window in no zone that snap does not hold floating (a screen change

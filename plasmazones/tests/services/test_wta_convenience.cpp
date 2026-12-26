@@ -993,16 +993,25 @@ private Q_SLOTS:
     }
 
     // End-to-end regression for Discussion #724 (the 3.3.x recurrence): a
-    // window snapped on monitor A, floated, moved to monitor B, then minimized
-    // and unminimized ON B must stay on B — the suspension unfloat must not
+    // window snapped on monitor A, moved to monitor B, then minimized and
+    // unminimized ON B must stay on B. The user floated it on A, or it was
+    // minimized there. The suspension unfloat must not
     // restore the stale home zone on A. Exercises the
     // setWindowFloatingForScreen ordering contract: the suspension bit is
     // marked before the routed engine call on the minimize edge and
     // declassified only AFTER it on the unminimize edge (clearing it before
     // routing turned the engine's suspension gate into a constant false, which
     // is exactly what let the cross-monitor restore fire).
+    void testSetWindowFloatingForScreen_suspensionUnfloatStaysOnLiveMonitor_data()
+    {
+        QTest::addColumn<bool>("isUserFloat");
+        QTest::newRow("the user floats it") << true;
+        QTest::newRow("a minimize floats it") << false;
+    }
+
     void testSetWindowFloatingForScreen_suspensionUnfloatStaysOnLiveMonitor()
     {
+        QFETCH(bool, isUserFloat);
         const QString instanceId = QStringLiteral("724-suspend-inst");
         const QString windowId = QStringLiteral("kate|") + instanceId;
         const QString monitorA = QStringLiteral("DP-1");
@@ -1018,20 +1027,28 @@ private Q_SLOTS:
         meta.isMinimized = false;
         registry->upsert(instanceId, meta);
 
-        // Snap on A, float out (captures the home zone on A), move to B while
+        // Snap on A, float out or minimize (captures the home zone on A), move to B while
         // floating through the snap-to-snap handoff windowScreenChanged's
         // floating branch runs after a KWin output move. That move drops the
         // home, so the stale one a path that does not drop it leaves behind is
         // written back directly: without it the refusal has nothing to refuse.
         m_wta->service()->assignWindowToZone(windowId, m_zoneIds[0], monitorA, 1);
-        m_wta->service()->unsnapForFloat(windowId);
-        m_wta->service()->setWindowFloating(windowId, true);
+        if (isUserFloat) {
+            m_wta->service()->unsnapForFloat(windowId);
+            m_wta->service()->setWindowFloating(windowId, true);
+        } else {
+            meta.isMinimized = true;
+            registry->upsert(instanceId, meta);
+            m_wta->setWindowFloatingForScreen(windowId, monitorA, true);
+        }
         QCOMPARE(m_wta->service()->preFloatScreen(windowId), monitorA);
         PhosphorEngine::IPlacementEngine::HandoffContext ctx;
         ctx.windowId = windowId;
         ctx.toScreenId = monitorB;
         ctx.fromEngineId = PhosphorEngine::WindowPlacement::snapEngineId();
         ctx.wasFloating = true;
+        // As a tiling monitor hands over the float of a minimize.
+        ctx.isEngineFloat = !isUserFloat;
         m_snapEngine->handoffReceive(ctx);
         QVERIFY(m_wta->service()->preFloatZones(windowId).isEmpty());
         m_snapEngine->snapState()->addPreFloatZone(windowId, QStringList{m_zoneIds[0]});
@@ -1043,8 +1060,8 @@ private Q_SLOTS:
         meta.isMinimized = true;
         registry->upsert(instanceId, meta);
         m_wta->setWindowFloatingForScreen(windowId, monitorB, true);
-        QVERIFY2(m_wta->service()->isSuspensionFloat(windowId),
-                 "the minimize-edge float write must classify the float as a suspension");
+        // A float of the user stays one when the window is minimized.
+        QCOMPARE(m_wta->service()->isSuspensionFloat(windowId), !isUserFloat);
 
         // Unminimize edge: the suspension unfloat on B must keep the window
         // floating on B, not teleport it into A's zone.
@@ -1056,9 +1073,9 @@ private Q_SLOTS:
                  "the suspension unfloat must keep the window floating on its live monitor");
         QVERIFY2(m_snapEngine->stateForWindow(windowId)->zonesForWindow(windowId).isEmpty(),
                  "the suspension unfloat must not re-snap the stale home zone");
-        QVERIFY2(m_wta->service()->isSuspensionFloat(windowId),
-                 "a REFUSED unfloat must retain the suspension classification — the effect retries, and a "
-                 "declassified retry would take the user tiers");
+        // A REFUSED unfloat must retain the suspension classification: the
+        // effect retries, and a declassified retry would take the user tiers.
+        QCOMPARE(m_wta->service()->isSuspensionFloat(windowId), !isUserFloat);
 
         // The effect's retry: it observes the window still floating after the
         // unminimize and re-drives the same call (up to three times, 250 ms
