@@ -97,6 +97,15 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A dropped window goes to the zone where you release it**. Before, a quick drop could use an earlier position, and
+  the window then did not snap or went to another zone.
+- **A window on several desktops keeps its place when one of them changes its mode**. Before, it lost its tile, its column
+  or its float on the other desktops.
+- **Only you end a float that you made**. Before, the end of a minimize could end it, on this desktop or on another one.
+- **A window that you minimize while its screen shows another desktop keeps its place**. Before, the mode of the desktop in
+  view could take the window over.
+- **The message tells why the mode of a desktop does not run**, such as "Tiling is off in the settings". Before, it said
+  "No layout assigned", showed the card of a layout, or said nothing.
 - **The shortcut for the next mode changes nothing when the mode cannot be saved**, and shows "Could not save the mode".
   Before, the mode changed until the next start.
 - **Windows of an application no longer open floating after a monitor was away**. When a monitor goes away, PlasmaZones
