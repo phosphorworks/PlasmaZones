@@ -34,7 +34,11 @@ set(plasmazones_daemon_SRCS
     # Dynamic per-monitor workspaces: KWin's side
     host/kwinworkspacehost.cpp
     host/kwinworkspacehost.h
-    # The notification that the KWin effect does not run
+    # The desktop notifications: the KWin effect does not run, and a mistake in a settings file
+    host/desktopnotification.cpp
+    host/desktopnotification.h
+    host/settingsfilenotification.cpp
+    host/settingsfilenotification.h
     host/effectsnotification.cpp
     host/effectsnotification.h
     # Session lock state monitor (ScreenSaver + logind)
@@ -56,6 +60,8 @@ target_link_libraries(plasmazonesd
         plasmazones_core
         PhosphorPlacementIpc::PhosphorPlacementIpc
         PhosphorPlacementIpcHost::PhosphorPlacementIpcHost
+        # The title of the message about a mistake in a settings file
+        PhosphorFsLoader::PhosphorFsLoader
         PhosphorZoneRendering::PhosphorZoneRendering
         # org.phosphor.zonerendering: ZoneShaderItem and ZoneShaderRenderer,
         # which the zone overlay draws with.

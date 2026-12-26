@@ -3975,5 +3975,346 @@
         <comment>@info</comment>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../../libs/plasmazones-core/src/config/configmigration.cpp" line="370"/>
+        <source>the file is too large</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>PhosphorFsLoader::SettingsFile</name>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="52"/>
+        <source>the settings must be between { and }</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="188"/>
+        <source>a no-break space is not allowed, use a normal space</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="193"/>
+        <source>a comment is not allowed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="198"/>
+        <source>a closing %1 is missing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="203"/>
+        <source>there is an extra comma</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="208"/>
+        <source>there is an extra %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="248"/>
+        <source>there is text after the last }</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="283"/>
+        <source>a closing quotation mark is missing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="292"/>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="377"/>
+        <source>a colon is missing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="295"/>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="403"/>
+        <source>a value is missing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="342"/>
+        <source>\u needs four digits from 0 to F</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="369"/>
+        <source>a name is missing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="371"/>
+        <source>a name must be in double quotation marks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="411"/>
+        <source>a text must be in double quotation marks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="436"/>
+        <source>a value is not valid</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="457"/>
+        <source>a comma is missing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="483"/>
+        <source>the file is empty</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="501"/>
+        <source>a character is not valid UTF-8</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="504"/>
+        <source>there are too many levels of brackets</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="507"/>
+        <source>the text is not valid JSON</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="517"/>
+        <source>the file does not exist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="521"/>
+        <source>it is not a file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="525"/>
+        <source>the file cannot be opened</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="529"/>
+        <source>the file cannot be read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="536"/>
+        <source>Mistake in a settings file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="542"/>
+        <source>Keeping the current settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="543"/>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="566"/>
+        <source>Using the defaults.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="546"/>
+        <source>%1: %2. %3</source>
+        <extracomment>%1 is a file name, %2 the reason, %3 what the program does (&quot;Keeping the current settings.&quot;)</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="549"/>
+        <source>%1, line %2: %3. %4</source>
+        <extracomment>%1 is a file name, %2 a line number, %3 the reason, %4 what the program does</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="559"/>
+        <source>Keeping the current value.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="559"/>
+        <source>Keeping the current values.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="562"/>
+        <source>Leaving it out.</source>
+        <extracomment>An entry of a list, such as a rule.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="562"/>
+        <source>Leaving them out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="566"/>
+        <source>Using the default.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="579"/>
+        <source>%1: %2. %3</source>
+        <comment>wrong value</comment>
+        <extracomment>%1 is a file name, %2 the reason, %3 what the program does (&quot;Keeping the current value.&quot;)</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="583"/>
+        <source>1 more mistake.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="583"/>
+        <source>%n more mistakes.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-fsloader/src/settingsfile.cpp" line="585"/>
+        <source>%1: %2. %3 %4</source>
+        <extracomment>%1 is a file name, %2 the first reason, %3 &quot;2 more mistakes.&quot;, %4 what the program does</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>RuleText</name>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/matchexpression.cpp" line="495"/>
+        <source>match has too many levels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/matchexpression.cpp" line="507"/>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/matchexpression.cpp" line="519"/>
+        <source>%1 and %2 cannot be in the same place</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/matchexpression.cpp" line="524"/>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/rule.cpp" line="353"/>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/ruleentries.cpp" line="56"/>
+        <source>%1 must be a list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/matchexpression.cpp" line="529"/>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/rule.cpp" line="357"/>
+        <source>each entry of %1 must be between { and }</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/matchexpression.cpp" line="546"/>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/rule.cpp" line="333"/>
+        <source>%1 must be a text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/matchexpression.cpp" line="551"/>
+        <source>field is missing in match</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/matchexpression.cpp" line="555"/>
+        <source>op is missing for the field &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/matchexpression.cpp" line="560"/>
+        <source>the operator &quot;%1&quot; is unknown</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/matchexpression.cpp" line="563"/>
+        <source>value is missing for the field &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/matchexpression.cpp" line="584"/>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/rule.cpp" line="348"/>
+        <source>the operator or the value for the field &quot;%1&quot; is not possible</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/rule.cpp" line="267"/>
+        <source>id must be a UUID</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/rule.cpp" line="277"/>
+        <source>match must be between { and }</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/rule.cpp" line="337"/>
+        <source>%1 must be true or false</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/rule.cpp" line="343"/>
+        <source>%1 must be a whole number</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/rule.cpp" line="370"/>
+        <source>%1 must have an entry</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/ruleaction.cpp" line="64"/>
+        <source>type is missing in an action</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/ruleaction.cpp" line="68"/>
+        <source>the action &quot;%1&quot; is unknown</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/ruleaction.cpp" line="81"/>
+        <source>the action &quot;%1&quot; has no setting &quot;%2&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/ruleaction.cpp" line="85"/>
+        <source>a value of the action &quot;%1&quot; is missing or not possible</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/ruleentries.cpp" line="27"/>
+        <source>the text must be between { and }</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/ruleentries.cpp" line="31"/>
+        <source>id is the same as in another rule</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/ruleentries.cpp" line="40"/>
+        <source>in rule %1, %2</source>
+        <extracomment>%1 is the name of a rule or its number in the file, %2 the reason (&quot;priority must be a whole number&quot;)</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/ruleentries.cpp" line="41"/>
+        <source>in the rule &quot;%1&quot;, %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/ruleentries.cpp" line="52"/>
+        <source>%1 must be %2</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 </TS>

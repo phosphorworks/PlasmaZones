@@ -164,6 +164,9 @@ target_link_libraries(plasmazones_core
         # plasmazones_core need the include path + link edge to read those.
         PhosphorContextResolver::PhosphorContextResolver
     PRIVATE
+        # PhosphorFsLoader: the messages about faulty settings files, which
+        # the migration makes for the files that it moves away.
+        PhosphorFsLoader::PhosphorFsLoader
         # PhosphorZoneRendering: setOverlayPackDataSubdir, which
         # initPlasmaZonesHost() (common/hostsettings.cpp) calls for every
         # PlasmaZones process.

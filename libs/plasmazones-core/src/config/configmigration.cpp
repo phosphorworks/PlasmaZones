@@ -4,6 +4,7 @@
 #include "config/configmigration.h"
 #include "common/engineruntimenamespace.h"
 #include "config/legacyconfigkeys.h"
+#include "phosphor_i18n.h"
 
 #include <PhosphorPaths/SuiteDirectories.h>
 #include <PhosphorPaths/TreeMove.h>
@@ -12,8 +13,11 @@
 
 #include <PhosphorEngineRuntime/ConfigBackends.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
+#include <PhosphorEngineRuntime/ConfigMistakes.h>
 #include <PhosphorEngineRuntime/PerScreenResolver.h>
 #include <PhosphorEngineRuntime/Settings.h>
+#include <PhosphorEngineRuntime/SettingsSchema.h>
+#include <PhosphorFsLoader/SettingsFile.h>
 #include "config/configmigration_v4detail.h"
 
 #include <PhosphorAnimation/CurveRegistry.h>
@@ -89,6 +93,30 @@ PhosphorConfig::Schema makeMigrationSchema(ConfigMigration::ExternalImports impo
     // clang-format on
     return s;
 }
+
+/// @p target with the entry that @p source has at @p path.
+QJsonObject withEntryOf(QJsonObject target, const QJsonObject& source, const QStringList& path)
+{
+    const QString& name = path.constFirst();
+    const QJsonValue entry = source.value(name);
+    target.insert(
+        name, path.size() == 1 ? entry : withEntryOf(target.value(name).toObject(), entry.toObject(), path.sliced(1)));
+    return target;
+}
+
+/// @p root without the wrong values that the chain made, because the user did not write them. No version wrote a value
+/// where a group belongs, so such an entry is from the user. It stays for the message about it.
+QJsonObject withoutMigrationMistakes(const QJsonObject& root)
+{
+    QJsonObject corrected = withoutConfigMistakes(cachedSettingsSchema(), root);
+    for (const ConfigMistake& mistake : configMistakes(cachedSettingsSchema(), root)) {
+        const auto& [group, key] = mistake.keys.constFirst();
+        if (mistake.path.join(QLatin1Char('.')) != group + QLatin1Char('.') + key) {
+            corrected = withEntryOf(corrected, root, mistake.path);
+        }
+    }
+    return corrected;
+}
 } // namespace
 
 // ── Migration chain runner (delegates to PhosphorConfig::MigrationRunner) ──
@@ -101,8 +129,28 @@ void ConfigMigration::runMigrationChainInMemory(QJsonObject& root, ExternalImpor
 
 bool ConfigMigration::runMigrationChain(const QString& jsonPath, ExternalImports imports)
 {
+    const auto read = [&jsonPath] {
+        return PhosphorFsLoader::readSettingsFile(jsonPath).value_or(QJsonObject());
+    };
+    const auto isCurrent = [](const QJsonObject& root) {
+        return root.value(ConfigKeys::versionKey()).toInt(0) >= ConfigSchemaVersion;
+    };
+    const bool wasCurrent = isCurrent(read());
     const PhosphorConfig::Schema schema = makeMigrationSchema(imports);
-    return PhosphorConfig::MigrationRunner(schema).runOnFile(jsonPath);
+    if (!PhosphorConfig::MigrationRunner(schema).runOnFile(jsonPath)) {
+        return false;
+    }
+    // The user wrote the old version, and not the values that the chain made of it. In a file of the current version,
+    // a wrong value stays for the message about it.
+    const QJsonObject migrated = read();
+    if (wasCurrent || !isCurrent(migrated)) {
+        return true;
+    }
+    const QJsonObject corrected = withoutMigrationMistakes(migrated);
+    if (corrected != migrated && !PhosphorConfig::JsonBackend::writeJsonAtomically(jsonPath, corrected)) {
+        qWarning("ConfigMigration: could not correct the migrated values in %s", qPrintable(jsonPath));
+    }
+    return true;
 }
 
 // ── ensureJsonConfig ────────────────────────────────────────────────────────
@@ -116,7 +164,18 @@ namespace {
 std::atomic<bool> s_migrated{false};
 std::atomic<ConfigMigration::CorruptConfigHandling> s_corruptHandling{
     ConfigMigration::CorruptConfigHandling::Quarantine};
+QStringList s_fileMessages;
+
+bool leavesFaultyFiles()
+{
+    return s_corruptHandling.load(std::memory_order_acquire) == ConfigMigration::CorruptConfigHandling::LeaveInPlace;
+}
 } // namespace
+
+QStringList ConfigMigration::takeFileMessages()
+{
+    return std::exchange(s_fileMessages, {});
+}
 
 namespace {
 
@@ -282,9 +341,14 @@ bool prevalidateLegacyAssignmentsFile(const QString& assignmentsPath)
 /// log at critical, and return false so the caller aborts before any
 /// stub-rule write happens. Mirrors the assignments.json contract.
 ///
-/// Returns true if the file is absent, empty, or loads as a v4 rule set. The
-/// false case is a file that exists, is non-empty, and does NOT load — that's
-/// the data-loss trigger we exist to prevent.
+/// An empty file moves away too, so that it does not disappear without a
+/// message. It holds no rules to lose, so the rebuild goes on. A process that
+/// leaves faulty files in place (CorruptConfigHandling::LeaveInPlace) only gets
+/// false: the daemon still uses the rules from before the mistake.
+///
+/// Returns true if the rebuild can go on: the file is absent, loads as a v4
+/// rule set, or was empty and moved away. A file that is non-empty and does NOT
+/// load gives false — that's the data-loss trigger we exist to prevent.
 ///
 /// The check is `RuleSet::loadFromFile(...).has_value()`, deliberately the
 /// SAME predicate the caller gates on rather than a weaker "is it a JSON
@@ -310,11 +374,24 @@ bool prevalidateRulesFile(const QString& rulesPath)
     }
     const QByteArray bytes = wf.readAll();
     wf.close();
-    if (bytes.trimmed().isEmpty()) {
+    const bool isEmpty = bytes.trimmed().isEmpty();
+    if (!isEmpty && PhosphorRules::RuleSet::loadFromFile(rulesPath).has_value()) {
         return true;
     }
-    if (PhosphorRules::RuleSet::loadFromFile(rulesPath).has_value()) {
-        return true;
+    if (leavesFaultyFiles()) {
+        qWarning("ConfigMigration: %s does not load — leaving it in place", qPrintable(rulesPath));
+        return false;
+    }
+    const auto document = PhosphorFsLoader::parseSettings(bytes);
+    PhosphorFsLoader::SettingsFileMistake mistake;
+    if (!document) {
+        mistake = document.error();
+    } else {
+        // Only the version and the size stop the load of a JSON object, and no single rule.
+        QJsonObject head = *document;
+        head.insert(QStringLiteral("rules"), QJsonArray());
+        const QStringList mistakes = PhosphorRules::RuleSet::mistakes(head);
+        mistake.reason = mistakes.isEmpty() ? PhosphorI18n::tr("the file is too large") : mistakes.constFirst();
     }
     // Only for the log line — the load above is what decides.
     QJsonParseError err;
@@ -324,6 +401,12 @@ bool prevalidateRulesFile(const QString& rulesPath)
 
     const QString corruptBak = uniqueQuarantinePath(rulesPath + QStringLiteral(".corrupt.bak"));
     if (QFile::rename(rulesPath, corruptBak)) {
+        s_fileMessages.append(
+            PhosphorFsLoader::settingsFileMessage(rulesPath, mistake, PhosphorFsLoader::SettingsFallback::Defaults));
+        if (isEmpty) {
+            qWarning("ConfigMigration: %s is empty — moved to %s", qPrintable(rulesPath), qPrintable(corruptBak));
+            return true;
+        }
         qCritical(
             "ConfigMigration: %s is malformed (%s) — quarantined to %s. "
             "Aborting v4 conversion to prevent destroying user-authored "
@@ -485,109 +568,91 @@ bool ConfigMigration::ensureJsonConfigImpl()
     const QString jsonPath = ConfigDefaults::configFilePath();
     if (QFile::exists(jsonPath)) {
         QFile f(jsonPath);
-        bool whitespaceOnly = false;
-        bool corrupt = false;
-        if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
-            const QByteArray data = f.readAll();
-            if (data.trimmed().isEmpty()) {
-                // Truncated / zero-byte files aren't corruption — treat them
-                // like a fresh install (proceed to the INI / fresh-install
-                // logic below) instead of archiving the empty file.
-                whitespaceOnly = true;
-            } else {
-                QJsonParseError err;
-                QJsonDocument doc = QJsonDocument::fromJson(data, &err);
-                if (err.error == QJsonParseError::NoError && doc.isObject()) {
-                    const int version = doc.object().value(ConfigKeys::versionKey()).toInt(0);
-                    if (version < ConfigSchemaVersion) {
-                        // Pre-flight the legacy sidecar BEFORE the chain runs
-                        // — a malformed assignments.json must abort the
-                        // migration without bumping the on-disk _version
-                        // stamp, so the user's next run can re-attempt the
-                        // conversion against the (now-quarantined) corrupt
-                        // input after they repair it. (B5 data-loss fix.)
-                        if (!prevalidateLegacyAssignmentsFile(legacyAssignmentsFilePath())) {
-                            return false;
-                        }
-                        // The live config on this machine, which is the one
-                        // document whose loose files are its own.
-                        if (!runMigrationChain(jsonPath, ExternalImports::Enabled)) {
-                            return false;
-                        }
-                        // The v3→v4 chain step stamps _version and stashes
-                        // disable-list, animation-rules, snap-exclusion, and
-                        // animation-exclusion data under the four `_v4*Stash`
-                        // root keys. The multi-step finalizer (reading
-                        // assignments.json + the four stashes, writing
-                        // rules.json + quicklayouts.json, stripping the
-                        // stash keys, retiring assignments.json) happens
-                        // here, after the chain. Idempotent — safe to always run.
-                        return runFilesystemFinalizers(jsonPath);
-                    }
-                    // Already at OR above current version — finalizeV4Conversion's
-                    // cleanup-only branch runs idempotently: it strips any leftover
-                    // assignments.json artifacts or `_v4*Stash` keys that a prior
-                    // crash may have left behind (and prunes the retired
-                    // provider-default rule from rules.json), a no-op once clean.
-                    // The v11 capture-overlay seed retries here while its
-                    // marker is left.
-                    return runFilesystemFinalizers(jsonPath);
-                }
-                corrupt = true;
-            }
-        } else {
-            // Open failed — log and treat as fresh-install fall-through.
+        if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            // The backend cannot read it either, and keeps from writing to it.
             qWarning("ConfigMigration: could not open %s for reading: %s", qPrintable(jsonPath),
                      qPrintable(f.errorString()));
             return false;
         }
-
-        // Real parse-error corruption — always back up to .corrupt.bak before
-        // removing. Whether or not an INI exists to re-migrate from, the user
-        // may want to recover hand-made edits from the corrupt JSON (a parse
-        // error can be one stray character in an otherwise valid file).
-        // Asymmetric "rename if no INI, silent rm if INI exists" was a trap.
-        if (corrupt && s_corruptHandling.load(std::memory_order_acquire) == CorruptConfigHandling::LeaveInPlace) {
-            qWarning(
-                "ConfigMigration: %s does not parse — leaving it in place; nothing will be written to it until it "
-                "is repaired",
-                qPrintable(jsonPath));
-            return false;
-        }
-        if (corrupt) {
-            const QString corruptBak = uniqueQuarantinePath(jsonPath + QStringLiteral(".corrupt.bak"));
-            if (!QFile::rename(jsonPath, corruptBak)) {
-                qWarning("ConfigMigration: failed to rename corrupt JSON to %s — leaving it in place",
-                         qPrintable(corruptBak));
-                return false;
-            }
-            const QString iniPath = legacyConfigFilePath();
-            if (!QFile::exists(iniPath)) {
-                qWarning(
-                    "ConfigMigration: corrupt JSON config moved to %s — no INI to re-migrate from, "
-                    "using defaults",
-                    qPrintable(corruptBak));
-                // The chain never ran on this path, so the v8 import has to be
-                // driven directly — see finalizeV8MotionImport.
-                finalizeV8MotionImport(jsonPath);
+        const auto root = PhosphorFsLoader::parseSettings(f.readAll());
+        f.close();
+        if (root) {
+            const int version = root->value(ConfigKeys::versionKey()).toInt(0);
+            if (version < ConfigSchemaVersion) {
+                // Pre-flight the legacy sidecar BEFORE the chain runs
+                // — a malformed assignments.json must abort the
+                // migration without bumping the on-disk _version
+                // stamp, so the user's next run can re-attempt the
+                // conversion against the (now-quarantined) corrupt
+                // input after they repair it. (B5 data-loss fix.)
+                if (!prevalidateLegacyAssignmentsFile(legacyAssignmentsFilePath())) {
+                    return false;
+                }
+                // The live config on this machine, which is the one
+                // document whose loose files are its own.
+                if (!runMigrationChain(jsonPath, ExternalImports::Enabled)) {
+                    return false;
+                }
+                // The v3→v4 chain step stamps _version and stashes
+                // disable-list, animation-rules, snap-exclusion, and
+                // animation-exclusion data under the four `_v4*Stash`
+                // root keys. The multi-step finalizer (reading
+                // assignments.json + the four stashes, writing
+                // rules.json + quicklayouts.json, stripping the
+                // stash keys, retiring assignments.json) happens
+                // here, after the chain. Idempotent — safe to always run.
                 return runFilesystemFinalizers(jsonPath);
             }
-            qWarning("ConfigMigration: corrupt JSON config moved to %s — re-migrating from INI",
-                     qPrintable(corruptBak));
-            // Fall through to the INI migration path below.
-        } else if (whitespaceOnly) {
-            // Drop the empty file so the INI-or-fresh-install path below is clean.
-            if (!QFile::remove(jsonPath)) {
-                qWarning("ConfigMigration: failed to remove empty JSON %s", qPrintable(jsonPath));
-                return false;
-            }
+            // Already at OR above current version — finalizeV4Conversion's
+            // cleanup-only branch runs idempotently: it strips any leftover
+            // assignments.json artifacts or `_v4*Stash` keys that a prior
+            // crash may have left behind (and prunes the retired
+            // provider-default rule from rules.json), a no-op once clean.
+            // The v11 capture-overlay seed retries here while its
+            // marker is left.
+            return runFilesystemFinalizers(jsonPath);
         }
+
+        // Always back up a file that does not parse to .corrupt.bak. An empty
+        // one too, so that it does not disappear without a message. Whether or
+        // not an INI exists to re-migrate from, the user may want to recover
+        // hand-made edits from the corrupt JSON (a parse error can be one stray
+        // character in an otherwise valid file). Asymmetric "rename if no INI,
+        // silent rm if INI exists" was a trap.
+        if (leavesFaultyFiles()) {
+            qWarning("ConfigMigration: %s does not parse — leaving it in place for the user to repair",
+                     qPrintable(jsonPath));
+            return false;
+        }
+        const QString corruptBak = uniqueQuarantinePath(jsonPath + QStringLiteral(".corrupt.bak"));
+        if (!QFile::rename(jsonPath, corruptBak)) {
+            qWarning("ConfigMigration: failed to rename corrupt JSON to %s — leaving it in place",
+                     qPrintable(corruptBak));
+            return false;
+        }
+        const QString iniPath = legacyConfigFilePath();
+        const bool hasIni = QFile::exists(iniPath);
+        // The settings of the INI are no defaults.
+        s_fileMessages.append(PhosphorFsLoader::settingsFileMessage(
+            jsonPath, root.error(),
+            hasIni ? PhosphorFsLoader::SettingsFallback::Current : PhosphorFsLoader::SettingsFallback::Defaults));
+        if (!hasIni) {
+            qWarning(
+                "ConfigMigration: corrupt JSON config moved to %s — no INI to re-migrate from, "
+                "using defaults",
+                qPrintable(corruptBak));
+            // The chain never ran on this path, so the v8 import has to be
+            // driven directly — see finalizeV8MotionImport.
+            finalizeV8MotionImport(jsonPath);
+            return runFilesystemFinalizers(jsonPath);
+        }
+        qWarning("ConfigMigration: corrupt JSON config moved to %s — re-migrating from INI", qPrintable(corruptBak));
+        // Fall through to the INI migration path below.
     }
 
     const QString iniPath = legacyConfigFilePath();
     if (!QFile::exists(iniPath)) {
-        // Fresh install, or a config that was just removed as empty — no old
-        // config to migrate. Still run all four finalizers: the v4 one folds a
+        // Fresh install — no old config to migrate. Still run all four finalizers: the v4 one folds a
         // stray assignments.json from a partial earlier conversion into
         // rules.json rather than leaving it orphaned, the v8 motion one recovers
         // per-event timing files the chain never got to look at, the v8
@@ -683,7 +748,8 @@ bool ConfigMigration::migrateIniToJson(const QString& iniPath, const QString& js
         return false;
     }
 
-    return PhosphorConfig::JsonBackend::writeJsonAtomically(jsonPath, root);
+    // As runMigrationChain() does it.
+    return PhosphorConfig::JsonBackend::writeJsonAtomically(jsonPath, withoutMigrationMistakes(root));
 }
 
 QJsonObject ConfigMigration::iniMapToJson(const QMap<QString, QVariant>& flatMap)

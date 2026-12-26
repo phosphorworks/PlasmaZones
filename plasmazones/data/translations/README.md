@@ -13,7 +13,7 @@ These are the catalogs:
 
 | Catalog | Owner | Notes |
 | --- | --- | --- |
-| `plasmazones_<lang>.ts` | The application | The code and QML of every PlasmaZones program except the settings app, and of `libs/`. |
+| `plasmazones_<lang>.ts` | The application | The code and QML of every PlasmaZones program except the settings app, and of `libs/`. Also the messages about settings files from phosphor-fsloader and phosphor-rules in phosphor-libs. |
 | `control-module-<module>_<lang>.ts` | A module of the settings app (`placement`, `plasmazones`) | The code and QML of the module, and its page names and search labels. See below. |
 | `facet_<lang>.ts` | The shell of the settings app | The window, the About page, the shared widgets and dialogs, and the chrome of phosphor-control. |
 | `phosphor-engine-runtime_<lang>.ts` | The engine runtime (`libs/phosphor-engine-runtime` in phosphor-engine-libs) | See below. |

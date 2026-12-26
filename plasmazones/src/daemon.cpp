@@ -10,6 +10,7 @@
 #include "common/engineruntimenamespace.h"
 
 #include "common/hostsettings.h"
+#include "config/configmigration.h"
 #include <PhosphorEngineRuntime/Settings.h>
 #include <PhosphorEngineRuntime/EngineRuntime.h>
 #include "core/platform/supportreport.h"
@@ -87,11 +88,15 @@ Daemon::Daemon(QObject* parent)
               },
       }))
     , m_effectsNotification(&PlasmaZonesApps::openDesktopEffects)
+    , m_settingsFileNotification(*m_runtime)
     , m_sessionLockMonitor(std::make_unique<SessionLockMonitor>())
 {
     m_ipcServer->setSessionLocked(m_sessionLockMonitor->isLocked());
     connect(m_sessionLockMonitor.get(), &SessionLockMonitor::lockedChanged, m_ipcServer.get(),
             &DaemonIpcServer::setSessionLocked);
+    m_settingsFileNotification.setSessionLocked(m_sessionLockMonitor->isLocked());
+    connect(m_sessionLockMonitor.get(), &SessionLockMonitor::lockedChanged, &m_settingsFileNotification,
+            &SettingsFileNotification::setSessionLocked);
     connect(m_ipcServer.get(), &DaemonIpcServer::compositorBridgeRegistered, this,
             [this](const QString&, const QString&, const QStringList&) {
                 m_bridgeWatchdogTimer.stop();
@@ -171,6 +176,8 @@ void Daemon::start()
     // Detect phantom plasma-restore sessions via systemd's user bus. See
     // queryPlasmaWorkspaceState() for the full rationale.
     queryPlasmaWorkspaceState();
+    // The files that the migration in main() moved away.
+    m_settingsFileNotification.show(ConfigMigration::takeFileMessages());
     m_sessionLockMonitor->start();
 
     m_runtime->start();
