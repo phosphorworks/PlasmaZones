@@ -7,7 +7,7 @@
 //
 // The descriptor repeats, as hand-typed strings, values the daemon takes from
 // constants: the host id it records itself under (PlasmaZones::PlacementHostId),
-// the bus name it claims (PhosphorProtocol::Service::Name) and the file its
+// the socket role it serves (PhosphorPlacementIpc::SocketRole) and the file its
 // settings live in (ConfigDefaults::configFilePath()). Nothing else ties the
 // JSON to them. A rename on either side would leave
 // PhosphorConfig::HostDirectory::resolve() with a record that names no
@@ -22,7 +22,7 @@
 #include <PhosphorEngineRuntime/Constants.h>
 
 #include <PhosphorConfig/HostDirectory.h>
-#include <PhosphorProtocol/ServiceConstants.h>
+#include <PhosphorPlacementIpc/Names.h>
 
 #include <QDir>
 #include <QFile>
@@ -61,7 +61,7 @@ class TestPlacementHostDescriptor : public QObject
 private Q_SLOTS:
     void theRuntimeParserAcceptsIt();
     void idIsTheOneTheDaemonRecords();
-    void busNameIsThePlacementService();
+    void socketRoleIsThePlacementRole();
     void configPathIsTheDaemonsConfigFile();
 };
 
@@ -80,12 +80,13 @@ void TestPlacementHostDescriptor::idIsTheOneTheDaemonRecords()
     QCOMPARE(descriptor->id, QString(PlasmaZones::PlacementHostId));
 }
 
-void TestPlacementHostDescriptor::busNameIsThePlacementService()
+void TestPlacementHostDescriptor::socketRoleIsThePlacementRole()
 {
     QString why;
     const auto descriptor = loadShippedDescriptor(&why);
     QVERIFY2(descriptor.has_value(), qPrintable(why));
-    QCOMPARE(descriptor->busName, QString(PhosphorProtocol::Service::Name));
+    QCOMPARE(descriptor->socketRole, QString(PhosphorPlacementIpc::SocketRole));
+    QVERIFY(descriptor->busName.isEmpty());
 }
 
 void TestPlacementHostDescriptor::configPathIsTheDaemonsConfigFile()

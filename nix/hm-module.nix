@@ -65,11 +65,9 @@ in
         # Start after the Wayland/graphical session is up (set by plasma-session).
         PartOf = [ "graphical-session.target" ];
         After = [ "graphical-session.target" ];
-        # Gate startup and D-Bus activation on a KDE Plasma session so non-KDE
-        # sessions (including another org.phosphor_works.Placement host) never
-        # spawn plasmazonesd. AssertEnvironment= fails the start job immediately
-        # without entering the "failed" state, so dbus-broker does not wait out
-        # the activation timeout.
+        # Gate startup on a KDE Plasma session so non-KDE sessions (including
+        # another placement host) never spawn plasmazonesd. AssertEnvironment=
+        # fails the start job immediately without entering the "failed" state.
         AssertEnvironment = "XDG_CURRENT_DESKTOP=KDE";
       };
       Service = {

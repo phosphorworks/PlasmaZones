@@ -6,30 +6,23 @@ Description=PlasmaZones Window Placement Daemon
 Documentation=https://github.com/phosphorworks/PlasmaZones
 PartOf=graphical-session.target
 After=plasma-workspace.target plasma-kglobalaccel.service
-# Gate startup and D-Bus activation on a KDE Plasma session. startplasma sets
+# Gate startup on a KDE Plasma session. startplasma sets
 # XDG_CURRENT_DESKTOP to exactly "KDE" before starting plasma-workspace.target
 # (see plasmazones/src/main.cpp). In any other session, such as a Phosphor
 # compositor session, AssertEnvironment= fails the start job immediately. It
 # never spawns plasmazonesd and keeps the unit out of the "failed" state. Use
-# AssertEnvironment= rather than ConditionEnvironment=. A false Condition*=
-# reports job success while the unit stays inactive, which leaves dbus-broker
-# waiting for activation to time out.
+# AssertEnvironment= rather than ConditionEnvironment= so callers see a clean
+# assertion failure instead of an inactive unit reported as started.
 AssertEnvironment=XDG_CURRENT_DESKTOP=KDE
 
 [Service]
-# Type=simple, not Type=dbus with BusName=. systemd stops a Type=dbus unit
-# whose bus name goes away, and Daemon::stop() releases the name before its
-# shutdown saves (so a --replace successor can take over). Under Type=dbus a
-# quit through Control.quit could then have systemd send SIGTERM into those
-# saves, after main() has handed SIGTERM back to its default action.
+# Type=simple: plasmazonesd serves placement over a local Unix IPC socket
+# (PhosphorPlacementIpc) and uses SingleInstanceSocket for --replace.
 #
-# Exit status 69 (kExitSessionNotServed in daemon/main.cpp, EX_UNAVAILABLE)
-# means this session is not one the daemon serves: no Wayland display, or no
-# KWin. It is listed in RestartPreventExitStatus= below, so it is not
-# restarted, and the unit ends "failed" rather than "inactive". That is what
-# lets dbus-broker fail a bus activation that started the daemon in such a
-# session instead of keeping it pending, since a unit that merely goes
-# inactive reports a successful start.
+# Exit status 69 (kExitSessionNotServed in plasmazones/src/main.cpp,
+# EX_UNAVAILABLE) means this session is not one the daemon serves: no Wayland
+# display, no KWin, or no Vulkan. It is listed in RestartPreventExitStatus=
+# below so systemd does not restart the daemon for it.
 Type=simple
 ExecStart=@KDE_INSTALL_FULL_BINDIR@/plasmazonesd
 Restart=on-failure

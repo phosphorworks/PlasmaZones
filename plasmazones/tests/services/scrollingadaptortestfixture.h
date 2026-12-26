@@ -17,7 +17,6 @@
 #include <PhosphorScrollEngine/ScrollEngine.h>
 
 #include <PhosphorEngineRuntime/ScrollingService.h>
-#include <PhosphorPlacementDBus/ScrollingAdaptor.h>
 
 #include <QObject>
 #include <QRect>
@@ -74,7 +73,6 @@ protected:
                          });
         m_parent = new QObject(nullptr);
         m_adaptor = new ScrollingService(m_engine, m_parent);
-        m_binding = new PhosphorPlacementDBus::ScrollingAdaptor(m_adaptor, m_parent);
         // The adaptor fails CLOSED without a context gate, so the fixture
         // installs an open one the way the daemon installs its real one in
         // the same pass that creates the adaptor. The two gate tests swap in
@@ -94,7 +92,6 @@ protected:
         delete m_parent;
         m_parent = nullptr;
         m_adaptor = nullptr;
-        m_binding = nullptr;
         delete m_engine;
         m_engine = nullptr;
     }
@@ -102,7 +99,6 @@ protected:
     PhosphorScrollEngine::ScrollEngine* m_engine = nullptr;
     QObject* m_parent = nullptr;
     ScrollingService* m_adaptor = nullptr;
-    PhosphorPlacementDBus::ScrollingAdaptor* m_binding = nullptr; // m_parent-owned; the bus surface a wire test exports
 };
 
 } // namespace PlasmaZones

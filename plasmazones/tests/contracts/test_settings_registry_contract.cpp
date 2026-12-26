@@ -3,12 +3,12 @@
 
 /**
  * @file test_settings_registry_contract.cpp
- * @brief Every setting reachable through SettingsAdaptor's getter registry must
+ * @brief Every setting reachable through SettingsService's getter registry must
  *        actually be registered there.
  *
  * This is a tripwire for a silent-failure class that has already shipped once.
  *
- * SettingsAdaptor::getSetting resolves keys through m_getters — a HAND-MAINTAINED
+ * SettingsService::getSetting resolves keys through m_getters — a HAND-MAINTAINED
  * map populated by the REGISTER_*_SETTING block — not through Qt property
  * reflection. Adding a setting to ISettings / Settings / the schema and wiring the
  * effect to fetch it therefore compiles, links, and runs perfectly while the fetch
@@ -17,9 +17,10 @@
  * It used to miss quietly: getSetting answered an unknown key with a VALID,
  * empty-string variant, so `QVariant("").toBool()` gave false and the effect wrote
  * that straight into its member — which not only disabled the feature but INVERTED
- * any default-true setting. getSetting now sends a D-Bus error instead, so the
- * effect's callback never runs and the caller keeps its own default. That makes the
- * failure safe, but it does not make it visible. This test does.
+ * any default-true setting. getSetting now returns std::nullopt (and placement IPC
+ * returns an error), so the effect's callback never runs and the caller keeps its
+ * own default. That makes the failure safe, but it does not make it visible. This
+ * test does.
  *
  * Nothing here is hand-maintained. The test scans EVERY effect source it finds on disk
  * and extracts every key each one fetches, in each of the shapes the effect writes them
@@ -37,7 +38,6 @@
 #include <QTest>
 #include "common/engineruntimenamespace.h"
 #include <QColor>
-#include <QDBusVariant>
 #include <QDir>
 #include <QDirIterator>
 #include <QMetaProperty>
@@ -57,15 +57,12 @@
 #include "helpers/IsolatedConfigGuard.h"
 #include "helpers/SettingsFetchScraper.h"
 #include <PhosphorEngineRuntime/Settings.h>
-#include <PhosphorEngineRuntime/ShaderRegistry.h>
 #include "common/hostsettings.h"
-#include <PhosphorPlacementDBus/SettingsAdaptor.h>
 #include <PhosphorEngineRuntime/SettingsService.h>
 
 #include <PhosphorAnimation/PhosphorProfileRegistry.h>
 
 using namespace PlasmaZones;
-using namespace PhosphorPlacementDBus;
 using PlasmaZones::TestHelpers::IsolatedConfigGuard;
 using PlasmaZones::TestHelpers::keysFetchedByEditor;
 using PlasmaZones::TestHelpers::keysFetchedByEffect;
@@ -83,32 +80,27 @@ private Q_SLOTS:
     ///   - a non-null profile registry (motionProfileTree hangs off this one).
     /// PlasmaZones' host settings are not in initializeRegistry() at all: plasmazonesd
     /// adds them with HostSettings::registerWith, and so does this fixture.
-    /// The shader registry is passed for completeness; nothing in initializeRegistry
-    /// gates on it. IsolatedConfigGuard keeps the real Settings off the developer's own
+    /// IsolatedConfigGuard keeps the real Settings off the developer's own
     /// config.
     void init()
     {
         m_guard = std::make_unique<IsolatedConfigGuard>();
         m_settings = new Settings(nullptr);
-        m_shaderRegistry = new ShaderRegistry(nullptr);
         m_profileRegistry = new PhosphorAnimation::PhosphorProfileRegistry(nullptr);
         m_parent = new QObject(nullptr);
-        auto* service = new SettingsService(m_settings, m_profileRegistry, m_parent);
-        m_adaptor = new SettingsAdaptor(service, m_parent);
+        m_service = new SettingsService(m_settings, m_profileRegistry, m_parent);
         // PlasmaZones' own settings join the registry the way plasmazonesd adds
         // them, so a host setting the effect fetches is checked like any other.
-        (new HostSettings(m_settings, m_parent))->registerWith(service);
+        (new HostSettings(m_settings, m_parent))->registerWith(m_service);
     }
 
     void cleanup()
     {
         delete m_parent;
         m_parent = nullptr;
-        m_adaptor = nullptr;
+        m_service = nullptr;
         delete m_profileRegistry;
         m_profileRegistry = nullptr;
-        delete m_shaderRegistry;
-        m_shaderRegistry = nullptr;
         delete m_settings;
         m_settings = nullptr;
         m_guard.reset();
@@ -137,7 +129,7 @@ private Q_SLOTS:
 
         // One named temporary: iterators taken from two separate getSettingKeys()
         // calls would belong to different lists.
-        const QStringList registeredKeys = m_adaptor->getSettingKeys();
+        const QStringList registeredKeys = m_service->getSettingKeys();
         const QSet<QString> registered(registeredKeys.cbegin(), registeredKeys.cend());
 
         QStringList missing;
@@ -148,31 +140,31 @@ private Q_SLOTS:
         }
 
         QVERIFY2(missing.isEmpty(),
-                 qPrintable(QStringLiteral("The KWin effect fetches these settings, but SettingsAdaptor does not "
-                                           "register them, so getSetting answers with an error and the effect "
+                 qPrintable(QStringLiteral("The KWin effect fetches these settings, but SettingsService does not "
+                                           "register them, so getSetting misses and the effect "
                                            "silently keeps its built-in default: %1. Add a REGISTER_*_SETTING line "
                                            "for each in settingsservice.cpp, or for a PlasmaZones host setting, a "
                                            "registerHostSetting call in HostSettings::registerWith.")
                                 .arg(missing.join(QStringLiteral(", ")))));
     }
 
-    /// The bus setter of the Focused animation mode takes a known token,
+    /// The SettingsService setter of the Focused animation mode takes a known token,
     /// after it lower-cases and trims it, and refuses any other value without
     /// a write. A setter that coerced instead would report success for a
     /// write that stored "always", the default.
     void testFocusedModeSetterRefusesAnUnknownMode()
     {
         const QString key = QStringLiteral("animationFocusedMode");
-        QVERIFY(m_adaptor->setSetting(key, QDBusVariant(QStringLiteral(" Revealed "))));
-        QCOMPARE(m_adaptor->getSetting(key).variant().toString(), QStringLiteral("revealed"));
-        QVERIFY(m_adaptor->setSetting(key, QDBusVariant(QStringLiteral("always"))));
-        QCOMPARE(m_adaptor->getSetting(key).variant().toString(), QStringLiteral("always"));
-        QVERIFY(!m_adaptor->setSetting(key, QDBusVariant(QStringLiteral("sometimes"))));
-        QCOMPARE(m_adaptor->getSetting(key).variant().toString(), QStringLiteral("always"));
+        QVERIFY(m_service->setSetting(key, QStringLiteral(" Revealed ")));
+        QCOMPARE(m_service->getSetting(key).value_or(QVariant()).toString(), QStringLiteral("revealed"));
+        QVERIFY(m_service->setSetting(key, QStringLiteral("always")));
+        QCOMPARE(m_service->getSetting(key).value_or(QVariant()).toString(), QStringLiteral("always"));
+        QVERIFY(!m_service->setSetting(key, QStringLiteral("sometimes")));
+        QCOMPARE(m_service->getSetting(key).value_or(QVariant()).toString(), QStringLiteral("always"));
     }
 
-    /// The editor is a SECOND process reading the SAME registry over the same bus, and it
-    /// fails the same way: an unregistered key answers with an error and the editor keeps
+    /// The editor is a SECOND process reading the SAME registry over placement IPC, and it
+    /// fails the same way: an unregistered key returns an error and the editor keeps
     /// its built-in default, silently. The effect had a tripwire and the editor did not, so
     /// its keys were guarded by nothing at all.
     void testEveryKeyTheEditorFetchesIsRegistered()
@@ -188,7 +180,7 @@ private Q_SLOTS:
                                            "unchecked.")
                                 .arg(unaccounted.join(QStringLiteral("; ")))));
 
-        const QStringList registeredKeys = m_adaptor->getSettingKeys();
+        const QStringList registeredKeys = m_service->getSettingKeys();
         const QSet<QString> registered(registeredKeys.cbegin(), registeredKeys.cend());
 
         QStringList missing;
@@ -199,8 +191,8 @@ private Q_SLOTS:
         }
 
         QVERIFY2(missing.isEmpty(),
-                 qPrintable(QStringLiteral("The editor fetches these settings, but SettingsAdaptor does not register "
-                                           "them, so getSetting answers with an error and the editor silently keeps "
+                 qPrintable(QStringLiteral("The editor fetches these settings, but SettingsService does not register "
+                                           "them, so getSetting misses and the editor silently keeps "
                                            "its built-in default: %1. Add a REGISTER_*_SETTING line for each in "
                                            "settingsservice.cpp, or for a PlasmaZones host setting, a "
                                            "registerHostSetting call in HostSettings::registerWith.")
@@ -217,7 +209,7 @@ private Q_SLOTS:
      */
     void testDecorationPerformanceKeysAreRegistered()
     {
-        const QStringList keys = m_adaptor->getSettingKeys();
+        const QStringList keys = m_service->getSettingKeys();
         QVERIFY(keys.contains(QStringLiteral("decorationAnimateFocusedOnly")));
         QVERIFY(keys.contains(QStringLiteral("decorationPauseWhenIdle")));
         QVERIFY(keys.contains(QStringLiteral("decorationIdleTimeoutSec")));
@@ -239,12 +231,12 @@ private Q_SLOTS:
         // and reading it back would assert the default rather than the write, and the
         // true leg would pass even if the setter did nothing at all.
         m_settings->setDecorationPauseWhenIdle(false);
-        const QVariant off = m_adaptor->getSetting(QStringLiteral("decorationPauseWhenIdle")).variant();
+        const QVariant off = m_service->getSetting(QStringLiteral("decorationPauseWhenIdle")).value_or(QVariant());
         QCOMPARE(off.typeId(), QMetaType::Bool);
         QCOMPARE(off.toBool(), false);
 
         m_settings->setDecorationPauseWhenIdle(true);
-        const QVariant on = m_adaptor->getSetting(QStringLiteral("decorationPauseWhenIdle")).variant();
+        const QVariant on = m_service->getSetting(QStringLiteral("decorationPauseWhenIdle")).value_or(QVariant());
         QCOMPARE(on.typeId(), QMetaType::Bool);
         QCOMPARE(on.toBool(), true);
 
@@ -252,12 +244,14 @@ private Q_SLOTS:
         // the effect pulls it over this identical getter path
         // (daemon_settings.cpp), so pin its polarity round-trip the same way.
         m_settings->setDecorationAnimateFocusedOnly(false);
-        const QVariant afoOff = m_adaptor->getSetting(QStringLiteral("decorationAnimateFocusedOnly")).variant();
+        const QVariant afoOff =
+            m_service->getSetting(QStringLiteral("decorationAnimateFocusedOnly")).value_or(QVariant());
         QCOMPARE(afoOff.typeId(), QMetaType::Bool);
         QCOMPARE(afoOff.toBool(), false);
 
         m_settings->setDecorationAnimateFocusedOnly(true);
-        const QVariant afoOn = m_adaptor->getSetting(QStringLiteral("decorationAnimateFocusedOnly")).variant();
+        const QVariant afoOn =
+            m_service->getSetting(QStringLiteral("decorationAnimateFocusedOnly")).value_or(QVariant());
         QCOMPARE(afoOn.typeId(), QMetaType::Bool);
         QCOMPARE(afoOn.toBool(), true);
 
@@ -265,12 +259,14 @@ private Q_SLOTS:
         // fetches over this path. Same false-first ordering and the same
         // reason: reading back the default proves nothing about the write.
         m_settings->setDecorationSuppressWhileFullscreen(false);
-        const QVariant swfOff = m_adaptor->getSetting(QStringLiteral("decorationSuppressWhileFullscreen")).variant();
+        const QVariant swfOff =
+            m_service->getSetting(QStringLiteral("decorationSuppressWhileFullscreen")).value_or(QVariant());
         QCOMPARE(swfOff.typeId(), QMetaType::Bool);
         QCOMPARE(swfOff.toBool(), false);
 
         m_settings->setDecorationSuppressWhileFullscreen(true);
-        const QVariant swfOn = m_adaptor->getSetting(QStringLiteral("decorationSuppressWhileFullscreen")).variant();
+        const QVariant swfOn =
+            m_service->getSetting(QStringLiteral("decorationSuppressWhileFullscreen")).value_or(QVariant());
         QCOMPARE(swfOn.typeId(), QMetaType::Bool);
         QCOMPARE(swfOn.toBool(), true);
     }
@@ -281,7 +277,7 @@ private Q_SLOTS:
      *
      * The scrapes above only cover keys some other process is already known to
      * fetch. Shortcut settings have no such fetch site: they are read in-process by
-     * ShortcutManager, and the D-Bus surface exists for the settings UI, which
+     * ShortcutManager, and the placement IPC surface exists for the settings UI, which
      * enumerates generically. A whole directional quad can therefore be added to
      * Settings, the schema, and the shortcut table while the registry block is
      * forgotten, and nothing in this file would notice — which is exactly what
@@ -292,7 +288,7 @@ private Q_SLOTS:
      *
      * The `editor*` prefix is reserved: the editor keeps its own shortcuts in
      * its own config store (editor/src/controller/settings.cpp) and never reads
-     * them over this bus, so any such property added to Settings later would be
+     * them over placement IPC, so any such property added to Settings later would be
      * out of scope here. None exist today, so the clause excludes nothing yet.
      */
     void testEveryShortcutPropertyIsRegistered()
@@ -309,14 +305,15 @@ private Q_SLOTS:
                 continue;
             }
             ++checked;
-            if (!m_adaptor->getSetting(name).variant().isValid()) {
+            const auto value = m_service->getSetting(name);
+            if (!value.has_value() || !value->isValid()) {
                 missing.append(name);
             }
         }
         QVERIFY2(checked > 0, "Reflection found no shortcut properties: the scan itself is broken.");
         QVERIFY2(missing.isEmpty(),
                  qPrintable(QStringLiteral("These shortcut settings exist on Settings but are absent from "
-                                           "SettingsAdaptor's getter registry: %1")
+                                           "SettingsService's getter registry: %1")
                                 .arg(missing.join(QStringLiteral(", ")))));
     }
 
@@ -326,7 +323,7 @@ private Q_SLOTS:
      *
      * Scrolling settings have no external fetch site either: the engine reads
      * them in-process through IScrollSettings and the overlay through
-     * ISettings, both against the DAEMON's own Settings. The D-Bus surface
+     * ISettings, both against the DAEMON's own Settings. The placement IPC surface
      * exists so the settings APP's writes reach that instance at all. Miss a
      * registration and the control looks completely wired — it writes the
      * settings app's store, the page shows the new value, Reset and Discard
@@ -363,8 +360,9 @@ private Q_SLOTS:
                 continue;
             }
             ++checked;
-            const QVariant viaBus = m_adaptor->getSetting(name).variant();
-            if (!viaBus.isValid()) {
+            const auto viaBusOpt = m_service->getSetting(name);
+            const QVariant viaBus = viaBusOpt.value_or(QVariant());
+            if (!viaBusOpt.has_value() || !viaBus.isValid()) {
                 missing.append(name);
                 continue;
             }
@@ -381,7 +379,7 @@ private Q_SLOTS:
             // write. Registry presence is the failure this test is named after,
             // and validator behavior has its own coverage in
             // test_scrolling_settings.
-            if (!m_adaptor->setSetting(name, QDBusVariant(viaBus))) {
+            if (!m_service->setSetting(name, viaBus)) {
                 unwritable.append(name);
             }
             // And that the registered accessor is the RIGHT one. A copy-paste
@@ -429,7 +427,7 @@ private Q_SLOTS:
             case QMetaType::QColor:
                 // A color no default resolves to, with a non-opaque alpha so
                 // an alpha-dropping comparison (QColor::name() omits it, the
-                // bus carries #AARRGGBB) fails loudly here.
+                // wire format carries #AARRGGBB) fails loudly here.
                 //
                 // What this arm does NOT establish: the restore below writes
                 // the RESOLVED color back through the QColor setter, which
@@ -456,16 +454,16 @@ private Q_SLOTS:
                 prop.write(m_settings, perturbed);
             }
             const QVariant direct = prop.read(m_settings);
-            const QVariant perturbedViaBus = m_adaptor->getSetting(name).variant();
-            // A color key crosses the bus as its #AARRGGBB spelling, so the
+            const QVariant perturbedViaBus = m_service->getSetting(name).value_or(QVariant());
+            // A color key crosses placement IPC as its #AARRGGBB spelling, so the
             // comparison is between COLORS, not between a color and a string
             // (QColor's own toString drops the alpha and would never match).
             const bool agrees = direct.metaType().id() == QMetaType::QColor
                 ? QColor(perturbedViaBus.toString()) == direct.value<QColor>()
                 : perturbedViaBus == direct;
             if (direct.isValid() && !agrees) {
-                transposed.append(
-                    QStringLiteral("%1 (bus=%2 property=%3)").arg(name, perturbedViaBus.toString(), direct.toString()));
+                transposed.append(QStringLiteral("%1 (service=%2 property=%3)")
+                                      .arg(name, perturbedViaBus.toString(), direct.toString()));
             }
             if (prop.isWritable()) {
                 prop.write(m_settings, original);
@@ -474,16 +472,17 @@ private Q_SLOTS:
         QVERIFY2(checked > 0, "Reflection found no scrolling properties: the scan itself is broken.");
         QVERIFY2(missing.isEmpty(),
                  qPrintable(QStringLiteral("These scrolling settings exist on Settings but are absent from "
-                                           "SettingsAdaptor's GETTER registry, so the settings app can write "
+                                           "SettingsService's GETTER registry, so the settings app can write "
                                            "them and the daemon will never see it: %1")
                                 .arg(missing.join(QStringLiteral(", ")))));
-        QVERIFY2(unwritable.isEmpty(),
-                 qPrintable(QStringLiteral("These scrolling settings are readable over the bus but have no SETTER "
-                                           "registered, so a write from the settings app is silently dropped: %1")
-                                .arg(unwritable.join(QStringLiteral(", ")))));
+        QVERIFY2(
+            unwritable.isEmpty(),
+            qPrintable(QStringLiteral("These scrolling settings are readable via SettingsService but have no "
+                                      "SETTER registered, so a write from the settings app is silently dropped: %1")
+                           .arg(unwritable.join(QStringLiteral(", ")))));
         QVERIFY2(transposed.isEmpty(),
                  qPrintable(QStringLiteral("These scrolling settings are registered against the WRONG accessor — the "
-                                           "bus value disagrees with the Q_PROPERTY: %1")
+                                           "service value disagrees with the Q_PROPERTY: %1")
                                 .arg(transposed.join(QStringLiteral(", ")))));
     }
 
@@ -494,21 +493,18 @@ private Q_SLOTS:
      */
     void testEmptyKeyDoesNotReturnAValidEmptyValue()
     {
-        const QVariant v = m_adaptor->getSetting(QString()).variant();
-        QVERIFY2(!v.isValid(), "An empty key must answer like an unknown one: no valid value.");
+        const auto v = m_service->getSetting(QString());
+        QVERIFY2(!v.has_value(), "An empty key must answer like an unknown one: no value.");
     }
 
     /**
-     * An UNKNOWN key must not answer with a valid empty value. Called directly (not
-     * over the bus) there is no error reply to send, so the contract is an invalid
-     * variant — which QVariant::toBool() still turns into false, but which a caller
-     * can at least detect. Over the bus this path sends a real D-Bus error and
-     * loadSettingAsync's callback never runs.
+     * An UNKNOWN key must not answer with a valid empty value. The contract is
+     * std::nullopt so a caller can detect a missing registration.
      */
     void testUnknownKeyDoesNotReturnAValidEmptyValue()
     {
-        const QVariant v = m_adaptor->getSetting(QStringLiteral("thisSettingDoesNotExist")).variant();
-        QVERIFY2(!v.isValid(),
+        const auto v = m_service->getSetting(QStringLiteral("thisSettingDoesNotExist"));
+        QVERIFY2(!v.has_value(),
                  "An unknown key must not answer with a valid value: that is what made a forgotten "
                  "registration indistinguishable from a legitimately empty setting.");
     }
@@ -516,10 +512,9 @@ private Q_SLOTS:
 private:
     std::unique_ptr<IsolatedConfigGuard> m_guard;
     Settings* m_settings = nullptr;
-    ShaderRegistry* m_shaderRegistry = nullptr;
     PhosphorAnimation::PhosphorProfileRegistry* m_profileRegistry = nullptr;
     QObject* m_parent = nullptr;
-    SettingsAdaptor* m_adaptor = nullptr;
+    SettingsService* m_service = nullptr;
 };
 
 QTEST_MAIN(TestSettingsRegistryContract)

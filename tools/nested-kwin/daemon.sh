@@ -2,17 +2,14 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Start the BUILD-TREE plasmazonesd inside the nested session. run-nested.sh
-# shadows the D-Bus service file, so activation on the nested bus already
-# starts a build-tree daemon in-session; this evicts whatever holds the name
-# so the run has one daemon with a known pid and log, and reaps daemons left
-# behind by earlier sessions whose bus is gone. Never touches the host
-# session's own daemon.
+# Start the BUILD-TREE plasmazonesd inside the nested session. Evicts any
+# running daemon in this nested session so the run has one daemon with a known
+# pid and log, and reaps daemons left behind by earlier sessions whose bus is
+# gone. Never touches the host session's own daemon.
 #
 # ONE run at a time per nested session. Two concurrent runs against the same
-# PZ_NESTED_DIR each evict the other's daemon through the bus-owner kill and
-# each overwrite the other's daemon.pid, so both end up reporting a pid that
-# is either dead or not theirs. That is not guarded here because the harness
+# PZ_NESTED_DIR each evict the other's daemon and overwrite the other's
+# daemon.pid, so both end up reporting a pid that is either dead or not theirs. That is not guarded here because the harness
 # is already documented as one-session-per-directory (run-nested.sh pairs a
 # distinct PZ_NESTED_SOCKET with a distinct PZ_NESTED_DIR); two sessions
 # sharing a directory are broken well before this script runs.
@@ -120,14 +117,6 @@ stop_nested_pid() {
     fi
 }
 
-# Hold D-Bus activation off from here until this script's daemon is up.
-# Between evicting the incumbent and the new daemon's registration, any effect
-# call would activate the session's activation shim, whose daemon can take the
-# session first; this one would then exit "Already running" while daemon.pid
-# and daemon.log describe it. The shim refuses while this exists.
-touch "$NEST/activation-blocked"
-trap 'rm -f "$NEST/activation-blocked"' EXIT
-
 OLDPID=""
 if [ -f "$NEST/daemon.pid" ]; then
     OLDPID=$(cat "$NEST/daemon.pid" 2>/dev/null || true)
@@ -181,21 +170,16 @@ if [ -n "$OLDPID" ]; then
     stop_nested_pid "$OLDPID"
 fi
 
-# Stop any remaining plasmazonesd attached to THIS nested session's bus (for
-# example an activation-shim daemon that raced daemon.pid).
+# Stop any remaining plasmazonesd attached to THIS nested session's bus.
 for pid in $(pgrep -x plasmazonesd 2>/dev/null || true); do
     if is_this_session_daemon_pid "$pid"; then
         stop_nested_pid "$pid"
     fi
 done
 
-# Reap daemons stranded on a DEAD nested bus. run-nested.sh now shadows the
-# D-Bus service file so activation starts the build-tree daemon in-session
-# rather than the installed one on the host, but a session started before that
-# fix — or killed hard enough to orphan its activation — leaves one behind.
-# They are invisible to the session check above (their own bus is gone), they
-# accumulate across runs, and once several are competing the eviction here
-# starts losing the race and a run silently answers with the HOST's screens.
+# Reap daemons stranded on a DEAD nested bus (for example from a session killed
+# hard before cleanup ran). They are invisible to the session check above
+# because their own bus socket is gone.
 #
 # Matched on the bus address in the process environment. The pattern is any
 # dbus-run-session bus under /tmp/dbus-, not specifically a pz-nested one, so
@@ -225,10 +209,7 @@ for pid in $(pgrep -x plasmazonesd 2>/dev/null || true); do
             ;;
     esac
 done
-# Truncated first, then appended to, the way the activation shim writes it. A
-# daemon the bus activated just before the block above can still hold this
-# file open, and with one writer in append mode and one writing from offset 0
-# the second overwrites the head of the first one's log.
+# Truncate the session log before launching the new daemon in append mode.
 : > "$NEST/daemon.log"
 # The private environment of the session, as a daemon that the nested bus
 # starts gets it (run-nested.sh): the daemon starts the settings app and the

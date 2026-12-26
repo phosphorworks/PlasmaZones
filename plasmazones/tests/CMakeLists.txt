@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # The tests of plasmazonesd and the tests that cross programs: the engine
-# runtime as the daemon hosts it, the D-Bus adaptors, the KWin effect's pure
+# runtime as the daemon hosts it, the runtime services, the KWin effect's pure
 # helpers, the data and the contracts between the programs. The settings app,
 # the editor and plasmazones_core have their tests in their own folders.
 
@@ -812,14 +812,6 @@ add_executable(test_early_command_line daemon/test_early_command_line.cpp)
 target_link_libraries(test_early_command_line PRIVATE Qt6::Test Qt6::Gui Qt6::Quick)
 add_test(NAME test_early_command_line COMMAND test_early_command_line)
 
-# --replace's fallback when the bus cannot name the incumbent: when the pid in
-# the placement host record may be waited on (daemon/replaceincumbent.h).
-# Header-only; PhosphorConfig for HostRecord. It brings Qt6::Gui, so the test
-# uses QTEST_GUILESS_MAIN.
-add_executable(test_replace_incumbent daemon/test_replace_incumbent.cpp)
-target_link_libraries(test_replace_incumbent PRIVATE Qt6::Test Qt6::Core PhosphorConfig::PhosphorConfig)
-add_test(NAME test_replace_incumbent COMMAND test_replace_incumbent)
-
 # Strip-mode zone selector: pure hit-test classification (header-only
 # helper, no QML scene) and the strip-card wire shape. The hit-test test
 # links Qt6::Test + Qt6::Core only: the helper is header-only, and the
@@ -1110,16 +1102,16 @@ target_compile_definitions(test_whatsnew_data PRIVATE "P_SOURCE_DIR=\"${PROJECT_
 
 # data/placement-hosts/plasmazones.json is installed for a settings module to
 # read through PhosphorConfig::HostDirectory. It repeats by hand the host id the
-# daemon records (PlasmaZones::PlacementHostId), the bus name
-# (PhosphorProtocol::Service::Name) and the config file path
+# daemon records (PlasmaZones::PlacementHostId), the socket role
+# (PhosphorPlacementIpc::SocketRole) and the config file path
 # (ConfigDefaults::configFilePath()), so this target reads the file straight
 # out of the source tree, runs it through PhosphorConfig::HostDescriptor::parse
 # and compares each. Same shape as the whatsnew test above. PhosphorConfig and
-# PhosphorProtocol are named per this file's convention: the test calls both
+# PhosphorPlacementIpc are named per this file's convention: the test calls both
 # directly rather than reaching them through plasmazones_core.
 p_add_test(test_placement_host_descriptor data/test_placement_host_descriptor.cpp)
 target_link_libraries(test_placement_host_descriptor PRIVATE PhosphorConfig::PhosphorConfig
-                                                             PhosphorProtocol::PhosphorProtocol)
+                                                             PhosphorPlacementIpc::PhosphorPlacementIpc)
 target_compile_definitions(test_placement_host_descriptor PRIVATE "P_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
 
 # tools/ts-update.py, the merge step of update-ts: a catalog takes only real
@@ -1803,35 +1795,35 @@ target_link_libraries(test_overlay_helpers PRIVATE Qt6::Test Qt6::Core Qt6::Quic
 add_test(NAME test_overlay_helpers COMMAND test_overlay_helpers)
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# dbus/ - D-Bus API Tests (convenience, schema, compositor bridge)
+# services/ & contracts/ - EngineRuntime service and contract tests
 # ═══════════════════════════════════════════════════════════════════════════════
-add_executable(test_wta_convenience dbus/test_wta_convenience.cpp)
+add_executable(test_wta_convenience services/test_wta_convenience.cpp)
 target_link_libraries(test_wta_convenience PRIVATE pz_test_fake_screens)
 # Constructs a real SnapEngine and authors Rules against a real RuleStore,
 # drives the engine-common placement API, and builds LayoutRegistry / Layout /
 # Zone directly, so these four are contractual dependencies rather than the
 # coincidental transitive pull through plasmazones_core.
-target_link_libraries(test_wta_convenience PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_wta_convenience PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorSnapEngine::PhosphorSnapEngine PhosphorRules::PhosphorRules
                       PhosphorEngine::PhosphorEngine PhosphorZones::PhosphorZones)
 add_test(NAME test_wta_convenience COMMAND test_wta_convenience)
 
-add_executable(test_scrolling_adaptor dbus/test_scrolling_adaptor.cpp dbus/scrollingadaptortestfixture.h)
-target_link_libraries(test_scrolling_adaptor PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
+add_executable(test_scrolling_adaptor services/test_scrolling_adaptor.cpp services/scrollingadaptortestfixture.h)
+target_link_libraries(test_scrolling_adaptor PRIVATE Qt6::Test Qt6::Core plasmazones_core
                                                      PhosphorScrollEngine::PhosphorScrollEngine)
 add_test(NAME test_scrolling_adaptor COMMAND test_scrolling_adaptor)
 # The wire verbs (wheel pair, absolute setters), split out of the suite
 # above once it passed the size ceiling; same fixture header.
-add_executable(test_scrolling_adaptor_verbs dbus/test_scrolling_adaptor_verbs.cpp
-                                            dbus/scrollingadaptortestfixture.h)
-target_link_libraries(test_scrolling_adaptor_verbs PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
+add_executable(test_scrolling_adaptor_verbs services/test_scrolling_adaptor_verbs.cpp
+                                            services/scrollingadaptortestfixture.h)
+target_link_libraries(test_scrolling_adaptor_verbs PRIVATE Qt6::Test Qt6::Core plasmazones_core
                                                            PhosphorScrollEngine::PhosphorScrollEngine)
 add_test(NAME test_scrolling_adaptor_verbs COMMAND test_scrolling_adaptor_verbs)
 # The placement-map surfaces (stripModelJson, focusColumnAt, scrollViewByPx)
 # the Phosphor shell's strip map rides on; same fixture header.
-add_executable(test_scrolling_adaptor_map dbus/test_scrolling_adaptor_map.cpp
-                                          dbus/scrollingadaptortestfixture.h)
-target_link_libraries(test_scrolling_adaptor_map PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
+add_executable(test_scrolling_adaptor_map services/test_scrolling_adaptor_map.cpp
+                                          services/scrollingadaptortestfixture.h)
+target_link_libraries(test_scrolling_adaptor_map PRIVATE Qt6::Test Qt6::Core plasmazones_core
                                                          PhosphorScrollEngine::PhosphorScrollEngine)
 add_test(NAME test_scrolling_adaptor_map COMMAND test_scrolling_adaptor_map)
 
@@ -1846,55 +1838,54 @@ target_link_libraries(test_scroll_reopen_restore PRIVATE Qt6::Test Qt6::Core pla
                                                          PhosphorScrollEngine::PhosphorScrollEngine)
 add_test(NAME test_scroll_reopen_restore COMMAND test_scroll_reopen_restore)
 
-# RuleAdaptor's refusals are refusals to OVERWRITE the persisted rule set, so
+# RuleService's refusals are refusals to OVERWRITE the persisted rule set, so
 # a guard that quietly stops working loses user data rather than a feature.
-# The contract-sync test only checks the XML's shape; this pins the behavior.
-add_executable(test_rule_adaptor dbus/test_rule_adaptor.cpp)
-target_link_libraries(test_rule_adaptor PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+add_executable(test_rule_adaptor services/test_rule_adaptor.cpp)
+target_link_libraries(test_rule_adaptor PRIVATE Qt6::Test Qt6::Core plasmazones_core
                                                 PhosphorRules::PhosphorRules)
 add_test(NAME test_rule_adaptor COMMAND test_rule_adaptor)
 
-add_executable(test_wta_scroll_strips dbus/test_wta_scroll_strips.cpp)
-target_link_libraries(test_wta_scroll_strips PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core)
+add_executable(test_wta_scroll_strips services/test_wta_scroll_strips.cpp)
+target_link_libraries(test_wta_scroll_strips PRIVATE Qt6::Test Qt6::Core plasmazones_core)
 add_test(NAME test_wta_scroll_strips COMMAND test_wta_scroll_strips)
 
 # The desktop ids the session last saw (KnownDesktopIds) round-trip through session state.
-add_executable(test_wta_known_desktops dbus/test_wta_known_desktops.cpp)
-target_link_libraries(test_wta_known_desktops PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core)
+add_executable(test_wta_known_desktops services/test_wta_known_desktops.cpp)
+target_link_libraries(test_wta_known_desktops PRIVATE Qt6::Test Qt6::Core plasmazones_core)
 add_test(NAME test_wta_known_desktops COMMAND test_wta_known_desktops)
 
 # getScreenStates' tiledWindowCount key: present while a tiling engine runs on the screen, absent otherwise.
-add_executable(test_layout_adaptor_screen_states dbus/test_layout_adaptor_screen_states.cpp)
+add_executable(test_layout_adaptor_screen_states services/test_layout_adaptor_screen_states.cpp)
 target_link_libraries(test_layout_adaptor_screen_states PRIVATE pz_test_fake_screens)
-target_link_libraries(test_layout_adaptor_screen_states PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorZones::PhosphorZones)
+target_link_libraries(test_layout_adaptor_screen_states PRIVATE Qt6::Test Qt6::Core plasmazones_core PhosphorZones::PhosphorZones)
 add_test(NAME test_layout_adaptor_screen_states COMMAND test_layout_adaptor_screen_states)
 
-add_executable(test_wta_routing dbus/test_wta_routing.cpp)
+add_executable(test_wta_routing services/test_wta_routing.cpp)
 target_link_libraries(test_wta_routing PRIVATE pz_test_fake_screens)
 # Links PhosphorScrollEngine directly: the fixture constructs real ScrollEngine
 # objects, so the dependency is this target's own, not something to inherit
 # through plasmazones_core's link interface.
-target_link_libraries(test_wta_routing PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_wta_routing PRIVATE Qt6::Test Qt6::Core plasmazones_core
                                                PhosphorScrollEngine::PhosphorScrollEngine)
 add_test(NAME test_wta_routing COMMAND test_wta_routing)
 
 # The reopen size restore follows each mode's own floated-restore setting, for
 # the scrolling and tiling engines (test_wta_routing has the snapping case).
-add_executable(test_wta_size_restore_gate dbus/test_wta_size_restore_gate.cpp)
+add_executable(test_wta_size_restore_gate services/test_wta_size_restore_gate.cpp)
 target_link_libraries(test_wta_size_restore_gate PRIVATE pz_test_fake_screens)
-target_link_libraries(test_wta_size_restore_gate PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_wta_size_restore_gate PRIVATE Qt6::Test Qt6::Core plasmazones_core
                                                          PhosphorScrollEngine::PhosphorScrollEngine
                                                          PhosphorTileEngine::PhosphorTileEngine)
 add_test(NAME test_wta_size_restore_gate COMMAND test_wta_size_restore_gate)
 
-# WindowTrackingAdaptor rule-context tests — the screen-derived context fields
+# WindowTracker rule-context tests — the screen-derived context fields
 # buildContextualRuleQuery stamps and the consumers that read them. Split out of
 # test_wta_convenience, which had outgrown the file-size ceiling. Same
 # FakePhysicalScreenSource link: the open-path routing cases need real output
 # geometry.
-add_executable(test_wta_rule_context dbus/test_wta_rule_context.cpp)
+add_executable(test_wta_rule_context services/test_wta_rule_context.cpp)
 target_link_libraries(test_wta_rule_context PRIVATE pz_test_fake_screens)
-target_link_libraries(test_wta_rule_context PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_wta_rule_context PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorSnapEngine::PhosphorSnapEngine PhosphorRules::PhosphorRules
                       PhosphorEngine::PhosphorEngine PhosphorZones::PhosphorZones
                       PhosphorWorkspaces::PhosphorWorkspaces)
@@ -1902,100 +1893,95 @@ add_test(NAME test_wta_rule_context COMMAND test_wta_rule_context)
 
 # The disabled-context gates on the snap restore paths ask about the current
 # activity (F480).
-add_executable(test_wta_activity_gate dbus/test_wta_activity_gate.cpp)
-target_link_libraries(test_wta_activity_gate PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+add_executable(test_wta_activity_gate services/test_wta_activity_gate.cpp)
+target_link_libraries(test_wta_activity_gate PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorSnapEngine::PhosphorSnapEngine PhosphorEngine::PhosphorEngine
                       PhosphorZones::PhosphorZones PhosphorWorkspaces::PhosphorWorkspaces)
 add_test(NAME test_wta_activity_gate COMMAND test_wta_activity_gate)
 
-add_executable(test_wta_capture_guards dbus/test_wta_capture_guards.cpp)
+add_executable(test_wta_capture_guards services/test_wta_capture_guards.cpp)
 target_link_libraries(test_wta_capture_guards PRIVATE pz_test_fake_screens)
 # Links PhosphorScrollEngine directly for the same reason test_wta_routing does:
 # the close-during-hold case constructs a real ScrollEngine.
-target_link_libraries(test_wta_capture_guards PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_wta_capture_guards PRIVATE Qt6::Test Qt6::Core plasmazones_core
                                                       PhosphorScrollEngine::PhosphorScrollEngine)
 add_test(NAME test_wta_capture_guards COMMAND test_wta_capture_guards)
 
 # The float-back refusal model at its three writers (recordFreeGeometry,
 # recordFloatingClose, captureWindowPlacement). Same FakePhysicalScreenSource
 # link as the capture guards.
-add_executable(test_wta_float_back_model dbus/test_wta_float_back_model.cpp)
+add_executable(test_wta_float_back_model services/test_wta_float_back_model.cpp)
 target_link_libraries(test_wta_float_back_model PRIVATE pz_test_fake_screens)
-target_link_libraries(test_wta_float_back_model PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
+target_link_libraries(test_wta_float_back_model PRIVATE Qt6::Test Qt6::Core plasmazones_core
                                                         PhosphorWorkspaces::PhosphorWorkspaces)
 add_test(NAME test_wta_float_back_model COMMAND test_wta_float_back_model)
 
 # The free frame a user snap leaves, recorded through the snap engine's helper
 # at every daemon-driven snap. Same fixture and FakePhysicalScreenSource link as
 # the float-back model.
-add_executable(test_wta_presnap_capture dbus/test_wta_presnap_capture.cpp)
+add_executable(test_wta_presnap_capture services/test_wta_presnap_capture.cpp)
 target_link_libraries(test_wta_presnap_capture PRIVATE pz_test_fake_screens)
-target_link_libraries(test_wta_presnap_capture PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_wta_presnap_capture PRIVATE Qt6::Test Qt6::Core plasmazones_core
                                                        PhosphorWorkspaces::PhosphorWorkspaces)
 add_test(NAME test_wta_presnap_capture COMMAND test_wta_presnap_capture)
 
 # The snap keyboard verbs on two outputs and several desktops: the float-back
 # fixture with a desktop manager, real zone adjacency and scripted neighbors.
-add_executable(test_wta_snap_navigation dbus/test_wta_snap_navigation.cpp)
+add_executable(test_wta_snap_navigation services/test_wta_snap_navigation.cpp)
 target_link_libraries(test_wta_snap_navigation PRIVATE pz_test_fake_screens)
-target_link_libraries(test_wta_snap_navigation PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_wta_snap_navigation PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorSnapEngine::PhosphorSnapEngine PhosphorEngine::PhosphorEngine
                       PhosphorZones::PhosphorZones PhosphorWorkspaces::PhosphorWorkspaces
                       PhosphorRules::PhosphorRules)
 add_test(NAME test_wta_snap_navigation COMMAND test_wta_snap_navigation)
 
 # Snap focus stepping onto the next desktop at a layout edge. Same fixture.
-add_executable(test_wta_snap_desktop_nav dbus/test_wta_snap_desktop_nav.cpp)
+add_executable(test_wta_snap_desktop_nav services/test_wta_snap_desktop_nav.cpp)
 target_link_libraries(test_wta_snap_desktop_nav PRIVATE pz_test_fake_screens)
-target_link_libraries(test_wta_snap_desktop_nav PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_wta_snap_desktop_nav PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorSnapEngine::PhosphorSnapEngine PhosphorEngine::PhosphorEngine
                       PhosphorZones::PhosphorZones PhosphorWorkspaces::PhosphorWorkspaces)
 add_test(NAME test_wta_snap_desktop_nav COMMAND test_wta_snap_desktop_nav)
 
 # The float state a snap announces and the restore's free-geometry clears
 # (L18.S.1, S.2, S.4); needs real output geometry behind the ScreenManager.
-add_executable(test_snap_float_statement dbus/test_snap_float_statement.cpp)
+add_executable(test_snap_float_statement services/test_snap_float_statement.cpp)
 target_link_libraries(test_snap_float_statement PRIVATE pz_test_fake_screens)
-target_link_libraries(test_snap_float_statement PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_snap_float_statement PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorSnapEngine::PhosphorSnapEngine PhosphorEngine::PhosphorEngine
                       PhosphorZones::PhosphorZones PhosphorWorkspaces::PhosphorWorkspaces)
 add_test(NAME test_snap_float_statement COMMAND test_snap_float_statement)
 
-# The bus boundary of the effect's reports: unknown screens held until they
+# The boundary of the effect's reports: unknown screens held until they
 # arrive, split monitors resolved, metadata normalized. Same fixture.
-add_executable(test_wta_bus_boundary dbus/test_wta_bus_boundary.cpp)
+add_executable(test_wta_bus_boundary services/test_wta_bus_boundary.cpp)
 target_link_libraries(test_wta_bus_boundary PRIVATE pz_test_fake_screens)
-target_link_libraries(test_wta_bus_boundary PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_wta_bus_boundary PRIVATE Qt6::Test Qt6::Core plasmazones_core
                                                     PhosphorWorkspaces::PhosphorWorkspaces)
 add_test(NAME test_wta_bus_boundary COMMAND test_wta_bus_boundary)
 
-# The bus snap gate: a D-Bus snap of one window lands only where a keyboard
-# snap could. Same fixture. ${PLASMAZONES_TEST_SUPPORT_DIR}/helpers/BusPeer.h is listed so AUTOMOC generates
-# the BusHost metaobject a stranger peer's batch is called through.
-add_executable(test_snap_adaptor_gates dbus/test_snap_adaptor_gates.cpp ${PLASMAZONES_TEST_SUPPORT_DIR}/helpers/BusPeer.h)
+# The snap gate: a snap of one window lands only where a keyboard snap could.
+add_executable(test_snap_adaptor_gates services/test_snap_adaptor_gates.cpp)
 target_link_libraries(test_snap_adaptor_gates PRIVATE pz_test_fake_screens)
-target_link_libraries(test_snap_adaptor_gates PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
+target_link_libraries(test_snap_adaptor_gates PRIVATE Qt6::Test Qt6::Core plasmazones_core
                                                       PhosphorWorkspaces::PhosphorWorkspaces)
 add_test(NAME test_snap_adaptor_gates COMMAND test_snap_adaptor_gates)
 
-# The reopen contract through TilingAdaptor's open dispatch: a window is placed
+# The reopen contract through TilingService's open dispatch: a window is placed
 # where it announces, never pulled back to its own record's screen. Same
 # FakePhysicalScreenSource and scroll-engine links as the capture
 # guards, which it mirrors.
-add_executable(test_reopen_same_screen dbus/test_reopen_same_screen.cpp)
+add_executable(test_reopen_same_screen services/test_reopen_same_screen.cpp)
 target_link_libraries(test_reopen_same_screen PRIVATE pz_test_fake_screens)
-target_link_libraries(test_reopen_same_screen PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_reopen_same_screen PRIVATE Qt6::Test Qt6::Core plasmazones_core
                                                       PhosphorScrollEngine::PhosphorScrollEngine)
 add_test(NAME test_reopen_same_screen COMMAND test_reopen_same_screen)
 
-# WindowTrackingAdaptor windowScreenChanged tests — the stored-screen
-# comparison that keeps or drops a snap when the compositor reports a window
-# on a new output. Split out rather than folded into test_wta_convenience.
-# Same shared fixture, so the same
-# FakePhysicalScreenSource and engine link set.
-add_executable(test_wta_screen_changed dbus/test_wta_screen_changed.cpp)
+# WindowTracker windowScreenChanged tests — the stored-screen comparison that
+# keeps or drops a snap when the compositor reports a window on a new output.
+add_executable(test_wta_screen_changed services/test_wta_screen_changed.cpp)
 target_link_libraries(test_wta_screen_changed PRIVATE pz_test_fake_screens)
-target_link_libraries(test_wta_screen_changed PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_wta_screen_changed PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorSnapEngine::PhosphorSnapEngine PhosphorRules::PhosphorRules
                       PhosphorEngine::PhosphorEngine PhosphorZones::PhosphorZones
                       PhosphorWorkspaces::PhosphorWorkspaces)
@@ -2004,9 +1990,9 @@ add_test(NAME test_wta_screen_changed COMMAND test_wta_screen_changed)
 # The stale-zone prune: its triggers (an active-layout switch, an edit of any
 # layout, a layout added or removed), the store it prunes in, and the
 # "unsnapped" states and re-statement batch it relays (F363, F328, F442).
-add_executable(test_wta_zone_prune dbus/test_wta_zone_prune.cpp)
+add_executable(test_wta_zone_prune services/test_wta_zone_prune.cpp)
 target_link_libraries(test_wta_zone_prune PRIVATE pz_test_fake_screens)
-target_link_libraries(test_wta_zone_prune PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_wta_zone_prune PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorSnapEngine::PhosphorSnapEngine PhosphorRules::PhosphorRules
                       PhosphorEngine::PhosphorEngine PhosphorZones::PhosphorZones
                       PhosphorWorkspaces::PhosphorWorkspaces)
@@ -2018,9 +2004,9 @@ add_test(NAME test_wta_zone_prune COMMAND test_wta_zone_prune)
 # Plus a layout deleted under its windows (F403, F429, F1093), a switch
 # to no layout that keeps the zones, the settings reflow and resolution-change
 # replay with snapping off (F469), and the resolution setting read live (F327).
-add_executable(test_wta_layout_switch dbus/test_wta_layout_switch.cpp)
+add_executable(test_wta_layout_switch services/test_wta_layout_switch.cpp)
 target_link_libraries(test_wta_layout_switch PRIVATE pz_test_fake_screens)
-target_link_libraries(test_wta_layout_switch PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_wta_layout_switch PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorSnapEngine::PhosphorSnapEngine PhosphorRules::PhosphorRules
                       PhosphorEngine::PhosphorEngine PhosphorZones::PhosphorZones
                       PhosphorWorkspaces::PhosphorWorkspaces)
@@ -2030,9 +2016,9 @@ add_test(NAME test_wta_layout_switch COMMAND test_wta_layout_switch)
 # (a floating window's zones, a tiling screen, snapping off, a disabled
 # context), the re-apply reason that places nothing new (F415), the arrival
 # screen's own rules (F332).
-add_executable(test_wta_desktop_arrival dbus/test_wta_desktop_arrival.cpp)
+add_executable(test_wta_desktop_arrival services/test_wta_desktop_arrival.cpp)
 target_link_libraries(test_wta_desktop_arrival PRIVATE pz_test_fake_screens)
-target_link_libraries(test_wta_desktop_arrival PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_wta_desktop_arrival PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorSnapEngine::PhosphorSnapEngine PhosphorRules::PhosphorRules
                       PhosphorEngine::PhosphorEngine PhosphorZones::PhosphorZones
                       PhosphorWorkspaces::PhosphorWorkspaces)
@@ -2040,9 +2026,9 @@ add_test(NAME test_wta_desktop_arrival COMMAND test_wta_desktop_arrival)
 
 # releaseLeftScreens, the drop-on-leave primitive every cross-screen move runs,
 # and the daemon-driven move sites that call it. Same fixture and links.
-add_executable(test_wta_drop_on_leave dbus/test_wta_drop_on_leave.cpp)
+add_executable(test_wta_drop_on_leave services/test_wta_drop_on_leave.cpp)
 target_link_libraries(test_wta_drop_on_leave PRIVATE pz_test_fake_screens)
-target_link_libraries(test_wta_drop_on_leave PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_wta_drop_on_leave PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorSnapEngine::PhosphorSnapEngine PhosphorRules::PhosphorRules
                       PhosphorEngine::PhosphorEngine PhosphorZones::PhosphorZones
                       PhosphorWorkspaces::PhosphorWorkspaces)
@@ -2052,78 +2038,51 @@ add_test(NAME test_wta_drop_on_leave COMMAND test_wta_drop_on_leave)
 # an output that went away and back, and the re-seat of a window announced on
 # its parked output, said ahead of the park's drop (F1147). Same shared fixture
 # as the two above.
-add_executable(test_wta_evacuees dbus/test_wta_evacuees.cpp)
+add_executable(test_wta_evacuees services/test_wta_evacuees.cpp)
 target_link_libraries(test_wta_evacuees PRIVATE pz_test_fake_screens)
-target_link_libraries(test_wta_evacuees PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_wta_evacuees PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorSnapEngine::PhosphorSnapEngine PhosphorRules::PhosphorRules
                       PhosphorEngine::PhosphorEngine PhosphorZones::PhosphorZones
                       PhosphorWorkspaces::PhosphorWorkspaces)
 add_test(NAME test_wta_evacuees COMMAND test_wta_evacuees)
 
-add_executable(test_wta_reactive_metadata dbus/test_wta_reactive_metadata.cpp)
-target_link_libraries(test_wta_reactive_metadata PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core)
+add_executable(test_wta_reactive_metadata services/test_wta_reactive_metadata.cpp)
+target_link_libraries(test_wta_reactive_metadata PRIVATE Qt6::Test Qt6::Core plasmazones_core)
 add_test(NAME test_wta_reactive_metadata COMMAND test_wta_reactive_metadata)
 
-# The Phosphor shell surface of WindowTrackingAdaptor (shellsurface.cpp):
+# The Phosphor shell surface of WindowTracker (shellsurface.cpp):
 # activateWindow / getWindowMetadata / moveWindowToDesktop / getUrgentWindows
 # and the windowMetadataChanged / windowUrgencyChanged registry mirror.
-add_executable(test_wta_shell_surface dbus/test_wta_shell_surface.cpp)
-target_link_libraries(test_wta_shell_surface PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+add_executable(test_wta_shell_surface services/test_wta_shell_surface.cpp)
+target_link_libraries(test_wta_shell_surface PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorWorkspaces::PhosphorWorkspaces)
 add_test(NAME test_wta_shell_surface COMMAND test_wta_shell_surface)
 
 # The per-desktop reads of the same surface (shellsurface_desktop.cpp):
 # getWindowStatesForDesktop's desktop / sticky / screen filter and
 # findWindowByPid's most-recent-push tie-break.
-add_executable(test_wta_shell_desktop dbus/test_wta_shell_desktop.cpp)
-target_link_libraries(test_wta_shell_desktop PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
+add_executable(test_wta_shell_desktop services/test_wta_shell_desktop.cpp)
+target_link_libraries(test_wta_shell_desktop PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorSnapEngine::PhosphorSnapEngine)
 add_test(NAME test_wta_shell_desktop COMMAND test_wta_shell_desktop)
 
-# ControlAdaptor's shortcut catalog read (controladaptor_shortcuts.cpp):
-# getShortcutsJson serializes the injected provider's rows and answers []
-# without one; shortcutsChanged relays notifyShortcutsChanged.
-add_executable(test_control_shortcuts dbus/test_control_shortcuts.cpp)
-target_link_libraries(test_control_shortcuts PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus)
+# ControlService's shortcut catalog read (controlservice_shortcuts.cpp) and
+# full state snapshot: getShortcutsJson serializes the injected provider's
+# rows and answers [] without one; shortcutsChanged relays notifyShortcutsChanged.
+add_executable(test_control_shortcuts services/test_control_shortcuts.cpp)
+target_link_libraries(test_control_shortcuts PRIVATE Qt6::Test Qt6::Core plasmazones_core
+                      PhosphorSnapEngine::PhosphorSnapEngine PhosphorZones::PhosphorZones)
 add_test(NAME test_control_shortcuts COMMAND test_control_shortcuts)
 
-add_executable(test_settings_schema dbus/test_settings_schema.cpp)
-target_link_libraries(test_settings_schema PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core)
+add_executable(test_settings_schema services/test_settings_schema.cpp)
+target_link_libraries(test_settings_schema PRIVATE Qt6::Test Qt6::Core plasmazones_core)
 add_test(NAME test_settings_schema COMMAND test_settings_schema)
 
-# Regression guard for PR #324: the editor startup batches 8 gap/overlay
-# keys into one SettingsAdaptor::getSettings call. If the daemon-side
-# batch drops known keys or propagates unknown keys, the editor silently
-# falls back to defaults.
-# ${PLASMAZONES_TEST_SUPPORT_DIR}/helpers/BusPeer.h declares the Q_OBJECT BusHost; listing it as a source is
-# what makes AUTOMOC generate its metaobject, and Qt finds the call context
-# through that metaobject's qt_metacast.
-add_executable(test_settings_adaptor_batch dbus/test_settings_adaptor_batch.cpp ${PLASMAZONES_TEST_SUPPORT_DIR}/helpers/BusPeer.h)
-target_link_libraries(test_settings_adaptor_batch PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus)
+# Regression guard for PR #324: SettingsService::getSettings batch read,
+# value-equality guard, per-screen settings, host settings and motionProfileTree.
+add_executable(test_settings_adaptor_batch services/test_settings_adaptor_batch.cpp)
+target_link_libraries(test_settings_adaptor_batch PRIVATE Qt6::Test Qt6::Core plasmazones_core)
 add_test(NAME test_settings_adaptor_batch COMMAND test_settings_adaptor_batch)
-
-add_executable(test_adaptor_bus_context dbus/test_adaptor_bus_context.cpp ${PLASMAZONES_TEST_SUPPORT_DIR}/helpers/BusPeer.h)
-target_link_libraries(test_adaptor_bus_context PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus)
-add_test(NAME test_adaptor_bus_context COMMAND test_adaptor_bus_context)
-
-# DbusHelpers::admitCompositorReport and CompositorBridgeAdaptor registration
-# over a private bus (#1155), plus a source tripwire tying every XML method
-# documented compositor-only to a gated slot. Links plasmazones_core and
-# PhosphorPlacementDBus, and PhosphorProtocol arrives through both.
-add_executable(test_compositor_only_gate dbus/test_compositor_only_gate.cpp ${PLASMAZONES_TEST_SUPPORT_DIR}/helpers/BusPeer.h)
-target_link_libraries(test_compositor_only_gate PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus)
-# PLASMAZONES_APP_SOURCE_DIR, not a path from __FILE__: without a unity build
-# __FILE__ is relative to the build directory, so it names nothing from the
-# test's working directory.
-target_compile_definitions(test_compositor_only_gate PRIVATE
-    "PLASMAZONES_APP_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/..\""
-    "PHOSPHOR_SCREENS_SOURCE_DIR=\"${phosphor-libs_SOURCE_DIR}/libs/phosphor-screens\""
-    "PHOSPHOR_PLACEMENT_DBUS_SOURCE_DIR=\"${phosphor-engine-libs_SOURCE_DIR}/libs/phosphor-placement-dbus\"")
-add_test(NAME test_compositor_only_gate COMMAND test_compositor_only_gate)
-
-add_executable(test_compositor_bridge dbus/test_compositor_bridge.cpp)
-target_link_libraries(test_compositor_bridge PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus)
-add_test(NAME test_compositor_bridge COMMAND test_compositor_bridge)
 
 # A blanket disconnect(sender, &Signal, this, nullptr) removes EVERY connection
 # on that triple, so it is only correct above every connect it re-establishes.
@@ -2137,9 +2096,9 @@ target_link_libraries(test_connect_sweep_ordering PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME test_connect_sweep_ordering COMMAND test_connect_sweep_ordering)
 
 # Same shape and same reason: plasmazonesd's main() and a started Daemon cannot
-# be stood up in a fixture. Pins three orderings by reading the source: stop()
-# releases the shortcut grabs before the bus name, main() reads the rendering
-# backend after the config migration, and the not-served exit status is in the
+# be stood up in a fixture. Pins orderings by reading the source: stop()
+# releases the shortcut grabs before IPC stops, main() selects Vulkan before
+# the Daemon builds a QQuickWindow, and the not-served exit status is in the
 # unit's RestartPreventExitStatus=.
 add_executable(test_daemon_lifecycle_order daemon/test_daemon_lifecycle_order.cpp)
 # EngineRuntime::stop() is the engine runtime's, in the pinned
@@ -2162,24 +2121,14 @@ target_compile_definitions(test_preset_registry_wiring
 target_link_libraries(test_preset_registry_wiring PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME test_preset_registry_wiring COMMAND test_preset_registry_wiring)
 
-# XML ↔ adaptor contract tripwire: the data/dbus/*.xml files are the installed
-# public contract while the adaptors are handwritten — this compares each
-# adaptor's staticMetaObject (bus-exposed slots/invokables, signals,
-# properties) against its XML so drift fails CI instead of shipping.
-add_executable(test_dbus_contract_sync dbus/test_dbus_contract_sync.cpp)
-target_compile_definitions(test_dbus_contract_sync
-                           PRIVATE PLASMAZONES_DBUS_XML_DIR="${PROJECT_SOURCE_DIR}/plasmazones/data/dbus")
-target_link_libraries(test_dbus_contract_sync PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
-    PhosphorPlacementDBus::PhosphorPlacementDBus)
-add_test(NAME test_dbus_contract_sync COMMAND test_dbus_contract_sync)
-
-# Every setting the KWin effect fetches must be present in SettingsAdaptor's
-# hand-maintained getter registry. getSetting resolves keys through that map, NOT
-# through Qt property reflection, so a forgotten REGISTER_*_SETTING line ships a
-# feature that is dead on the effect side while every other layer looks complete.
-# That has happened; this is the tripwire. The expected keys are scraped from the
-# effect's own source rather than duplicated, so the test cannot drift.
-add_executable(test_settings_registry_contract dbus/test_settings_registry_contract.cpp)
+# Every setting the KWin effect and editor fetch must be present in
+# SettingsService's hand-maintained getter registry. getSetting resolves keys
+# through that map, NOT through Qt property reflection, so a forgotten
+# REGISTER_*_SETTING line ships a feature that is dead on the effect/editor
+# side while every other layer looks complete. The expected keys are scraped
+# from the effect's and editor's sources rather than duplicated, so the test
+# cannot drift.
+add_executable(test_settings_registry_contract contracts/test_settings_registry_contract.cpp)
 target_compile_definitions(test_settings_registry_contract
                            PRIVATE PLASMAZONES_EFFECT_SRC_DIR="${PROJECT_SOURCE_DIR}/kwin-effect"
                                    PLASMAZONES_EDITOR_SRC_DIR="${PROJECT_SOURCE_DIR}/editor/src"
@@ -2189,97 +2138,77 @@ target_compile_definitions(test_settings_registry_contract
 # a null registry the test would report a correctly-registered key as missing.
 # Qt6::Gui is explicit because this test uses QColor directly and its
 # QTEST_MAIN needs a QGuiApplication for the palette-resolving color getters.
-# plasmazones_core links Qt6::Gui PUBLIC today, so this changes nothing now —
-# it stops the test depending on that staying true, per the note at the top of
-# this file.
 target_link_libraries(test_settings_registry_contract
-                      PRIVATE Qt6::Test Qt6::Core Qt6::DBus Qt6::Gui plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
+                      PRIVATE Qt6::Test Qt6::Core Qt6::Gui plasmazones_core
                               PhosphorAnimation::PhosphorAnimation)
 add_test(NAME test_settings_registry_contract COMMAND test_settings_registry_contract)
 
-# End-to-end adaptor routing test: verifies typed-struct slot dispatch works
-# over a real QDBusConnection. Regression guard for the 2026-04-10 resnap
-# crash (moc recorded unqualified type names, metatype lookup failed).
-add_executable(test_dbus_adaptor_routing dbus/test_dbus_adaptor_routing.cpp)
-target_link_libraries(test_dbus_adaptor_routing PRIVATE Qt6::Test Qt6::Core Qt6::DBus
-                                                          PhosphorCompositor::PhosphorCompositor)
-add_test(NAME test_dbus_adaptor_routing COMMAND test_dbus_adaptor_routing)
-
-# Panel-ready gate for TilingAdaptor windowOpened queue. Regression guard
+# Panel-ready gate for TilingService windowOpened queue. Regression guard
 # for the stale-VS-geometry race: entries arriving before the first panel
-# D-Bus query must be deferred until PhosphorScreens::ScreenManager::panelGeometryReady fires.
-add_executable(test_tiling_adaptor_panel_gate dbus/test_tiling_adaptor_panel_gate.cpp)
-target_link_libraries(test_tiling_adaptor_panel_gate PRIVATE Qt6::Test Qt6::Core Qt6::DBus
+# geometry query must be deferred until PhosphorScreens::ScreenManager::panelGeometryReady fires.
+add_executable(test_tiling_adaptor_panel_gate services/test_tiling_adaptor_panel_gate.cpp)
+target_link_libraries(test_tiling_adaptor_panel_gate PRIVATE Qt6::Test Qt6::Core
                                                                  plasmazones_core)
 add_test(NAME test_tiling_adaptor_panel_gate COMMAND test_tiling_adaptor_panel_gate)
 
-# Emit-on-change gate for TilingAdaptor::setActiveLayouts. The daemon pushes
+# Emit-on-change gate for TilingService::setActiveLayouts. The daemon pushes
 # the rules-visible per-screen active-layout map from every updateEngineScreens
 # pass, so identical pushes must collapse to zero broadcasts while a changed map
 # reaches the wire once and reads back through the property getter.
-add_executable(test_tiling_adaptor_active_layouts dbus/test_tiling_adaptor_active_layouts.cpp)
-target_link_libraries(test_tiling_adaptor_active_layouts PRIVATE Qt6::Test Qt6::Core Qt6::DBus
+add_executable(test_tiling_adaptor_active_layouts services/test_tiling_adaptor_active_layouts.cpp)
+target_link_libraries(test_tiling_adaptor_active_layouts PRIVATE Qt6::Test Qt6::Core
                                                                  plasmazones_core)
 add_test(NAME test_tiling_adaptor_active_layouts COMMAND test_tiling_adaptor_active_layouts)
 
-# Tab-indicator transport on TilingAdaptor: the scrollTabStripsChanged relay
+# Tab-indicator transport on TilingService: the scrollTabStripsChanged relay
 # and its scrollTabStrips replay cache (including the "[]" retraction and the
 # shutdown clear), the all-windows scrollTabColorsChanged broadcast, and the
-# scrollTabColors pass-through to the WTA's rule resolution. Also the
-# paint-override half of the same transport (setScrollTabPaintOverrides, the
-# scrollTabPaintOverridesChanged relay and its scrollTabPaintOverrides replay
-# getter, and the clearScrollTabPaintOverridesWhere sweep), plus the
-# per-window color relay (relayScrollTabColorsForWindow).
-add_executable(test_tiling_adaptor_scroll_tabs dbus/test_tiling_adaptor_scroll_tabs.cpp)
-target_link_libraries(test_tiling_adaptor_scroll_tabs PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+# scrollTabColors pass-through to the WTA's rule resolution.
+add_executable(test_tiling_adaptor_scroll_tabs services/test_tiling_adaptor_scroll_tabs.cpp)
+target_link_libraries(test_tiling_adaptor_scroll_tabs PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorRules::PhosphorRules PhosphorEngine::PhosphorEngine
                       PhosphorZones::PhosphorZones)
 add_test(NAME test_tiling_adaptor_scroll_tabs COMMAND test_tiling_adaptor_scroll_tabs)
 
-# Placement-map surfaces on TilingAdaptor: the currentTilesJson per-screen
-# replay of the last tile batch (its pruning on close and its drop on
-# clearEngine and on a screen leaving the managed set), and the
-# managedFocusedWindow read with its once-per-change focusedWindowChanged
-# gate, driven against a real ScrollEngine wired the way init_engines.cpp
-# wires it.
-add_executable(test_tiling_adaptor_map dbus/test_tiling_adaptor_map.cpp)
-target_link_libraries(test_tiling_adaptor_map PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+# Placement-map surfaces on TilingService: the currentTilesJson per-screen
+# replay of the last tile batch and the managedFocusedWindow read with its
+# once-per-change focusedWindowChanged gate.
+add_executable(test_tiling_adaptor_map services/test_tiling_adaptor_map.cpp)
+target_link_libraries(test_tiling_adaptor_map PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorEngine::PhosphorEngine PhosphorScrollEngine::PhosphorScrollEngine)
 add_test(NAME test_tiling_adaptor_map COMMAND test_tiling_adaptor_map)
 
 # Desktop-membership reconcile (#1076): a window whose virtual-desktop set
 # changed is released from any engine state keyed by a desktop it left,
 # driven through a real WindowRegistry against both tiling-family engines.
-add_executable(test_tiling_adaptor_desktop_reconcile dbus/test_tiling_adaptor_desktop_reconcile.cpp)
-target_link_libraries(test_tiling_adaptor_desktop_reconcile PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+add_executable(test_tiling_adaptor_desktop_reconcile services/test_tiling_adaptor_desktop_reconcile.cpp)
+target_link_libraries(test_tiling_adaptor_desktop_reconcile PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorEngine::PhosphorEngine PhosphorTileEngine::PhosphorTileEngine
                       PhosphorScrollEngine::PhosphorScrollEngine PhosphorSnapEngine::PhosphorSnapEngine)
 add_test(NAME test_tiling_adaptor_desktop_reconcile COMMAND test_tiling_adaptor_desktop_reconcile)
 
-# Truth-table guard for WindowDragAdaptor::computeDragPolicy - pins the
+# Truth-table guard for DragResolver::computeDragPolicy - pins the
 # (snap, autotile, context) matrix so the daemon's drag routing decision
 # can't drift relative to the compositor plugin's deleted local caches.
 # Regression guard for #310.
-add_executable(test_drag_policy dbus/test_drag_policy.cpp)
+add_executable(test_drag_policy services/test_drag_policy.cpp)
 # Constructs real Autotile/Scroll engines — contractual links (see the
 # test_span_targets rationale).
-target_link_libraries(test_drag_policy PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_drag_policy PRIVATE Qt6::Test Qt6::Core plasmazones_core
                                                PhosphorTileEngine::PhosphorTileEngine
                                                PhosphorScrollEngine::PhosphorScrollEngine)
 add_test(NAME test_drag_policy COMMAND test_drag_policy)
 
 # Drag-insert cancel sweep seams + desktop-switch announce burst (the #1028
 # follow-up mechanisms): the live sweep's dragStillActive derivation, the
-# dead-session sweep's mark-first ordering, TilingAdaptor's emit-time
+# dead-session sweep's mark-first ordering, TilingService's emit-time
 # desktop stamping under a per-output report burst, and the placements held
-# behind a queued screens announce (#1151):
-# TilingAdaptor::runBehindScreensAnnounce and SnapAdaptor's sequenced batches
-# and re-statements.
-add_executable(test_windowdrag_cancel_sweeps dbus/test_windowdrag_cancel_sweeps.cpp)
+# behind a queued screens announce (#1151).
+add_executable(test_windowdrag_cancel_sweeps services/test_windowdrag_cancel_sweeps.cpp)
 target_link_libraries(test_windowdrag_cancel_sweeps PRIVATE pz_test_fake_screens)
 # Constructs a real AutotileEngine — contractual link (see the
 # test_drag_policy rationale).
-target_link_libraries(test_windowdrag_cancel_sweeps PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_windowdrag_cancel_sweeps PRIVATE Qt6::Test Qt6::Core plasmazones_core
                                                             PhosphorTileEngine::PhosphorTileEngine
                                                             PhosphorWorkspaces::PhosphorWorkspaces)
 add_test(NAME test_windowdrag_cancel_sweeps COMMAND test_windowdrag_cancel_sweeps)
@@ -2287,90 +2216,58 @@ add_test(NAME test_windowdrag_cancel_sweeps COMMAND test_windowdrag_cancel_sweep
 # A drag ending on another monitor than the one snap holds the window on:
 # the pending and dead arms through dragEndedOnScreen, an activated drop
 # through its cross-screen block, Escape on a pending drag, the drag-out size
-# preview across monitors and the drop-indicator overrides. Two snapping
-# outputs on a fake source, and for the drag re-insert arms the second one
-# turned into an autotile or a scrolling screen (a real AutotileEngine and a
-# real ScrollEngine; plasmazones_core already carries both, the engines are
-# named here because the test constructs them directly).
-add_executable(test_windowdrag_cross_screen dbus/test_windowdrag_cross_screen.cpp)
+# preview across monitors and the drop-indicator overrides.
+add_executable(test_windowdrag_cross_screen services/test_windowdrag_cross_screen.cpp)
 target_link_libraries(test_windowdrag_cross_screen PRIVATE pz_test_fake_screens)
-target_link_libraries(test_windowdrag_cross_screen PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core
+target_link_libraries(test_windowdrag_cross_screen PRIVATE Qt6::Test Qt6::Core plasmazones_core
                                                            PhosphorSnapEngine::PhosphorSnapEngine
                                                            PhosphorTileEngine::PhosphorTileEngine
                                                            PhosphorScrollEngine::PhosphorScrollEngine)
 add_test(NAME test_windowdrag_cross_screen COMMAND test_windowdrag_cross_screen)
 
-# The shell's drop proxy on WindowDragAdaptor (registerDropProxy /
+# The shell's drop proxy on DragResolver (registerDropProxy /
 # unregisterDropProxy, dropproxy.h): strict parsing and hit-testing of the
 # registry, and the drag path resolving a proxy cell to its real zone through
-# updateDragCursor / endDrag on the offscreen platform's screen, and a proxy
-# registered over the bus retiring with its owner (${PLASMAZONES_TEST_SUPPORT_DIR}/helpers/BusPeer.h, listed
-# so AUTOMOC generates its BusHost metaobject).
-add_executable(test_windowdrag_drop_proxy dbus/test_windowdrag_drop_proxy.cpp ${PLASMAZONES_TEST_SUPPORT_DIR}/helpers/BusPeer.h)
-target_link_libraries(test_windowdrag_drop_proxy PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
+# updateDragCursor / endDrag on the offscreen platform's screen.
+add_executable(test_windowdrag_drop_proxy services/test_windowdrag_drop_proxy.cpp)
+target_link_libraries(test_windowdrag_drop_proxy PRIVATE Qt6::Test Qt6::Core plasmazones_core
                                                          PhosphorSnapEngine::PhosphorSnapEngine)
 add_test(NAME test_windowdrag_drop_proxy COMMAND test_windowdrag_drop_proxy)
 
-# The Overlay D-Bus highlight methods reach the overlay service, which owns the
+# The Overlay highlight methods reach the overlay service, which owns the
 # slot state the overlay draws the highlight from (workspace#182). A highlight
 # set on the zone detector alone never shows.
-add_executable(test_overlay_control_highlight dbus/test_overlay_control_highlight.cpp)
+add_executable(test_overlay_control_highlight services/test_overlay_control_highlight.cpp)
 target_link_libraries(test_overlay_control_highlight PRIVATE Qt6::Test Qt6::Core plasmazones_core)
 add_test(NAME test_overlay_control_highlight COMMAND test_overlay_control_highlight)
 
-# Validation methods on D-Bus struct types - pins the accept/reject table
+# Validation methods on wire struct types - pins the accept/reject table
 # for validationError() so cross-field invariants (DragOutcome action range,
 # ApplySnap zoneId, TileRequestEntry tiled/floating size semantics, etc.)
 # don't drift as producer code evolves.
-add_executable(test_dbus_validation dbus/test_dbus_validation.cpp)
-target_link_libraries(test_dbus_validation PRIVATE Qt6::Test Qt6::Core Qt6::DBus PhosphorCompositor::PhosphorCompositor)
+add_executable(test_dbus_validation services/test_dbus_validation.cpp)
+target_link_libraries(test_dbus_validation PRIVATE Qt6::Test Qt6::Core PhosphorCompositor::PhosphorCompositor)
 add_test(NAME test_dbus_validation COMMAND test_dbus_validation)
 
-# LayoutAdaptor signal contract test. Pins the rule: property mutations emit
+# LayoutService signal contract test. Pins the rule: property mutations emit
 # the compact layoutPropertyChanged only, never layoutChanged(json) and never
 # layoutListChanged. Also covers the active-layout-per-screen wire.
-add_executable(test_layout_adaptor_signals dbus/test_layout_adaptor_signals.cpp)
+add_executable(test_layout_adaptor_signals services/test_layout_adaptor_signals.cpp)
 # PhosphorZones for the LayoutRegistry / Layout / Zone the fixture builds, and
 # PhosphorLayoutApi for LayoutId::makeAutotileId — both constructed directly
 # here, so name them rather than relying on the transitive pull through
 # plasmazones_core.
-target_link_libraries(test_layout_adaptor_signals PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus
+target_link_libraries(test_layout_adaptor_signals PRIVATE Qt6::Test Qt6::Core plasmazones_core
                       PhosphorTiles::PhosphorTiles PhosphorZones::PhosphorZones
                       PhosphorLayoutApi::PhosphorLayoutApi PhosphorScreens::Runtime)
 add_test(NAME test_layout_adaptor_signals COMMAND test_layout_adaptor_signals)
 
-# LayoutAdaptor scrolling-template surface: the set/get pair's validation and
+# LayoutService scrolling-template surface: the set/get pair's validation and
 # clear forms, the getter's mode gate, and the {layoutId, scrollingTemplate}
-# value shape of the flat batch getters. Same no-bus fixture as the signals
-# test above.
-add_executable(test_layout_adaptor_scrolling_template dbus/test_layout_adaptor_scrolling_template.cpp)
-target_link_libraries(test_layout_adaptor_scrolling_template PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core)
+# value shape of the flat batch getters. Same fixture as the signals test above.
+add_executable(test_layout_adaptor_scrolling_template services/test_layout_adaptor_scrolling_template.cpp)
+target_link_libraries(test_layout_adaptor_scrolling_template PRIVATE Qt6::Test Qt6::Core plasmazones_core)
 add_test(NAME test_layout_adaptor_scrolling_template COMMAND test_layout_adaptor_scrolling_template)
-
-# Micro-benchmarks for D-Bus adaptor hot paths. Drives the
-# refactor/dbus-performance branch (SettingsAdaptor value-equality guard,
-# LayoutAdaptor signal split, JSON cache reuse). Run with
-# `ctest -R bench_dbus_adaptors` to capture numbers. Compare the ratio between
-# two runs on the same machine. NOTE: add_test() puts it in the directory
-# TESTS property, so a bare `ctest` run DOES include it (and its verbose
-# benchmark output); use `ctest -LE bench` to exclude it — the LABELS
-# property below exists exactly for that.
-add_executable(bench_dbus_adaptors dbus/bench_dbus_adaptors.cpp)
-target_link_libraries(bench_dbus_adaptors PRIVATE Qt6::Test Qt6::Core Qt6::DBus plasmazones_core PhosphorPlacementDBus::PhosphorPlacementDBus)
-add_test(NAME bench_dbus_adaptors COMMAND bench_dbus_adaptors)
-# LABELS=bench so `ctest -L bench` can select it for a perf-regression run.
-# Note that nothing currently passes `-LE bench`: CI and a plain
-# ctest run this benchmark like any other test.
-#
-# TIMEOUT 900, set explicitly rather than left to the directory sweep's 120s
-# default (phosphor_apply_directory_test_isolation only supplies that when a
-# test carries no TIMEOUT of its own). A benchmark is the test here most
-# likely to exceed two minutes on a loaded machine, where it would FAIL
-# rather than report numbers. NOT 0/unbounded: since nothing filters the
-# label out, an unbounded entry would let a wedged benchmark hang every CI
-# job and every local `ctest` indefinitely, which is the exact failure the
-# isolation module exists to prevent.
-set_tests_properties(bench_dbus_adaptors PROPERTIES LABELS "bench" TIMEOUT 900)
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # compositor-common/ - Shared Library Types Tests

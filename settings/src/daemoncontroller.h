@@ -72,21 +72,28 @@ private:
     void runSystemctlProcess(const QStringList& args, SystemctlCallback callback);
 
     // m_enabled tracks the systemd "is-enabled" state of plasmazones.service
-    // (the on-disk autostart symlink + masked-or-not). m_running tracks
-    // placement IPC presence — whether a placement host is connected and
-    // serving the placement target. They intentionally diverge: a
-    // manually-started daemon against a disabled or masked unit is a real
-    // configuration, and the UI surfaces "enabled" and "running" as
-    // independent signals.
+    // (the on-disk autostart symlink). m_running tracks placement IPC presence
+    // — whether a placement host is connected and serving the placement target.
+    // They intentionally diverge: a manually-started daemon against a disabled
+    // unit is a real configuration, and the UI surfaces "enabled" and "running"
+    // as independent signals.
     bool m_enabled = false;
     bool m_running = false;
-    // Set while an async enable/disable chain is in flight so a rapid
-    // QML re-click can't fire a parallel chain on the same systemd unit
-    // (parallel systemctl invocations on the same unit have undefined
-    // final state). Cleared in the inner-most callback of setAutostart
-    // via setChainInFlight(), which also emits busyChanged() so QML can
-    // disable the toggle for the chain's duration.
+    // Set while an async enable/disable or legacy-unmask chain is in flight so
+    // a rapid QML re-click can't fire a parallel chain on the same systemd unit
+    // (parallel systemctl invocations on the same unit have undefined final
+    // state). Cleared via setChainInFlight(), which also emits busyChanged() so
+    // QML can disable the toggle for the chain's duration.
     bool m_chainInFlight = false;
+    // PlasmaZones 3.x masked plasmazones.service on disable to block D-Bus
+    // activation. Attempt unmasking once per controller instance if is-enabled
+    // reports masked, so an unremovable system mask cannot cause an infinite
+    // refresh loop.
+    bool m_legacyUnmaskAttempted = false;
+    // Active startDaemon() / stopDaemon() systemctl operations in flight.
+    // Checked alongside m_chainInFlight so legacy unmask never overlaps a
+    // start or stop call on the same unit.
+    int m_activeLifecycleOps = 0;
     quint64 m_startGen = 0;
     quint64 m_stopGen = 0;
     quint64 m_enabledGen = 0;

@@ -48,8 +48,8 @@
 # one place that default is resolved, and every sibling script sources it.
 # env.sh keeps the host runtime directory in PZ_NESTED_HOST_RUNTIME_DIR, so a
 # shell that sourced it still resolves the same state dir. The daemon's
-# log is $NEST/daemon.log, written by daemon.sh and by a daemon the nested bus
-# activates. The compositor's output stays on this terminal and, unless stderr
+# log is $NEST/daemon.log, written by daemon.sh. The compositor's output stays
+# on this terminal and, unless stderr
 # is already redirected to a regular file (run-shell.sh and the regression
 # runner do that), is also written to $NEST/compositor.log. dump-windows.sh
 # reads KWin script output from whichever file the compositor's stderr reaches.
@@ -111,13 +111,11 @@
 #     from the nested ones. Check the compositor's own output, not the
 #     journal.
 #   - Do not `pkill -f` a pattern that appears in your own command line.
-#   - A stock session bus D-Bus-activates the INSTALLED daemon the moment
-#     the effect connects, which then answers with the HOST's screens. This
-#     script shadows the service file so activation starts the build-tree
-#     daemon in-session instead, logging to daemon.log and recording its pid
-#     in daemon.pid. daemon.sh still evicts whoever holds the name, and holds
-#     activation off while it does, so the run has one daemon with a known pid
-#     and log.
+#   - If a host machine still has a legacy 3.x
+#     /usr/share/dbus-1/services/org.phosphor_works.Placement.service installed,
+#     a stock session bus could activate it. This script shadows that service
+#     name with /bin/false so nothing on the nested bus spawns the host daemon.
+#     Start the build-tree daemon explicitly with daemon.sh.
 #   - CaptureScreen includes effects on KWin 6.7; CaptureWindow uses a
 #     direct item-rendering path. capture-output.py uses CaptureScreen.
 #     Use dump-windows.sh for committed geometry because screenshot pixels
@@ -179,11 +177,9 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 # Validate and canonicalize PZ_NESTED_DIR before deriving HOME_N or touching
 # any state: it is deleted under, and it is written into generated files.
 #
-# The character class matters as much as the location. This path is written
-# unquoted into the generated D-Bus service file's Exec= line, which is parsed
-# as a command line and cannot express a path containing whitespace, and it is
-# interpolated into the activation heredoc and the `bash -c` text below, where a
-# quote or a dollar sign would either break the shim or run as shell. A
+# The character class matters as much as the location. This path is
+# interpolated into generated files and `bash -c` commands below, where
+# whitespace, a quote or a dollar sign would split arguments or run as shell. A
 # scratch directory has no business carrying any of that.
 case "$NEST" in
     /*) ;;
@@ -238,12 +234,11 @@ done
 # PZ_NESTED_BUILD is a configure dir RELATIVE to the repository, and REPO is
 # where this checkout lives. BUILD gets the same character class as
 # PZ_NESTED_DIR. REPO is a path someone already has, so it is refused only for
-# what actually breaks: it reaches the activation shim inside a double-quoted
-# string (a quote, dollar sign, backtick, backslash or newline would end it or
-# run as shell) and PATH and QT_PLUGIN_PATH (a colon would split it).
+# what actually breaks: a quote, dollar sign, backtick, backslash or newline in
+# shell interpolations, and a colon in PATH and QT_PLUGIN_PATH.
 # XDG_DATA_DIRS carries $NEST/repo-data, whose symlinks point into REPO, not
-# REPO itself. env.sh carries it single-quoted by shell_quote, and it never
-# reaches the service file's Exec= line, so a space or a '+' is fine.
+# REPO itself. env.sh carries it single-quoted by shell_quote, so a space or a
+# '+' is fine.
 BUILD="${PZ_NESTED_BUILD:-build}"
 case "$BUILD" in
     '' | /* | *[!A-Za-z0-9._/-]*)
@@ -508,9 +503,8 @@ else
     done
 fi
 # Stale control files must not survive into the new run: a daemon.sh run
-# against a previous session's env.sh would target a dead bus, and a leftover
-# activation block would refuse every activation in the new session.
-rm -f "$NEST/env.sh" "$NEST/env.sh.static" "$NEST/daemon.pid" "$NEST/activation-blocked"
+# against a previous session's env.sh would target a dead bus or stale pid.
+rm -f "$NEST/env.sh" "$NEST/env.sh.static" "$NEST/daemon.pid"
 # The previous daemon's log is the record of what it persisted, which is the
 # evidence a restore probe compares the new session against; under keep-state
 # it is rotated rather than deleted, and so is the compositor's log.
@@ -678,50 +672,16 @@ export QT_LOGGING_RULES="plasmazones.*=true;kwin.effect.plasmazones.*=true;org.p
 # nested ones and are not, so a run can be read completely backwards.
 export QT_FORCE_STDERR_LOGGING=1
 
-# D-BUS ACTIVATION, redirected to the build tree.
+# D-BUS ACTIVATION SHADOWS.
 #
-# The system ships /usr/share/dbus-1/services/org.phosphor_works.Placement.service, so the
-# nested bus activates the INSTALLED daemon the moment the effect first calls
-# org.phosphor_works.Placement. That daemon inherits the bus's environment — which names the
-# HOST compositor, not this session — so it connects to the wrong Wayland
-# display, answers queries with the host's screens, and outlives the nested bus
-# when it dies. They accumulate across runs, compete for the bus name, and
-# eventually make daemon.sh lose the race, at which point a run silently tests
-# the host session. That failure reads exactly like a behavior change.
-#
-# Shadowing the service file ahead of the system one turns activation from a
-# hazard into the correct behavior: the name resolves to the build-tree daemon
-# started inside this session. dbus-daemon takes the FIRST match while scanning
-# XDG_DATA_DIRS in order, so prepending the shadow leaves every other service
-# (kglobalaccel, the portals) resolving from /usr/share as before.
+# Block any legacy 3.x /usr/share/dbus-1/services/org.phosphor_works.Placement.service
+# that may still be installed on the host so nothing on the nested bus can
+# spawn the host's installed daemon. PlasmaZones 4.0 uses local placement IPC
+# sockets and starts plasmazonesd explicitly via daemon.sh.
 SVC_DIR="$NEST/dbus-services/dbus-1/services"
 mkdir -p "$SVC_DIR"
-# The service file cannot carry environment, so it execs a wrapper that sources
-# the session's own env.sh first. env.sh is written just before kwin_wayland
-# starts, and activation can only happen after a client connects, so it is
-# always present by the time this runs.
-#
-# The activated daemon logs to daemon.log and records its pid in daemon.pid,
-# exactly as one daemon.sh starts does, so a daemon the bus activates (at
-# session start, or again after the one daemon.sh started died) is never an
-# untracked one answering while the log reads silence. activation-blocked is
-# daemon.sh's: it holds activation off while it evicts the name owner and its
-# own daemon claims the name, which otherwise races an activated one.
-cat > "$NEST/activate-daemon.sh" <<ACTIVATE
-#!/bin/sh
-# D-Bus activation shim for the nested session. Never invoked by hand.
-set -eu
-[ -e "$NEST/activation-blocked" ] && exit 1
-. "$NEST/env.sh"
-echo \$\$ > "$NEST/daemon.pid"
-exec "$DAEMON_BIN" >>"$NEST/daemon.log" 2>&1
-ACTIVATE
-chmod +x "$NEST/activate-daemon.sh"
-cat > "$SVC_DIR/org.phosphor_works.Placement.service" <<SVC
-[D-BUS Service]
-Name=org.phosphor_works.Placement
-Exec=$NEST/activate-daemon.sh
-SVC
+printf '[D-BUS Service]\nName=org.phosphor_works.Placement\nExec=/bin/false\n' \
+    > "$SVC_DIR/org.phosphor_works.Placement.service"
 # No wallet in a nested session. A GTK test client starts xdg-desktop-portal,
 # which activates the portal's KWallet backend (ksecretd), and that creates
 # \$XDG_DATA_HOME/kwalletd and outlives the compositor: it wrote into the next

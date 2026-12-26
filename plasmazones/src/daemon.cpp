@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// plasmazonesd's side of the engine runtime: the bus name and object, the
-// bindings of the runtime's services, the KWin plugin's protocol endpoints and
-// the host implementations. The bridge watchdog is in bridgewatchdog.cpp and
-// the plasma-workspace.target probe in plasmaworkspace.cpp.
+// plasmazonesd's side of the engine runtime: the placement IPC server, the
+// host settings binding and the KWin/Plasma host implementations. The bridge
+// watchdog is in bridgewatchdog.cpp and the plasma-workspace.target probe in
+// plasmaworkspace.cpp.
 
 #include "daemon.h"
 #include "common/engineruntimenamespace.h"
@@ -21,14 +21,10 @@
 #include "host/shellcheatsheetbridge.h"
 #include "host/waylandidlesource.h"
 
-#include <PhosphorPlacementDBus/CompositorBridgeAdaptor.h>
-#include <PhosphorPlacementDBus/PlacementDBusHost.h>
-
 #include <PhosphorEngineRuntime/Logging.h>
 
 #include <PhosphorAnimation/PhosphorCurve.h>
 #include <PhosphorLayer/defaults/PhosphorWaylandTransport.h>
-#include <PhosphorProtocol/ServiceConstants.h>
 #include <PhosphorScreens/PlasmaPanelSource.h>
 #include <PhosphorShortcuts/Factory.h>
 #include <PhosphorShortcuts/IBackend.h>
@@ -114,7 +110,7 @@ Daemon::Daemon(QObject* parent)
 
     // Direct: the runtime's stop() emits this mid-teardown and relies on the
     // withdrawal having happened by the time the emit returns.
-    connect(m_runtime.get(), &EngineRuntime::servicesClosing, this, &Daemon::withdrawFromBus, Qt::DirectConnection);
+    connect(m_runtime.get(), &EngineRuntime::servicesClosing, this, &Daemon::withdrawFromIpc, Qt::DirectConnection);
 
     m_bridgeWatchdogTimer.setSingleShot(true);
     connect(&m_bridgeWatchdogTimer, &QTimer::timeout, this, &Daemon::warnCompositorBridgeMissing);
@@ -138,7 +134,7 @@ Daemon::~Daemon()
         m_prepareForSleepConnected = false;
     }
     stop();
-    // Reset m_dbusHost explicitly before releasing the runtime's host borrows
+    // Stop placement IPC explicitly before releasing the runtime's host borrows
     // and tearing down the runtime services it forwards to.
     deleteBindings();
     // The runtime stops in its own destructor too; release its borrows of the
@@ -158,7 +154,7 @@ bool Daemon::init()
         return false;
     }
     createBindings();
-    return registerDBusService();
+    return true;
 }
 
 void Daemon::start()
@@ -203,7 +199,7 @@ void Daemon::stop()
     m_sessionLockMonitor->stop();
     releasePlasmaWorkspaceSubscription();
     // The runtime releases the shortcut grabs and the dynamic workspaces, then
-    // emits servicesClosing (withdrawFromBus) before it detaches anything.
+    // emits servicesClosing (withdrawFromIpc) before it detaches anything.
     m_runtime->stop();
     if (m_ipcServer) {
         m_ipcServer->stop();
@@ -220,22 +216,13 @@ void Daemon::onPrepareForSleep(bool goingToSleep)
     m_runtime->prepareForSleep(goingToSleep);
 }
 
-void Daemon::withdrawFromBus()
+void Daemon::withdrawFromIpc()
 {
-    // Stop IPC sockets ahead of releasing the bus name so a replacing daemon
-    // never collides with lingering sockets and no late call reaches teardown.
+    // Stop IPC sockets once the runtime has released shortcut grabs and torn
+    // down dynamic workspaces so a --replace successor never collides with
+    // lingering sockets and no late call reaches teardown.
     if (m_ipcServer) {
         m_ipcServer->stop();
-    }
-    // Release the bus name only now. The runtime's stop() has released the
-    // shortcut grabs and torn the dynamic workspaces down before emitting,
-    // and both must reach kglobalacceld and KWin ahead of anything a
-    // --replace or bus-activated successor sends once it owns the name (see
-    // EngineRuntime::stop()). And no late call may land in the teardown the
-    // runtime runs after this.
-    if (m_dbusHost) {
-        QDBusConnection bus = QDBusConnection::sessionBus();
-        m_dbusHost->unregisterFromBus(bus, /*unregisterServiceName=*/true);
     }
 }
 
@@ -248,8 +235,7 @@ void Daemon::requestQuit()
 
 bool Daemon::hasRegisteredCompositorBridge() const
 {
-    return (m_ipcServer && m_ipcServer->compositorBridge().registered) || (m_runtime && m_runtime->hasCompositor())
-        || (m_dbusHost && m_dbusHost->compositorBridge() && m_dbusHost->compositorBridge()->isBridgeRegistered());
+    return (m_ipcServer && m_ipcServer->compositorBridge().registered) || (m_runtime && m_runtime->hasCompositor());
 }
 
 QFuture<QString> Daemon::generateSupportReport(int sinceMinutes) const
@@ -266,21 +252,11 @@ QFuture<QString> Daemon::generateSupportReport(int sinceMinutes) const
                                        runtime->scrollEngine(), runtime->screenModeRouter());
     if (m_ipcServer) {
         const PhosphorPlacementIpc::CompositorBridgeInfo ipcBridge = m_ipcServer->compositorBridge();
-        if (ipcBridge.registered) {
-            snapshot.hasBridgeInfo = true;
-            snapshot.bridgeRegistered = true;
-            snapshot.bridgeName = ipcBridge.name;
-            snapshot.bridgeVersion = ipcBridge.version;
-            snapshot.bridgeCapabilities = ipcBridge.capabilities;
-        }
-    }
-    if (!snapshot.bridgeRegistered && m_dbusHost && m_dbusHost->compositorBridge()) {
-        const auto* bridge = m_dbusHost->compositorBridge();
         snapshot.hasBridgeInfo = true;
-        snapshot.bridgeRegistered = bridge->isBridgeRegistered();
-        snapshot.bridgeName = bridge->bridgeName();
-        snapshot.bridgeVersion = bridge->bridgeVersion();
-        snapshot.bridgeCapabilities = bridge->bridgeCapabilities();
+        snapshot.bridgeRegistered = ipcBridge.registered;
+        snapshot.bridgeName = ipcBridge.name;
+        snapshot.bridgeVersion = ipcBridge.version;
+        snapshot.bridgeCapabilities = ipcBridge.capabilities;
     }
     return QtConcurrent::run([snapshot = std::move(snapshot), sinceMinutes]() {
         return SupportReport::generateFromSnapshot(snapshot, sinceMinutes);
@@ -292,44 +268,12 @@ void Daemon::deleteBindings()
     if (m_ipcServer) {
         m_ipcServer->stop();
     }
-    m_dbusHost.reset();
 }
 
 void Daemon::createBindings()
 {
     EngineRuntime* const rt = m_runtime.get();
     m_hostSettings->registerWith(rt->settingsService());
-
-    PhosphorPlacementDBus::HostOptions options;
-    options.mode = PhosphorPlacementDBus::HostMode::ExternalBridge;
-    options.supportReportProvider = [this](int sinceMinutes) {
-        return generateSupportReport(sinceMinutes);
-    };
-
-    m_dbusHost = std::make_unique<PhosphorPlacementDBus::PlacementDBusHost>(rt, std::move(options));
-    // PlacementDBusHost already notifies EngineRuntime::compositorConnected()
-    // before emitting externalBridgeRegistered. Only stop the watchdog here.
-    connect(m_dbusHost.get(), &PhosphorPlacementDBus::PlacementDBusHost::externalBridgeRegistered, this,
-            [this](const QString&, const QString&, const QStringList&) {
-                m_bridgeWatchdogTimer.stop();
-            });
-}
-
-bool Daemon::registerDBusService()
-{
-    auto bus = QDBusConnection::sessionBus();
-    if (!bus.isConnected()) {
-        qCCritical(lcDaemon) << "Session D-Bus: cannot connect, daemon cannot function";
-        return false;
-    }
-
-    if (!m_dbusHost || !m_dbusHost->registerOnBus(bus, /*registerServiceName=*/true)) {
-        return false;
-    }
-
-    qCInfo(lcDaemon) << "D-Bus service registered service=" << PhosphorProtocol::Service::Name
-                     << "path=" << PhosphorProtocol::Service::ObjectPath;
-    return true;
 }
 
 } // namespace PlasmaZones

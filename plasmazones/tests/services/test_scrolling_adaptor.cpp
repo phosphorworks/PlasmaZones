@@ -95,9 +95,6 @@
 #include <QTest>
 #include "common/engineruntimenamespace.h"
 #include <QSignalSpy>
-#include <QDBusConnection>
-#include <QDBusMessage>
-#include <QDBusVariant>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -917,69 +914,6 @@ private Q_SLOTS:
     // carry a NOTIFY, which is what makes the claim worth pinning: if QtDBus
     // ever relayed that NOTIFY into PropertiesChanged, the XML would be
     // telling consumers to ignore a signal they were in fact receiving, and a
-    // consumer that believed it would poll instead of subscribing.
-    //
-    // Driven over a REAL bus, because the claim is about what reaches the wire
-    // rather than about the adaptor's own emissions.
-    void testScrollingScreensProperty_doesNotEmitPropertiesChanged()
-    {
-        QDBusConnection bus = QDBusConnection::sessionBus();
-        QVERIFY2(bus.isConnected(), "this suite runs under a private bus; see phosphor_apply_test_isolation");
-        const QString path = QStringLiteral("/PropertiesChangedProbe");
-        // ExportAdaptors, not ExportAllContents: the latter exports the
-        // parent's OWN slots and properties and leaves its adaptors off the
-        // bus, so org.phosphor_works.Placement.Scrolling was never on the wire and the
-        // absence below held whatever QtDBus did.
-        QVERIFY(bus.registerObject(path, m_parent, QDBusConnection::ExportAdaptors));
-
-        QVERIFY(bus.connect(bus.baseService(), path, QStringLiteral("org.freedesktop.DBus.Properties"),
-                            QStringLiteral("PropertiesChanged"), this, SLOT(onPropertiesChanged(QDBusMessage))));
-
-        m_propertiesChangedCount = 0;
-        QSignalSpy own(m_adaptor, &ScrollingService::scrollingScreensChanged);
-
-        m_engine->setActiveScreens({QStringLiteral("DP-1"), QStringLiteral("DP-2")});
-        // Emitted synchronously through the engine connection, so it is
-        // already counted rather than something to wait for.
-        QVERIFY2(own.count() > 0, "the adaptor's own change signal must fire");
-
-        // Positive control for the EXPORT: the property answers through the
-        // interface on the bus, so a NOTIFY relay would have somewhere to
-        // come from. Without it the absence below proves nothing.
-        QDBusMessage get = QDBusMessage::createMethodCall(
-            bus.baseService(), path, QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Get"));
-        get << QStringLiteral("org.phosphor_works.Placement.Scrolling") << QStringLiteral("scrollingScreens");
-        const QDBusMessage reply = bus.call(get);
-        QCOMPARE(reply.type(), QDBusMessage::ReplyMessage);
-        QCOMPARE(qvariant_cast<QDBusVariant>(reply.arguments().value(0)).variant().toStringList(),
-                 (QStringList{QStringLiteral("DP-1"), QStringLiteral("DP-2")}));
-
-        // A relayed PropertiesChanged would arrive over the bus, which is
-        // asynchronous — give it a window rather than concluding from the
-        // same turn that emitted the signal above.
-        //
-        // Known limitation of asserting an ABSENCE on a wall clock: a loaded
-        // machine that merely delayed the relay past this window passes too.
-        QTest::qWait(200);
-
-        QCOMPARE(m_propertiesChangedCount, 0);
-
-        // Positive control for the SUBSCRIPTION: a PropertiesChanged for this
-        // interface sent on this path does reach the slot, so the zero above
-        // is not a match rule that hears nothing.
-        QDBusMessage probe = QDBusMessage::createSignal(path, QStringLiteral("org.freedesktop.DBus.Properties"),
-                                                        QStringLiteral("PropertiesChanged"));
-        probe << QStringLiteral("org.phosphor_works.Placement.Scrolling") << QVariantMap() << QStringList();
-        QVERIFY(bus.send(probe));
-        QTRY_COMPARE(m_propertiesChangedCount, 1);
-        // Pair the match rule with the unregister: the test QObject lives
-        // for the whole binary, so an undisconnected rule would outlive the
-        // probe (hygiene only — nothing later reads the counter).
-        bus.disconnect(bus.baseService(), path, QStringLiteral("org.freedesktop.DBus.Properties"),
-                       QStringLiteral("PropertiesChanged"), this, SLOT(onPropertiesChanged(QDBusMessage)));
-        bus.unregisterObject(path);
-    }
-
     // clearWindowedFullscreen's wire-boundary policy: every refusal (empty
     // id, unknown window, unflagged tile) is a silent no-op, and a genuine
     // clear reaches the strip. placementChanged discriminates — the engine
@@ -1073,9 +1007,9 @@ private Q_SLOTS:
         m_engine->windowFocused(a, QStringLiteral("DP-1"));
         m_engine->retile(QStringLiteral("DP-1"));
         QCoreApplication::processEvents();
-        QVERIFY(m_binding->centeredResizeSpan(a).isEmpty());
-        QVERIFY(m_binding->centeredResizeSpan(QString()).isEmpty());
-        QVERIFY(m_binding->centeredResizeSpan(QStringLiteral("app|unknown")).isEmpty());
+        QVERIFY(m_adaptor->centeredResizeSpan(a).isEmpty());
+        QVERIFY(m_adaptor->centeredResizeSpan(QString()).isEmpty());
+        QVERIFY(m_adaptor->centeredResizeSpan(QStringLiteral("app|unknown")).isEmpty());
 
         m_engine->applyPerScreenConfig(
             QStringLiteral("DP-1"),
@@ -1083,7 +1017,7 @@ private Q_SLOTS:
                          static_cast<int>(PhosphorScrollEngine::CenterFocusedColumn::Always)}});
         m_engine->retile(QStringLiteral("DP-1"));
         QCoreApplication::processEvents();
-        const QVariantMap span = m_binding->centeredResizeSpan(a);
+        const QVariantMap span = m_adaptor->centeredResizeSpan(a);
         QVERIFY2(!span.isEmpty(), "the focused column under Always has a span");
         QCOMPARE(span, PhosphorEngine::CenteredResize::toVariantMap(m_engine->centeredResizeSpan(a)));
         // The fixture's DP-1 work area runs from x 1920, 1200 wide. The span is
@@ -1274,14 +1208,6 @@ private Q_SLOTS:
         QCOMPARE(groupsSpy.count(), 0);
     }
 
-public Q_SLOTS:
-    void onPropertiesChanged(const QDBusMessage& msg)
-    {
-        if (msg.arguments().value(0).toString() == QLatin1String("org.phosphor_works.Placement.Scrolling")) {
-            ++m_propertiesChangedCount;
-        }
-    }
-
 private:
     /// Append a description of every way @p obj fails to describe @p expected
     /// at 1-based visible slot @p slot. Accumulating instead of asserting
@@ -1325,8 +1251,6 @@ private:
             failures.append(QStringLiteral("rect %1: zoneNumber %2 != slot %1").arg(slot).arg(zoneNumber));
         }
     }
-
-    int m_propertiesChangedCount = 0;
 };
 
 QTEST_GUILESS_MAIN(TestScrollingAdaptor)

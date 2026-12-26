@@ -54,9 +54,9 @@ using PhosphorCompositor::IPlacementTransport;
  * Two transports carry the result to the daemon.
  *
  * The DEFAULT is the zero-copy GPU path: the rendered FBO texture is
- * exported as a single-plane dma-buf and the fd shipped via
- * @c org.phosphor_works.Placement.Overlay.setWindowThumbnailDmabuf, so the pixels never
- * cross the session bus. Captures on this path run as one batch per show,
+ * exported as a single-plane dma-buf and the fd shipped over the placement
+ * IPC descriptor socket via @c Overlay.setWindowThumbnailDmabuf, so the pixels
+ * stay on the GPU. Captures on this path run as one batch per show,
  * paying the settle delay and the GL-context window once for every queued
  * candidate. Setting @c PHOSPHOR_DMABUF_THUMBNAILS=0 pins the session to
  * raw pixels outright.
@@ -68,8 +68,8 @@ using PhosphorCompositor::IPlacementTransport;
  * backend. Here captures run sequentially, one render+readback at a time,
  * mirroring the throttling the daemon's previous ScreenShot2 path needed
  * (concurrent CaptureWindow calls could starve KWin's screenshot queue), and
- * each completed image is posted via
- * @c org.phosphor_works.Placement.Overlay.setSnapAssistThumbnail as raw ARGB32
+ * each completed image is posted over placement IPC via
+ * @c Overlay.setSnapAssistThumbnail as raw ARGB32
  * (non-premultiplied) bytes plus dimensions — no PNG encode, no base64. The
  * daemon validates the buffer shape and copies the bytes into a QImage that
  * lands in its bounded LRU cache.

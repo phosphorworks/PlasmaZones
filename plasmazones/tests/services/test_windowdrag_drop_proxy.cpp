@@ -52,10 +52,8 @@
 #include <PhosphorEngineRuntime/Enums.h>
 #include <PhosphorEngineRuntime/DropProxy.h>
 #include <PhosphorEngineRuntime/DragResolver.h>
-#include <PhosphorPlacementDBus/WindowDragAdaptor.h>
 #include <PhosphorEngineRuntime/WindowTracker.h>
 
-#include "helpers/BusPeer.h"
 #include "helpers/IsolatedConfigGuard.h"
 #include "helpers/LayoutRegistryTestHelpers.h"
 #include "helpers/StubOverlayService.h"
@@ -63,9 +61,6 @@
 #include "helpers/StubZoneDetector.h"
 
 using namespace PlasmaZones;
-using namespace PhosphorPlacementDBus;
-using PlasmaZones::TestHelpers::BusHost;
-using PlasmaZones::TestHelpers::BusPeer;
 using PlasmaZones::TestHelpers::IsolatedConfigGuard;
 using PlasmaZones::TestHelpers::StubOverlayService;
 namespace Key = PhosphorProtocol::Service::DropProxyKey;
@@ -361,42 +356,6 @@ private Q_SLOTS:
         QCOMPARE(f.adaptor->registerDropProxy(f.screenId, first, intruder), DropProxyRegistration::Registered);
     }
 
-    // A proxy registered over the bus belongs to the peer that registered it,
-    // read from the host's call context, and retires when that peer leaves
-    // the bus. A crashed shell would otherwise keep capturing snap drops over
-    // its old miniature for the daemon's whole life.
-    void adaptor_busRegisteredProxyRetiresWithItsOwner()
-    {
-        Fixture f;
-        QVERIFY(f.screen);
-        const QRect screenGeom = f.screen->geometry();
-        const QString zone0 = f.layout->zones().at(0)->id().toString();
-        BusPeer peer(&f.parent, QStringLiteral("DropProxy"));
-        QVERIFY(peer.ready());
-
-        const QDBusMessage reply =
-            peer.call(QStringLiteral("org.phosphor_works.Placement.WindowDrag"), QStringLiteral("registerDropProxy"),
-                      {f.screenId, proxyJson(QRect(20, 20, 100, 90), {{zone0, QRect(20, 20, 100, 90)}})});
-        QCOMPARE(reply.type(), QDBusMessage::ReplyMessage);
-
-        const QPoint inCell = screenGeom.topLeft() + QPoint(60, 60);
-        const int ctrl = static_cast<int>(Qt::ControlModifier);
-        int drops = 0;
-        const auto dropInCell = [&] {
-            const QString windowId = QStringLiteral("app|drop%1").arg(++drops);
-            f.adaptor->beginDrag(windowId, screenGeom.x() + 400, screenGeom.y() + 300, 300, 200, f.screenId, 0);
-            f.adaptor->updateDragCursor(windowId, inCell.x(), inCell.y(), ctrl, 0);
-            return f.adaptor->endDrag(windowId, inCell.x(), inCell.y(), ctrl, 0, false).action;
-        };
-        QCOMPARE(dropInCell(), PhosphorProtocol::DragOutcome::ApplySnap);
-
-        peer.leave();
-
-        // The bus daemon announces the departure asynchronously, so each try
-        // drops a fresh window until the proxy is gone.
-        QTRY_VERIFY_WITH_TIMEOUT(dropInCell() != PhosphorProtocol::DragOutcome::ApplySnap, 5000);
-    }
-
     // A drag that began maximized started from the output rect, which is no
     // free spot: its drop into a zone records no float-back (F473; the
     // maximize edge pushes the real restore rect). The same drop of a window
@@ -544,7 +503,6 @@ private:
             wta->service()->setSnapEngine(snapEngine);
             wta->setEngines(snapEngine, nullptr, nullptr);
             adaptor = new DragResolver(&overlay, &detector, layoutManager, nullptr, &settings, wta, &parent);
-            binding = new WindowDragAdaptor(adaptor, &parent);
 
             layout = createTestLayout(3, layoutManager);
             layoutManager->addLayout(layout);
@@ -565,8 +523,8 @@ private:
         }
 
         IsolatedConfigGuard guard;
-        PhosphorEngine::WindowRegistry registry; // outlives the parent-owned adaptors
-        BusHost parent; // carries a bus call's context, as Daemon does
+        PhosphorEngine::WindowRegistry registry; // outlives the parent-owned services
+        QObject parent;
         RecordingOverlay overlay;
         StubZoneDetector detector;
         StubSettings settings;
@@ -575,7 +533,6 @@ private:
         WindowTracker* wta = nullptr; // parent-owned
         PhosphorSnapEngine::SnapEngine* snapEngine = nullptr;
         DragResolver* adaptor = nullptr; // parent-owned
-        WindowDragAdaptor* binding = nullptr; // parent-owned; the bus surface the peer calls
         QScreen* screen = nullptr;
         QString screenId;
     };

@@ -1,36 +1,14 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# plasmazonesd, the PlasmaZones daemon: its sources in src/ link
-# PhosphorPlacementDBus from phosphor-engine-libs. This directory also holds
+# plasmazonesd, the PlasmaZones daemon: its sources in src/ host
+# PhosphorPlacementIpcHost from phosphor-engine-libs. This directory also holds
 # the installed data in data/ and the test suite in tests/, which the root
 # CMakeLists.txt adds after every program.
 # The data here also holds what the whole app shares: the translation catalogs,
 # the What's New list and the placement host descriptor.
 
 add_subdirectory(src)
-
-# Install D-Bus interface XMLs (one per interface). Keep in sync with
-# data/dbus/*.xml on disk, third-party clients (and qdbus-qt6 introspection)
-# resolve interfaces against these files post-install.
-install(FILES
-    data/dbus/org.phosphor_works.Placement.Autotile.xml
-    data/dbus/org.phosphor_works.Placement.CompositorBridge.xml
-    data/dbus/org.phosphor_works.Placement.Control.xml
-    data/dbus/org.phosphor_works.Placement.LayoutRegistry.xml
-    data/dbus/org.phosphor_works.Placement.Overlay.xml
-    data/dbus/org.phosphor_works.Placement.Rules.xml
-    data/dbus/org.phosphor_works.Placement.Screen.xml
-    data/dbus/org.phosphor_works.Placement.Scrolling.xml
-    data/dbus/org.phosphor_works.Placement.Settings.xml
-    data/dbus/org.phosphor_works.Placement.Shader.xml
-    data/dbus/org.phosphor_works.Placement.Snap.xml
-    data/dbus/org.phosphor_works.Placement.Tiling.xml
-    data/dbus/org.phosphor_works.Placement.WindowDrag.xml
-    data/dbus/org.phosphor_works.Placement.WindowTracking.xml
-    data/dbus/org.phosphor_works.Placement.ZoneDetection.xml
-    DESTINATION ${KDE_INSTALL_DBUSINTERFACEDIR}
-)
 
 # The default layouts, the Luau tiling algorithms and the scrolling templates
 # are phosphor-engine-libs' data (its data/ tree). That tree installs them to
