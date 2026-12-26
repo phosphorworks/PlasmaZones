@@ -36,7 +36,7 @@ U2=$(uuid c2)
 
 activate c1
 sleep 1
-PZ org.phosphor_works.Placement.Scrolling.linkColumn "org.pz.plain|$U1" 1 >/dev/null
+pzctl strip link "org.pz.plain|$U1" 1 >/dev/null
 sleep 1.5
 
 CENTRE=$((OX + OW / 2))
@@ -54,7 +54,7 @@ read -r NX1 NY1 NW1 NH1 <<< "$(rect "$(geo c1)")"
 read -r NX2 NY2 NW2 NH2 <<< "$(rect "$(geo c2)")"
 echo "after resize:  c1=${NX1},${NY1} ${NW1}x${NH1} | c2=${NX2},${NY2} ${NW2}x${NH2}"
 
-MODEL=$(PZ org.phosphor_works.Placement.Scrolling.stripModelJson "Virtual-0")
+MODEL=$(pzctl strip get "Virtual-0" --field model)
 read -r L1 L2 <<< "$(python3 - "$MODEL" "$U1" "$U2" <<'PY'
 import json, sys
 m = json.loads(sys.argv[1])

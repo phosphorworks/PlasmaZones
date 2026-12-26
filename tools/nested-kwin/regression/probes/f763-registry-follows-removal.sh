@@ -32,7 +32,7 @@ ids
 DW=$(uuid dw)
 [ -n "$DW" ] || stage_fail "dw never mapped"
 ID="org.pz.plain|$DW"
-PZ org.phosphor_works.Placement.Snap.moveWindowToZone "$ID" "$Z2" >/dev/null
+pzctl placement moveToZone "$ID" "$Z2" >/dev/null
 sleep 2
 G=$(geo dw)
 echo "dw in zone 2 on desktop 3: $G zone=$(zoneof "$ID")"
@@ -40,9 +40,6 @@ echo "dw in zone 2 on desktop 3: $G zone=$(zoneof "$ID")"
 [ "$(deskof "$G")" = 3 ] || stage_fail "dw is not on desktop 3 ($G)"
 R=$(rect "$G")
 desk 1
-MON="$NEST/f763r-monitor.log"
-mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='windowWorkspaceMoveRequested'"
-mmark "$MON"
 dmark
 ID2=$(deskid 2)
 [ -n "$ID2" ] || stage_fail "could not read desktop 2's id"
@@ -58,7 +55,7 @@ for d in 2 1 2; do
     check "dw's zone with desktop $d shown" "$(zoneof "$ID")" = "$Z2"
 done
 sleep 1
-check "windowWorkspaceMoveRequested signals naming dw" "$(named "$MON" windowWorkspaceMoveRequested "$DW")" -eq 0
+check "dw's desktop in WindowRegistry after the removal" "$(pzctl placement window "$ID" --field desktop 2>/dev/null)" = 2
 check "registry remap lines at the removal" "$(dlog "remapDesktops: renumbered the desktops of [1-9][0-9]* window" | wc -l)" -ge 1
 check "release lines naming dw" "$(dlog "released .*$DW" | wc -l)" -eq 0
 finish

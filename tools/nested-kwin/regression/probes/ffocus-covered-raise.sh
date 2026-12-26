@@ -58,7 +58,7 @@ echo "staged: a $(geo a) | b $(geo b)"
 [ -n "$(geo a)" ] && [ -n "$(geo b)" ] || stage_fail "a window never mapped"
 
 echo "== covered, a raised over b after the effect loads again"
-check "the mode in a fresh session" "$(PZ org.phosphor_works.Placement.Settings.getSetting animationFocusedMode)" = always
+check "the mode in a fresh session" "$(getsetting animationFocusedMode)" = always
 gsetting_ok animationFocusedMode "<'covered'>"
 activate b 1
 qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect kwin_effect_plasmazones >/dev/null
@@ -87,7 +87,7 @@ activate a 1
 check "legs started by two swaps at always" "$(focuslegs)" -ge 2
 
 echo "== a mode the daemon does not know"
-check "answer to setSetting of an unknown mode" "$(gsetting animationFocusedMode "<'sometimes'>")" = "(false,)"
+check "answer to settings.set of an unknown mode" "$(gsetting animationFocusedMode "<'sometimes'>" || true)" '~' "INVALID_ARG"
 
 echo "== covered, the same swaps"
 gsetting_ok animationFocusedMode "<'covered'>"
@@ -131,7 +131,7 @@ on b 'w[i].keepBelow = false;'
 activate b 1
 
 echo "== revealed, a raised over b again, with the fade pack on the focus event"
-TREE0=$(PZ org.phosphor_works.Placement.Settings.getSetting shaderProfileTree)
+TREE0=$(getsetting shaderProfileTree)
 case "$TREE0" in "{"*) ;; *) TREE0='{}' ;; esac
 # focus_tree PACK: TREE0 with PACK assigned to the focus event
 focus_tree() {
@@ -237,8 +237,8 @@ ids
 AU=$(uuid a)
 BU=$(uuid b)
 [ -n "$AU" ] && [ -n "$BU" ] || stage_fail "no window ids for a and b"
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "org.pz.plain|$AU" 1 Virtual-0 >/dev/null
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "org.pz.plain|$BU" 2 Virtual-0 >/dev/null
+pzctl placement moveToZone "org.pz.plain|$AU" 1 Virtual-0 >/dev/null
+pzctl placement moveToZone "org.pz.plain|$BU" 2 Virtual-0 >/dev/null
 sleep 2
 echo "  a $(geo a) | b $(geo b)"
 case "$(zoneof "org.pz.plain|$AU")$(zoneof "org.pz.plain|$BU")" in "{"*"}{"*"}") ;; *) stage_fail "a and b did not both snap" ;; esac

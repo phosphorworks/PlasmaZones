@@ -17,7 +17,7 @@ LOG="$2"
 . "$(dirname "$0")/../lib.sh"
 # getLayoutForScreen resolves under the current desktop and activity, which the toggle writes. The
 # desktop-only mode getter reads the empty activity and so does not see the toggle.
-layout_of() { PZ org.phosphor_works.Placement.LayoutRegistry.getLayoutForScreen Virtual-0 | tr -d ' \n'; }
+layout_of() { layoutof Virtual-0 | tr -d ' \n'; }
 assign Virtual-0 "$COLS3"
 sleep 1.5
 [ "$(layout_of)" = "$COLS3" ] || stage_fail "Virtual-0 is not on COLS3 ($(layout_of))"

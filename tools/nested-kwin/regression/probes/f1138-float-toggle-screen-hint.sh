@@ -33,45 +33,42 @@ UU=$(uuid u)
 [ -n "$WU" ] && [ -n "$UU" ] || stage_fail "w or u never mapped"
 W="org.pz.plain|$WU"
 U="org.pz.plain|$UU"
-toggle() {
-    gdbus call --session --dest org.phosphor_works.Placement --object-path /org/phosphor_works/Placement \
-        --method org.phosphor_works.Placement.Snap.toggleFloatForWindow "$1" "$2" 2>&1 | tr -d '\n'
+bridge_toggle() {
+    pzctl bridge call "Snap" toggleFloatForWindow "[\"$1\",\"$2\"]" 2>&1 | tr '\n' ' '
 }
-refusals() { dlog "Bus float of [^ ]*$1[^ ]* refused: the window is not on" | wc -l; }
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "$W" 1 Virtual-1 >/dev/null
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "$U" 2 Virtual-1 >/dev/null
+pzctl placement moveToZone "$W" 1 Virtual-1 >/dev/null
+pzctl placement moveToZone "$U" 2 Virtual-1 >/dev/null
 sleep 2
-echo "u floated with the toggle naming Virtual-1: $(toggle "$U" Virtual-1)"
+echo "u floated via placement.toggleFloating: $(pzctl placement toggleFloating "$U" --compact 2>&1)"
 sleep 2
 ZW=$(zoneof "$W")
 GU=$(geo u)
 echo "staged: w $(geo w) zone=$ZW floating=$(floating "$W") | u $GU zone='$(zoneof "$U")' floating=$(floating "$U")"
 case "$ZW" in "{"*) ;; *) stage_fail "w did not snap on Virtual-1 ($ZW)" ;; esac
-[ "$(floating "$U")" = true ] || stage_fail "u is not floating on Virtual-1 (the toggle naming its own screen did not float it)"
-echo "== toggle of w (snapped on A) naming Virtual-0"
+[ "$(floating "$U")" = true ] || stage_fail "u is not floating on Virtual-1 (placement.toggleFloating did not float it)"
+echo "== foreign bridge toggleFloatForWindow of w (snapped on A) naming Virtual-0"
 dmark
-echo "  reply: $(toggle "$W" Virtual-0)"
+RW=$(bridge_toggle "$W" Virtual-0) || true
+echo "  reply: $RW"
 sleep 2
-dlog "toggleFloatForWindow: windowId= [^ ]*$WU.*|Bus float of [^ ]*$WU.*" | sed 's/org.pz.plain|[^ ]*/<w>/; s/^/    /'
-check "refusal lines for w" "$(refusals "$WU")" -eq 1
+check "bridge toggleFloatForWindow for w refused with ACCESS_DENIED" "$RW" '~' "ACCESS_DENIED"
 check "w floating after the refused toggle" "$(floating "$W")" = false
 check "w's zone after the refused toggle" "$(zoneof "$W")" = "$ZW"
-echo "== toggle of u (floating on A) naming Virtual-0"
+echo "== foreign bridge toggleFloatForWindow of u (floating on A) naming Virtual-0"
 dmark
-echo "  reply: $(toggle "$U" Virtual-0)"
+RU=$(bridge_toggle "$U" Virtual-0) || true
+echo "  reply: $RU"
 sleep 2
 AU=$(geo u)
-dlog "toggleFloatForWindow: windowId= [^ ]*$UU.*|Bus float of [^ ]*$UU.*" | sed 's/org.pz.plain|[^ ]*/<u>/; s/^/    /'
-check "refusal lines for u" "$(refusals "$UU")" -eq 1
+check "bridge toggleFloatForWindow for u refused with ACCESS_DENIED" "$RU" '~' "ACCESS_DENIED"
 check "u floating after the refused toggle" "$(floating "$U")" = true
 check "u's zone after the refused toggle" "$(zoneof "$U")" = ""
 check "u's output after the refused toggle" "$(outof "$AU")" = Virtual-1
 check "u's frame after the refused toggle" "$(rect "$AU")" = "$(rect "$GU")"
-echo "== control: toggle of w naming Virtual-1 (its own screen)"
+echo "== control: public placement.toggleFloating floats w on its own screen"
 dmark
-toggle "$W" Virtual-1 >/dev/null
+pzctl placement toggleFloating "$W" >/dev/null
 sleep 2
 echo "  w $(geo w)"
-check "refusal lines for w naming its own screen" "$(dlog "Bus float of [^ ]*$WU[^ ]* refused" | wc -l)" -eq 0
-check "w floating after the toggle naming its own screen" "$(floating "$W")" = true
+check "w floating after placement.toggleFloating" "$(floating "$W")" = true
 finish

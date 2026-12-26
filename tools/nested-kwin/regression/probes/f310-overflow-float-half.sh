@@ -24,10 +24,29 @@ LOG="$2"
 kwjs_ok
 read -r _ _ VW VH <<< "$(scr Virtual-0)"
 HALF=$((VW / 2))
-# maxwindows N: vs:0's per-screen autotile MaxWindows
+# maxwindows N: vs:0's per-screen autotile MaxWindows via config.json + file watcher reload
+CONFIG="$XDG_CONFIG_HOME/phosphor-works/plasmazones/config.json"
 maxwindows() {
-    gdbus call --session --dest org.phosphor_works.Placement --object-path /org/phosphor_works/Placement \
-        --method org.phosphor_works.Placement.Settings.setPerScreenSetting Virtual-0/vs:0 autotile MaxWindows "<$1>" 2>&1
+    local rev
+    rev=$(config_rev)
+    python3 - "$CONFIG" "$1" <<'PY'
+import json, os, sys
+path, val = sys.argv[1], int(sys.argv[2])
+try:
+    with open(path) as f:
+        data = json.load(f)
+except (OSError, ValueError):
+    data = {}
+ps = data.setdefault("PerScreen", {}).setdefault("Autotile", {}).setdefault("Virtual-0/vs:0", {})
+ps["AutotileMaxWindows"] = val
+tmp = path + ".tmp"
+with open(tmp, "w") as f:
+    json.dump(data, f, indent=2)
+    f.flush()
+    os.fsync(f.fileno())
+os.replace(tmp, path)
+PY
+    wait_config_reload "$rev" || stage_fail "config reload timed out after AutotileMaxWindows=$1"
 }
 open a1 400 300
 open w1 400 300
@@ -37,7 +56,7 @@ FREE=$(rect "$(geo w1)")
 echo "w1's free frame: $FREE"
 case "$FREE" in "1050 150 "*) ;; *) stage_fail "w1 was not placed at 1050,150 ($FREE)" ;; esac
 SPLIT='{"screens":[{"index":0,"displayName":"L","region":{"x":0,"y":0,"width":0.5,"height":1}},{"index":1,"displayName":"R","region":{"x":0.5,"y":0,"width":0.5,"height":1}}]}'
-echo "split: '$(PZ org.phosphor_works.Placement.Screen.setVirtualScreenConfig Virtual-0 "$SPLIT")'"
+echo "split: '$(set_virtual_screens Virtual-0 "$SPLIT")'"
 sleep 2
 for vs in Virtual-0/vs:0 Virtual-0/vs:1; do
     assign "$vs" "autotile:master-stack"
@@ -50,14 +69,19 @@ A1=$(uuid a1)
 ID="org.pz.plain|$W1"
 # vtiles VS -> the tiles of VS as "name:x:width" (name a1, w1 or an id tail), floats marked float
 vtiles() {
-    PZ org.phosphor_works.Placement.Tiling.currentTilesJson "$1" | python3 -c '
+    pzctl placement tiles "$1" | python3 -c '
 import json, sys
 names = {sys.argv[1]: "w1", sys.argv[2]: "a1"}
 try:
     a = json.load(sys.stdin)
 except Exception as e:
     print("unparsable:", e); sys.exit()
-print(" ".join(names.get(e.get("windowId", "").split("|")[-1], e.get("windowId", "")[-8:]) + ":" + ("float" if e.get("floating") else "%s:%s" % (e.get("x"), e.get("width"))) for e in a))' "$W1" "$A1"
+out = []
+for e in a:
+    g = e.get("geometry", {})
+    tag = "float" if e.get("floating") else "%s:%s" % (g.get("x"), g.get("width"))
+    out.append(names.get(e.get("windowId", "").split("|")[-1], e.get("windowId", "")[-8:]) + ":" + tag)
+print(" ".join(out))' "$W1" "$A1"
 }
 echo "tiled per half: a1 $(geo a1) | w1 $(geo w1)"
 read -r AX _ <<< "$(geo a1)"
@@ -71,9 +95,10 @@ echo "after move_window_left: a1 $(geo a1) | w1 $(geo w1)"
 [ "${WX%.*}" -lt "$HALF" ] || stage_fail "move_window_left did not carry w1 into the left half"
 emark
 dmark
-echo "MaxWindows 1 on vs:0: '$(maxwindows 1)'"
+maxwindows 1
+echo "AutotileMaxWindows 1 on vs:0: ok"
 sleep 1
-PZ org.phosphor_works.Placement.Tiling.retile Virtual-0/vs:0 >/dev/null
+pzctl placement retile Virtual-0/vs:0 >/dev/null
 sleep 3
 OVF=$(elog "Restored pre-autotile geometry for overflow" | head -1)
 case "$OVF" in
@@ -95,9 +120,10 @@ check "vs:0 tiles" "$(vtiles Virtual-0/vs:0)" = "a1:0:$HALF"
 check "vs:1 tiles naming w1" "$(vtiles Virtual-0/vs:1)" '!~' "w1"
 check "a1 after the overflow" "$(rect "$(geo a1)")" = "0 0 $HALF $VH"
 check "w1 after the overflow (its free frame)" "$(rect "$(geo w1)")" = "$FREE"
-echo "MaxWindows 5 on vs:0: '$(maxwindows 5)'"
+maxwindows 5
+echo "AutotileMaxWindows 5 on vs:0: ok"
 sleep 1
-PZ org.phosphor_works.Placement.Tiling.retile Virtual-0/vs:0 >/dev/null
+pzctl placement retile Virtual-0/vs:0 >/dev/null
 sleep 2.5
 check "a1 after the vs:0 retile" "$(rect "$(geo a1)")" = "0 0 $HALF $VH"
 check "w1 after the vs:0 retile" "$(rect "$(geo w1)")" = "$FREE"

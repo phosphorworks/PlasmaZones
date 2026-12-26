@@ -3,11 +3,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # f573-no-dbus-errors-daemon-gone: with the daemon gone (as when its unit is masked), a drag across
-# both monitors logs no D-Bus call failures from the effect. Runner: 2 outputs, flag F.
-# Staging: p1 opens at 300,300 on Virtual-0. The nested daemon is stopped with its D-Bus
-#   activation blocked, so every call the effect makes would error. p1 is then Meta-dragged onto
-#   Virtual-1 and back for about 2 s and dropped.
-# Asserts: no "D-Bus call failed" line in the compositor log since the daemon stopped.
+# both monitors logs no placement transport call failures from the effect. Runner: 2 outputs, flag F.
+# Staging: p1 opens at 300,300 on Virtual-0. The nested daemon is stopped, so every call the effect
+#   makes would error if not gated. p1 is then Meta-dragged onto Virtual-1 and back for about 2 s
+#   and dropped.
+# Asserts: no transport failure line in the compositor log since the daemon stopped.
 # A FAIL means: one failure line per setFrameGeometry flush, per crossing and for the endDrag.
 set -u
 NEST="$1"
@@ -29,6 +29,7 @@ sleep 2
 AFTER=$(rect "$(geo p1)")
 echo "p1 before the drag: $BEFORE | after: $AFTER"
 [ -n "$AFTER" ] && [ "$AFTER" != "$BEFORE" ] || stage_fail "the drag did not move p1"
-elog "D-Bus call failed.*" | sed 's/:.*//' | sort | uniq -c | sed 's/^/    /'
-check "D-Bus call failed lines during the drag" "$(elog 'D-Bus call failed' | wc -l)" -eq 0
+elog "D-Bus call failed.*|org\.phosphor\.placementipc\.transport.*failed:.*" | sed 's/:.*//' | sort | uniq -c | sed 's/^/    /'
+check "transport call failure lines during the drag" \
+    "$(elog 'D-Bus call failed|org\.phosphor\.placementipc\.transport.*failed:' | wc -l)" -eq 0
 finish

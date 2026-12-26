@@ -8,8 +8,8 @@
 # Staging: Virtual-0 "scrolling:", Snap Assist off. c1 and t open as columns (t: plain_gtk.py, or
 #   fixed_gtk.py 500x400, which commits its own size so its frame misses the column rect). t is
 #   floated, moved to a free spot and unfloated back into its column. Then t.fullScreen = true, then
-#   false (KWin scripting), then t is floated with the float shortcut. A dbus-monitor watches the
-#   effect's WindowTracking.storePreTileGeometry and Scrolling.setWindowFullscreenFloat calls.
+#   false (KWin scripting), then t is floated with the float shortcut. The daemon log records the
+#   effect's WindowTracking.storePreTileGeometry and Scrolling.setWindowFullscreenFloat bridge calls.
 # Asserts: the fullscreen edge sends setWindowFullscreenFloat for t (the staging) and no
 #   storePreTileGeometry naming t across the fullscreen on and off. Where the float lands is
 #   printed, not asserted.
@@ -50,11 +50,9 @@ sleep 2
 C=$(geo t)
 echo "t back in its column: $C floating=$(floating "$TW") | strip $(striporder Virtual-0)"
 [ "$(floating "$TW")" = false ] || stage_fail "t did not go back into the strip"
-MON="$NEST/f1114-monitor.log"
-mon_start "$MON" "type='method_call',interface='org.phosphor_works.Placement.WindowTracking',member='storePreTileGeometry'" \
-    "type='method_call',interface='org.phosphor_works.Placement.Scrolling',member='setWindowFullscreenFloat'"
 echo "== t fullscreen on"
-mmark "$MON"
+emark
+dmark
 on t 'w[i].fullScreen = true;'
 sleep 2.5
 echo "  t $(geo t)"
@@ -62,9 +60,12 @@ echo "== t fullscreen off"
 on t 'w[i].fullScreen = false;'
 sleep 2.5
 echo "  t $(geo t)"
-msgs "$MON" | grep "$TU" | sed 's/org.pz.plain|[^ ]*/<t>/; s/^/    /'
-[ "$(named "$MON" setWindowFullscreenFloat "$TU")" -ge 1 ] || stage_fail "no setWindowFullscreenFloat for t; the fullscreen hold is not exercised"
-check "storePreTileGeometry calls naming t across the fullscreen edge" "$(named "$MON" storePreTileGeometry "$TU")" -eq 0
+elog "Strip tile entered its own fullscreen.*$TU.*" | sed 's/org.pz.plain|[^ ]*/<t>/; s/^/    /'
+dlog "Stored pre-tile geometry to record for [^ ]*$TU.*" | sed 's/org.pz.plain|[^ ]*/<t>/; s/^/    /'
+[ "$(elog "Strip tile entered its own fullscreen, holding it in its column: [^ ]*$TU" | wc -l)" -ge 1 ] \
+    || stage_fail "no fullscreen hold for t; the fullscreen hold is not exercised"
+check "storePreTileGeometry logs naming t across the fullscreen edge" \
+    "$(dlog "Stored pre-tile geometry to record for [^ ]*$TU" | wc -l)" -eq 0
 echo "== t floated"
 activate t
 shortcut toggle_window_float

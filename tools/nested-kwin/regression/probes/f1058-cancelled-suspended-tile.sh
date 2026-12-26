@@ -6,7 +6,7 @@
 # suspended. Runner: 2 outputs, flag F.
 # Staging: Virtual-0 autotile:bsp with t1 and t2, Virtual-1 COLS3, autotileDragBehavior 1
 #   (Reorder), Snap Assist off. A probe rule "app org.pz.plain and isTiled -> hide title bar" shows
-#   the tiled mark as noBorder. A dbus-monitor records Tiling.retile and
+#   the tiled mark as noBorder. The daemon log records Tiling.retile and
 #   Scrolling.reapplyWindowGeometry calls. The gesture is a KEYBOARD move (a pointer drag holds the
 #   effect's keyboard grab, which turns Escape into a cancelSnap): slotWindowMove, Right arrow
 #   bursts until t1 is over Virtual-1 with noBorder false (the suspension), Left bursts until it is
@@ -27,10 +27,10 @@ assign Virtual-0 "autotile:bsp"
 assign Virtual-1 "$COLS3"
 setting autotileDragBehavior 1
 sleep 2
-RULE="{11111111-2222-4333-8444-55555f105801}"
-R='{"actions":[{"value":true,"type":"setHideTitleBar"}],"enabled":true,"id":"'"$RULE"'","match":{"all":[{"field":"appId","op":"equals","value":"org.pz.plain"},{"field":"isTiled","op":"equals","value":true}]},"name":"probe F1058 tiled look","priority":50}'
-[ "$(PZ org.phosphor_works.Placement.Rules.addRule "$R")" = true ] || stage_fail "the tiled-look rule was not added"
-on_exit 'PZ org.phosphor_works.Placement.Rules.removeRule "$RULE" >/dev/null'
+R='{"actions":[{"value":true,"type":"setHideTitleBar"}],"enabled":true,"match":{"all":[{"field":"appId","op":"equals","value":"org.pz.plain"},{"field":"isTiled","op":"equals","value":true}]},"name":"probe F1058 tiled look","priority":50}'
+RULE=$(rule_add "$R")
+[ -n "$RULE" ] || stage_fail "the tiled-look rule was not added"
+on_exit 'rule_remove "$RULE" >/dev/null 2>&1 || true'
 sleep 1
 for c in t1 t2; do
     open "$c"
@@ -40,8 +40,6 @@ sleep 2
 ids
 T1U=$(uuid t1)
 [ -n "$T1U" ] || stage_fail "t1 never mapped"
-MON="$NEST/f1058-monitor.log"
-mon_start "$MON" "type='method_call',member='retile'" "type='method_call',member='reapplyWindowGeometry'"
 G1=$(geo t1)
 echo "staged: t1 $G1 | t2 $(geo t2) | tiles $(tiles Virtual-0)"
 case "$(tiles Virtual-0)" in 2*) ;; *) stage_fail "Virtual-0 does not hold two tiles" ;; esac
@@ -60,8 +58,8 @@ MAXB=20
 kbexcursion() {
     local g b
     activate t1
-    mmark "$MON"
     emark
+    dmark
     js 'workspace.slotWindowMove();'
     sleep 0.5
     [ "$(wprop t1 'w.move')" = true ] || stage_fail "the keyboard move of t1 did not start"
@@ -103,8 +101,8 @@ drop() {
     cx=$((${x%.*} + ${w%.*} / 2))
     cy=$((${y%.*} + ${h%.*} / 2))
     activate t1
-    mmark "$MON"
     emark
+    dmark
     fake abs "$cx" "$cy" wait 100 keydown 125 wait 50 down left wait 150 \
         path "$cx" "$cy" $((BX + BW / 2)) $((BY + BH / 2)) 20 30 wait 2500 \
         path $((BX + BW / 2)) $((BY + BH / 2)) "$cx" "$cy" 20 30 wait 1200 up left wait 80 keyup 125
@@ -118,14 +116,14 @@ elog "Window move finished without button release, reverted= [a-z]*" | head -1 |
     || stage_fail "KWin did not cancel the move (no reverted= true)"
 elog "endDrag outcome: .*$T1U" | grep -q "action= 4" || stage_fail "the endDrag outcome for t1 is not action= 4 (CancelSnap)"
 [ "$(rect "$A")" = "$(rect "$G1")" ] || stage_fail "KWin did not put t1 back at its tile rect ($A)"
-check "'endDrag canceled: re-tiling' lines for t1" "$(elog "endDrag cancelled: re-tiling [^ ]* for [^ ]*$T1U" | wc -l)" -eq 1
-check "retile calls naming Virtual-0 since the gesture" "$(msgs "$MON" | grep -c "^retile Virtual-0")" -eq 1
+check "'endDrag canceled: re-tiling' lines for t1" "$(elog "endDrag cancel+ed: re-tiling [^ ]* for [^ ]*$T1U" | wc -l)" -eq 1
+check "retile calls naming Virtual-0 since the gesture" "$(dlog 'retile: screen= "?Virtual-0"?' | wc -l)" -eq 1
 check "t1's tiled look (noBorder) back at the read" "$(nbof "$A")" = true
 echo "== control: a pointer drag onto Virtual-1 and back, dropped on Virtual-0"
-PZ org.phosphor_works.Placement.Tiling.retile Virtual-0 >/dev/null
+pzctl placement retile Virtual-0 >/dev/null
 sleep 2
 drop
 echo "  t1 $(geo t1) | t2 $(geo t2) | tiles $(tiles Virtual-0)"
-check "control: canceled-endDrag lines for t1 after a drop" "$(elog "endDrag cancelled: re-tiling [^ ]* for [^ ]*$T1U" | wc -l)" -eq 0
-check "control: retile calls after a drop" "$(msgs "$MON" | grep -c "^retile ")" -eq 0
+check "control: canceled-endDrag lines for t1 after a drop" "$(elog "endDrag cancel+ed: re-tiling [^ ]* for [^ ]*$T1U" | wc -l)" -eq 0
+check "control: retile calls after a drop" "$(dlog 'retile: screen=' | wc -l)" -eq 0
 finish

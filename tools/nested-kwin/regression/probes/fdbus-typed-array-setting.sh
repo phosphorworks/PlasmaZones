@@ -2,9 +2,9 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# fdbus-typed-array-setting: setSetting takes a list in the typed shapes gdbus, busctl and most
-#   non-Qt clients send, and none of them crashes the daemon. Runner: 1 output, no flags.
-# Staging: none beyond the session. gdbus setSetting calls.
+# fdbus-typed-array-setting: settings.set accepts typed JSON list shapes and refuses mistyped ones
+#   without crashing the daemon. Runner: 1 output, no flags.
+# Staging: none beyond the session. plasmazonesctl settings set calls.
 # Asserts: scrollingWheelFocusTriggers set as an aa{sv} reads back as that trigger (Back, no
 #   modifier), not an empty list. setSetting of an ai and of an a{si} to that key answers false,
 #   the trigger stays as it was, and the daemon keeps the same pid through all three calls.
@@ -18,28 +18,26 @@ kwjs_ok
 P0=$(dpid) || stage_fail "no nested daemon"
 [ -n "$P0" ] || stage_fail "no nested daemon pid"
 
-echo "== an aa{sv} trigger list"
-R=$(gsetting scrollingWheelFocusTriggers "<[{'modifier': <0>, 'mouseButton': <8>}]>")
-echo "  setSetting: $R"
-check "setSetting of the aa{sv} list" "$R" = "(true,)"
+echo "== valid trigger list"
+R=$(gsetting scrollingWheelFocusTriggers '[{"modifier":0,"mouseButton":8}]') || true
+echo "  settings.set: $R"
+check "settings.set of the trigger list" "$R" = "true"
 sleep 1
-GOT=$(gdbus call --session --dest org.phosphor_works.Placement --object-path /org/phosphor_works/Placement \
-    --method org.phosphor_works.Placement.Settings.getSetting scrollingWheelFocusTriggers 2>&1)
-echo "  getSetting: $GOT"
-check "the stored trigger's mouse button" "$(echo "$GOT" | grep -c "'mouseButton': <8>")" -eq 1
+GOT=$(pzctl settings get '["scrollingWheelFocusTriggers"]' --compact 2>&1)
+echo "  settings.get: $GOT"
+check "the stored trigger's mouse button" "$(echo "$GOT" | grep -c '"mouseButton":8')" -eq 1
 
-echo "== an ai and an a{si} to the same key"
-R=$(gsetting scrollingWheelFocusTriggers "<[1, 2]>")
-echo "  ai: $R"
-check "setSetting of an ai to a trigger key" "$R" = "(false,)"
-R=$(gsetting scrollingWheelFocusTriggers "<{'modifier': 1}>")
-echo "  a{si}: $R"
-check "setSetting of an a{si} to a trigger key" "$R" = "(false,)"
+echo "== invalid array and object shapes to the same key"
+R=$(gsetting scrollingWheelFocusTriggers '[1,2]') || true
+echo "  int array: $R"
+check "settings.set of an int array to a trigger key refused" "$R" '~' "INVALID_ARG"
+R=$(gsetting scrollingWheelFocusTriggers '{"modifier":1}') || true
+echo "  object: $R"
+check "settings.set of an object to a trigger key refused" "$R" '~' "INVALID_ARG"
 sleep 1
 P1=$(dpid)
-check "the daemon pid after the typed arrays" "$P1" = "$P0"
-GOT=$(gdbus call --session --dest org.phosphor_works.Placement --object-path /org/phosphor_works/Placement \
-    --method org.phosphor_works.Placement.Settings.getSetting scrollingWheelFocusTriggers 2>&1)
-echo "  getSetting: $GOT"
-check "the trigger after the refused writes" "$(echo "$GOT" | grep -c "'mouseButton': <8>")" -eq 1
+check "the daemon pid after the invalid writes" "$P1" = "$P0"
+GOT=$(pzctl settings get '["scrollingWheelFocusTriggers"]' --compact 2>&1)
+echo "  settings.get: $GOT"
+check "the trigger after the refused writes" "$(echo "$GOT" | grep -c '"mouseButton":8')" -eq 1
 finish

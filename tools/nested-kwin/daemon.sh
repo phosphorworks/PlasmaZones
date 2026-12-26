@@ -221,6 +221,10 @@ SESSION_BUS="$DBUS_SESSION_BUS_ADDRESS"
 SESSION_DISPLAY="$WAYLAND_DISPLAY"
 use_private_environment "$NEST/home"
 export DBUS_SESSION_BUS_ADDRESS="$SESSION_BUS" WAYLAND_DISPLAY="$SESSION_DISPLAY"
+# Point DBUS_SYSTEM_BUS_ADDRESS at a nonexistent path inside $NEST so libdbus does not fall back
+# to the host /run/dbus/system_bus_socket (otherwise SessionLockMonitor reads the host login1 lock).
+export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$NEST/no-system-bus.sock"
+unset XDG_SESSION_ID
 nohup "$PZ_NESTED_REPO/$BUILD/bin/plasmazonesd" >> "$NEST/daemon.log" 2>&1 &
 DAEMON_PID=$!
 echo "$DAEMON_PID" > "$NEST/daemon.pid"

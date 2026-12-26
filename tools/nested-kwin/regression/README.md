@@ -37,9 +37,10 @@ The exit status of run.sh:
 
 ## Requirements
 
-- For `--host kwin`, the build tree (`build/bin`), `qdbus6`, `gdbus`, `dbus-monitor` and `kscreen-doctor`.
-- For `--host phosphor`, a Phosphor build directory containing `bin/phosphor` and `bin/phosphorctl`, plus `qdbus6`,
-  `gdbus` and `dbus-monitor`.
+- For `--host kwin`, the build tree (`build/bin`, including `plasmazonesd` and `plasmazonesctl`), `qdbus6`, and
+  `kscreen-doctor`.
+- For `--host phosphor`, a Phosphor build directory containing `bin/phosphor` and `bin/phosphorctl`, plus
+  `plasmazonesctl` for placement IPC calls.
 - python3 with the GTK4 bindings (PyGObject).
 - dbus-python and Pillow, for the probes that capture the output (f110, fdesk-live-*).
 - kwriteconfig6, for fdesk-live-kwin-slide.
@@ -97,14 +98,13 @@ A probe ends with `RESULT: PASS`, `RESULT: FAIL` or `RESULT: STAGING-FAILED`, an
 6. Add a row to `TABLE` in run.sh.
 
 `lib.sh` documents each helper. Signal the daemon only through its gated pid, never by name. The gated pid
-(`dpid`) is the owner of org.phosphor_works.Placement on the nested bus, with comm plasmazonesd and a
-dbus-run-session bus in its environment.
+(`dpid`) is the `SO_PEERCRED` peer of the nested placement IPC socket (`plasmazones-$WAYLAND_DISPLAY.sock`). It must
+have comm `plasmazonesd` and a `dbus-run-session` bus in its environment.
 
-run.sh blocks D-Bus activation on the nested bus before it starts the daemon with `daemon.sh`, and keeps it blocked
-until the session ends. If activation is not blocked, the effect can activate a second daemon. That daemon takes the
-bus name first, writes its log into the output of the compositor and leaves `daemon.log` empty. lib.sh fails the
-scene setup of a probe if the running daemon is not the one that `daemon.sh` started. `finish` fails a probe if its
-daemon died or was replaced.
+`run.sh` starts the nested daemon with `daemon.sh` so its log goes to `daemon.log`. `lib.sh` talks to the daemon
+through `plasmazonesctl` on the nested placement socket, with host socket environment variables stripped. `lib.sh`
+fails the scene setup of a probe if the socket peer is not the daemon that `daemon.sh` started. `finish` fails a
+probe if its daemon died or was replaced.
 
 ## Probes
 
@@ -116,7 +116,7 @@ daemon died or was replaced.
 | f138-session-layout-switch | 1 | with "Layout switches: This session only", a `next_layout` switch is gone after a daemon restart; in Remember mode it stays |
 | f138-session-mode-toggle | 1 | with "Layout switches: This session only", a `toggle_autotile` mode change is gone after a daemon restart; in Remember mode it stays |
 | f138-session-selector-drop | 1, F | with "Layout switches: This session only", a layout picked by a drop on the drag zone selector is gone after a daemon restart; in Remember mode it stays |
-| f138-desktop-getters-activity | 1 | `getModeForScreenDesktop` and `getLayoutForScreenDesktop` report a mode toggle on the current activity, saved and for the session only |
+| f138-desktop-getters-activity | 1 | `assignments.resolve` reports a mode toggle on the current activity, saved and for the session only |
 | f160-rule-after-daemon-move | 2, N | a monitor-scoped hide-title-bar rule applies right after a daemon move onto that monitor and lets go on the move back |
 | f161-move-to-screen-redesk | 2, N | with per-output desktops, a daemon move onto another monitor re-desks the window onto the desktop that monitor shows |
 | f181-picker-toggle | 1 | the layout picker shortcut toggles the picker: 10 fast presses alternate open and close, and a press after Escape opens it again |
@@ -131,7 +131,7 @@ daemon died or was replaced.
 | f379-tile-move-rule-verdict | 2, S | noBorder follows each landing of a tile moved between two bsp monitors |
 | f488-tiled-not-snapped | 1, F | once the monitor goes autotile the isSnapped and zone rules stop matching a formerly snapped window, and FFM does not activate it |
 | f552-copied-layout-zone-ids | 1, S | a copied or imported layout gets fresh zone ids, once, and a quick-layout round trip lands in the right zone |
-| f573-no-dbus-errors-daemon-gone | 2, F | a drag across two monitors with the daemon gone logs no "D-Bus call failed" lines |
+| f573-no-dbus-errors-daemon-gone | 2, F | a drag across two monitors with the daemon gone logs no placement transport failure lines |
 | f589-leg-ends-at-grab | 1, FS | a move grab, a resize grab or a maximize ends a running placement leg |
 | f593-tiling-float-refloat | 1, F | float, drag-insert unfloat, float again: two float signals, the window ends unmaximized and active |
 | f622-drag-redesk-held | 2, F | with per-output desktops, no desktop-membership carry during a drag onto another monitor; the free drop has no zone |
@@ -146,7 +146,7 @@ daemon died or was replaced.
 | f678-bus-float-engine | 2 | the bus setWindowFloating floats and unfloats through the owning engine (bsp and snap) and refuses a phantom id |
 | f680-refused-maximize-counter | 1, X | a fixed-size X11 strip tile whose maximize KWin refuses stays unmaximized and is still countered back to its column |
 | f685-evacuee-monocle-unmaximize | 2 | a returned Monocle evacuee un-maximized by the user floats and the next retile leaves it unmaximized |
-| f699-tab-color-query | 1 | `Tiling.scrollTabColors` follows the window's keep-above and maximize state |
+| f699-tab-color-query | 1 | omitted from `all`. `Tiling.scrollTabColors` is compositor-only on 4.0 placement IPC with no public query |
 | f702-x11-alt-release-grab | 1, XF | releasing Alt mid-drag on X11 keeps the pointer inside the window's frame |
 | f703-restore-cache-setting | 1 | with restore-on-login off the effect caches no pending restores and a reopened app is not put back in its zone |
 | f713-drag-onto-tiling-floats | 2, F | dragging a snapped or free window onto a bsp monitor leaves its tiles alone mid-drag; the drop floats, Meta+F tiles |
@@ -234,7 +234,7 @@ daemon died or was replaced.
 | f1151-scroll-visit-back-to-zone | 1 | a window on every desktop, snapped on a snapping desktop, goes back into its zone after a visit to a scrolling desktop |
 | f1153-cropped-straddler-move | 2, S | regression row: KWin's Move to Screen of a scrolling column cropped at its output's edge still hands it to the neighbor's strip under the tracked-output test |
 | f1154-straddle-peek | 1, S | a column parked on the memory of an earlier, wider answer while it straddles the screen edge peeks again once its window takes the park, after output scale 1.25 narrows the column below that memory |
-| f1155-compositor-only-gate | 1 | the compositor-only D-Bus methods admit the KWin effect across a daemon restart, which keeps the strip as it was, and refuse another caller with AccessDenied |
+| f1155-compositor-only-gate | 1 | the compositor-only IPC bridge admits the KWin effect across a daemon restart, which keeps the strip as it was, and refuses another caller with ACCESS_DENIED |
 | f1156-cross-floor | 1, S | a Wayland window that makes itself taller than its share of a two-tile column keeps that height and the tile under it gives way; one too tall to fit beside that tile floats and the tile takes the column back |
 | f1157-x11-column-answer / -scaled | 1, XS | an X11 window that keeps resizing itself wider than its column is put back once, then learned, and its column widens to it; the -scaled row runs at output scale 1.25 and fails, saying so, when the frame never reads settled through rounding alone (F337) |
 | f1170-shell-unmaps-after-drag | 1, F | the daemon's overlay shell, mapped while a snapping drag holds the trigger, is unmapped again 3 s after the drop |
@@ -339,15 +339,17 @@ shows the change.
 | fu-optout2-strip-release | 1 | a scrolling desktop switched to the opt-out leaves every strip window on screen, a free-spot window back at its spot |
 | fu-dbusctx-thumbnail-admitted / -keyboard / -pixels | 1, F | the effect's snap-assist thumbnail pushes (dma-buf, or raw pixels) are admitted by the compositor trust gate. The dma-buf rows also check that each accepted buffer imports as a GPU texture, with no fallback to pixels. The keyboard row opens Snap Assist with no overlay drawn first |
 | fu-snap-hold-title-bar-snapped / -zone / -always | 1 | a rule that hides the title bar of a snapped window does not end the snap hold, and the free size has the right title bar |
-| fu-dbusctx-spoof-refused | 1 | a thumbnail push from a shell process gets AccessDenied, with one refusal warning |
-| fu-dbusctx-settings-errors | 1 | bad Settings requests get an InvalidArgs error at once |
-| fu-dbusctx-drop-proxy-owner | 1, F | a drop proxy is retired when the process that registered it exits |
+| fu-dbusctx-spoof-refused | 1 | a bridge thumbnail push from a shell process gets `ACCESS_DENIED` |
+| fu-dbusctx-settings-errors | 1 | bad `settings` IPC requests get `NO_KEY` or `INVALID_ARG` errors at once |
+| fu-dbusctx-drop-proxy-owner | 1, F | a drop proxy is retired when the process that registered it closes its socket connection |
 | ftwin-output-rename | 2, T | the id of the other output flips both ways. Its desktops stay autotile, and the desktop out of view keeps its order and master size |
 
 ## Limits
 
-- The probes do not set up step 3 of the optout outline. That step checks a screen_changed WindowStateEntry with
-  floating false, and the struct dump of dbus-monitor cannot be parsed reliably for it. The probe asserts the log
+- The probes do not set up step 3 of the optout outline. That step checks an internal bridge `screen_changed`
+  `WindowStateEntry` with floating false, which is not exposed on public placement IPC. The probe asserts the log
   line and the float state instead.
+- `f699-tab-color-query` is omitted from `run.sh all` and fails staging immediately. `Tiling.scrollTabColors` is a
+  compositor-only bridge call with no public placement IPC query.
 - Part A of dbusctx (the kwin_wayland_wrapper of the Plasma session, and a KWin restart under it) needs the host
   session. It is not a nested probe.

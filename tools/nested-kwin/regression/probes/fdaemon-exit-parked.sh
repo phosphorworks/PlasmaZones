@@ -73,9 +73,8 @@ for c in q1 q2 q3 q4 q5; do
 done
 check "q1 is back at its free frame" "$(rect "$(geo q1)")" = "$F1"
 echo "== daemon starts again"
-MON="$NEST/fdaemon-monitor.log"
-mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.Tiling',member='windowsTileRequested'"
 drestart
+dmark
 sleep 4
 echo "strip $(striporder Virtual-0)"
 # Count only the columns that the exit put on the output, so that a pass means that they came
@@ -86,6 +85,6 @@ for c in $ONOUT; do
     echo "  $c $g"
     [ "$(rect "$g" | awk '{ print $2 }')" -ge "$H" ] && P2=$((P2 + 1))
 done
-note "batches after the restart: $(grep -c windowsTileRequested "$MON")"
+note "batches after the restart: $(grep -c "Emitting windowsTileRequested:" "$NEST/daemon.log")"
 check "the strip parks again every column that it parked before the exit" "$P2" = "$(echo $PARKED | wc -w)"
 finish

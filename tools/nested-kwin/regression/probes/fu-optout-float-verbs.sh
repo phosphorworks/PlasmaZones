@@ -42,11 +42,8 @@ activate w
 [ "$(activecap)" = w ] || stage_fail "w is not the active window"
 echo "staged: $(wstat w "$W")"
 [ "$(floating "$W")" = false ] || stage_fail "w reads floating before any verb"
-MON="$NEST/fu-optout-verbs-monitor.log"
-mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='navigationFeedback'"
 echo "== a. the float shortcut"
 dmark
-mmark "$MON"
 shortcut toggle_window_float
 sleep 2
 [ "$(dlog "Float shortcut: ignored .{1,3} engine disabled" | wc -l)" = 0 ] \
@@ -54,9 +51,9 @@ sleep 2
 check "a. 'Float shortcut: ignored' lines for w" \
     "$(dlog "Float shortcut: ignored, [^ ]*$WU[^ ]* is on the tiling opt-out" | wc -l)" -ge 1
 check "a. isWindowFloating w" "$(floating "$W")" = false
-echo "  navigationFeedback since a.: [$(msgs "$MON" | grep "^navigationFeedback " | tr '\n' ';')]"
+echo "  showNavigationOsd since a.: [$(dlog "showNavigationOsd called:.*" | tr '\n' ';')]"
 check "a. 'window_not_tracked' feedback from the autotile engine" \
-    "$(msgs "$MON" | grep "^navigationFeedback " | grep -c "window_not_tracked")" -eq 0
+    "$(dlog "showNavigationOsd called:.*window_not_tracked" | wc -l)" -eq 0
 echo "== b. the restore shortcut"
 G0=$(rect "$(geo w)")
 dmark
@@ -68,18 +65,16 @@ sleep 2
 check "b. 'Restore shortcut: ignored' lines for w" \
     "$(dlog "Restore shortcut: ignored, [^ ]*$WU[^ ]* is on the tiling opt-out" | wc -l)" -ge 1
 check "b. w's frame after the restore shortcut" "$(rect "$(geo w)")" = "$G0"
-echo "== c. WindowTracking.setWindowFloating(w, true)"
-dmark
-echo "  reply: '$(PZ org.phosphor_works.Placement.WindowTracking.setWindowFloating "$W" true)'"
+echo "== c. placement.setFloating(w, true)"
+RC=$(pzctl placement setFloating "$W" true 2>&1 || true)
+echo "  reply: '$RC'"
 sleep 1.5
-check "c. 'nothing floats there' lines for w" \
-    "$(dlog "setWindowFloatingForScreen: [^ ]*$WU[^ ]* is on the tiling opt-out.*nothing floats there" | wc -l)" -ge 1
+check "c. placement.setFloating refused on opt-out" "$RC" '~' "REFUSED|turned the layout.*off"
 check "c. isWindowFloating w" "$(floating "$W")" = false
-echo "== d. Snap.toggleFloatForWindow(w, Virtual-0)"
-dmark
-echo "  reply: '$(PZ org.phosphor_works.Placement.Snap.toggleFloatForWindow "$W" Virtual-0)'"
+echo "== d. placement.toggleFloating(w)"
+RD=$(pzctl placement toggleFloating "$W" 2>&1 || true)
+echo "  reply: '$RD'"
 sleep 1.5
-check "d. 'refused: snapping does not run' lines for w" \
-    "$(dlog "Bus float of [^ ]*$WU[^ ]* refused: snapping does not run" | wc -l)" -ge 1
+check "d. placement.toggleFloating refused on opt-out" "$RD" '~' "REFUSED|turned the layout.*off"
 check "d. isWindowFloating w" "$(floating "$W")" = false
 finish

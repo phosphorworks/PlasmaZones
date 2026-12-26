@@ -51,9 +51,6 @@ on w 'w[i].minimized = true;'
 sleep 2
 echo "w minimized: $(geo w) floating=$(floating "$W")"
 [ "$(floating "$W")" = true ] || stage_fail "w is not minimize-floated"
-MON="$NEST/f1149-monitor.log"
-mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='parkDropped'" \
-    "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='parkReseated'"
 echo "== A (Virtual-1) and C (Virtual-2) disabled in one change"
 emark
 dmark
@@ -78,7 +75,6 @@ dstop || stage_fail "the daemon could not be frozen"
 FREEZE=$(($(wc -l < "$LOG") + 1))
 emark
 dmark
-mmark "$MON"
 ksd output.Virtual-3.disable
 sleep 1.2
 ksd output.Virtual-2.enable output.Virtual-3.enable
@@ -93,7 +89,6 @@ echo "  outputs: $(screens)"
 echo "  w $AW floating=$(floating "$W") | x $(geo x) | A tiles $(tileorder Virtual-1)"
 settlerows "$WU"
 V=$(verdictof "$WU")
-msgs "$MON" | grep "$WU" | sed 's/org.pz.plain|[^ ]*/<w>/; s/^/    /'
 elog "(Park drop for|Park re-seat for|Evacuee) .*$WU.*|reportOutputSettle failed.*" | sed 's/org.pz.plain|[^ "]*/<w>/g; s/^/    /'
 [ "$REPORTS" -ge 2 ] || stage_fail "fewer than two settle reports went out while the daemon was frozen ($REPORTS); the reports did not overlap"
 [ "$V" = 1 ] || stage_fail "w's return row is not verdict 1 (${V:-no row}); report 2 carried no Readopt"

@@ -5,9 +5,9 @@
 # f677-plain-drop-floats-autotile: a snapped window dragged with no trigger onto an autotile
 # monitor floats there, at its pre-snap size, and leaves the tiles alone. Runner: 2 outputs, flag F.
 # Staging: Snap Assist off, default triggers. Virtual-0 COLS3, Virtual-1 autotile:bsp with t1 and t2
-#   (both in its tiles). p1 (its free size recorded) is snapped into zone 1 on Virtual-0. A
-#   dbus-monitor records windowFloatingChanged. p1 is Meta+left dragged (no trigger) to Virtual-1's
-#   middle, held 2.5 s and dropped; then the float shortcut on p1.
+#   (both in its tiles). p1 (its free size recorded) is snapped into zone 1 on Virtual-0. An IPC
+#   event subscription records placement.windowsChanged. p1 is Meta+left dragged (no trigger) to
+#   Virtual-1's middle, held 2.5 s and dropped; then the float shortcut on p1.
 # Asserts: t1/t2 frames unchanged mid-drag and after the drop; the daemon logs "dragEndedOnScreen:
 #   <p1> dropped on Virtual-1 floats in autotile" and "AutotileEngine::handoffReceive: <p1> to
 #   Virtual-1 ... wasFloating= true"; p1 ends on Virtual-1 floating, with no zone, at its pre-snap
@@ -43,7 +43,7 @@ P1=$(uuid p1)
 PRESNAP=$(size "$(geo p1)")
 echo "p1 pre-snap size: $PRESNAP"
 [ "$PRESNAP" = "$OPENED" ] || stage_fail "p1 was resized before the snap ($OPENED -> $PRESNAP), so its pre-snap size is not its own"
-PZ org.phosphor_works.Placement.Snap.moveWindowToZone "org.pz.plain|$P1" "$ZONE1" >/dev/null
+pzctl placement moveToZone "org.pz.plain|$P1" "$ZONE1" >/dev/null
 sleep 2
 [ "$(zoneof "org.pz.plain|$P1")" = "$ZONE1" ] || stage_fail "p1 not in zone 1"
 PAIR0=$(frames t1 t2)
@@ -52,8 +52,7 @@ echo "p1 snapped: $(geo p1) | t1/t2: $PAIR0 | tiles $TL0"
 case "$TL0" in "2 "*"'${T1: -8}'"*) ;; *) stage_fail "t1/t2 not both in Virtual-1's tiles ($TL0)" ;; esac
 case "$TL0" in *"'${T2: -8}'"*) ;; *) stage_fail "t2 not in Virtual-1's tiles ($TL0)" ;; esac
 MON="$NEST/f677-monitor.log"
-mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.Tiling',member='windowFloatingChanged'" \
-    "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='windowFloatingChanged'"
+ipc_mon_start "$MON" placement.windowsChanged
 read -r GX GY GW GH _ <<< "$(geo p1)"
 GX=$((${GX%.*} + ${GW%.*} / 2))
 GY=$((${GY%.*} + ${GH%.*} / 2))

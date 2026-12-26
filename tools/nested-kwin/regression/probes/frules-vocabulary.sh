@@ -30,36 +30,39 @@ echo "screen id: $SID"
 Z2=$(zoneid "$COLS3" 2)
 [ -n "$Z2" ] || stage_fail "COLS3's zone 2 did not resolve"
 
-RSNAP="{5e0b1a2c-0000-4000-8000-0000000000a1}"
-REXCL="{5e0b1a2c-0000-4000-8000-0000000000a2}"
-REXSNAP="{5e0b1a2c-0000-4000-8000-0000000000a3}"
-ROSD="{5e0b1a2c-0000-4000-8000-0000000000a4}"
-RLOCK="{5e0b1a2c-0000-4000-8000-0000000000a5}"
-on_exit 'for r in "$RSNAP" "$REXCL" "$REXSNAP" "$ROSD" "$RLOCK"; do PZ org.phosphor_works.Placement.Rules.removeRule "$r" >/dev/null; done'
+RSNAP=""
+REXCL=""
+REXSNAP=""
+ROSD=""
+RLOCK=""
+on_exit 'for r in "$RSNAP" "$REXCL" "$REXSNAP" "$ROSD" "$RLOCK"; do [ -n "$r" ] && rule_remove "$r" 2>/dev/null; done'
 
 app() { echo '{"field":"appId","op":"equals","value":"'"$1"'"}'; }
 screen() { echo '{"field":"screenId","op":"equals","value":"'"$SID"'"}'; }
-rule() { echo '{"actions":['"$4"'],"enabled":true,"id":"'"$1"'","match":{"all":['"$3"']},"name":"probe rules vocabulary '"$2"'","priority":'"$5"'}'; }
+rule() { echo '{"actions":['"$3"'],"enabled":true,"match":{"all":['"$2"']},"name":"probe rules vocabulary '"$1"'","priority":'"$4"'}'; }
 add() {
-    local r
-    r=$(PZ org.phosphor_works.Placement.Rules.addRule "$1")
-    [ "$r" = true ] || stage_fail "Rules.addRule refused: $1 ($r)"
+    local var="$1" json="$2" r
+    r=$(rule_add "$json") || stage_fail "rules.save refused: $json ($r)"
+    [ -n "$r" ] || stage_fail "rules.save returned no id: $json"
+    printf -v "$var" '%s' "$r"
 }
 # types RULE-ID -> the action types the daemon's store holds for the rule
 types() {
-    PZ org.phosphor_works.Placement.Rules.getAllRules | python3 -c '
+    pzctl rules list 2>/dev/null | python3 -c '
 import json, sys
-for r in json.load(sys.stdin).get("rules", []):
+data = json.load(sys.stdin)
+rules = data.get("rules", []) if isinstance(data, dict) else data
+for r in rules:
     if r.get("id") == sys.argv[1]:
         print(" ".join(a.get("type", "") for a in r.get("actions", [])))' "$1"
 }
-layout() { PZ org.phosphor_works.Placement.LayoutRegistry.getLayoutForScreen Virtual-0; }
+layout() { layoutof Virtual-0; }
 osdlines() { dlog "Preview OSD: layout=" | wc -l; }
 
 echo "== window rules"
-add "$(rule "$RSNAP" snap "$(app org.pz.rvsnap)" '{"type":"snapToZone","zones":[2]}' 50)"
-add "$(rule "$REXCL" exclude "$(app org.pz.rvexcl)" '{"type":"exclude"}' 60)"
-add "$(rule "$REXSNAP" "exclude snap" "$(app org.pz.rvexcl)" '{"type":"snapToZone","zones":[2]}' 50)"
+add RSNAP "$(rule snap "$(app org.pz.rvsnap)" '{"type":"snapToZone","zones":[2]}' 50)"
+add REXCL "$(rule exclude "$(app org.pz.rvexcl)" '{"type":"exclude"}' 60)"
+add REXSNAP "$(rule "exclude snap" "$(app org.pz.rvexcl)" '{"type":"snapToZone","zones":[2]}' 50)"
 sleep 1
 check "the store keeps the snapToZone action" "$(types "$RSNAP")" = snapToZone
 check "the store keeps the exclude action" "$(types "$REXCL")" = exclude
@@ -83,7 +86,7 @@ echo "  no rule: $L0 -> $L1, OSD lines $(osdlines)"
 [ "$L1" != "$L0" ] || stage_fail "next_layout did not change the layout with no rule"
 check "next_layout with no rule shows an OSD" "$(osdlines)" -ge 1
 
-add "$(rule "$ROSD" osd "$(screen)" '{"type":"setOsdEnabled","value":false}' 300)"
+add ROSD "$(rule osd "$(screen)" '{"type":"setOsdEnabled","value":false}' 300)"
 sleep 1
 check "the store keeps the setOsdEnabled action" "$(types "$ROSD")" = setOsdEnabled
 dmark
@@ -93,9 +96,10 @@ L2=$(layout)
 echo "  OSD rule: $L1 -> $L2, OSD lines $(osdlines)"
 check "next_layout with the OSD rule changes the layout" "$L2" != "$L1"
 check "next_layout with the OSD rule shows no OSD" "$(osdlines)" -eq 0
-PZ org.phosphor_works.Placement.Rules.removeRule "$ROSD" >/dev/null
+rule_remove "$ROSD"
+ROSD=""
 
-add "$(rule "$RLOCK" lock "$(screen)" '{"type":"lockContext","value":true}' 300)"
+add RLOCK "$(rule lock "$(screen)" '{"type":"lockContext","value":true}' 300)"
 sleep 1
 check "the store keeps the lockContext action" "$(types "$RLOCK")" = lockContext
 shortcut next_layout

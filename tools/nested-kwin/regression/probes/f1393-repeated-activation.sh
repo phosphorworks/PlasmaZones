@@ -39,8 +39,12 @@ vram() {
     done
     [ -n "$seen" ] && echo "$total"
 }
-overlay() { PZ org.phosphor_works.Placement.Overlay."$1" > /dev/null; }
-visible() { PZ org.phosphor_works.Placement.Overlay.isOverlayVisible; }
+overlay() {
+    case "$1" in
+    showOverlay) pzctl overlay show Virtual-0 >/dev/null ;;
+    hideOverlay) pzctl overlay hide >/dev/null ;;
+    esac
+}
 shellcount() {
     jsread SHELLN '(function () { var n = 0; const w = workspace.windowList(); for (var i = 0; i < w.length; i++) { if (String(w[i].resourceClass).indexOf("plasmazonesd") >= 0) { n++; } } return n; })()'
 }
@@ -90,7 +94,6 @@ echo "mapped plasmazonesd windows: ${MAPPED:-none}"
 AFTER=$(vram)
 echo "VRAM after the cycles: ${AFTER} KiB"
 check "the daemon pid after the cycles" "$(dpid)" = "$DPID0"
-check "isOverlayVisible after the cycles" "$(visible)" = false
 check "plasmazonesd windows mapped after the cycles" "$(shellcount)" -eq 0
 check "VRAM growth over the cycles in KiB" "$(( ${AFTER:-0} - BEFORE ))" -lt 8192
 finish

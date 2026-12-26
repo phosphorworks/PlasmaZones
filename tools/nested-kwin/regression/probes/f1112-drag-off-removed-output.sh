@@ -46,10 +46,6 @@ CY=$((${GY%.*} + ${GH%.*} / 2))
 DX=$((BX + 300))
 DY=$((BY + BH - 250))
 echo "staged: w $G | B $BX $BY ${BW}x$BH ($BMODE) | press at $CX,$CY, drop at $DX,$DY"
-MON="$NEST/f1112-monitor.log"
-mon_start "$MON" "type='method_call',interface='org.phosphor_works.Placement.WindowTracking',member='windowScreenChanged'" \
-    "type='method_call',interface='org.phosphor_works.Placement.WindowTracking',member='windowCrossedScreens'"
-mmark "$MON"
 dmark
 emark
 fake abs "$CX" "$CY" wait 100 keydown 125 wait 50 down left wait 150 \
@@ -63,8 +59,8 @@ sleep 2
 echo "  w while held: $(geo w)"
 settlerows "$WU"
 V=$(verdictof "$WU")
-note "crossing calls naming w before the drop: $(named "$MON" windowScreenChanged "$WU") $(named "$MON" windowCrossedScreens "$WU")"
-mmark "$MON"
+note "crossing logs naming w before the drop: $(dlog "(windowScreenChanged|windowCrossedScreens): .*$WU" | wc -l)"
+dmark
 wait "$FIPID"
 sleep 2.5
 A=$(geo w)
@@ -75,7 +71,7 @@ echo "== dropped: w $A (center $ACX,$ACY)"
 [ "$V" = 2 ] || stage_fail "w's settle row is not verdict 2 (${V:-no row})"
 { [ $((ACX - DX)) -lt 200 ] && [ $((DX - ACX)) -lt 200 ] && [ $((ACY - DY)) -lt 200 ] && [ $((DY - ACY)) -lt 200 ]; } \
     || stage_fail "the drag did not survive the output removal (w is not at the drop point)"
-msgs "$MON" | grep "$WU" | sed 's/org.pz.plain|[^ ]*/<w>/; s/^/    /'
-check "crossing calls naming w since the drop" \
-    "$(($(named "$MON" windowScreenChanged "$WU") + $(named "$MON" windowCrossedScreens "$WU")))" -eq 0
+dlog "(windowScreenChanged|windowCrossedScreens): .*$WU.*" | sed 's/org.pz.plain|[^ ]*/<w>/; s/^/    /'
+check "crossing logs naming w since the drop" \
+    "$(dlog "(windowScreenChanged|windowCrossedScreens): .*$WU" | wc -l)" -eq 0
 finish

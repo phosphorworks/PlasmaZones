@@ -65,7 +65,7 @@ D2=$(deskid 2)
 D3=$(deskid 3)
 [ -n "$D3" ] || stage_fail "the session does not have three desktops ($(deskids | tr '\n' ' '))"
 
-TREE0=$(PZ org.phosphor_works.Placement.Settings.getSetting shaderProfileTree)
+TREE0=$(getsetting shaderProfileTree)
 case "$TREE0" in "{"*) ;; *) TREE0='{}' ;; esac
 on_exit 'gsetting shaderProfileTree "<'\''$TREE0'\''>" >/dev/null'
 TREE=$(printf '%s' "$TREE0" | python3 -I -c '

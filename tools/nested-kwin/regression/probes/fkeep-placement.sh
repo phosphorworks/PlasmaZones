@@ -31,12 +31,11 @@ LOG="$2"
 . "$(dirname "$0")/../lib.sh"
 kwjs_ok
 MODE="${PZ_FKEEP_MODE:-snap}"
-RID="{11111111-2222-4333-8444-5555f0ee0001}"
-R='{"actions":[{"value":true,"type":"keepPlacement"}],"enabled":true,"id":"'"$RID"'","match":{"all":[{"field":"appId","op":"equals","value":"lk"}]},"name":"probe fkeep-placement","priority":50}'
-[ "$(PZ org.phosphor_works.Placement.Rules.addRule "$R")" = true ] || stage_fail "Rules.addRule refused the keepPlacement rule"
-on_exit "PZ org.phosphor_works.Placement.Rules.removeRule '$RID' >/dev/null"
+R='{"actions":[{"value":true,"type":"keepPlacement"}],"enabled":true,"match":{"all":[{"field":"appId","op":"equals","value":"lk"}]},"name":"probe fkeep-placement","priority":50}'
+RID=$(rule_add "$R") || stage_fail "rules.save refused the keepPlacement rule"
+on_exit "rule_remove '$RID'"
 sleep 1
-snapto() { PZ org.phosphor_works.Placement.Control.snapWindowToZone "$1" "$2" Virtual-0 >/dev/null; }
+snapto() { pzctl placement moveToZone "$1" "$2" Virtual-0 >/dev/null; }
 puts() { elog "Placement lock puts [^ ]*$1" | wc -l; }
 LK=""
 FR=""

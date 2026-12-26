@@ -7,7 +7,7 @@
 # outputs, flag F.
 # Staging: both outputs autotile:bsp (drag behavior at its Float default). t1 and t2 tile on
 #   Virtual-0, u1 alone on Virtual-1. t2 is Meta+left dragged (no trigger) onto the middle of
-#   Virtual-1, held about 5.5 s (sampled 2.6 s into the drag), then dropped. A dbus-monitor records
+#   Virtual-1, held about 5.5 s (sampled 2.6 s into the drag), then dropped. The daemon log records
 #   the effect's Tiling.releaseWindowTracking and WindowTracking.setWindowFloatingForScreen calls.
 # Asserts: u1 and t1 keep their frames mid-drag, Virtual-1's tiles do not change mid-drag, and no
 #   "Window moved between monitors" line comes while the button is down; after the drop u1 is
@@ -49,11 +49,8 @@ GX=$((${GX%.*} + ${GW%.*} / 2))
 GY=$((${GY%.*} + ${GH%.*} / 2))
 DX=$((V1X + V1W / 2))
 DY=$((V1Y + V1H / 2))
-MON="$NEST/f731-monitor.log"
-mon_start "$MON" "type='method_call',interface='org.phosphor_works.Placement.Tiling',member='releaseWindowTracking'" \
-    "type='method_call',interface='org.phosphor_works.Placement.WindowTracking',member='setWindowFloatingForScreen'"
-mmark "$MON"
 emark
+dmark
 echo "== t2: Meta+left drag from $GX,$GY to $DX,$DY, no trigger, held about 5.5 s"
 fake abs "$GX" "$GY" wait 100 keydown 125 wait 50 down left wait 150 \
     path "$GX" "$GY" "$DX" "$DY" 20 30 wait 5500 up left wait 80 keyup 125 &
@@ -75,10 +72,11 @@ check "after the drop: t2 floating" "$(floating "$ID")" = true
 check "after the drop: t2's state names Virtual-1" "$(wscreen "$ID")" = Virtual-1
 check "after the drop: t2 not one of Virtual-0's tiles" "$(tilelist Virtual-0)" '!~' "${T2: -8}"
 check "after the drop: t2 not one of Virtual-1's tiles" "$(tilelist Virtual-1)" '!~' "${T2: -8}"
-ORDER=$(msgs "$MON" | grep "$T2" | awk '{ print $1 }' | paste -sd' ')
-echo "  wire order for t2: $ORDER"
-msgs "$MON" | grep "$T2" | sed 's/org.pz.plain|[^ ]*/<t2>/; s/^/    /'
-check "wire: releaseWindowTracking for t2 comes first" "$(echo "$ORDER" | awk '{ print $1 }')" = releaseWindowTracking
-check "wire: setWindowFloatingForScreen for t2 names Virtual-1 after the release" \
-    "$(msgs "$MON" | grep "$T2" | awk 'r && $1 == "setWindowFloatingForScreen" && / Virtual-1 / { n++ } $1 == "releaseWindowTracking" { r = 1 } END { print n + 0 }')" -ge 1
+DSEQ=$(dlog "(releaseWindowTracking|setWindowFloatingForScreen): windowId= [^ ]*$T2.*")
+echo "  daemon call order for t2:"
+printf '%s\n' "$DSEQ" | sed 's/org.pz.plain|[^ ]*/<t2>/; s/^/    /'
+FIRST=$(printf '%s\n' "$DSEQ" | head -1 | awk '{ print $1 }')
+check "daemon: releaseWindowTracking for t2 comes first" "$FIRST" = "releaseWindowTracking:"
+check "daemon: setWindowFloatingForScreen for t2 names Virtual-1 after the release" \
+    "$(printf '%s\n' "$DSEQ" | awk 'r && /^setWindowFloatingForScreen:/ && /screen= "?Virtual-1"?/ { n++ } /^releaseWindowTracking:/ { r = 1 } END { print n + 0 }')" -ge 1
 finish

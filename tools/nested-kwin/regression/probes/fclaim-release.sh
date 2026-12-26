@@ -38,18 +38,17 @@ engmax() {
     u=$(uuid "$1")
     screen=$(outof "$(geo "$1")")
     {
-        PZ org.phosphor_works.Placement.Tiling.currentTilesJson "$screen"
-        echo
-        PZ org.phosphor_works.Placement.Scrolling.stripModelJson "$screen"
+        pzctl placement tiles "$screen" --compact 2>/dev/null || echo '[]'
+        pzctl strip get "$screen" --field model --compact 2>/dev/null || echo '{}'
     } | python3 -c '
 import json, sys
 u = sys.argv[1]
-lines = sys.stdin.read().split("\n", 1)
+lines = sys.stdin.read().splitlines()
 found = False
 try:
-    for e in json.loads(lines[0] or "[]"):
+    for e in json.loads(lines[0] if lines else "[]"):
         if e.get("windowId", "").endswith(u) and not e.get("floating"):
-            found = found or bool(e.get("maximizedToEdges"))
+            found = found or bool(e.get("maximized"))
 except Exception:
     pass
 try:

@@ -4,8 +4,8 @@
 #
 # f1015-cancelled-drag-retile: an Escape-canceled Float-mode engine drag has the daemon re-emit
 # the tile (F1015, with F1014). Runner: 1 output, flags F, PZ_F1015_RUN=monocle, bsp or scroll.
-# Staging: the default autotile drag behavior (Float), so Escape reaches KWin's move filter. A
-#   dbus-monitor records Tiling.retile and Scrolling.reapplyWindowGeometry calls. The gesture: a
+# Staging: the default autotile drag behavior (Float), so Escape reaches KWin's move filter. The
+#   daemon log records Tiling.retile and Scrolling.reapplyWindowGeometry calls. The gesture: a
 #   Meta+left drag from the window's center by 40 px, held 2.5 s, Escape with the button down,
 #   release, read 2.5 s later.
 #   monocle: Virtual-0 autotile:monocle, m2 then m1, both maximized at the gap-inset tile; Escape
@@ -27,11 +27,25 @@ LOG="$2"
 kwjs_ok
 [ -x "$PZR_FAKEINPUT" ] || stage_fail "no fakeinput binary (the probe needs flag F; run.sh builds it)"
 RUN="${PZ_F1015_RUN:-monocle}"
-MON="$NEST/f1015-monitor.log"
-mon_start "$MON" "type='method_call',interface='org.phosphor_works.Placement.Tiling',member='retile'" \
-    "type='method_call',interface='org.phosphor_works.Placement.Scrolling',member='reapplyWindowGeometry'"
-# ncalls MEMBER [ARG]: MEMBER calls since mmark, only those naming ARG when given
-ncalls() { msgs "$MON" | awk -v m="$1" -v a="${2:-}" '$1 == m && (a == "" || index($0, a)) { n++ } END { print n + 0 }'; }
+# ncalls MEMBER [ARG]: retile (from daemon log) or reapplyWindowGeometry (from effect log) since mark
+ncalls() {
+    case "$1" in
+    retile)
+        if [ -n "${2:-}" ]; then
+            dlog "retile: screen= \"?${2}\"?" | wc -l
+        else
+            dlog "retile: screen=" | wc -l
+        fi
+        ;;
+    reapplyWindowGeometry)
+        if [ -n "${2:-}" ]; then
+            elog "endDrag cancel+ed: re-emitting the strip rect of [^ ]*$2" | wc -l
+        else
+            elog "endDrag cancel+ed: re-emitting the strip rect of" | wc -l
+        fi
+        ;;
+    esac
+}
 # gesture CAPTION KIND: KIND escape (hold, Escape with the button down, release) or drop (released
 # 200 px away); sets the marks the reads use
 gesture() {
@@ -41,7 +55,6 @@ gesture() {
     cx=$((${x%.*} + ${w%.*} / 2))
     cy=$((${y%.*} + ${h%.*} / 2))
     activate "$1"
-    mmark "$MON"
     emark
     dmark
     # KEY_LEFTMETA = 125, KEY_ESC = 1.
@@ -53,7 +66,7 @@ gesture() {
             path "$cx" "$cy" $((cx - 200)) $((cy - 80)) 10 30 wait 1500 up left wait 80 keyup 125
     fi
     sleep 2.5
-    echo "  calls since the gesture: $(msgs "$MON" | tr '\n' ';')"
+    echo "  retiles: $(dlog "retile: screen=" | tr '\n' ';')"
     echo "  endDrag outcome: $(elog "endDrag outcome: .*" | grep -o "action=.*" | head -1 | cut -c1-80)"
 }
 # canceled UUID: the gesture was a cancel KWin reverted, ending in endDrag CancelSnap
@@ -92,10 +105,10 @@ monocle)
 bsp)
     assign Virtual-0 "autotile:bsp"
     sleep 2
-    RID="{11111111-2222-4333-8444-55555f101501}"
-    R='{"actions":[{"value":true,"type":"setHideTitleBar"}],"enabled":true,"id":"'"$RID"'","match":{"all":[{"field":"appId","op":"equals","value":"org.pz.plain"},{"field":"isTiled","op":"equals","value":true}]},"name":"probe F1015 tiled look","priority":50}'
-    [ "$(PZ org.phosphor_works.Placement.Rules.addRule "$R")" = true ] || stage_fail "Rules.addRule refused the tiled-look rule"
-    on_exit "PZ org.phosphor_works.Placement.Rules.removeRule '$RID' >/dev/null"
+    R='{"actions":[{"value":true,"type":"setHideTitleBar"}],"enabled":true,"match":{"all":[{"field":"appId","op":"equals","value":"org.pz.plain"},{"field":"isTiled","op":"equals","value":true}]},"name":"probe F1015 tiled look","priority":50}'
+    RID=$(rule_add "$R")
+    [ -n "$RID" ] || stage_fail "rules.save refused the tiled-look rule"
+    on_exit 'rule_remove "$RID" >/dev/null 2>&1 || true'
     sleep 1
     open t1
     open t2
@@ -116,7 +129,7 @@ bsp)
     check "t1's tiled look (noBorder) after the cancel" "$(nbof "$A1")" = true
     check "t1 floating after the cancel" "$(floating "org.pz.plain|$T1")" = false
     echo "== control 1: t1 dragged and dropped (no Escape)"
-    PZ org.phosphor_works.Placement.Tiling.retile Virtual-0 >/dev/null
+    pzctl placement retile Virtual-0 >/dev/null
     sleep 2
     gesture t1 drop
     echo "  t1 $(geo t1)"

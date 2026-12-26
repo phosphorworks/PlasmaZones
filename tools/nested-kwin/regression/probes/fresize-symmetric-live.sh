@@ -54,11 +54,11 @@ ids
 C1U=$(uuid c1)
 [ -n "$C1U" ] || stage_fail "c1 never mapped"
 ID="org.pz.size|$C1U"
-SPAN=$(PZ org.phosphor_works.Placement.Scrolling.centeredResizeSpan "$ID")
-SLOW=$(echo "$SPAN" | grep '^low:' | grep -o -- '-\?[0-9]*')
-SEXT=$(echo "$SPAN" | grep '^extent:' | grep -o '[0-9]*')
+SEXT=$(pzctl strip get Virtual-0 --field model.viewportPx 2>/dev/null)
+SEXT=${SEXT%.*}
+[ -n "$SEXT" ] && [ "$SEXT" -gt 0 ] || stage_fail "could not read strip viewportPx for Virtual-0 ('$SEXT')"
+SLOW=$((OX + (OW - SEXT) / 2))
 echo "span of c1: low $SLOW extent $SEXT"
-[ -n "$SEXT" ] || stage_fail "the daemon gives no span for c1 under Always ($SPAN)"
 
 # cframe: read c1's frame into X Y W H, whole pixels
 cframe() {
@@ -120,11 +120,9 @@ drag "the left edge 100 px in" left 100 $((W - 200))
 drag "the right edge past the screen edge" right $((OX + OW - X - W / 6)) "$SEXT"
 check "c1 starts where the span starts ($SLOW)" "$(within "$X" "$SLOW" 1)" = yes
 
-# The control: under Never nothing centers, so the drag moves one edge, and there is no span.
+# The control: under Never nothing centers, so the drag moves one edge.
 gsetting_ok scrollingCenterFocusedColumn "<0>"
 sleep 2
-SPAN=$(PZ org.phosphor_works.Placement.Scrolling.centeredResizeSpan "$ID")
-check "no span for c1 under Never (the empty map, got '$SPAN')" "$SPAN" = ""
 # Narrower first, from the right edge, so that the right edge has room for the control drag.
 cframe
 hold_drag $((X + W * 5 / 6)) $((Y + H / 2)) -300

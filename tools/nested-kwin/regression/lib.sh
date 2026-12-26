@@ -20,9 +20,9 @@
 # The last line of the output says the same: "RESULT: PASS", "RESULT: FAIL" or
 # "RESULT: STAGING-FAILED", with the reason in brackets.
 #
-# Readers go through committed geometry (KWin scripting), the daemon's D-Bus getters, dbus-monitor
-# and the two logs. Besides the test clients the library signals one process, the NESTED daemon,
-# and only through the dpid gate.
+# Readers go through committed geometry (KWin scripting), plasmazonesctl (placement IPC), event
+# subscriptions and the two logs. Besides the test clients the library signals one process, the
+# NESTED daemon, and only through the dpid gate.
 
 PZR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PZR_REPO="$(cd "$PZR_DIR/../../.." && pwd)"
@@ -44,7 +44,7 @@ DSTOPPED=""
 
 # on_exit 'COMMAND' adds a cleanup step that finish, stage_fail and an early exit run, in the
 # order added. Restore anything a probe changed outside the session here. Call on_exit, the
-# helpers that register a step (cstop, dstop, dkill, mon_start) and the marks (emark, dmark,
+# helpers that register a step (cstop, dstop, dkill, ipc_mon_start) and the marks (emark, dmark,
 # mmark) directly and never inside $( ): what a subshell sets never reaches the probe's shell.
 on_exit() { PZR_CLEANUP+=("$1"); }
 
@@ -125,7 +125,7 @@ finish() {
     elif [ "$PZR_DAEMON_DOWN" = 0 ] && ! dlogged_wait; then
         PZR_CHECKS=$((PZR_CHECKS + 1))
         PZR_FAILS=$((PZR_FAILS + 1))
-        echo "  FAIL: the nested daemon was replaced ($(downer_note)): it died and D-Bus activation started another"
+        echo "  FAIL: the nested daemon was replaced ($(downer_note)): it died and another process took the IPC socket"
     fi
     if [ "$PZR_CHECKS" = 0 ]; then
         _pzr_end 2 STAGING-FAILED "no check ran"
@@ -173,7 +173,7 @@ else
     . "$NEST/env.sh"
 fi
 
-# Distros ship the Qt6 D-Bus CLI under three names; probes call it qdbus6.
+# Distros ship the Qt6 D-Bus CLI under three names; probes call it qdbus6 for KWin / kglobalaccel.
 if ! command -v qdbus6 >/dev/null 2>&1; then
     for _c in qdbus-qt6 qdbus; do
         if command -v "$_c" >/dev/null 2>&1; then
@@ -183,11 +183,42 @@ if ! command -v qdbus6 >/dev/null 2>&1; then
     done
 fi
 
+# Resolve plasmazonesctl beside the build-tree plasmazonesd (or PATH) and the session's IPC socket.
+_pzr_resolve_ctl() {
+    if [ -n "${PLASMAZONESCTL:-}" ]; then
+        [ -f "$PLASMAZONESCTL" ] && [ -x "$PLASMAZONESCTL" ] && { printf '%s\n' "$PLASMAZONESCTL"; return 0; }
+        return 1
+    fi
+    local build="${PZ_NESTED_BUILD:-build}"
+    local cand
+    for cand in "${PZ_NESTED_REPO:-$PZR_REPO}/$build/bin/plasmazonesctl" "$PZR_REPO/$build/bin/plasmazonesctl"; do
+        if [ -f "$cand" ] && [ -x "$cand" ]; then
+            printf '%s\n' "$cand"
+            return 0
+        fi
+    done
+    command -v plasmazonesctl 2>/dev/null || return 1
+}
+PZR_CTL=$(_pzr_resolve_ctl || true)
+[ -f "$PZR_CTL" ] && [ -x "$PZR_CTL" ] || stage_fail "plasmazonesctl not found (build plasmazonesctl or set PLASMAZONESCTL)"
+if [ "$PZR_HOST" = phosphor ]; then
+    PZR_SOCK="${PHOSPHOR_SOCKET:-$NEST/phosphor.sock}"
+else
+    PZR_SOCK="$XDG_RUNTIME_DIR/plasmazones-$WAYLAND_DISPLAY.sock"
+    [ -S "$PZR_SOCK" ] || PZR_SOCK="$XDG_RUNTIME_DIR/phosphor-placement-$WAYLAND_DISPLAY.sock"
+fi
+
+# pzctl ARGS...: invoke plasmazonesctl against the nested session's placement IPC socket, with
+# LD_PRELOAD and host socket override variables stripped so it never reaches the host desktop.
+pzctl() {
+    env -u LD_PRELOAD -u PLASMAZONES_SOCKET -u PLASMAZONESD_SOCKET \
+        -u PHOSPHOR_PLACEMENT_SOCKET -u PHOSPHOR_SOCKET \
+        "$PZR_CTL" --socket "$PZR_SOCK" "$@"
+}
+
 COLS3="{678892d8-b63a-41a9-81b9-78caa95878e7}"
 COLS2="{2bd3c71a-1609-4641-bbe2-b9c1284fcdc1}"
 GRID4="{25828c9b-68f7-4256-a81b-9eaf4450a110}"
-
-PZ() { qdbus6 org.phosphor_works.Placement /org/phosphor_works/Placement "$@" 2>&1; }
 
 # kwjs 'JS BODY': run a one-off KWin script in the nested session. print() output lands in the
 # compositor log as "js: ...". js is the same with the settle the readers below rely on.
@@ -649,34 +680,362 @@ metaresize() {
 }
 
 # --------------------------------------------------------------------------------------------
-# Daemon
+# Daemon (placement IPC via plasmazonesctl)
 # --------------------------------------------------------------------------------------------
 
-floating() { PZ org.phosphor_works.Placement.WindowTracking.isWindowFloating "$1"; }
-zoneof() { PZ org.phosphor_works.Placement.WindowTracking.getZoneForWindow "$1"; }
-# wstate ID -> gdbus's (windowId, zoneId, screenId, isFloating, changeType, zoneIds, isSticky) tuple
-wstate() {
-    gdbus call --session --dest org.phosphor_works.Placement --object-path /org/phosphor_works/Placement \
-        --method org.phosphor_works.Placement.WindowTracking.getWindowState "$1" 2>&1 | tr -d '\n'
+floating() {
+    local v
+    v=$(pzctl placement window "$1" --field floating 2>/dev/null) || true
+    case "$v" in
+    true | false) echo "$v" ;;
+    *) echo false ;;
+    esac
 }
-wscreen() { wstate "$1" | grep -o "'[^']*'" | sed -n 3p | tr -d "'"; }
-screenid() { PZ org.phosphor_works.Placement.Screen.getScreenId "$1"; }
-modeof() { PZ org.phosphor_works.Placement.LayoutRegistry.getModeForScreenDesktop "$1" "$2"; }
-setting() { PZ org.phosphor_works.Placement.Settings.setSetting "$1" "$2" >/dev/null; }
-# gsetting KEY GVARIANT: setSetting through gdbus, for values qdbus6 cannot type (<0>, <true>)
+zoneof() { pzctl placement window "$1" --field zones.0 2>/dev/null || true; }
+# wstate ID -> compact JSON WindowInfo from placement.window
+wstate() { pzctl placement window "$1" --compact 2>&1; }
+wscreen() { pzctl placement window "$1" --field screen 2>/dev/null || true; }
+# screenid [NAME] -> persistent screen ID for connector/screen NAME (or focused screen if empty)
+screenid() {
+    if [ -z "${1:-}" ]; then
+        pzctl screens get "" --field screen 2>/dev/null || true
+        return 0
+    fi
+    pzctl screens list 2>/dev/null | python3 -c '
+import json, sys
+want = sys.argv[1]
+try:
+    screens = json.load(sys.stdin)
+except Exception:
+    sys.exit()
+for m in screens:
+    if m.get("screen") == want or m.get("output") == want:
+        print(m.get("screen", ""))
+        sys.exit()
+    for p in m.get("parts", []):
+        if p.get("screen") == want:
+            print(p.get("screen", ""))
+            sys.exit()
+if "/vs:" in want:
+    base, suf = want.split("/vs:", 1)
+    for m in screens:
+        if m.get("output") == base or m.get("screen") == base:
+            print("%s/vs:%s" % (m.get("screen", ""), suf))
+            sys.exit()
+' "$1"
+}
+# screen_scale SCREEN -> effective logical scale (pixelSize.width / geometry.width, e.g. 1.25)
+screen_scale() {
+    local sid
+    sid=$(screenid "$1")
+    [ -n "$sid" ] || sid="$1"
+    pzctl screens get "$sid" 2>/dev/null | python3 -c '
+import json, sys
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    sys.exit()
+gw = d.get("geometry", {}).get("width", 0)
+pw = d.get("pixelSize", {}).get("width", 0)
+if gw > 0 and pw > 0:
+    print("%g" % round(pw / gw, 4))
+'
+}
+# deskcount -> number of virtual desktops known to the daemon (from desktops.list)
+deskcount() {
+    pzctl desktops list 2>/dev/null | python3 -c '
+import json, sys
+try:
+    print(len(json.load(sys.stdin)))
+except Exception:
+    print(0)
+'
+}
+# cur_daemon_desk [SCREEN] -> current virtual desktop number known to the daemon for SCREEN
+cur_daemon_desk() {
+    local sid
+    sid=$(screenid "${1:-${OUT0:-Virtual-0}}")
+    [ -n "$sid" ] || sid="${1:-${OUT0:-Virtual-0}}"
+    pzctl desktops list 2>/dev/null | python3 -c '
+import json, sys
+sid = sys.argv[1]
+try:
+    ds = json.load(sys.stdin)
+except Exception:
+    sys.exit()
+for d in ds:
+    if sid in d.get("current", []):
+        print(d.get("number", ""))
+        sys.exit()
+' "$sid"
+}
+# modeof SCREEN DESKTOP -> 0 snapping, 1 tiling, 2 scrolling (from assignments.resolve)
+modeof() {
+    local sid mode
+    sid=$(screenid "$1")
+    [ -n "$sid" ] || sid="$1"
+    mode=$(pzctl assignments resolve "$sid" "$2" --field mode 2>/dev/null) || true
+    case "$mode" in
+    snapping) echo 0 ;;
+    tiling) echo 1 ;;
+    scrolling) echo 2 ;;
+    *) echo "$mode" ;;
+    esac
+}
+# getsetting KEY -> current effective value of setting KEY
+getsetting() { pzctl settings get "[\"$1\"]" --field "$1" 2>/dev/null; }
+# _pzr_setting_json KEY VALUE -> JSON object {"KEY": <value>} converting plain shell values and
+# legacy GVariant syntax (<true>, <0>, <'str'>, <@as []>, <['a']>, <[{'k': <1>}]>) to JSON.
+_pzr_setting_json() {
+    python3 - "$1" "$2" <<'PY'
+import ast, json, re, sys
+
+key, raw = sys.argv[1], sys.argv[2]
+
+TYPE_AT_RE = re.compile(r"@[a-zA-Z{}\(\)]+\s*")
+TYPE_KW_RE = re.compile(
+    r"\b(?:int16|uint16|int32|uint32|int64|uint64|double|byte|boolean|string)\s+"
+)
+TRUE_RE = re.compile(r"\btrue\b")
+FALSE_RE = re.compile(r"\bfalse\b")
+
+def split_quoted(text):
+    """Split into (segment, is_quoted) preserving backslash-escaped string literals."""
+    out = []
+    buf = []
+    in_s = False
+    quote = ""
+    esc = False
+    for ch in text:
+        if in_s:
+            buf.append(ch)
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == quote:
+                out.append(("".join(buf), True))
+                buf = []
+                in_s = False
+        else:
+            if ch in ("'", '"'):
+                if buf:
+                    out.append(("".join(buf), False))
+                    buf = []
+                in_s = True
+                quote = ch
+                buf.append(ch)
+            else:
+                buf.append(ch)
+    if buf:
+        out.append(("".join(buf), in_s))
+    return out
+
+def parse_gvariant(s):
+    s = s.strip()
+    is_gvariant = (
+        (len(s) >= 2 and s[0] == "<" and s[-1] == ">")
+        or s.startswith("@")
+        or (len(s) >= 1 and s[0] in "[{(")
+    )
+    segs = split_quoted(s)
+    if is_gvariant:
+        cleaned_segs = []
+        for seg, is_q in segs:
+            if not is_q:
+                seg = seg.replace("<", "").replace(">", "")
+                seg = TYPE_AT_RE.sub("", seg)
+                seg = TYPE_KW_RE.sub("", seg)
+            cleaned_segs.append((seg, is_q))
+        segs = cleaned_segs
+    cleaned = "".join(seg for seg, _ in segs).strip()
+    if cleaned == "true":
+        return True
+    if cleaned == "false":
+        return False
+    try:
+        return json.loads(cleaned)
+    except Exception:
+        pass
+    py_parts = []
+    for seg, is_q in segs:
+        if not is_q:
+            seg = TRUE_RE.sub("True", seg)
+            seg = FALSE_RE.sub("False", seg)
+        py_parts.append(seg)
+    s_py = "".join(py_parts).strip()
+    try:
+        return ast.literal_eval(s_py)
+    except Exception:
+        return raw
+
+val = parse_gvariant(raw)
+print(json.dumps({key: val}, separators=(",", ":")))
+PY
+}
+setting() {
+    local payload
+    payload=$(_pzr_setting_json "$1" "$2")
+    pzctl settings set "$payload" >/dev/null
+}
+# gsetting KEY VALUE: set a setting via settings.set; accepts JSON or legacy GVariant syntax.
+# Prints "true" on success or the error output on failure, returning plasmazonesctl exit status.
 gsetting() {
-    gdbus call --session --dest org.phosphor_works.Placement --object-path /org/phosphor_works/Placement \
-        --method org.phosphor_works.Placement.Settings.setSetting "$1" "$2" 2>&1
+    local payload out rc=0
+    payload=$(_pzr_setting_json "$1" "$2")
+    out=$(pzctl settings set "$payload" 2>&1) || rc=$?
+    if [ "$rc" -eq 0 ]; then
+        echo "true"
+        return 0
+    fi
+    echo "$out"
+    return "$rc"
 }
-# gsetting_ok KEY GVARIANT: gsetting that stage-fails unless the daemon answers true, so a refused
+# gsetting_ok KEY VALUE: gsetting that stage-fails unless settings.set succeeds, so a refused
 # key never leaves the probe running on that key's default
 gsetting_ok() {
-    local r
-    r=$(gsetting "$1" "$2")
-    [ "$r" = "(true,)" ] || stage_fail "setSetting $1 $2 was not taken ($r)"
+    local r rc=0
+    r=$(gsetting "$1" "$2") || rc=$?
+    [ "$rc" -eq 0 ] || stage_fail "settings.set $1 $2 was not taken ($r)"
 }
-assign() { PZ org.phosphor_works.Placement.LayoutRegistry.assignLayoutToScreen "$1" "$2" >/dev/null; }
-assignd() { PZ org.phosphor_works.Placement.LayoutRegistry.assignLayoutToScreenDesktop "$1" "$2" "$3" >/dev/null; }
+# config_rev -> current applied revision of config.json from settings.status
+config_rev() { pzctl settings status --field applied.0.revision 2>/dev/null || echo 0; }
+# wait_config_reload PREV_REV [SECONDS]: wait for the daemon's file watcher to reload config.json
+wait_config_reload() {
+    local prev="${1:-0}" limit="${2:-10}" i
+    for ((i = 0; i < limit * 5; i++)); do
+        [ "$(config_rev)" != "$prev" ] && return 0
+        sleep 0.2
+    done
+    return 1
+}
+# _pzr_assign SCREEN DESKTOP LAYOUT: apply a saved assignment via assignments.apply
+_pzr_assign() {
+    local sid payload
+    sid=$(screenid "$1")
+    [ -n "$sid" ] || sid="$1"
+    payload=$(python3 -c '
+import json, sys
+screen, desktop, layout = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+entry = {"screen": screen}
+if desktop > 0:
+    entry["desktop"] = desktop
+if layout == "scrolling:" or layout == "scrolling":
+    entry["mode"] = "scrolling"
+elif layout.startswith("scrolling:"):
+    entry["mode"] = "scrolling"
+    tpl = layout[len("scrolling:"):]
+    if tpl:
+        entry["template"] = tpl
+elif layout == "autotile:none":
+    entry["mode"] = "tiling"
+    entry["layout"] = "none"
+elif layout.startswith("autotile:"):
+    entry["mode"] = "tiling"
+    entry["layout"] = layout
+elif layout == "none" or layout == "":
+    entry["mode"] = "snapping"
+    entry["layout"] = "none"
+else:
+    entry["mode"] = "snapping"
+    entry["layout"] = layout
+print(json.dumps([entry], separators=(",", ":")))
+' "$sid" "$2" "$3")
+    pzctl assignments apply "$payload" >/dev/null
+}
+assign() { _pzr_assign "$1" 0 "$2"; }
+assignd() { _pzr_assign "$1" "$2" "$3"; }
+# rule_add JSON -> creates a rule via rules.save (omitting any pre-filled id) and prints its id
+rule_add() {
+    local clean
+    clean=$(python3 -c '
+import json, sys
+d = json.loads(sys.argv[1])
+d.pop("id", None)
+print(json.dumps(d, separators=(",", ":")))
+' "$1") || return 1
+    pzctl rules save "$clean" --field id
+}
+# rule_update JSON -> updates an existing rule via rules.save (keeping id) and prints its id
+rule_update() { pzctl rules save "$1" --field id; }
+# rule_remove ID -> deletes rule ID via rules.remove
+rule_remove() { pzctl rules remove "$1" >/dev/null; }
+# layout_create JSON -> creates a zone layout via layouts.save (omitting any pre-filled id/type)
+# and prints the new layout id
+layout_create() {
+    local clean
+    clean=$(python3 -c '
+import json, sys
+d = json.loads(sys.argv[1])
+d.pop("id", None)
+d.pop("type", None)
+print(json.dumps(d, separators=(",", ":")))
+' "$1") || return 1
+    pzctl layouts save "$clean" --field id
+}
+# set_virtual_screens SCREEN PARTS_JSON -> splits SCREEN (accepts IPC parts array or legacy
+# {"screens":[{"displayName":...}]} object) via screens.setVirtual
+set_virtual_screens() {
+    local sid parts
+    sid=$(screenid "$1")
+    [ -n "$sid" ] || sid="$1"
+    parts=$(python3 -c '
+import json, sys
+d = json.loads(sys.argv[1])
+if isinstance(d, dict):
+    d = d.get("screens", [])
+out = []
+for p in d:
+    item = dict(p)
+    if "displayName" in item and "name" not in item:
+        item["name"] = item.pop("displayName")
+    out.append(item)
+print(json.dumps(out, separators=(",", ":")))
+' "$2") || return 1
+    pzctl screens setVirtual "$sid" "$parts"
+}
+# set_col_width_px WINDOW_ID TARGET_PX [SCREEN]: resize a scrolling column to TARGET_PX via
+# placement.resizeStep (right edge delta from current strip extent); WINDOW_ID may be "active"
+set_col_width_px() {
+    local wid="$1" target="$2" screen="${3:-${OUT0:-Virtual-0}}" sid cur dx
+    sid=$(screenid "$screen")
+    [ -n "$sid" ] || sid="$screen"
+    cur=$(pzctl strip get "$sid" --field model 2>/dev/null | python3 -c '
+import json, sys
+arg = sys.argv[1]
+try:
+    m = json.load(sys.stdin)
+except Exception:
+    sys.exit()
+cols = m.get("columns", [])
+if arg == "active":
+    a = m.get("activeColumn", -1)
+    if 0 <= a < len(cols):
+        print(int(round(cols[a].get("extentPx", 0))))
+    sys.exit()
+u = arg.split("|")[-1].strip("{}")
+for c in cols:
+    for t in c.get("tiles", []):
+        if t.get("windowId", "").split("|")[-1].strip("{}") == u:
+            print(int(round(c.get("extentPx", 0))))
+            sys.exit()
+' "$wid")
+    [ -n "$cur" ] || return 1
+    dx=$((target - cur))
+    [ "$dx" -eq 0 ] && return 0
+    pzctl placement resizeStep "$wid" '["right"]' "$dx" 0 >/dev/null
+}
+# set_col_width_prop WINDOW_ID PROPORTION [SCREEN]: resize a scrolling column to PROPORTION of
+# SCREEN's available width via placement.resizeStep
+set_col_width_prop() {
+    local wid="$1" prop="$2" screen="${3:-${OUT0:-Virtual-0}}" sid aw target
+    sid=$(screenid "$screen")
+    [ -n "$sid" ] || sid="$screen"
+    aw=$(pzctl screens get "$sid" --field availableGeometry.width 2>/dev/null)
+    [ -n "$aw" ] || return 1
+    target=$(python3 -c 'import sys; print(int(round(float(sys.argv[1]) * float(sys.argv[2]))))' "$aw" "$prop")
+    set_col_width_px "$wid" "$target" "$sid"
+}
 shortcut() {
     if [ "$PZR_HOST" = phosphor ]; then
         case "$1" in
@@ -710,7 +1069,7 @@ within() {
 }
 # zoneid LAYOUT N -> the id of zone number N in layout LAYOUT
 zoneid() {
-    PZ org.phosphor_works.Placement.LayoutRegistry.getLayout "$1" | python3 -c '
+    pzctl layouts get "$1" 2>/dev/null | python3 -c '
 import json, sys
 try:
     d = json.load(sys.stdin)
@@ -720,12 +1079,12 @@ for z in d.get("zones", []):
     if z.get("zoneNumber") == int(sys.argv[1]):
         print(z.get("id"))' "$2"
 }
-# tiles SCREEN -> "N [id-tails]" from Tiling.currentTilesJson (N = entries not floating)
+# tiles SCREEN -> "N [id-tails]" from placement.tiles (N = entries not floating)
 tiles() {
     local sid
     sid=$(screenid "$1")
     [ -n "$sid" ] || sid="$1"
-    PZ org.phosphor_works.Placement.Tiling.currentTilesJson "$sid" | python3 -c '
+    pzctl placement tiles "$sid" 2>/dev/null | python3 -c '
 import json, sys
 try:
     a = json.load(sys.stdin)
@@ -733,15 +1092,15 @@ except Exception as e:
     print("unparsable:", e); sys.exit()
 print(len([e for e in a if not e.get("floating")]), sorted(e.get("windowId", "")[-8:] + ("(float)" if e.get("floating") else "") for e in a))'
 }
-# tileorder SCREEN -> Tiling.currentTilesJson's entries in order as captions ("(float)" marks a
-# floating entry), named from the IDWIN lines ids left in the log. The list is the last batch the
-# daemon sent for SCREEN, whatever desktop it was for: read it only after a batch you counted.
+# tileorder SCREEN -> placement.tiles entries in order as captions ("(float)" marks a floating
+# entry), named from the IDWIN lines ids left in the log. The list is the last batch the daemon
+# sent for SCREEN, whatever desktop it was for: read it only after a batch you counted.
 tileorder() {
     local src="$LOG" sid
     [ "$PZR_HOST" = phosphor ] && src="$NEST/idwin.log"
     sid=$(screenid "$1")
     [ -n "$sid" ] || sid="$1"
-    PZ org.phosphor_works.Placement.Tiling.currentTilesJson "$sid" | python3 -c '
+    pzctl placement tiles "$sid" 2>/dev/null | python3 -c '
 import json, re, sys
 try:
     log = open(sys.argv[1], errors="replace").read()
@@ -759,13 +1118,17 @@ for e in a:
 print(" ".join(out) if out else "(none)")' "$src"
 }
 # striporder SCREEN -> the strip's columns in order as captions ("a | b | f+c" for a two-tile
-# column), from Scrolling.stripModelJson and the IDWIN lines (run ids first)
+# column), from strip.get model and the IDWIN lines (run ids first)
 striporder() {
-    local src="$LOG" sid
+    local src="$LOG" sid out
     [ "$PZR_HOST" = phosphor ] && src="$NEST/idwin.log"
     sid=$(screenid "$1")
     [ -n "$sid" ] || sid="$1"
-    PZ org.phosphor_works.Placement.Scrolling.stripModelJson "$sid" | python3 -c '
+    if ! out=$(pzctl strip get "$sid" --field model 2>/dev/null); then
+        echo "(empty)"
+        return 0
+    fi
+    printf '%s\n' "$out" | python3 -c '
 import json, re, sys
 try:
     log = open(sys.argv[1], errors="replace").read()
@@ -791,35 +1154,50 @@ instrip() {
     if striporder "${2:-${OUT0:-Virtual-0}}" | tr ' |+' '\n\n\n' | grep -qxF "$1"; then echo yes; else echo no; fi
 }
 
-# dpid -> the nested daemon's pid, or nothing (status 1): the process that owns org.phosphor_works.Placement
-# on the nested bus (the bus daemon's own answer, whichever way the daemon was started), gated two
-# more ways so it can never name the host daemon: its comm is plasmazonesd, and its environment
-# carries a dbus-run-session bus under /tmp/dbus- (the login bus never does).
+# dpid -> the nested daemon's pid, or nothing (status 1): the kernel-verified peer pid listening
+# on the nested placement IPC socket (SO_PEERCRED), gated two more ways so it can never name the
+# host daemon: its comm is plasmazonesd (or phosphor), and its environment carries a
+# dbus-run-session bus under /tmp/dbus- (the login bus never does).
 dpid() {
-    local p=""
-    # An empty answer is retried for about 2 s: the name has no owner for a moment while a daemon
-    # hands over, and a bus call can fail once without the daemon being gone.
+    local p="" sock
+    if [ "$PZR_HOST" = phosphor ]; then
+        sock="${PHOSPHOR_SOCKET:-$NEST/phosphor.sock}"
+    else
+        sock="$XDG_RUNTIME_DIR/plasmazones-$WAYLAND_DISPLAY.sock"
+        [ -S "$sock" ] || sock="$XDG_RUNTIME_DIR/phosphor-placement-$WAYLAND_DISPLAY.sock"
+    fi
+    # An empty answer is retried for about 2 s while a daemon comes up.
     for _ in 1 2 3 4 5; do
-        p=$(dbus-send --session --print-reply --dest=org.freedesktop.DBus / \
-            org.freedesktop.DBus.GetConnectionUnixProcessID string:org.phosphor_works.Placement 2>/dev/null | awk '/uint32/ { print $2 }')
-        [ -n "$p" ] && break
+        if [ -S "$sock" ]; then
+            p=$(python3 -c '
+import socket, struct, sys
+s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+s.settimeout(2.0)
+try:
+    s.connect(sys.argv[1])
+    pid, _, _ = struct.unpack("3i", s.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
+    if pid > 0:
+        print(pid)
+except OSError:
+    sys.exit(1)
+finally:
+    s.close()
+' "$sock" 2>/dev/null) || true
+            [ -n "$p" ] && break
+        fi
         sleep 0.4
     done
     [ -n "$p" ] || return 1
     local expected_comm="plasmazonesd"
     [ "$PZR_HOST" = phosphor ] && expected_comm="phosphor"
     [ "$(cat "/proc/$p/comm" 2>/dev/null)" = "$expected_comm" ] || return 1
-    tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | grep -q '^DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/dbus-' || return 1
+    tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | grep -qE '^DBUS_SESSION_BUS_ADDRESS=unix:(path|abstract)=/tmp/dbus-' || return 1
     echo "$p"
 }
 # dlogged: the running daemon is the one this probe started with (or that drestart started), the
-# daemon whose log dlog reads. The session's activation shim also logs into daemon.log and writes
-# daemon.pid, so the pid file alone cannot tell a daemon that died and was D-Bus-activated again
-# from the original: the comparison is against PZR_DAEMON_PID, the owner recorded when lib.sh
-# finished loading and again after each drestart. run.sh keeps activation blocked for the whole
-# session to rule a replacement out; this is the check that it held, and it still holds where
-# activation is live. A pass leaves the pid it validated in PZR_DLOGGED_PID, and the snapshot is
-# taken from that rather than from a second dpid read, which a replacement could slip in before.
+# daemon whose log dlog reads. The comparison is against daemon.pid and PZR_DAEMON_PID, the owner
+# recorded when lib.sh finished loading and again after each drestart. A pass leaves the pid it
+# validated in PZR_DLOGGED_PID.
 PZR_DAEMON_PID=""
 PZR_DLOGGED_PID=""
 dlogged() {
@@ -831,7 +1209,7 @@ dlogged() {
     PZR_DLOGGED_PID="$p"
 }
 # dlogged_wait: dlogged, retried for about 5 s, for the checks that run right after a start or a
-# restart, while a daemon that lost the name race may still be on its way out
+# restart
 dlogged_wait() {
     for _ in $(seq 10); do
         dlogged && return 0
@@ -841,9 +1219,9 @@ dlogged_wait() {
 }
 # downer_note -> "owner pid P, daemon.pid D, started with S" for a failure message ("none" for a missing one)
 downer_note() { echo "owner pid $(dpid || echo none), daemon.pid $(cat "$NEST/daemon.pid" 2>/dev/null || echo none), started with ${PZR_DAEMON_PID:-none}"; }
-# dstop: freeze the nested daemon (SIGSTOP; its bus traffic queues at the bus), status 1 when the
-# gate finds no daemon. dcont lets it run again; every cleanup runs dcont first, so a failed
-# staging never leaves the daemon stopped.
+# dstop: freeze the nested daemon (SIGSTOP; incoming IPC connections queue in the kernel backlog),
+# status 1 when the gate finds no daemon. dcont lets it run again; every cleanup runs dcont first,
+# so a failed staging never leaves the daemon stopped.
 dstop() {
     DSTOPPED=$(dpid) || {
         DSTOPPED=""
@@ -856,35 +1234,335 @@ dcont() {
     [ -n "$DSTOPPED" ] && kill -CONT "$DSTOPPED"
     DSTOPPED=""
 }
-# dsend METHOD ARGS...: a method call that queues behind a frozen daemon. dbus-send with no
-# --print-reply sends at once and waits for nothing; gdbus call would introspect the destination
-# first and send the real call only after dcont.
-# Example: dsend org.phosphor_works.Placement.Snap.windowUnsnapped "string:$ID"
+# dsend_prepare [COUNT]: restart the nested daemon while pre-connecting COUNT placement IPC
+# sockets BEFORE the compositor bridge reconnects. QEventDispatcherGlib dispatches QSocketNotifiers
+# in registration order, so a socket accepted ahead of the bridge runs BEFORE bridge windowClosed
+# events when both wake together on dcont. One armed helper watches the runtime directory via
+# inotify so all COUNT sockets enter the role socket's listen queue before KWin's reconnect thread
+# wakes KWin's main loop, then verifies accept order from daemon.log.
+PZR_DSEND_QUEUE=()
+_pzr_dsend_spawn_batch() {
+    local sock_path="$1" armed_f="$2" ready_f="$3" wait_sock="$4"
+    shift 4
+    python3 - "$sock_path" "$armed_f" "$ready_f" "$wait_sock" "$@" </dev/null >/dev/null 2>&1 <<'PY' &
+import ctypes, errno, json, os, select, socket, sys, time
+
+sock_path, armed_f, ready_f, wait_sock = sys.argv[1:5]
+wait_mode = wait_sock == "1"
+pairs = []
+args = sys.argv[5:]
+for i in range(0, len(args), 2):
+    pairs.append((args[i], args[i + 1]))
+
+def _unlink(p):
+    try:
+        os.unlink(p)
+    except OSError:
+        pass
+
+def _cleanup_fifos():
+    _unlink(armed_f)
+    _unlink(ready_f)
+    for in_f, sent_f in pairs:
+        _unlink(in_f)
+        _unlink(sent_f)
+
+inotify_fd = -1
+if wait_mode:
+    try:
+        libc = ctypes.CDLL("libc.so.6", use_errno=True)
+        IN_NONBLOCK = 0o0004000
+        IN_CLOEXEC = 0o2000000
+        IN_CREATE = 0x00000100
+        IN_MOVED_TO = 0x00000080
+        fd = libc.inotify_init1(IN_NONBLOCK | IN_CLOEXEC)
+        if fd >= 0:
+            sock_dir = os.path.dirname(sock_path).encode("utf-8")
+            wd = libc.inotify_add_watch(fd, sock_dir, IN_CREATE | IN_MOVED_TO)
+            if wd >= 0:
+                inotify_fd = fd
+            else:
+                os.close(fd)
+    except Exception:
+        inotify_fd = -1
+
+try:
+    with open(armed_f, "w", encoding="utf-8") as f:
+        f.write("armed\n")
+    _unlink(armed_f)
+except OSError:
+    if inotify_fd >= 0:
+        os.close(inotify_fd)
+    _cleanup_fifos()
+    sys.exit(1)
+
+socks = []
+try:
+    deadline = time.monotonic() + (15.0 if wait_mode else 5.0)
+    for _ in pairs:
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.settimeout(5.0)
+        while True:
+            try:
+                s.connect(sock_path)
+                break
+            except OSError as exc:
+                if not wait_mode or time.monotonic() >= deadline:
+                    s.close()
+                    raise
+                if exc.errno == errno.ECONNREFUSED:
+                    # bind() already happened; listen() follows microseconds later.
+                    time.sleep(0)
+                    continue
+                if inotify_fd >= 0:
+                    r, _, _ = select.select([inotify_fd], [], [], 0.01)
+                    if r:
+                        try:
+                            os.read(inotify_fd, 4096)
+                        except OSError:
+                            pass
+                else:
+                    time.sleep(0.0005)
+        socks.append(s)
+    if inotify_fd >= 0:
+        os.close(inotify_fd)
+        inotify_fd = -1
+    # Complete one round-trip call on each socket so IpcRouter has accepted all of them and
+    # daemon.log records their reads lines at the accept point.
+    handshake = json.dumps(
+        {"id": 1, "type": "call", "target": "screens", "fn": "list", "args": []},
+        separators=(",", ":"),
+    ).encode("utf-8") + b"\n"
+    for s in socks:
+        s.sendall(handshake)
+    for s in socks:
+        buf = bytearray()
+        while b"\n" not in buf:
+            chunk = s.recv(4096)
+            if not chunk:
+                raise OSError("EOF during handshake")
+            buf.extend(chunk)
+except OSError:
+    if inotify_fd >= 0:
+        os.close(inotify_fd)
+    for s in socks:
+        s.close()
+    try:
+        with open(ready_f, "w", encoding="utf-8") as f:
+            f.write("err\n")
+    except OSError:
+        pass
+    _cleanup_fifos()
+    sys.exit(1)
+
+with open(ready_f, "w", encoding="utf-8") as f:
+    f.write("ready\n")
+_unlink(ready_f)
+
+try:
+    for s, (in_f, sent_f) in zip(socks, pairs):
+        with open(in_f, "rb") as f:
+            payload = f.read()
+        if payload:
+            s.sendall(payload)
+        with open(sent_f, "w", encoding="utf-8") as f:
+            f.write("sent\n")
+        s.settimeout(10.0)
+        reply = bytearray()
+        while b"\n" not in reply:
+            chunk = s.recv(4096)
+            if not chunk:
+                break
+            reply.extend(chunk)
+        s.close()
+except OSError:
+    pass
+finally:
+    for s in socks:
+        try:
+            s.close()
+        except OSError:
+            pass
+    _cleanup_fifos()
+PY
+    PZR_DSEND_LAST_PID=$!
+    PZR_MONPIDS="$PZR_MONPIDS $PZR_DSEND_LAST_PID"
+}
+
+dsend_open() {
+    local base="$NEST/dsend-$BASHPID-$RANDOM"
+    local armed_f="$base.armed"
+    local ready_f="$base.ready"
+    local in_f="$base.in"
+    local sent_f="$base.sent"
+    mkfifo "$armed_f" "$ready_f" "$in_f" "$sent_f" || return 1
+    _pzr_dsend_spawn_batch "$PZR_SOCK" "$armed_f" "$ready_f" 0 "$in_f" "$sent_f" || return 1
+    local helper_pid="$PZR_DSEND_LAST_PID"
+    local line=""
+    if ! read -t 5 -r line < "$armed_f" || [ "$line" != "armed" ]; then
+        kill "$helper_pid" 2>/dev/null || true
+        rm -f "$armed_f" "$ready_f" "$in_f" "$sent_f"
+        return 1
+    fi
+    line=""
+    if ! read -t 5 -r line < "$ready_f" || [ "$line" != "ready" ]; then
+        kill "$helper_pid" 2>/dev/null || true
+        rm -f "$armed_f" "$ready_f" "$in_f" "$sent_f"
+        return 1
+    fi
+    PZR_DSEND_QUEUE+=("$in_f|$sent_f")
+}
+
+dsend_prepare() {
+    local count="${1:-1}"
+    # Connect to the role socket (bound first in DaemonIpcServer, ahead of the app socket) so our
+    # connections enter the first QLocalServer's accept backlog ahead of KWin's reconnect.
+    local role_sock="$XDG_RUNTIME_DIR/phosphor-placement-$WAYLAND_DISPLAY.sock"
+    local attempt i base armed_f ready_f in_f sent_f line helper_pid
+    local fifo_args=() pairs=()
+    for attempt in 1 2 3 4 5; do
+        fifo_args=()
+        pairs=()
+        base="$NEST/dsend-$BASHPID-$attempt-$RANDOM"
+        armed_f="$base.armed"
+        ready_f="$base.ready"
+        mkfifo "$armed_f" "$ready_f" || return 1
+        for i in $(seq 1 "$count"); do
+            in_f="$base-$i.in"
+            sent_f="$base-$i.sent"
+            mkfifo "$in_f" "$sent_f" || return 1
+            fifo_args+=("$in_f" "$sent_f")
+            pairs+=("$in_f|$sent_f")
+        done
+        dkill
+        rm -f "$role_sock" "$PZR_SOCK"
+        _pzr_dsend_spawn_batch "$role_sock" "$armed_f" "$ready_f" 1 "${fifo_args[@]}" || return 1
+        helper_pid="$PZR_DSEND_LAST_PID"
+        line=""
+        if ! read -t 5 -r line < "$armed_f" || [ "$line" != "armed" ]; then
+            kill "$helper_pid" 2>/dev/null || true
+            rm -f "$armed_f" "$ready_f" "${fifo_args[@]}"
+            return 1
+        fi
+        drestart
+        local ok=1
+        line=""
+        if ! read -t 10 -r line < "$ready_f" || [ "$line" != "ready" ]; then
+            ok=0
+        fi
+        # Wait for the KWin compositor bridge to reconnect and check accept order in daemon.log.
+        local bridge_ln="" screens_ln=""
+        if [ "$ok" = 1 ]; then
+            for _ in $(seq 50); do
+                bridge_ln=$(grep -nE 'the compositor is .* with version [0-9]+ of the bridge' "$NEST/daemon.log" 2>/dev/null | head -1 | cut -d: -f1)
+                [ -n "$bridge_ln" ] && break
+                sleep 0.2
+            done
+            screens_ln=$(grep -n 'org.phosphor.placementipc.reads: screens' "$NEST/daemon.log" 2>/dev/null | sed -n "${count}p" | cut -d: -f1)
+            if [ -n "$bridge_ln" ] && [ -n "$screens_ln" ] && [ "$screens_ln" -lt "$bridge_ln" ]; then
+                PZR_DSEND_QUEUE+=("${pairs[@]}")
+                sleep 2
+                return 0
+            fi
+        fi
+        # Clean up this attempt's helper before retrying.
+        kill "$helper_pid" 2>/dev/null || true
+        rm -f "$armed_f" "$ready_f" "${fifo_args[@]}"
+    done
+    return 1
+}
+
+# dsend TARGET FN [ARGS_JSON]: queue IPC call(s) behind a frozen daemon. Writes NDJSON requests
+# synchronously onto the Unix socket (using a pre-connected dsend_prepare/dsend_open socket when
+# queued, otherwise connecting directly) so the kernel queues them in exact call order. The final
+# call requests a reply so the helper closes cleanly once the daemon wakes and answers.
+# Multiple calls may be separated by "--" so they travel in FIFO order on a single socket stream.
+# Example: dsend placement moveToZone '["org.pz.plain|uuid","{zone-id}",""]' -- placement restoreSize '[]'
 dsend() {
-    local method="$1"
-    shift
-    dbus-send --session --type=method_call --dest=org.phosphor_works.Placement /org/phosphor_works/Placement "$method" "$@"
+    local in_f="" sent_f=""
+    if [ "${#PZR_DSEND_QUEUE[@]}" -gt 0 ]; then
+        IFS='|' read -r in_f sent_f <<< "${PZR_DSEND_QUEUE[0]}"
+        PZR_DSEND_QUEUE=("${PZR_DSEND_QUEUE[@]:1}")
+    fi
+    python3 - "$PZR_SOCK" "$in_f" "$sent_f" "$@" <<'PY'
+import json, os, socket, sys
+
+sock_path, in_f, sent_f = sys.argv[1:4]
+rest = sys.argv[4:]
+calls = []
+cur = []
+for tok in rest:
+    if tok == "--":
+        if cur:
+            calls.append(cur)
+            cur = []
+    else:
+        cur.append(tok)
+if cur:
+    calls.append(cur)
+
+if not calls or any(len(c) < 2 for c in calls):
+    sys.stderr.write("dsend: expected TARGET FN [ARGS_JSON] [-- ...]\n")
+    sys.exit(2)
+
+buf = bytearray()
+last_idx = len(calls)
+for idx, c in enumerate(calls, 1):
+    target, fn = c[0], c[1]
+    args = json.loads(c[2]) if len(c) > 2 else []
+    req = {
+        "id": idx + 1,
+        "type": "call",
+        "target": target,
+        "fn": fn,
+        "args": args,
+        "noReply": idx != last_idx,
+    }
+    buf.extend((json.dumps(req, separators=(",", ":")) + "\n").encode("utf-8"))
+
+if in_f:
+    with open(in_f, "wb") as f:
+        f.write(buf)
+    if sent_f:
+        with open(sent_f, "r", encoding="utf-8") as f:
+            f.readline()
+    sys.exit(0)
+
+s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+s.settimeout(5.0)
+s.connect(sock_path)
+s.sendall(bytes(buf))
+pid = os.fork()
+if pid == 0:
+    devnull = os.open(os.devnull, os.O_RDWR)
+    for fd in (0, 1, 2):
+        os.dup2(devnull, fd)
+    if devnull > 2:
+        os.close(devnull)
+    s.settimeout(10.0)
+    try:
+        reply = bytearray()
+        while b"\n" not in reply:
+            chunk = s.recv(4096)
+            if not chunk:
+                break
+            reply.extend(chunk)
+    except OSError:
+        pass
+    finally:
+        s.close()
+    os._exit(0)
+s.close()
+PY
 }
-_pzr_block_activation() {
-    [ -f "$NEST/activate-daemon.sh.pzr" ] || cp "$NEST/activate-daemon.sh" "$NEST/activate-daemon.sh.pzr"
-    printf '#!/bin/sh\nexit 1\n' > "$NEST/activate-daemon.sh"
-}
-_pzr_restore_activation() {
-    [ -f "$NEST/activate-daemon.sh.pzr" ] && mv -f "$NEST/activate-daemon.sh.pzr" "$NEST/activate-daemon.sh"
-}
-# dkill: stop the nested daemon (SIGTERM through the dpid gate) and block D-Bus activation, so the
-# effect's next call does not start another one (under run.sh it is blocked already). drestart
-# starts it again with the repo's daemon.sh while activation stays blocked, so no activated
-# daemon can take the name between daemon.sh's eviction and its own start; daemon.sh truncates
-# daemon.log, so drestart first appends the old log to daemon.log.earlier (run.sh keeps that file
-# too). dmark again after a restart. finish restores activation and does not count a daemon
-# stopped this way as a crash.
+# dkill: stop the nested daemon (SIGTERM through the dpid gate). drestart starts it again with the
+# repo's daemon.sh; daemon.sh truncates daemon.log, so drestart first appends the old log to
+# daemon.log.earlier (run.sh keeps that file too). dmark again after a restart. finish does not
+# count a daemon stopped this way as a crash.
 dkill() {
     [ "$PZR_HOST" = kwin ] || stage_fail "dkill requires --host kwin (Phosphor hosts placement in-process)"
     local p
     p=$(dpid) || stage_fail "no gated nested daemon pid, the daemon was not stopped"
-    _pzr_block_activation
-    on_exit _pzr_restore_activation
     PZR_DAEMON_DOWN=1
     kill "$p"
     for _ in $(seq 50); do
@@ -895,8 +1573,6 @@ dkill() {
 }
 drestart() {
     [ "$PZR_HOST" = kwin ] || stage_fail "drestart requires --host kwin (Phosphor hosts placement in-process)"
-    _pzr_block_activation
-    on_exit _pzr_restore_activation
     cat "$NEST/daemon.log" >> "$NEST/daemon.log.earlier" 2>/dev/null
     # A probe with flag T gets the twinoutputs library in PZR_DAEMON_PRELOAD, so the daemon
     # reads the same output ids as before (run.sh).
@@ -904,18 +1580,21 @@ drestart() {
     if [ -n "${PZR_DAEMON_PRELOAD:-}" ]; then
         preload=("LD_PRELOAD=$PZR_DAEMON_PRELOAD" "ASAN_OPTIONS=${ASAN_OPTIONS:+$ASAN_OPTIONS:}verify_asan_link_order=0")
     fi
-    env "${preload[@]}" PZ_NESTED_DIR="$NEST" "$PZR_REPO/tools/nested-kwin/daemon.sh" 2>&1 | tail -1
+    env "${preload[@]}" PZ_NESTED_DIR="$NEST" PZ_NESTED_BUILD="${PZ_NESTED_BUILD:-build}" \
+        "$PZR_REPO/tools/nested-kwin/daemon.sh" 2>&1 | tail -1
+    PZR_SOCK="$XDG_RUNTIME_DIR/plasmazones-$WAYLAND_DISPLAY.sock"
+    [ -S "$PZR_SOCK" ] || PZR_SOCK="$XDG_RUNTIME_DIR/phosphor-placement-$WAYLAND_DISPLAY.sock"
     dpid >/dev/null || stage_fail "the nested daemon did not come back"
     # The restarted daemon is a new pid: the snapshot is cleared so dlogged checks it against
     # daemon.pid alone, then retaken from the pid that check validated.
     PZR_DAEMON_PID=""
-    dlogged_wait || stage_fail "the daemon owning org.phosphor_works.Placement is not the one daemon.sh started ($(downer_note))"
+    dlogged_wait || stage_fail "the daemon owning the placement IPC socket is not the one daemon.sh started ($(downer_note))"
     PZR_DAEMON_PID="$PZR_DLOGGED_PID"
     PZR_DAEMON_DOWN=0
 }
 
 # --------------------------------------------------------------------------------------------
-# Logs and the bus
+# Logs and IPC events
 # --------------------------------------------------------------------------------------------
 
 # emark / dmark set a mark in the compositor log / the daemon log; elog / dlog PATTERN print the
@@ -934,38 +1613,62 @@ floatsends() { dlog "setWindowFloatingForScreen: windowId= [^ ]*$1" | grep -c "f
 reseated() { dlog "${1}Engine::readoptParked: [^ ]*$2[^ ]* re-seated" | wc -l; }
 # handoffs UUID: "SnapEngine::handoffReceive: <id> ..." lines since dmark
 handoffs() { dlog "SnapEngine::handoffReceive: [^ ]*$1.*" | sed 's/org.pz.plain|//'; }
-# mon_start FILE MATCH...: a session dbus-monitor into FILE, stopped by finish. mmark FILE sets
-# MMARK past its end; msgs FILE prints one line per message since MMARK: "member arg1 arg2 ..."
-mon_start() {
+# ipc_mon_start FILE EVENT...: subscribe to placement IPC events via plasmazonesctl into FILE,
+# stopped by finish. mmark FILE sets MMARK past its end.
+ipc_mon_start() {
     local f="$1"
     shift
-    dbus-monitor --session "$@" > "$f" 2>&1 &
+    [ -f "$PZR_CTL" ] && [ -x "$PZR_CTL" ] || stage_fail "plasmazonesctl not found for ipc_mon_start"
+    : > "$f"
+    env -u LD_PRELOAD -u PLASMAZONES_SOCKET -u PLASMAZONESD_SOCKET \
+        -u PHOSPHOR_PLACEMENT_SOCKET -u PHOSPHOR_SOCKET \
+        "$PZR_CTL" --socket "$PZR_SOCK" subscribe --reconnect "$@" >> "$f" 2>&1 &
     PZR_MONPIDS="$PZR_MONPIDS $!"
     sleep 1
 }
 mmark() { MMARK=$(($(wc -l < "$1") + 1)); }
-msgs() {
-    tail -n +"${MMARK:-1}" "$1" | awk '
-        /^(method call|signal|method return|error)/ {
-            if (m != "") print m a
-            m = ""; a = ""
-            if (match($0, /member=[A-Za-z]+/)) m = substr($0, RSTART + 7, RLENGTH - 7)
-            next
-        }
-        m != "" { s = $0; sub(/^ +/, "", s); sub(/^(string|int32|uint32|boolean|double) /, "", s); gsub(/"/, "", s); a = a " " s }
-        END { if (m != "") print m a }'
+# ipc_events FILE: raw NDJSON event lines recorded since MMARK
+ipc_events() { tail -n +"${MMARK:-1}" "$1" 2>/dev/null; }
+# wfc FILE UUID: the floating values ("true false ...") reported for UUID in placement.windowsChanged
+# events since MMARK; wfct FILE UUID: count of true; wfclast FILE UUID: last value or empty.
+wfc() {
+    ipc_events "$1" | python3 -c '
+import json, sys
+u = sys.argv[1]
+out = []
+for line in sys.stdin:
+    line = line.strip()
+    if not line.startswith("{"):
+        continue
+    try:
+        ev = json.loads(line)
+    except Exception:
+        continue
+    if ev.get("target") != "placement" or ev.get("event") != "windowsChanged":
+        continue
+    args = ev.get("args") or []
+    payload = args[0] if args and isinstance(args[0], dict) else {}
+    for w in payload.get("changed", []):
+        if u in w.get("windowId", ""):
+            out.append("true" if w.get("floating") else "false")
+if out:
+    print(" ".join(out), end=" ")
+' "$2"
 }
-# named FILE MEMBER UUID: how many MEMBER messages since MMARK name UUID
-named() { msgs "$1" | grep "^$2 " | grep -c "$3"; }
-# wfc FILE UUID: the floating values of the windowFloatingChanged signals naming UUID since MMARK,
-# in order ("true false ..."); wfct FILE UUID: how many of them say true
-wfc() { msgs "$1" | awk -v u="$2" '$1 == "windowFloatingChanged" && index($2, u) { printf "%s ", $3 }'; }
-wfct() { msgs "$1" | awk -v u="$2" '$1 == "windowFloatingChanged" && index($2, u) && $3 == "true" { n++ } END { print n + 0 }'; }
-# wfclast FILE UUID -> the floating value of the last windowFloatingChanged naming UUID since
-# MMARK, empty when none came
+wfct() { wfc "$1" "$2" | tr ' ' '\n' | grep -xc 'true' || true; }
 wfclast() { wfc "$1" "$2" | awk '{ print $NF }'; }
-# floatlisted ID -> how many entries of WindowTracking.getFloatingWindows name ID (0 or 1)
-floatlisted() { PZ org.phosphor_works.Placement.WindowTracking.getFloatingWindows | grep -c -F "${1##*|}"; }
+# floatlisted ID -> how many entries of placement.windows are floating and name ID (0 or 1)
+floatlisted() {
+    pzctl placement windows 2>/dev/null | python3 -c '
+import json, sys
+u = sys.argv[1].split("|")[-1]
+try:
+    wins = json.load(sys.stdin)
+except Exception:
+    print(0); sys.exit()
+print(sum(1 for w in wins if w.get("floating") and u in w.get("windowId", "")))
+' "$1"
+}
 # kwinpid -> the nested compositor's pid: the kwin_wayland serving this session's socket
 kwinpid() { pgrep -u "$(id -u)" -f "^kwin_wayland .*--socket $WAYLAND_DISPLAY( |\$)" | head -1; }
 # monocleof UUID -> the monocle flag ("true"/"false") of the last "Autotile tile request" naming
@@ -1021,10 +1724,32 @@ floatkey() {
     shortcut toggle_window_float
     sleep 2
 }
-# tilelist SCREEN -> the id tails of Tiling.currentTilesJson (tiles without its count)
+# tilelist SCREEN -> the id tails of placement.tiles (tiles without its count)
 tilelist() { tiles "$1" | cut -d' ' -f2-; }
-# layoutof SCREEN DESKTOP -> the layout assigned to SCREEN on DESKTOP
-layoutof() { PZ org.phosphor_works.Placement.LayoutRegistry.getLayoutForScreenDesktop "$1" "$2"; }
+# layoutof SCREEN [DESKTOP] -> the layout assigned to SCREEN (on DESKTOP when given, else current)
+layoutof() {
+    local sid out
+    sid=$(screenid "$1")
+    [ -n "$sid" ] || sid="$1"
+    if [ -n "${2:-}" ]; then
+        out=$(pzctl assignments resolve "$sid" "$2" 2>/dev/null) || return 0
+    else
+        out=$(pzctl assignments resolve "$sid" 2>/dev/null) || return 0
+    fi
+    printf '%s\n' "$out" | python3 -c '
+import json, sys
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    sys.exit()
+mode = d.get("mode", "")
+if mode == "scrolling":
+    tpl = d.get("template", "")
+    print("scrolling:" + ("" if tpl in ("", "none") else tpl))
+else:
+    print(d.get("layout", ""))
+'
+}
 
 # deskids -> KWin's desktop ids, one per line in desktop order; deskid N -> the id of desktop N
 deskids() {
@@ -1049,11 +1774,15 @@ deskid() { deskids | sed -n "${1}p"; }
 # named from the IDWIN lines ids left in the log; SCREEN defaults to OUT0 (Virtual-0 on KWin).
 # extent CAPTION [SCREEN] -> the extent of the column holding CAPTION alone, empty when it is not in the strip.
 stripx() {
-    local src="$LOG" s="${1:-${OUT0:-Virtual-0}}" sid
+    local src="$LOG" s="${1:-${OUT0:-Virtual-0}}" sid out
     [ "$PZR_HOST" = phosphor ] && src="$NEST/idwin.log"
     sid=$(screenid "$s")
     [ -n "$sid" ] || sid="$s"
-    PZ org.phosphor_works.Placement.Scrolling.stripModelJson "$sid" | python3 -c '
+    if ! out=$(pzctl strip get "$sid" --field model 2>/dev/null); then
+        echo "(no strip)"
+        return 0
+    fi
+    printf '%s\n' "$out" | python3 -c '
 import json, re, sys
 try:
     log = open(sys.argv[1], errors="replace").read()
@@ -1127,17 +1856,18 @@ for r in (d.get("rules", []) if isinstance(d, dict) else d):
 print(",".join(str(x) for x in sorted(out, key=str)))
 ' "$XDG_CONFIG_HOME/phosphor-works/plasmazones/rules.json"
 }
-# rule_state ID -> "present enabled=B desktop=[values]" for the rule with ID as the daemon's
-# Rules.getAllRules lists it, or "absent"
+# rule_state ID -> "present enabled=B desktop=[values]" for the rule with ID as rules.list
+# reports it, or "absent"
 rule_state() {
-    PZ org.phosphor_works.Placement.Rules.getAllRules | python3 -c '
+    pzctl rules list 2>/dev/null | python3 -c '
 import json, sys
 rid = sys.argv[1]
 try:
     d = json.load(sys.stdin)
 except Exception as e:
     print("unparsable:", e); sys.exit()
-for r in d.get("rules", []):
+rules = d.get("rules", []) if isinstance(d, dict) else d
+for r in rules:
     if r.get("id") == rid:
         vals = []
         def walk(m):
@@ -1229,7 +1959,7 @@ qrectf_centre() {
 # The last session check, here because it needs dpid: every reader of the daemon log assumes the
 # running daemon is the one daemon.sh started.
 # --------------------------------------------------------------------------------------------
-dlogged_wait || stage_fail "the daemon owning org.phosphor_works.Placement is not the one daemon.sh started ($(downer_note)), so daemon.log is not its log"
+dlogged_wait || stage_fail "the daemon owning the placement IPC socket is not the one daemon.sh started ($(downer_note)), so daemon.log is not its log"
 # The daemon this probe starts with, the one the check above validated. finish counts a different
 # owner later as a replacement.
 PZR_DAEMON_PID="$PZR_DLOGGED_PID"

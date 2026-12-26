@@ -47,9 +47,6 @@ on w 'w[i].minimized = true;'
 sleep 2
 echo "w minimized: $(geo w) floating=$(floating "$W")"
 [ "$(floating "$W")" = true ] || stage_fail "w is not minimize-floated"
-MON="$NEST/f1147-monitor.log"
-mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='parkDropped'" \
-    "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='parkReseated'"
 echo "== Virtual-1 disabled"
 emark
 dmark
@@ -69,7 +66,6 @@ echo "  w $(geo w) floating=$(floating "$W")"
 echo "== Virtual-1 enabled; the daemon frozen once it sees A"
 emark
 dmark
-mmark "$MON"
 ksd output.Virtual-1.enable
 # At most 0.25 s: the effect's settle debounce is 500 ms from the output change, and its report must
 # go out after the freeze, or the daemon answers it in time and the Readopt verdict path runs instead.
@@ -89,7 +85,6 @@ sleep 5
 AW=$(geo w)
 echo "  w $AW floating=$(floating "$W") | x $(geo x) | A tiles $(tileorder Virtual-1)"
 settlerows "$WU"
-msgs "$MON" | grep "$WU" | sed 's/org.pz.plain|[^ ]*/<w>/; s/^/    /'
 elog "(Park re-seat for|Park drop for|Evacuee) .*$WU.*" | sed 's/org.pz.plain|[^ "]*/<w>/g; s/^/    /'
 [ "$SAW" -ge 1 ] || stage_fail "the daemon was frozen before it saw A; its late settle may not seat w"
 [ "$FAILED" -ge 1 ] || stage_fail "the settle reply was not lost; the Readopt verdict path ran instead of the arrival re-seat"

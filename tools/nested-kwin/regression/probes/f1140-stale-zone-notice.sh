@@ -30,6 +30,7 @@ RUN="${PZ_F1140_RUN:-a}"
 kwjs_ok
 case "$RUN" in a | d) ;; *) stage_fail "unknown PZ_F1140_RUN '$RUN'" ;; esac
 dpid >/dev/null || stage_fail "no gated nested daemon pid (the freeze the stale id needs is not available)"
+dsend_prepare 1 || stage_fail "could not pre-connect dsend socket ahead of the compositor bridge"
 setting snapAssistEnabled false
 assign Virtual-0 "$COLS3"
 sleep 2
@@ -40,13 +41,13 @@ if [ "$RUN" = d ]; then
     # A zone id's first eight hex digits identify it in COLS3.
     Z1K=$(echo "$Z1" | tr -d '{}' | cut -c1-8)
     Z2K=$(echo "$Z2" | tr -d '{}' | cut -c1-8)
-    RZ1='{"actions":[{"value":"above","type":"setWindowLayer"}],"enabled":true,"id":"{11111111-2222-4333-8444-555555551152}","match":{"all":[{"field":"title","op":"equals","value":"l"},{"field":"zone","op":"contains","value":"'"$Z1K"'"}]},"name":"probe F1152 zone 1","priority":50}'
-    RZ2='{"actions":[{"value":true,"type":"setHideTitleBar"}],"enabled":true,"id":"{11111111-2222-4333-8444-555555551153}","match":{"all":[{"field":"title","op":"equals","value":"l"},{"field":"zone","op":"contains","value":"'"$Z2K"'"}]},"name":"probe F1152 zone 2","priority":50}'
-    echo "addRule zone 1 ($Z1K): $(PZ org.phosphor_works.Placement.Rules.addRule "$RZ1")"
-    echo "addRule zone 2 ($Z2K): $(PZ org.phosphor_works.Placement.Rules.addRule "$RZ2")"
+    RZ1='{"actions":[{"value":"above","type":"setWindowLayer"}],"enabled":true,"match":{"all":[{"field":"title","op":"equals","value":"l"},{"field":"zone","op":"contains","value":"'"$Z1K"'"}]},"name":"probe F1152 zone 1","priority":50}'
+    RZ2='{"actions":[{"value":true,"type":"setHideTitleBar"}],"enabled":true,"match":{"all":[{"field":"title","op":"equals","value":"l"},{"field":"zone","op":"contains","value":"'"$Z2K"'"}]},"name":"probe F1152 zone 2","priority":50}'
+    echo "rule_add zone 1 ($Z1K): $(rule_add "$RZ1")"
+    echo "rule_add zone 2 ($Z2K): $(rule_add "$RZ2")"
 else
-    R1='{"actions":[{"value":true,"type":"setHideTitleBar"}],"enabled":true,"id":"{11111111-2222-4333-8444-555555551140}","match":{"all":[{"field":"title","op":"equals","value":"l"},{"field":"isSnapped","op":"equals","value":true}]},"name":"probe F1140 snapped","priority":50}'
-    echo "addRule: $(PZ org.phosphor_works.Placement.Rules.addRule "$R1")"
+    R1='{"actions":[{"value":true,"type":"setHideTitleBar"}],"enabled":true,"match":{"all":[{"field":"title","op":"equals","value":"l"},{"field":"isSnapped","op":"equals","value":true}]},"name":"probe F1140 snapped","priority":50}'
+    echo "rule_add: $(rule_add "$R1")"
 fi
 sleep 1
 open l
@@ -58,7 +59,7 @@ SU=$(uuid s)
 [ -n "$LU" ] && [ -n "$SU" ] || stage_fail "l or s never mapped"
 L="org.pz.plain|$LU"
 S="org.pz.plain|$SU"
-PZ org.phosphor_works.Placement.Snap.moveWindowToZone "$L" "$Z1" >/dev/null
+pzctl placement moveToZone "$L" "$Z1" >/dev/null
 sleep 2
 GL=$(geo l)
 echo "staged ($RUN): l (...${LU: -8}) $GL zone='$(zoneof "$L")' | s (...${SU: -8}) $(geo s)"
@@ -70,9 +71,6 @@ else
     [ "$KA0" = true ] || stage_fail "l snapped into zone 1 under its own id does not read the zone-1 rule (keepAbove $KA0)"
     [ "$(nbof "$GL")" = false ] || stage_fail "l reads the zone-2 rule before the act ($GL)"
 fi
-MON="$NEST/f1140-monitor.log"
-mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='windowStateChanged'"
-mmark "$MON"
 emark
 dmark
 SPID=$(cpid s) || stage_fail "no test client pid for s"
@@ -80,12 +78,12 @@ activate s
 [ "$(activecap)" = s ] || stage_fail "s did not take focus ($(activecap))"
 echo "== s focused; daemon frozen; calls queued; s closed"
 dstop || stage_fail "the daemon could not be frozen"
-dsend org.phosphor_works.Placement.Snap.moveWindowToZone "string:$S" "string:$Z2"
-sleep 0.5
 if [ "$RUN" = a ]; then
-    dsend org.phosphor_works.Placement.Snap.restoreWindowSize
-    sleep 0.5
+    dsend placement moveToZone "[\"$S\",\"$Z2\",\"\"]" -- placement restoreSize '[]'
+else
+    dsend placement moveToZone "[\"$S\",\"$Z2\",\"\"]"
 fi
+sleep 0.5
 kill "$SPID"
 sleep 1.5
 [ "$(wincount s)" = 0 ] || stage_fail "KWin still lists s with the daemon frozen; its close did not queue behind the calls"
@@ -93,13 +91,13 @@ dcont
 sleep 3
 AL=$(geo l)
 echo "  l $AL"
-dlog "moveWindowToZone: [^ ]*($SU|$LU).*|Bus snap of [^ ]*$SU.*|Cleaned up tracking data for closed window [^ ]*$SU.*" \
+dlog "moveWindowToZone: [^ ]*($SU|$LU).*|SnapEngine::restoreFocusedWindow.*|Bus snap of [^ ]*$SU.*|Cleaned up tracking data for closed window [^ ]*$SU.*" \
     | sed 's/org.pz.plain|[^ ]*/<id>/; s/^/    /'
-NS=$(msgs "$MON" | grep "^windowStateChanged " | grep "$SU" | grep -c " snapped ")
-NU=$(msgs "$MON" | grep "^windowStateChanged " | grep "$SU" | grep -c " unsnapped ")
-echo "  windowStateChanged for s: snapped $NS, unsnapped $NU"
-[ "$NS" -ge 1 ] || stage_fail "the monitor shows no zone notice for s"
-[ "$RUN" = d ] || [ "$NU" -ge 1 ] || stage_fail "the monitor shows no unsnapped notice for s"
+NS=$(dlog "moveWindowToZone: [^ ]*$SU" | wc -l)
+NU=$(dlog "SnapEngine::restoreFocusedWindow" | wc -l)
+echo "  daemon snap/restore for s: snapped $NS, restore $NU"
+[ "$NS" -ge 1 ] || stage_fail "the daemon log shows no zone snap for s"
+[ "$RUN" = d ] || [ "$NU" -ge 1 ] || stage_fail "the daemon log shows no restore for s"
 [ "$(dlog "Bus snap of [^ ]*$SU[^ ]* refused" | wc -l)" = 0 ] || stage_fail "the daemon refused the snap of s (it learned of the close first)"
 check "the daemon's zone for l" "$(zoneof "$L")" = "$Z1"
 if [ "$RUN" = d ]; then

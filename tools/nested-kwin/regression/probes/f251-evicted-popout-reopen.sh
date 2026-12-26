@@ -22,10 +22,9 @@ LOG="$2"
 . "$(dirname "$0")/../lib.sh"
 kwjs_ok
 assign Virtual-0 "autotile:master-stack"
-RID="{25125125-2222-4333-8444-555555525101}"
-RULE='{"actions":[{"type":"excludePlacement"}],"enabled":true,"id":"'"$RID"'","match":{"field":"title","op":"equals","value":"pzr251-excluded"},"name":"probe 251 title","priority":50}'
-[ "$(PZ org.phosphor_works.Placement.Rules.addRule "$RULE")" = true ] || stage_fail "Rules.addRule refused the title rule"
-on_exit "PZ org.phosphor_works.Placement.Rules.removeRule '$RID' >/dev/null"
+RULE='{"actions":[{"type":"excludePlacement"}],"enabled":true,"match":{"field":"title","op":"equals","value":"pzr251-excluded"},"name":"probe 251 title","priority":50}'
+RID=$(rule_add "$RULE") || stage_fail "rules.save refused the title rule"
+on_exit "rule_remove '$RID'"
 sleep 2
 
 open pzr251main 600 500

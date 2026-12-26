@@ -93,6 +93,7 @@ case "$MODE" in
     *) stage_fail "unknown PZ_FOWN_MODE $MODE" ;;
 esac
 CFG="$XDG_CONFIG_HOME/phosphor-works/plasmazones/config.json"
+CFG_REV=$(config_rev)
 CENTER="${PZ_FOWN_CENTER:-}"
 DEST="${PZ_FOWN_DEST:-none}"
 case "$DEST" in none | snap | layout | tile | scroll) ;; *) stage_fail "PZ_FOWN_DEST must be none, snap, layout, tile or scroll" ;; esac
@@ -141,7 +142,7 @@ behavior = data.setdefault("Workspaces", {}).setdefault("Behavior", {})
 behavior["Enabled"] = True
 behavior["MaximizedOwnWorkspace"] = True
 os.makedirs(os.path.dirname(path), exist_ok=True)
-json.dump(data, open(path, "w"), indent=4)
+tmp = path + ".tmp"; json.dump(data, open(tmp, "w"), indent=4); os.replace(tmp, path)
 PYEOF
 SCALE="${PZ_FOWN_SCALE:-1}"
 if [ "$SCALE" != 1 ]; then
@@ -159,7 +160,7 @@ if [ "$SCALE" != 1 ]; then
     echo "Virtual-0 is ${OW} logical px wide at scale $SCALE"
 fi
 dmark
-PZ org.phosphor_works.Placement.Settings.reloadSettings >/dev/null
+wait_config_reload "$CFG_REV" || stage_fail "daemon did not reload config.json"
 sleep 3
 dlog "dynamic workspaces active" | grep -q . || stage_fail "the daemon did not start dynamic workspaces"
 setting snapAssistEnabled false
@@ -194,7 +195,7 @@ placenow() { if [ "${MODE#scroll}" != "$MODE" ]; then striporder Virtual-0; else
 ids
 # A snapping origin: b sits in zone 2 of COLS3, a zone that is not the entry zone of a crossing.
 if [ "${MODE#snap}" != "$MODE" ]; then
-    PZ org.phosphor_works.Placement.Control.snapWindowToZone "org.pzr.fown.b|$(uuid b)" 2 Virtual-0 >/dev/null
+    pzctl placement moveToZone "org.pzr.fown.b|$(uuid b)" 2 Virtual-0 >/dev/null
     sleep 1.5
     B0=$(geo b)
 fi
@@ -219,7 +220,7 @@ fi
 # The daemon must run what PZ_FOWN_DEST asks of the own workspace. A tiling own workspace is the
 # desktop directly after D0, which must already read its mode (1 autotile, 2 scrolling). A
 # snapping one shows only in the settings that make it snap.
-dsetting() { PZ org.phosphor_works.Placement.Settings.getSetting "$1"; }
+dsetting() { getsetting "$1"; }
 case "$DEST" in
     tile | scroll)
         WANTMODE=1
@@ -363,7 +364,7 @@ if [ -n "$Z0" ]; then
     # not keep it (PlasmaZones#143).
     check "b has no zone on its own workspace" "$(zoneof "$BID")" = ""
     # A resnap (a layout edit or a gap change asks for one) must leave the maximized b alone.
-    PZ org.phosphor_works.Placement.Snap.resnapCurrentAssignments "" >/dev/null
+    pzctl placement resnap >/dev/null
     sleep 2
     check "b still maximized after a resnap" "$(maxof "$(geo b)")" = 3
     check "b still covers the output after a resnap" "$(rect "$(geo b)")" = "$(rect "$M")"

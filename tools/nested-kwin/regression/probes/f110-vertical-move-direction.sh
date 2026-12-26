@@ -40,7 +40,7 @@ ids
 P1=$(uuid p1)
 [ -n "$P1" ] || stage_fail "p1 never mapped"
 ID="org.pz.plain|$P1"
-PZ org.phosphor_works.Placement.Snap.moveWindowToZone "$ID" "$BOTTOMZONE" >/dev/null
+pzctl placement moveToZone "$ID" "$BOTTOMZONE" >/dev/null
 sleep 2.5
 [ "$(zoneof "$ID")" = "$BOTTOMZONE" ] || stage_fail "p1 did not snap into the bottom zone ($(geo p1))"
 echo "p1 in the bottom zone: $(geo p1)"

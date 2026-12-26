@@ -10,14 +10,15 @@
 #   is assigned autotile:none; w1 is minimized and unminimized; desktop 1 goes back to COLS3. Then,
 #   with desktop 1 in view, desktop 2 is assigned autotile:none and shown.
 # Asserts: the switch logs one "releaseOptOutZones: 2 window(s) released in place on the tiling
-#   opt-out Virtual-0" line and puts windowStateChanged "unsnapped" on the bus for w1 and w2; their
-#   frames do not move; w1's minimize sends the daemon no float (no setWindowFloatingForScreen line
-#   names w1), because the effect no longer marks it snapped. Back on COLS3, w1 is in zone 1 and w2
-#   in zone 2. Desktop 2's switch announces w3 unsnapped by the time desktop 2 is shown.
+#   opt-out Virtual-0" line and sends the effect "unsnapped" notices for w1 and w2; their frames do
+#   not move; w1's minimize skips floating in the effect ("minimized unmanaged window, skipping
+#   float") and sends the daemon no setWindowFloatingForScreen line, because the effect no longer
+#   marks it snapped. Back on COLS3, w1 is in zone 1 and w2 in zone 2. Desktop 2's switch releases
+#   w3 by the time desktop 2 is shown, and w3's minimize likewise skips floating in the effect.
 # On main (8ca183308): the switch announces nothing (no releaseOptOutZones line, no "unsnapped"
-#   windowStateChanged), so the effect keeps w1 and w2 marked snapped: w1's minimize sends a
-#   minimize float ("setWindowFloatingForScreen: windowId= <w1> floating= true"). The frames and the
-#   resnap back read the same on both builds.
+#   bridge notice), so the effect keeps w1 and w2 marked snapped: w1's minimize sends a minimize
+#   float ("setWindowFloatingForScreen: windowId= <w1> floating= true"). The frames and the resnap
+#   back read the same on both builds.
 set -u
 NEST="$1"
 LOG="$2"
@@ -45,12 +46,12 @@ done
 W1U=${ID[w1]##*|}
 W2U=${ID[w2]##*|}
 W3U=${ID[w3]##*|}
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "${ID[w1]}" 1 Virtual-0 >/dev/null
+pzctl placement moveToZone "${ID[w1]}" 1 Virtual-0 >/dev/null
 sleep 1.5
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "${ID[w2]}" 2 Virtual-0 >/dev/null
+pzctl placement moveToZone "${ID[w2]}" 2 Virtual-0 >/dev/null
 sleep 1.5
 desk 2
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "${ID[w3]}" 1 Virtual-0 >/dev/null
+pzctl placement moveToZone "${ID[w3]}" 1 Virtual-0 >/dev/null
 sleep 1.5
 [ "$(zoneof "${ID[w3]}")" = "$Z1" ] || stage_fail "w3 did not snap into zone 1 on desktop 2"
 desk 1
@@ -59,30 +60,27 @@ desk 1
 G1=$(rect "$(geo w1)")
 G2=$(rect "$(geo w2)")
 echo "staged: w1 $G1 | w2 $G2"
-MON="$NEST/fu-optout2-release-monitor.log"
-mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='windowStateChanged'"
-# unsnapped UUID: windowStateChanged signals since MMARK naming UUID with the "unsnapped" change
-unsnapped() { msgs "$MON" | grep "^windowStateChanged " | grep -F "$1" | grep -c "unsnapped"; }
 echo "== desktop 1 (in view) assigned autotile:none"
 dmark
-mmark "$MON"
 assignd Virtual-0 1 "autotile:none"
 sleep 2
 dlog "releaseOptOutZones: .*" | sed 's/^/    /'
 check "releaseOptOutZones lines for 2 windows on Virtual-0" \
     "$(dlog "releaseOptOutZones: 2 window\(s\) released in place on the tiling opt-out \"?Virtual-0\"?" | wc -l)" -eq 1
-check "windowStateChanged 'unsnapped' for w1" "$(unsnapped "$W1U")" -ge 1
-check "windowStateChanged 'unsnapped' for w2" "$(unsnapped "$W2U")" -ge 1
 check "w1's frame after the switch (released in place)" "$(rect "$(geo w1)")" = "$G1"
 check "w2's frame after the switch (released in place)" "$(rect "$(geo w2)")" = "$G2"
 check "B's mode for desktop 1 (the opt-out still reads as tiling)" "$(modeof Virtual-0 1)" = 1
 echo "== w1 minimized and unminimized on the opt-out"
+emark
 dmark
 on w1 'w[i].minimized = true;'
 sleep 3
 on w1 'w[i].minimized = false;'
 sleep 2
+elog "minimized unmanaged window, skipping float: .*$W1U" | sed 's/^/    /'
 dlog "setWindowFloatingForScreen: .*$W1U.*" | sed 's/^/    /'
+check "effect treats minimized w1 as unmanaged (snapped mark cleared)" \
+    "$(elog "Snap: minimized unmanaged window, skipping float: [^ ]*$W1U" | wc -l)" -ge 1
 check "setWindowFloatingForScreen lines naming w1 (no minimize float sent)" \
     "$(dlog "setWindowFloatingForScreen: .*$W1U" | wc -l)" -eq 0
 check "isWindowFloating w1 after the unminimize" "$(floating "${ID[w1]}")" = false
@@ -93,11 +91,23 @@ echo "  w1 $(wstat w1 "${ID[w1]}") | w2 $(wstat w2 "${ID[w2]}")"
 check "w1 back in zone 1" "$(zoneof "${ID[w1]}")" = "$Z1"
 check "w2 back in zone 2" "$(zoneof "${ID[w2]}")" = "$Z2"
 echo "== desktop 2 (hidden) assigned autotile:none, then shown"
-mmark "$MON"
+dmark
 assignd Virtual-0 2 "autotile:none"
 sleep 2
-note "'unsnapped' signals for w3 while desktop 2 is hidden: $(unsnapped "$W3U")"
+note "releaseOptOutZones lines while desktop 2 is hidden: $(dlog "releaseOptOutZones: .*Virtual-0" | wc -l)"
 desk 2
-sleep 1
-check "windowStateChanged 'unsnapped' for w3 by its desktop's first showing" "$(unsnapped "$W3U")" -ge 1
+sleep 1.5
+dlog "releaseOptOutZones: .*" | sed 's/^/    /'
+check "releaseOptOutZones line for w3 by desktop 2's first showing" \
+    "$(dlog "releaseOptOutZones: 1 window\(s\) released in place on the tiling opt-out \"?Virtual-0\"?" | wc -l)" -eq 1
+emark
+dmark
+on w3 'w[i].minimized = true;'
+sleep 3
+on w3 'w[i].minimized = false;'
+sleep 2
+check "effect treats minimized w3 as unmanaged (snapped mark cleared)" \
+    "$(elog "Snap: minimized unmanaged window, skipping float: [^ ]*$W3U" | wc -l)" -ge 1
+check "setWindowFloatingForScreen lines naming w3 (no minimize float sent)" \
+    "$(dlog "setWindowFloatingForScreen: .*$W3U" | wc -l)" -eq 0
 finish

@@ -32,8 +32,8 @@ S2U=$(uuid s2)
 [ -n "$S1U" ] && [ -n "$S2U" ] || stage_fail "s1 or s2 never mapped"
 S1="org.pz.plain|$S1U"
 S2="org.pz.plain|$S2U"
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "$S1" 1 Virtual-0 >/dev/null
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "$S2" 2 Virtual-0 >/dev/null
+pzctl placement moveToZone "$S1" 1 Virtual-0 >/dev/null
+pzctl placement moveToZone "$S2" 2 Virtual-0 >/dev/null
 sleep 2
 GS1=$(geo s1)
 ZS1=$(zoneof "$S1")
@@ -49,25 +49,28 @@ case "$TB" in 2*) ;; *) stage_fail "desktop 1 does not hold two tiles" ;; esac
 
 echo "== run 1: setWindowFloating(s1, true) with s1's desktop hidden"
 dmark
-PZ org.phosphor_works.Placement.WindowTracking.setWindowFloating "$S1" true >/dev/null
+R1=$(pzctl placement setFloating "$S1" true 2>&1) || true
+echo "  run 1 reply: $R1"
 sleep 2
 check "floating= true sends for s1" "$(floatsends "$S1U" true)" -eq 0
 check "hidden-desktop refusal lines for s1" \
     "$(dlog "setWindowFloating: [^ ]*$S1U[^ ]* is not on the desktop and activity.*refused" | wc -l)" -ge 1
+check "run 1 IPC error is REFUSED" "$R1" '~' "REFUSED"
 check "Virtual-0 tiles in view" "$(tiles Virtual-0)" = "$TB"
 check "s1 floating" "$(floating "$S1")" = false
 desk 2
 check "s1's zone on desktop 2" "$(zoneof "$S1")" = "$ZS1"
 check "s1's frame on desktop 2" "$(rect "$(geo s1)")" = "$(rect "$GS1")"
 
-echo "== run 2: setWindowFloating(s2, true) on a snapping context switched off"
+echo "== run 2: placement.setFloating(s2, true) on a snapping context switched off"
 gsetting snappingDisabledDesktops "<['Virtual-0/2']>" >/dev/null
 sleep 2
 dmark
-PZ org.phosphor_works.Placement.WindowTracking.setWindowFloating "$S2" true >/dev/null
+R2=$(pzctl placement setFloating "$S2" true 2>&1) || true
+echo "  run 2 reply: $R2"
 sleep 2
 echo "  s2 $(geo s2) floating=$(floating "$S2")"
 check "floating= true sends for s2" "$(floatsends "$S2U" true)" -eq 0
-check "disabled-context refusal lines for s2" \
-    "$(dlog "setWindowFloating: [^ ]*$S2U[^ ]* is in a disabled context.*refused" | wc -l)" -ge 1
+check "run 2 IPC error is REFUSED (disabled context)" "$R2" '~' "REFUSED"
+check "s2 stays not floating on disabled context" "$(floating "$S2")" = false
 finish

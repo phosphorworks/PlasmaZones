@@ -65,14 +65,18 @@ rd() {
     RW=${RW%.*}
     RH=${RH%.*}
 }
-# width CAPTION PROPORTION: focus CAPTION and set its column to PROPORTION of the work area
-width() {
+# width_preset CAPTION: focus CAPTION and step to the next wider proportional preset (default
+# presets: 1/3, 0.5, 2/3, 0.75, 1.0), keeping the column proportional across scale changes
+width_preset() {
     activate "$1"
-    PZ org.phosphor_works.Placement.Scrolling.setColumnWidthProportion Virtual-0 "$2" >/dev/null
+    shortcut scroll_cycle_column_width
     sleep 2
 }
-width b 0.5
-width a 0.5
+# Both a and b open at the default 0.5 preset.
+activate b
+sleep 0.5
+activate a
+sleep 1
 E0=$(extent a)
 rd a
 FW0=$RW
@@ -97,7 +101,7 @@ W=$E1
 echo "== a follows its configures again, and its column is set wider than the memory $W"
 printf '0 0\n' > "$CTL"
 sleep 1
-width a 0.75
+width_preset a
 E2=$(extent a)
 echo "strip $(stripx Virtual-0) | a $(geo a)"
 [ -n "$E2" ] && [ "$E2" -ge $((W + 20)) ] || stage_fail "a's 0.75 column ${E2:-none} does not offer more than the memory $W"
@@ -122,7 +126,7 @@ for _ in $(seq 10); do
     sleep 1
     SCR=$(screens)
     read -r OX OY OW OH <<< "$(scr Virtual-0)"
-    DSCALE=$(PZ org.phosphor_works.Placement.Screen.getScreenInfo Virtual-0 | python3 -c 'import json,sys; print(json.load(sys.stdin).get("devicePixelRatio"))' 2>/dev/null)
+    DSCALE=$(screen_scale Virtual-0)
     [ "$OW" = "$WANTW" ] && [ "$OH" = "$WANTH" ] && [ "$DSCALE" = 1.25 ] && break
 done
 echo "Virtual-0 $OX,$OY ${OW}x$OH, daemon scale $DSCALE"

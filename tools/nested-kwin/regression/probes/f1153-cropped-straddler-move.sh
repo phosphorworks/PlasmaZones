@@ -33,11 +33,11 @@ for c in s1 s2; do
 done
 activate s2
 sleep 1
-PZ org.phosphor_works.Placement.Scrolling.setColumnWidthPixels Virtual-0 900 >/dev/null
+set_col_width_px active 900 Virtual-0 || stage_fail "could not widen s2 to 900"
 sleep 1.5
 activate s1
 sleep 1
-PZ org.phosphor_works.Placement.Scrolling.setColumnWidthPixels Virtual-0 1100 >/dev/null
+set_col_width_px active 1100 Virtual-0 || stage_fail "could not widen s1 to 1100"
 sleep 2
 ids
 read -r V0X _ V0W _ <<< "$(scr Virtual-0)"

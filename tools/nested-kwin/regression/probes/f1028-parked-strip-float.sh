@@ -58,8 +58,6 @@ if [ "$RUN" = hidden ]; then
     desk 1
     echo "desktop $(curdesk) shown (desktop 2's strip out of view)"
 fi
-MON="$NEST/f1028-monitor.log"
-mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.Tiling',member='windowsTileRequested'"
 echo "== Virtual-1 disabled"
 dmark
 ksd output.Virtual-1.disable
@@ -67,19 +65,19 @@ sleep 4
 echo "  f $(geo f) | c1 $(geo c1)"
 [ -n "$(dlog "ScrollEngine::parkOutput: .*")" ] || stage_fail "the scroll engine parked nothing for Virtual-1"
 echo "== Virtual-1 enabled again"
-mmark "$MON"
+emark
 ksd output.Virtual-1.enable
 sleep 5
 dlog "ScrollEngine::readoptParked: .*" | sed 's/org.pz.plain|//g; s/^/    /'
 if [ "$RUN" = hidden ]; then
-    check "batches naming f before desktop 2 is shown" "$(msgs "$MON" | grep "^windowsTileRequested" | grep -c "$FU")" -eq 0
+    check "tile requests naming f before desktop 2 is shown" "$(elog "Autotile tile request: [^ ]*$FU" | wc -l)" -eq 0
     desk 2
     sleep 1.5
     echo "  desktop $(curdesk) shown"
 fi
 A=$(geo f)
 echo "  f $A floating=$(floating "$F") | c1 $(geo c1) | c2 $(geo c2)"
-check "windowsTileRequested batches naming f since the return" "$(msgs "$MON" | grep "^windowsTileRequested" | grep -c "$FU")" -eq 0
+check "tile requests naming f since the return" "$(elog "Autotile tile request: [^ ]*$FU" | wc -l)" -eq 0
 check "f floating" "$(floating "$F")" = true
 check "f at its spot S" "$(rect "$A")" = "$(rect "$S")"
 check "the strip" "$(striporder Virtual-1)" = "c1 | c2"

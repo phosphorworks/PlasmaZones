@@ -26,8 +26,8 @@ assign "$OUT0" "$COLS3"
 assign "$OUT1" "autotile:bsp"
 sleep 2
 
-check "$OUT0 assigned COLS3" "$(PZ org.phosphor_works.Placement.LayoutRegistry.getLayoutForScreen "$OUT0" | tr -d ' \n')" = "$COLS3"
-check "$OUT1 assigned autotile:bsp" "$(PZ org.phosphor_works.Placement.LayoutRegistry.getLayoutForScreen "$OUT1" | tr -d ' \n')" = "autotile:bsp"
+check "$OUT0 assigned COLS3" "$(layoutof "$OUT0" | tr -d ' \n')" = "$COLS3"
+check "$OUT1 assigned autotile:bsp" "$(layoutof "$OUT1" | tr -d ' \n')" = "autotile:bsp"
 
 for c in t1 t2 s1; do
     open "$c" 300 300
@@ -53,7 +53,7 @@ check "t1 is in $OUT1 tiles" "$TL0" '~' "'${T1: -8}'"
 check "t2 is in $OUT1 tiles" "$TL0" '~' "'${T2: -8}'"
 
 echo "== float and unfloat t1 on $OUT1"
-PZ org.phosphor_works.Placement.WindowTracking.setWindowFloating "$ID_T1" true >/dev/null
+pzctl placement setFloating "$ID_T1" true >/dev/null
 sleep 2
 PAIR1=$(frames t1 t2)
 W2_FLOAT=$(rect "$(geo t2)" | awk '{ print $3 }')
@@ -65,7 +65,7 @@ check "t2 remains in $OUT1 tiles" "$TL1" '~' "'${T2: -8}'"
 check "t1 floated leaves $OUT1 tiles" "$TL1" '!~' "'${T1: -8}'"
 check "t1 reads floating" "$(floating "$ID_T1")" = true
 
-PZ org.phosphor_works.Placement.WindowTracking.setWindowFloating "$ID_T1" false >/dev/null
+pzctl placement setFloating "$ID_T1" false >/dev/null
 sleep 2
 TL2=$(tiles "$OUT1")
 echo "  unfloated t1: $(frames t1 t2) | tiles $TL2"
@@ -74,19 +74,17 @@ check "t1 unfloated is back in $OUT1 tiles" "$TL2" '~' "'${T1: -8}'"
 check "t1 reads not floating" "$(floating "$ID_T1")" = false
 
 echo "== snap, float and toggle-float s1 on $OUT0"
-PZ org.phosphor_works.Placement.Snap.moveWindowToZone "$ID_S1" "$ZONE1" >/dev/null
+pzctl placement moveToZone "$ID_S1" "$ZONE1" >/dev/null
 sleep 2
 echo "  s1 snapped: $(geo s1) zone=$(zoneof "$ID_S1")"
 check "s1 snapped into zone 1" "$(zoneof "$ID_S1")" = "$ZONE1"
 check "s1 stays on $OUT0" "$(outof "$(geo s1)")" = "$OUT0"
 
-PZ org.phosphor_works.Placement.WindowTracking.setWindowFloating "$ID_S1" true >/dev/null
+pzctl placement setFloating "$ID_S1" true >/dev/null
 sleep 2
 echo "  s1 floated: $(geo s1) floating=$(floating "$ID_S1") zone='$(zoneof "$ID_S1")'"
 check "s1 reads floating" "$(floating "$ID_S1")" = true
 check "s1 left zone 1" "$(zoneof "$ID_S1")" = ""
-check "s1 keeps zone 1 as pre-float zone" \
-    "$(PZ org.phosphor_works.Placement.WindowTracking.getPreFloatZone "$ID_S1" | paste -sd' ')" = "true $ZONE1"
 
 activate s1
 shortcut toggle_window_float

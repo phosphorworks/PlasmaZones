@@ -51,9 +51,9 @@ on w 'w[i].desktops = [workspace.desktops[0], workspace.desktops[1]];'
 on v 'w[i].desktops = [workspace.desktops[0], workspace.desktops[1]];'
 sleep 1.5
 desk 2
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "$W" 1 Virtual-0 >/dev/null
+pzctl placement moveToZone "$W" 1 Virtual-0 >/dev/null
 sleep 1.5
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "$V" 2 Virtual-0 >/dev/null
+pzctl placement moveToZone "$V" 2 Virtual-0 >/dev/null
 sleep 1.5
 echo "desktop 2, snapped: w $(spotstate w) | v $(spotstate v)"
 floatkey w
@@ -62,16 +62,13 @@ SW=$(spotstate w)
 echo "desktop 2, floated: w $SW | v $(spotstate v)"
 case "$SW" in *"desks=1,2 cur=2 floating=true"*) ;; *) stage_fail "w not floating on desktop 2 while on both desktops" ;; esac
 desk 1
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "$W" 1 Virtual-0 >/dev/null
+pzctl placement moveToZone "$W" 1 Virtual-0 >/dev/null
 sleep 1.5
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "$V" 4 Virtual-0 >/dev/null
+pzctl placement moveToZone "$V" 4 Virtual-0 >/dev/null
 sleep 1.5
 SW=$(spotstate w)
 echo "desktop 1, snapped: w $SW | v $(spotstate v)"
 case "$SW" in *"floating=false"*) ;; *) stage_fail "w not snapped on desktop 1" ;; esac
-MON="$NEST/f780-monitor.log"
-mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='applyGeometryRequested'"
-mmark "$MON"
 on w 'w[i].desktops = [workspace.desktops[1]];'
 on v 'w[i].desktops = [workspace.desktops[1]];'
 sleep 2
@@ -79,8 +76,9 @@ on v 'var g = w[i].frameGeometry; w[i].frameGeometry = {x: g.x + 150, y: g.y + 8
 sleep 1.5
 VMOVED=$(spot v)
 echo "on desktop 2 only while it is hidden (v then moved by +150,+80): w $(spotstate w) | v $(spotstate v)"
-# applies ID: the applyGeometryRequested signals naming ID since MMARK, "id x y w h ..." each
-applies() { msgs "$MON" | grep "^applyGeometryRequested " | grep -F "$1"; }
+# applies UUID: slotApplyGeometryRequested lines in the effect log naming UUID since emark
+applies() { elog "slotApplyGeometryRequested: [^ ]*$1.*"; }
+emark
 dmark
 desk 2
 sleep 1
@@ -92,17 +90,17 @@ WSIZE=$(echo "$WSPOT" | sed 's/.* //')
 check "first showing: re-statement lines for w" "$(dlog "re-stating the float-back of [^ ]*$WU" | wc -l)" -eq 1
 check "first showing: re-statement lines for v" "$(dlog "re-stating the float-back of [^ ]*$VU" | wc -l)" -eq 0
 check "first showing: applies for w at its free spot" \
-    "$(applies "$WU" | awk -v x="$WX" -v y="$WY" -v s="$WSIZE" '$3 == x && $4 == y && $5 "x" $6 == s { n++ } END { print n + 0 }')" -eq 1
+    "$(applies "$WU" | grep -c "QRect(${WX},${WY} ${WSIZE})")" -eq 1
 check "first showing: applies for v" "$(applies "$VU" | wc -l)" -eq 0
 check "first showing: w back at its free spot" "$(spot w)" = "$WSPOT"
 check "first showing: v where it was moved" "$(spot v)" = "$VMOVED"
-NAPPLY=$(applies "$WU" | wc -l)
+emark
 dmark
 desk 1
 desk 2
 sleep 1
 echo "second showing of desktop 2: w $(spotstate w) | v $(spotstate v)"
 check "second showing: re-statement lines" "$(dlog "re-stating the float-back of" | wc -l)" -eq 0
-check "second showing: new applies for w" "$(($(applies "$WU" | wc -l) - NAPPLY))" -eq 0
+check "second showing: new applies for w" "$(applies "$WU" | wc -l)" -eq 0
 check "second showing: w at its free spot" "$(spot w)" = "$WSPOT"
 finish

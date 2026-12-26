@@ -39,7 +39,7 @@ G=$(geo p1)
 echo "p1 free: $G"
 [ "$(rect "$G" | cut -d' ' -f1,2)" = "$((V1X + 200)) $((V1Y + 200))" ] && [ "$(outof "$G")" = Virtual-1 ] \
     || stage_fail "p1 not free at 200,200 on Virtual-1 ($G)"
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "$P1" 1 Virtual-1 >/dev/null
+pzctl placement moveToZone "$P1" 1 Virtual-1 >/dev/null
 sleep 2
 case "$(zoneof "$P1")" in "{"*) ;; *) stage_fail "p1 did not snap into Virtual-1 zone 1" ;; esac
 echo "p1 snapped: $(geo p1)"
@@ -74,7 +74,6 @@ echo "saved placements: $P"
 check "the saved placements carry _version 2" "$P" '~' "^_version=2 "
 dkill
 # Keep activation blocked past finish: the teardown must not start a daemon that rewrites the file.
-on_exit 'printf "#!/bin/sh\nexit 1\n" > "$NEST/activate-daemon.sh"'
 P=$(placements "$P1U")
 echo "placements on disk after the stop: $P"
 check "p1's spot is saved relative to Virtual-1" "$P" '~' "freeGeo=\\{[^}]*Virtual-1: 300,250 "

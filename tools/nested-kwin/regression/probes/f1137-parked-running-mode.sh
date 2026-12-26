@@ -36,7 +36,7 @@ if [ "$RUN" = snap ]; then
     sleep 1
     setting autotileEnabled false
     sleep 1
-    echo "autotileEnabled reads $(PZ org.phosphor_works.Placement.Settings.getSetting autotileEnabled)"
+    echo "autotileEnabled reads $(getsetting autotileEnabled)"
     assignd Virtual-1 2 "autotile:bsp"
 else
     assignd Virtual-1 1 "autotile:bsp"
@@ -54,7 +54,7 @@ if [ "$RUN" = snap ]; then
     WU=$(uuid w)
     [ -n "$WU" ] || stage_fail "w never mapped"
     W="org.pz.plain|$WU"
-    PZ org.phosphor_works.Placement.Control.snapWindowToZone "$W" 1 Virtual-1 >/dev/null
+    pzctl placement moveToZone "$W" 1 Virtual-1 >/dev/null
     sleep 2
     Z=$(zoneof "$W")
     echo "staged: w (...${WU: -8}) $(geo w) zone=$Z floating=$(floating "$W")"
@@ -76,8 +76,6 @@ else
 fi
 desk 1
 echo "desktop $(curdesk) shown"
-MON="$NEST/f1137-monitor.log"
-mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.Tiling',member='windowsTileRequested'"
 echo "== Virtual-1 disabled"
 dmark
 ksd output.Virtual-1.disable
@@ -107,11 +105,11 @@ else
     check "AutotileEngine::readoptParked re-seat lines for t1" "$(reseated Autotile "$T1U")" -eq 0
     check "AutotileEngine::readoptParked re-seat lines for t2" "$(reseated Autotile "$T2U")" -eq 0
     echo "== desktop 2 shown"
-    mmark "$MON"
+    emark
     desk 2
     sleep 2.5
     echo "  desktop $(curdesk): t1 $(geo t1) | t2 $(geo t2) | A mode on desktop 2 (raw) $(modeof Virtual-1 2)"
-    check "windowsTileRequested batches naming t1 since the switch" "$(named "$MON" windowsTileRequested "$T1U")" -eq 0
-    check "windowsTileRequested batches naming t2 since the switch" "$(named "$MON" windowsTileRequested "$T2U")" -eq 0
+    check "tile requests naming t1 since the switch" "$(elog "Autotile tile request: [^ ]*$T1U" | wc -l)" -eq 0
+    check "tile requests naming t2 since the switch" "$(elog "Autotile tile request: [^ ]*$T2U" | wc -l)" -eq 0
 fi
 finish

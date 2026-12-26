@@ -51,7 +51,7 @@ run_mode() {
             press
             sleep 1.5
         fi
-        PZ org.phosphor_works.Placement.Snap.moveWindowToZone "$P1" \
+        pzctl placement moveToZone "$P1" \
             "{2bb43b1d-3506-40b7-8f2b-e0fe59c0e90e}" >/dev/null
         sleep 1.5
         case "$(zoneof "$P1")" in "{"*) ;; *) stage_fail "p1 did not snap into zone 1 ($(zoneof "$P1"))" ;; esac

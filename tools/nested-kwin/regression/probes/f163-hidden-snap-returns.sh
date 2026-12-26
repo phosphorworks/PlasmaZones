@@ -71,12 +71,20 @@ sleep 2
 # zonerect ZONE: the zone's rect on Virtual-1 now, as "x y w h", or nothing when the daemon
 # gives none
 zonerect() {
-    local out
-    out=$(qdbus6 --literal org.phosphor_works.Placement /org/phosphor_works/Placement \
-        org.phosphor_works.Placement.WindowTracking.getZoneGeometryForScreen "$1" Virtual-1 2>&1)
-    case "$out" in *"(iiii)"*) ;; *) return ;; esac
-    out=$(printf '%s' "$out" | sed 's/.*(iiii)//' | grep -o '[0-9-]\+' | head -4 | tr '\n' ' ' | sed 's/ $//')
-    [ "$out" = "0 0 0 0" ] || printf '%s' "$out"
+    pzctl placement zones Virtual-1 2>/dev/null | python3 -c '
+import json, sys
+zid = sys.argv[1]
+try:
+    zones = json.load(sys.stdin)
+except Exception:
+    sys.exit()
+for z in zones:
+    if z.get("id") == zid:
+        g = z.get("geometry", {})
+        if g.get("width", 0) > 0 and g.get("height", 0) > 0:
+            print("%s %s %s %s" % (g.get("x", 0), g.get("y", 0), g.get("width", 0), g.get("height", 0)))
+        sys.exit()
+' "$1"
 }
 # zonepos ZONE: the top-left corner of the zone's rect, as "x y". The test client can stop a few
 # pixels short of the zone's size, so the probe compares positions.
@@ -93,7 +101,7 @@ placed() {
 # snapped CAPTION ZONE: place CAPTION and snap it into ZONE of Virtual-1
 snapped() {
     placed "$1"
-    PZ org.phosphor_works.Placement.Control.snapWindowToZone "org.pz.plain|$(uuid "$1")" "$2" Virtual-1 >/dev/null
+    pzctl placement moveToZone "org.pz.plain|$(uuid "$1")" "$2" Virtual-1 >/dev/null
     sleep 2
 }
 FIRST=s1
