@@ -834,9 +834,10 @@ private Q_SLOTS:
     }
 
     /**
-     * The canvas veil opacity is clamped to 0–1 by the schema, on the write
-     * and on the read. The setter writes first and compares after, so a
-     * repeated out-of-range write that clamps to the stored value is silent.
+     * The schema clamps the canvas veil opacity to 0–1 on the write. The
+     * setter writes first and compares after, so a repeated out-of-range write
+     * that clamps to the stored value is silent. A read keeps the default in
+     * place of a value that is out of range in the file.
      */
     void testEditorBackgroundOpacity_clamped()
     {
@@ -855,14 +856,14 @@ private Q_SLOTS:
             QCOMPARE(spy.count(), 2);
         }
 
-        // Read side: a hand-edited out-of-range value reads back clamped.
+        // Read side: a hand-edited out-of-range value is a mistake, so the default stays.
         {
             auto backend = PlasmaZones::createDefaultConfigBackend();
             backend->group(ConfigDefaults::editorBackgroundGroup())->writeDouble(ConfigDefaults::opacityKey(), 3.0);
             QVERIFY(backend->sync());
         }
         Settings reader;
-        QCOMPARE(reader.editorBackgroundOpacity(), ConfigDefaults::editorBackgroundOpacityMax());
+        QCOMPARE(reader.editorBackgroundOpacity(), ConfigDefaults::editorBackgroundOpacity());
     }
 
     /**

@@ -37,6 +37,7 @@
 #include <PhosphorSnapEngine/INavigationStateProvider.h>
 #include <PhosphorSnapEngine/SnapEngine.h>
 #include <PhosphorSnapEngine/SnapState.h>
+#include <PhosphorWorkspaces/VirtualDesktopManager.h>
 #include <PhosphorZones/AssignmentEntry.h>
 #include <PhosphorZones/Layout.h>
 #include <PhosphorZones/LayoutRegistry.h>
@@ -138,11 +139,7 @@ private Q_SLOTS:
         m_layoutManager = TestHelpers::makeLayoutRegistry(QStringLiteral("phosphor-works/layouts"));
         m_settings = new StubSettings(nullptr);
         m_zoneDetector = new StubZoneDetector(nullptr);
-        m_service = new PhosphorPlacement::WindowTrackingService(m_layoutManager, nullptr, nullptr);
-        m_engine = new SnapEngine(m_layoutManager, m_service, m_zoneDetector, nullptr, nullptr);
-        m_engine->setEngineSettings(m_settings);
-        m_service->setSnapEngine(m_engine);
-        installFullResolver();
+        makeEngine(nullptr);
 
         m_testLayout = createTestLayout(3, m_layoutManager);
         m_layoutManager->addLayout(m_testLayout);
@@ -561,10 +558,11 @@ private Q_SLOTS:
         m_service->placementStore().record(rec);
 
         // The screen shows desktop 1; the window is restored onto desktop 2.
-        // The context gate is asked about the desktop being restored ONTO.
-        int gatedDesktop = 0;
-        m_engine->setShouldRestorePredicate([&gatedDesktop](const QString&, int desktop) {
-            gatedDesktop = desktop;
+        // The context gate is asked about the desktop being restored ONTO,
+        // and about the other desktop that gets its zone back.
+        QSet<int> gatedDesktops;
+        m_engine->setShouldRestorePredicate([&gatedDesktops](const QString&, int desktop) {
+            gatedDesktops.insert(desktop);
             return true;
         });
         const auto clearGate = qScopeGuard([this] {
@@ -575,7 +573,7 @@ private Q_SLOTS:
         QVERIFY(result.shouldSnap);
         QCOMPARE(result.zoneIds, QStringList{m_zoneIds[1]});
         QCOMPARE(result.virtualDesktop, 2);
-        QCOMPARE(gatedDesktop, 2);
+        QCOMPARE(gatedDesktops, (QSet<int>{2, 3}));
         // Desktop 3's zone came back into desktop 3's store, under a
         // membership, so the restore desktop's commit lands in its own.
         // Desktop 1, which the window left, is neither seeded nor kept.
@@ -602,21 +600,31 @@ private Q_SLOTS:
     // restore desktop must snap there.
     void restoreDecidesSnappedOrFloatedPerDesktop()
     {
+        // The engine must know which desktop shows, as in the daemon. Without
+        // that, the window counts as one that is out of view.
+        PhosphorWorkspaces::VirtualDesktopManager desktops{nullptr};
+        useDesktopManager(&desktops);
+        const auto dropManager = qScopeGuard([this] {
+            useDesktopManager(nullptr);
+        });
+        const auto show = [&](int desktop) {
+            desktops.updateScreenDesktop(kScreen, desktop);
+            m_engine->setCurrentDesktopForScreen(kScreen, desktop);
+        };
+        show(1);
         snapOn(1, kWindow, m_zoneIds[0]);
-        m_engine->setCurrentDesktopForScreen(kScreen, 2);
+        show(2);
         m_engine->reconcileDesktopMemberships(kScreen, spanOf(sticky()));
-        m_engine->setCurrentDesktopForScreen(kScreen, 1);
+        show(1);
         auto captured = m_engine->capturePlacement(kWindow);
         QVERIFY(captured.has_value());
         QCOMPARE(captured->slotFor(WindowPlacement::snapEngineId()).state, WindowPlacement::stateSnapped());
         m_service->placementStore().record(*captured);
         m_engine->forgetWindow(kWindow);
 
-        // On desktops 2 and 1, with 2 first: this fixture has no desktop
-        // manager, so the restore desktop is the span's first.
-        installRegistryFor({2, 1});
+        installRegistryFor({1, 2});
 
-        m_engine->setCurrentDesktopForScreen(kScreen, 2);
+        show(2);
         PhosphorEngine::SnapResult result = m_engine->resolveWindowRestore(kWindow, kScreen, false);
         QVERIFY2(!result.shouldSnap, "desktop 2 was unsnapped at capture time");
         QVERIFY(m_engine->isFloating(kWindow));
@@ -624,7 +632,7 @@ private Q_SLOTS:
         QVERIFY(zonesOn(2, kWindow).isEmpty());
         // No pre-float zone on desktop 2: the flat zoneIds are desktop 1's,
         // and Meta+F on desktop 2 must not unfloat into them.
-        m_engine->setCurrentDesktopForScreen(kScreen, 2);
+        show(2);
         QVERIFY(static_cast<SnapState*>(m_engine->stateForScreen(kScreen))->preFloatZones(kWindow).isEmpty());
 
         // The other leg: floating on desktop 1 at capture, so no zone there (the
@@ -1747,6 +1755,27 @@ private:
         slot.zonesByDesktop.insert(2, {m_zoneIds[1]});
         rec.engines.insert(WindowPlacement::snapEngineId(), slot);
         return rec;
+    }
+
+    /// Makes the engine and its tracking with @p desktops, which can be null.
+    void makeEngine(PhosphorWorkspaces::VirtualDesktopManager* desktops)
+    {
+        m_service = new PhosphorPlacement::WindowTrackingService(m_layoutManager, nullptr, desktops);
+        m_engine = new SnapEngine(m_layoutManager, m_service, m_zoneDetector, desktops, nullptr);
+        m_engine->setEngineSettings(m_settings);
+        m_service->setSnapEngine(m_engine);
+        installFullResolver();
+    }
+
+    /// Makes the engine and its tracking anew with @p desktops, which must live until the next call.
+    void useDesktopManager(PhosphorWorkspaces::VirtualDesktopManager* desktops)
+    {
+        m_engine->setWindowRegistry(nullptr);
+        m_service->setSnapState(nullptr);
+        m_service->setSnapEngine(nullptr);
+        delete m_engine;
+        delete m_service;
+        makeEngine(desktops);
     }
 
     /// A registry that knows kWindow on @p desktops (the first is its
