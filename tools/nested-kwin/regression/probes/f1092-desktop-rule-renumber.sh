@@ -19,11 +19,12 @@ newdesk 1 D2
 newdesk 2 D3
 echo "desktops: $(curdesk)"
 case "$(curdesk)" in *"of 3") ;; *) stage_fail "the session does not have three desktops" ;; esac
-R1="{11111111-2222-4333-8444-55555f109201}"
-R2="{11111111-2222-4333-8444-55555f109202}"
-on_exit 'PZ org.phosphor_works.Placement.Rules.removeRule "$R1" >/dev/null; PZ org.phosphor_works.Placement.Rules.removeRule "$R2" >/dev/null'
-rule() { echo '{"actions":[{"value":true,"type":"float"}],"enabled":true,"id":"'"$1"'","match":{"all":[{"field":"virtualDesktop","op":"equals","value":3}]},"name":"'"$2"'","priority":50}'; }
-echo "addRule R1: $(PZ org.phosphor_works.Placement.Rules.addRule "$(rule "$R1" "probe F1092 desktop 3")")"
+R1=""
+R2=""
+on_exit '[ -n "$R1" ] && rule_remove "$R1" 2>/dev/null; [ -n "$R2" ] && rule_remove "$R2" 2>/dev/null'
+rule() { echo '{"actions":[{"value":true,"type":"float"}],"enabled":true,"match":{"all":[{"field":"virtualDesktop","op":"equals","value":3}]},"name":"'"$1"'","priority":50}'; }
+R1=$(rule_add "$(rule "probe F1092 desktop 3")") || stage_fail "rules.save refused R1"
+echo "addRule R1: $R1"
 sleep 1
 [ "$(rule_state "$R1")" = "present enabled=True desktop=[3]" ] || stage_fail "R1 is not in the store as added ($(rule_state "$R1"))"
 echo "== run 1: desktop 3 removed"
@@ -35,7 +36,8 @@ echo "== run 2: a third desktop again, R2 naming 3, desktop 2 removed"
 newdesk 2 D3b
 sleep 1
 echo "  desktops: $(curdesk)"
-echo "  addRule R2: $(PZ org.phosphor_works.Placement.Rules.addRule "$(rule "$R2" "probe F1092 desktop 3 shift")")"
+R2=$(rule_add "$(rule "probe F1092 desktop 3 shift")") || stage_fail "rules.save refused R2"
+echo "  addRule R2: $R2"
 sleep 1
 [ "$(rule_state "$R2")" = "present enabled=True desktop=[3]" ] || stage_fail "R2 is not in the store as added ($(rule_state "$R2"))"
 js 'workspace.removeDesktop(workspace.desktops[1]);'

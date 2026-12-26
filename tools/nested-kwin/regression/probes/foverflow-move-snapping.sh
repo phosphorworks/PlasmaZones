@@ -46,8 +46,8 @@ ids
 Z1=$(uuid z1)
 Z2=$(uuid z2)
 [ -n "$Z1" ] && [ -n "$Z2" ] || stage_fail "z1 or z2 never mapped"
-PZ org.phosphor_works.Placement.Snap.moveWindowToZone "org.pz.noauto|$Z1" "$ZONE1" >/dev/null
-PZ org.phosphor_works.Placement.Snap.moveWindowToZone "org.pz.noauto|$Z2" "$ZONE2" >/dev/null
+pzctl placement moveToZone "org.pz.noauto|$Z1" "$ZONE1" >/dev/null
+pzctl placement moveToZone "org.pz.noauto|$Z2" "$ZONE2" >/dev/null
 sleep 2
 [ "$(zoneof "org.pz.noauto|$Z1")" = "$ZONE1" ] && [ "$(zoneof "org.pz.noauto|$Z2")" = "$ZONE2" ] \
     || stage_fail "z1 and z2 did not snap into $OUT0 zones"

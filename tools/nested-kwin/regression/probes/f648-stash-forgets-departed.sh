@@ -44,7 +44,7 @@ scrollmode() {
 widen() {
     activate "$1"
     sleep 0.4
-    PZ org.phosphor_works.Placement.Scrolling.setColumnWidthProportion Virtual-0 0.8 >/dev/null
+    set_col_width_prop active 0.8 Virtual-0 || stage_fail "could not widen $1"
     sleep 1.5
 }
 setdesks() {

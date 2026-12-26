@@ -34,12 +34,12 @@ U3=$(uuid c3)
 
 activate c1
 sleep 1
-PZ org.phosphor_works.Placement.Scrolling.linkColumn "org.pz.plain|$U1" 1 >/dev/null
+pzctl strip link "org.pz.plain|$U1" 1 >/dev/null
 sleep 1.5
 
 read_links() {
     local model
-    model=$(PZ org.phosphor_works.Placement.Scrolling.stripModelJson "Virtual-0")
+    model=$(pzctl strip get "Virtual-0" --field model)
     python3 - "$model" "$U1" "$U2" "$U3" <<'PY'
 import json, sys
 m = json.loads(sys.argv[1])

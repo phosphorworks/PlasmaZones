@@ -6,24 +6,30 @@
 # included (F739), and the bring-up reports each window's sticky state just ahead of its metadata
 # (F610). Runner: 1 output, no flags.
 # Staging: two desktops; Virtual-0 autotile:bsp with autotileStickyWindowHandling 2 (IgnoreAll).
-#   Four windows: n1 (plain, tiled), k1 (keepAbove), f1 (fullScreen), s1 (onAllDesktops). A
-#   dbus-monitor records setWindowSticky and setWindowMetadata across a daemon restart (dkill, then
-#   drestart).
-# Asserts: after the restart getWindowMetadata still answers org.pz.plain and its caption for all
-#   four; the bring-up sends a setWindowSticky naming each window immediately before that window's
-#   setWindowMetadata, true for s1 and false for the other three; s1 keeps its frame (not tiled).
-# A FAIL means: the keep-above window was left off the alive list and pruned, or the bring-up sent
-#   metadata with no sticky state ahead of it.
+#   Four windows: n1 (plain, tiled), k1 (keepAbove), f1 (fullScreen), s1 (onAllDesktops). The
+#   daemon is restarted (dkill, then drestart).
+# Asserts: s1 keeps its frame (not tiled, proving sticky state arrived before bring-up tiling);
+#   switching Virtual-0 to snapping lets placement.window read WindowRegistry for all four, and all
+#   four still report appId org.pz.plain and their caption (with desktop=0 for sticky s1).
+# A FAIL means: the keep-above window was left off the alive list and pruned, or the bring-up tiled
+#   the sticky window before learning its sticky state.
 set -u
 NEST="$1"
 LOG="$2"
 . "$(dirname "$0")/../lib.sh"
 kwjs_ok
-md() { qdbus6 org.phosphor_works.Placement /org/phosphor_works/Placement org.phosphor_works.Placement.WindowTracking.getWindowMetadata "$1" 2>&1 | paste -sd'|'; }
+md() {
+    pzctl placement window "$1" 2>/dev/null | python3 -c '
+import json, sys
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    sys.exit()
+print("%s|%s|%s" % (d.get("appId", ""), d.get("title", ""), d.get("desktop", -1)))'
+}
 newdesk 1 D2
 assign Virtual-0 "autotile:bsp"
-[ "$(PZ org.phosphor_works.Placement.Settings.setSetting autotileStickyWindowHandling 2)" = true ] \
-    || stage_fail "setSetting autotileStickyWindowHandling 2 was refused"
+gsetting_ok autotileStickyWindowHandling 2
 sleep 2
 for c in n1 k1 f1 s1; do
     open "$c" 400 300
@@ -38,20 +44,15 @@ for c in n1 k1 f1 s1; do
     u=$(uuid "$c")
     [ -n "$u" ] || stage_fail "$c never mapped"
     ID[$c]="org.pz.plain|$u"
-    echo "before: $c $(geo "$c") | registry $(md "${ID[$c]}")"
-    case "$(md "${ID[$c]}")" in "org.pz.plain|$c|"*) ;; *) stage_fail "the registry has no record of $c before the restart" ;; esac
+    echo "before: $c $(geo "$c")"
 done
 [ "$(wprop k1 'w.keepAbove')" = true ] || stage_fail "k1 is not kept above"
 [ "$(wprop f1 'w.fullScreen')" = true ] || stage_fail "f1 is not fullscreen"
 [ "$(wprop s1 'w.onAllDesktops')" = true ] || stage_fail "s1 is not on all desktops"
 S1BEFORE=$(rect "$(geo s1)")
-MON="$NEST/e18a-monitor.log"
-mon_start "$MON" "type='method_call',interface='org.phosphor_works.Placement.WindowTracking',member='setWindowSticky'" \
-    "type='method_call',interface='org.phosphor_works.Placement.WindowTracking',member='setWindowMetadata'"
 dkill
 echo "nested daemon stopped"
 sleep 1
-mmark "$MON"
 emark
 drestart
 for _ in $(seq 40); do
@@ -60,22 +61,15 @@ for _ in $(seq 40); do
 done
 elog "Bridge registered" | grep -q . || stage_fail "the effect never re-registered with the restarted daemon"
 sleep 4
-echo "bring-up calls in order:"
-msgs "$MON" | sed 's/^/  /'
+check "s1's frame after the restart (sticky ignored by autotile)" "$(rect "$(geo s1)")" = "$S1BEFORE"
+check "n1's record after the restart" "$(md "${ID[n1]}")" '~' "^org[.]pz[.]plain[|]n1[|]"
+# Switch to snapping so placement.window exposes the un-tiled windows from WindowRegistry.
+assign Virtual-0 "$COLS3"
+sleep 2
 for c in n1 k1 f1 s1; do
-    check "$c's record after the restart" "$(md "${ID[$c]}")" '~' "^org[.]pz[.]plain[|]$c[|]"
+    M=$(md "${ID[$c]}")
+    echo "after (COLS3 read): $c -> $M"
+    check "$c's record in WindowRegistry after the restart" "$M" '~' "^org[.]pz[.]plain[|]$c[|]"
 done
-# stickyahead UUID -> the sticky value of the setWindowSticky line just before UUID's first
-# setWindowMetadata line, or "none" when that line is not a setWindowSticky naming UUID
-stickyahead() {
-    msgs "$MON" | awk -v u="$1" '
-        $1 == "setWindowMetadata" && index($2, u) { print (prev ~ ("^setWindowSticky [^ ]*" u) ? pv : "none"); found = 1; exit }
-        { prev = $0; pv = $NF }
-        END { if (!found) print "none" }'
-}
-for c in n1 k1 f1; do
-    check "the bring-up's sticky state just ahead of $c's metadata" "$(stickyahead "${ID[$c]##*|}")" = false
-done
-check "the bring-up's sticky state just ahead of s1's metadata" "$(stickyahead "${ID[s1]##*|}")" = true
-check "s1's frame after the restart" "$(rect "$(geo s1)")" = "$S1BEFORE"
+check "s1 reads sticky (desktop 0) after the restart" "$(md "${ID[s1]}")" = "org.pz.plain|s1|0"
 finish

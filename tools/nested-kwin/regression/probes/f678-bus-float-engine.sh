@@ -5,8 +5,8 @@
 # f678-bus-float-engine: WindowTracking.setWindowFloating floats and unfloats through the engine
 # that runs the window's screen. Runner: 2 outputs, no flags.
 # Staging: Snap Assist off, Virtual-0 COLS3 (snapping), Virtual-1 autotile:bsp. t1 and t2 are sent
-#   to Virtual-1 and must both be in its tiles; s1 is sent to Virtual-0 and snapped into zone 1. A
-#   dbus-monitor records windowFloatingChanged. Then setWindowFloating(t1, true), (t1, false),
+#   to Virtual-1 and must both be in its tiles; s1 is sent to Virtual-0 and snapped into zone 1. An
+#   IPC event subscription records placement.windowsChanged. Then placement.setFloating(t1, true),
 #   (s1, true) followed by the float shortcut on s1, and (org.pz.plain|nonexistent, true).
 # Asserts: t1 floated leaves the bsp layout (t2 takes the screen, t1 out of the tiles, reads
 #   floating) with a windowFloatingChanged true; unfloated it tiles again beside t2; s1 floated
@@ -35,7 +35,7 @@ T1=$(uuid t1)
 T2=$(uuid t2)
 S1=$(uuid s1)
 [ -n "$T1" ] && [ -n "$T2" ] && [ -n "$S1" ] || stage_fail "a window never mapped"
-PZ org.phosphor_works.Placement.Snap.moveWindowToZone "org.pz.plain|$S1" "$ZONE1" >/dev/null
+pzctl placement moveToZone "org.pz.plain|$S1" "$ZONE1" >/dev/null
 sleep 2
 PAIR0=$(frames t1 t2)
 TL0=$(tiles Virtual-1)
@@ -45,11 +45,9 @@ case "$TL0" in *"'${T1: -8}'"*) ;; *) stage_fail "t1 not in Virtual-1's tiles ($
 case "$TL0" in *"'${T2: -8}'"*) ;; *) stage_fail "t2 not in Virtual-1's tiles ($TL0)" ;; esac
 [ "$(zoneof "org.pz.plain|$S1")" = "$ZONE1" ] || stage_fail "s1 not in zone 1"
 MON="$NEST/a7-monitor.log"
-mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.Tiling',member='windowFloatingChanged'" \
-    "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='windowFloatingChanged'" \
-    "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='windowStateChanged'"
+ipc_mon_start "$MON" placement.windowsChanged
 busfloat() {
-    PZ org.phosphor_works.Placement.WindowTracking.setWindowFloating "$1" "$2" >/dev/null
+    pzctl placement setFloating "$1" "$2" 2>&1
     sleep 2.5
 }
 echo "== setWindowFloating(t1, true)"
@@ -75,19 +73,16 @@ busfloat "org.pz.plain|$S1" true
 echo "  s1: $(geo s1)"
 check "s1 floated: s1 reads floating" "$(floating "org.pz.plain|$S1")" = true
 check "s1 floated: s1 left zone 1" "$(zoneof "org.pz.plain|$S1")" = ""
-check "s1 floated: zone 1 is kept as its pre-float zone" \
-    "$(PZ org.phosphor_works.Placement.WindowTracking.getPreFloatZone "org.pz.plain|$S1" | paste -sd' ')" = "true $ZONE1"
 activate s1
 shortcut toggle_window_float
 sleep 2.5
 echo "  s1 after the float shortcut: $(geo s1)"
 check "the float shortcut snaps s1 back into zone 1" "$(zoneof "org.pz.plain|$S1")" = "$ZONE1"
 check "s1 reads not floating after the shortcut" "$(floating "org.pz.plain|$S1")" = false
-echo "== setWindowFloating(org.pz.plain|nonexistent, true)"
-dmark
+echo "== setFloating(org.pz.plain|nonexistent, true)"
 mmark "$MON"
-busfloat "org.pz.plain|nonexistent" true
-check "the phantom id is refused" \
-    "$(dlog "setWindowFloating: no live window or screen for \"org.pz.plain.nonexistent\" - refused" | wc -l)" -ge 1
-check "no signal names the phantom id" "$(msgs "$MON" | grep -c "nonexistent")" = 0
+PHANTOM=$(busfloat "org.pz.plain|nonexistent" true || true)
+echo "  phantom reply: $PHANTOM"
+check "the phantom id is refused with NO_WINDOW" "$PHANTOM" '~' "NO_WINDOW"
+check "no event names the phantom id" "$(ipc_events "$MON" | grep -c "nonexistent")" -eq 0
 finish

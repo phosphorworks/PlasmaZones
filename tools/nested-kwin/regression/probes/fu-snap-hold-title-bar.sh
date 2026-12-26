@@ -39,10 +39,10 @@ zone)
 always) M='' ;;
 *) stage_fail "RULE must be snapped, zone or always (it is '${RULE:-}')" ;;
 esac
-R='{"actions":[{"value":true,"type":"setHideTitleBar"}],"enabled":true,"id":"{11111111-2222-4333-8444-5555555500c2}","match":{"all":[{"field":"title","op":"equals","value":"h1"}'"$M"']},"name":"probe snap hold title bar","priority":50}'
-ADD=$(PZ org.phosphor_works.Placement.Rules.addRule "$R")
+R='{"actions":[{"value":true,"type":"setHideTitleBar"}],"enabled":true,"match":{"all":[{"field":"title","op":"equals","value":"h1"}'"$M"']},"name":"probe snap hold title bar","priority":50}'
+ADD=$(rule_add "$R") || stage_fail "the rule was not added"
 echo "addRule: $ADD"
-[ "$ADD" = true ] || stage_fail "the rule was not added ($ADD)"
+[ -n "$ADD" ] || stage_fail "the rule was not added ($ADD)"
 sleep 1
 W=500
 H=420
@@ -75,13 +75,13 @@ echo "h1 free, resized by KWin: $F"
 emark
 dmark
 activate h1 0.5
-PZ org.phosphor_works.Placement.Snap.snapToZoneByNumber 1 Virtual-0 > /dev/null
+pzctl placement moveToZone active 1 Virtual-0 > /dev/null
 sleep 2
 case "$(zoneof "$ID")" in "{"*) ;; *) stage_fail "h1 did not snap into zone 1 ($(zoneof "$ID"))" ;; esac
 if [ "$RULE" = zone ]; then
     echo "h1 in zone 1: $(geo h1)"
     activate h1 0.5
-    PZ org.phosphor_works.Placement.Snap.snapToZoneByNumber 2 Virtual-0 > /dev/null
+    pzctl placement moveToZone active 2 Virtual-0 > /dev/null
     sleep 2
     [ "$(zoneof "$ID")" = "$(zoneid "$COLS3" 2)" ] || stage_fail "h1 did not move to zone 2 ($(zoneof "$ID"))"
 fi
@@ -103,7 +103,7 @@ check "the free size the daemon recorded" \
     "$(dlog "Window [^ ]*$U[^ ]* resized itself in its zone: free size now" | tail -1 | grep -oE "[0-9]+ x [0-9]+$" | tr -d ' ')" = "$EXPECT"
 
 echo "== h1 floats"
-PZ org.phosphor_works.Placement.Snap.toggleFloatForWindow "$ID" "Virtual-0" > /dev/null
+pzctl placement toggleFloating "$ID" > /dev/null
 sleep 2
 G=$(geo h1)
 echo "  h1 $G"

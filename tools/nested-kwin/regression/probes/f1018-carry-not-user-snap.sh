@@ -9,7 +9,7 @@
 #   shortcuts, so the last-used zone is zone 2.
 #   (a) Desktop 2 shown, p1 moved onto it (KWin's Move to Desktop: the carry lands it in zone 1).
 #   (b) p3 user-snapped into zone 3, then snap_to_zone_1 on p1, the zone it already holds.
-# Asserts: after (a) WindowTracking.getLastUsedZoneId is still zone 2 and p1 holds zone 1 on
+# Asserts: after (a) session.json's LastUsedZoneId is still zone 2 and p1 holds zone 1 on
 #   desktop 2; after (b) it is zone 1.
 # A FAIL means (a): the carry was committed as a user snap and moved the last-used zone.
 set -u
@@ -29,7 +29,19 @@ Z2=$(zoneid "$COLS3" 2)
 Z3=$(zoneid "$COLS3" 3)
 [ -n "$Z1" ] && [ -n "$Z2" ] && [ -n "$Z3" ] || stage_fail "COLS3's zone ids could not be read"
 name() { case "$1" in "$Z1") echo "zone1" ;; "$Z2") echo "zone2" ;; "$Z3") echo "zone3" ;; "") echo "none" ;; *) echo "$1" ;; esac; }
-last() { name "$(PZ org.phosphor_works.Placement.WindowTracking.getLastUsedZoneId)"; }
+SESSION="$XDG_CONFIG_HOME/phosphor-works/plasmazones/session.json"
+last() {
+    local z
+    z=$(python3 -c '
+import json, sys
+try:
+    d = json.load(open(sys.argv[1]))
+    print(d.get("WindowTracking", {}).get("LastUsedZoneId", ""))
+except OSError:
+    pass
+' "$SESSION" 2>/dev/null)
+    name "$z"
+}
 open p1
 activate p1
 shortcut snap_to_zone_1

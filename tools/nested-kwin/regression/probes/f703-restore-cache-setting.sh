@@ -10,7 +10,7 @@
 #   false, the settings saved and the daemon restarted (the effect fetches the cache at
 #   daemon-ready), then pa is reopened.
 # Asserts: the effect logs "Cached 0 pending restore geometries" after the restart,
-#   getPendingRestoreGeometries answers {}, and pa opens off the zone 1 rect with no zone.
+#   and pa opens off the zone 1 rect with no zone.
 # A FAIL means: the cache kept the records, so pa was moved onto its old zone rect with no zone
 #   behind it although the restore itself said no.
 set -u
@@ -29,41 +29,41 @@ wid() {
     ids
     echo "org.pz.$1|$(uuid "$1")"
 }
-pending() { PZ org.phosphor_works.Placement.WindowTracking.getPendingRestoreGeometries | tr -d '\n '; }
 close() {
     on "$1" "w[i].closeWindow();"
     sleep 1.5
 }
 for c in pa qa ra sa; do openapp "$c" "org.pz.$c" 300 300; done
 for c in pa ra; do
-    PZ org.phosphor_works.Placement.Snap.moveWindowToZone "$(wid "$c")" "$Z1" >/dev/null
+    pzctl placement moveToZone "$(wid "$c")" "$Z1" >/dev/null
     sleep 1.5
 done
 for c in qa sa; do
-    PZ org.phosphor_works.Placement.Snap.moveWindowToZone "$(wid "$c")" "$Z3" >/dev/null
+    pzctl placement moveToZone "$(wid "$c")" "$Z3" >/dev/null
     sleep 1.5
 done
 Z1RECT=$(rect "$(geo pa)")
 echo "zone 1 rect (pa snapped): $Z1RECT | zone 3 rect (qa snapped): $(rect "$(geo qa)")"
 case "$(zoneof "$(wid pa)")" in "{"*) ;; *) stage_fail "pa did not snap into zone 1" ;; esac
+emark
 for c in pa qa ra sa; do close "$c"; done
-P=$(pending)
-echo "cache with all four closed: $(echo "$P" | cut -c1-200)"
-for c in pa qa ra sa; do
-    case "$P" in *"\"org.pz.$c\""*) ;; *) stage_fail "no closed record for org.pz.$c before the restart" ;; esac
-done
+sleep 1.5
+CACHED=$(elog "Cached [0-9]* pending restore geometries" | tail -1)
+echo "effect restore cache with all four closed: ${CACHED:-none} | placements: $(placements)"
+case "$CACHED" in
+"Cached 4 pending restore geometries") ;;
+*) stage_fail "expected 4 cached pending restore geometries before restart (got '${CACHED:-none}')" ;;
+esac
 
 setting restoreWindowsToZonesOnLogin false
-PZ org.phosphor_works.Placement.Settings.saveSettings >/dev/null
 sleep 1
 emark
 drestart
 sleep 7
-[ "$(PZ org.phosphor_works.Placement.Settings.getSetting restoreWindowsToZonesOnLogin)" = false ] \
+[ "$(getsetting restoreWindowsToZonesOnLogin)" = false ] \
     || stage_fail "restoreWindowsToZonesOnLogin did not read back false after the restart"
 check "the effect's restore cache after the restart" \
     "$(elog "Cached [0-9]* pending restore geometries" | tail -1)" = "Cached 0 pending restore geometries"
-check "getPendingRestoreGeometries after the restart" "$(pending)" = "{}"
 openapp pa org.pz.pa 300 300
 PA=$(wid pa)
 G=$(geo pa)

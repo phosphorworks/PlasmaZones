@@ -16,11 +16,11 @@ set -u
 NEST="$1"
 LOG="$2"
 . "$(dirname "$0")/../lib.sh"
-layout_of() { PZ org.phosphor_works.Placement.LayoutRegistry.getLayoutForScreen Virtual-0 | tr -d ' \n'; }
+layout_of() { layoutof Virtual-0 | tr -d ' \n'; }
 assign Virtual-0 "$COLS3"
 sleep 1.5
 [ "$(layout_of)" = "$COLS3" ] || stage_fail "Virtual-0 is not on COLS3 ($(layout_of))"
-echo "current activity: '$(PZ org.phosphor_works.Placement.LayoutRegistry.getCurrentActivity | tr -d ' \n')'"
+echo "current activity: '$(pzctl desktops activities --field current 2>/dev/null | tr -d ' \n')'"
 
 echo "== Remember"
 shortcut toggle_autotile

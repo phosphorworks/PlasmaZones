@@ -2,14 +2,14 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# fu-dbusctx-drop-proxy-owner: a drop proxy is retired when the process that registered it leaves
-# the bus. Runner: 1 output, flag F.
+# fu-dbusctx-drop-proxy-owner: a drop proxy is retired when the process that registered it closes
+# its placement IPC connection. Runner: 1 output, flag F.
 # Staging: Snap Assist off, Virtual-0 COLS3, p open. clients/dropproxy_owner.py registers a proxy
 #   on Virtual-0 whose one cell covers 400,200 200x200 (inside COLS3's zone 2) and maps it to zone
-#   1, then holds its bus connection. p is Alt-dragged to 500,300 and dropped: the proxy sends it
-#   into zone 1. The owner process is killed, then p is Alt-dragged to 500,300 again.
-# Asserts: the daemon logs "drop proxy owner <name> went away; retired the proxy on Virtual-0" for
-#   the owner's bus name; the second drop lands p in zone 2, the real zone under the pointer.
+#   1, then holds its socket connection. p is Alt-dragged to 500,300 and dropped: the proxy sends
+#   it into zone 1. The owner process is killed, then p is Alt-dragged to 500,300 again.
+# Asserts: the daemon logs "drop proxy owner "ipc:<N>" went away; retired the proxy on "Virtual-0"";
+#   the second drop lands p in zone 2, the real zone under the pointer.
 # On main (8ca183308): the proxy is registered unowned (the adaptor read no caller), so no line is
 #   logged and the second drop still snaps p into zone 1, until the daemon restarts.
 set -u
@@ -30,7 +30,7 @@ PU=$(uuid p)
 P="org.pz.plain|$PU"
 PROXY='{"rect":[400,200,200,200],"cells":[{"id":"'"$Z1"'","rect":[400,200,200,200]}]}'
 OUTF="$NEST/fu-dropproxy-owner.out"
-python3 "$PZR_CLIENTS/dropproxy_owner.py" Virtual-0 "$PROXY" > "$OUTF" 2>&1 < /dev/null &
+python3 "$PZR_CLIENTS/dropproxy_owner.py" --socket "$PZR_SOCK" Virtual-0 "$PROXY" > "$OUTF" 2>&1 < /dev/null &
 OPID=$!
 on_exit "kill $OPID 2>/dev/null"
 OWNER=""
@@ -55,7 +55,7 @@ done
 sleep 1.5
 dlog "drop proxy owner.*" | sed 's/^/    /'
 check "the daemon retired the owner's proxy on Virtual-0" \
-    "$(dlog "drop proxy owner \"?$OWNER\"? went away; retired the proxy on \"?Virtual-0\"?" | wc -l)" -eq 1
+    "$(dlog "drop proxy owner \"?ipc:[0-9]+\"? went away; retired the proxy on \"?Virtual-0\"?" | wc -l)" -eq 1
 echo "== drop 2, the owner gone"
 altdrag p 500 300
 echo "  p $(geo p) zone=$(zoneof "$P")"

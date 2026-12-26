@@ -25,7 +25,7 @@ ids
 XU=$(uuid x)
 [ -n "$XU" ] || stage_fail "x never mapped"
 X="org.pz.snapmax|$XU"
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "$X" 1 Virtual-0 >/dev/null
+pzctl placement moveToZone "$X" 1 Virtual-0 >/dev/null
 sleep 2
 Z=$(geo x)
 ZONE=$(zoneof "$X")

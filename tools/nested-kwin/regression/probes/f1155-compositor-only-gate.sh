@@ -2,18 +2,18 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# f1155-compositor-only-gate: the daemon's compositor-only D-Bus methods admit the registered KWin
-# effect and refuse any other caller (#1155). Runner: 1 output, no flags.
+# f1155-compositor-only-gate: the daemon's compositor-only IPC bridge admits the registered KWin
+# effect and refuses any other caller (#1155). Runner: 1 output, no flags.
 # Staging: Virtual-0 scrolling with two Wayland tiles s1 and s2, both columns of the strip. The
 #   daemon is restarted, and the effect registers again and replays its state.
-# Asserts: across the session and the restart neither daemon's log holds a refusal of a compositor
-#   report, and the compositor log holds no refusal answered to the effect, so the real bridge is
+# Asserts: across the session and the restart both daemons accept the compositor bridge, and
+#   neither daemon's log nor the compositor log holds a bridge refusal, so the real bridge is
 #   always admitted. The restarted daemon still knows s1's metadata and its strip is the one from
-#   before the restart. A call from this shell (another bus peer) to Scrolling.reportCommittedSize,
-#   WindowTracking.pruneStaleWindows and Tiling.windowClosed is answered with AccessDenied, and the
-#   strip is still the same.
-# A FAIL means: the gate refused the effect (a report sent before registerBridge, or a bridge name
-#   that does not match), or it let a stranger's call through.
+#   before the restart. A call from this shell (another IPC peer) to Scrolling.reportCommittedSize,
+#   WindowTracking.pruneStaleWindows and Tiling.windowClosed is answered with ACCESS_DENIED, and
+#   the strip is still the same.
+# A FAIL means: the gate refused the effect (a report sent before bridge registration, or a bridge
+#   handshake failure), or it let a stranger's call through.
 set -u
 NEST="$1"
 LOG="$2"
@@ -35,25 +35,29 @@ echo "Virtual-0's strip: $STRIP"
 echo "== restart the daemon"
 drestart
 sleep 4
-# The daemon logs a refusal as '"MEMBER" refused for ":1.N"'. drestart moved the first daemon's log
-# to daemon.log.earlier, and the effect logs a failed call by the error's message.
-check "refusals of a compositor report in both daemons' logs" \
-    "$(cat "$NEST/daemon.log.earlier" "$NEST/daemon.log" 2>/dev/null | grep -cE 'refused for "?:[0-9]')" -eq 0
-check "refusals answered to the effect in the compositor log" \
-    "$(elog "reserved for the registered compositor bridge" | wc -l)" -eq 0
-check "s1's metadata after the restart" "$(PZ org.phosphor_works.Placement.WindowTracking.getWindowMetadata "$S1")" '~' "org.pz.plain"
+# Both daemons must have registered the compositor bridge, and neither daemon's log nor the
+# compositor log may hold a bridge refusal before the stranger calls below. drestart moved the
+# first daemon's log to daemon.log.earlier.
+REFUSAL_RE="only the compositor can (call the target 'bridge'|be the bridge)|this connection is not the bridge|the placement host refuses this compositor|ACCESS_DENIED|NOT_COMPOSITOR"
+check "compositor bridge handshakes across both daemons" \
+    "$(cat "$NEST/daemon.log.earlier" "$NEST/daemon.log" 2>/dev/null | grep -cE 'the compositor is .* with version [0-9]+ of the bridge')" -ge 2
+check "bridge refusals in both daemons' logs" \
+    "$(cat "$NEST/daemon.log.earlier" "$NEST/daemon.log" 2>/dev/null | grep -cE "$REFUSAL_RE")" -eq 0
+check "bridge refusals in the compositor log" \
+    "$(elog "$REFUSAL_RE" | wc -l)" -eq 0
+check "s1's metadata after the restart" "$(pzctl placement window "$S1" --field appId 2>/dev/null)" '~' "org.pz.plain"
 check "Virtual-0's strip after the restart" "$(striporder Virtual-0)" = "$STRIP"
 
-echo "== calls from this shell"
-r=$(PZ org.phosphor_works.Placement.Scrolling.reportCommittedSize "org.pz.plain|$S1" 400 300 3000 300)
+echo "== bridge calls from this shell (non-compositor)"
+r=$(pzctl bridge call "Scrolling" reportCommittedSize "[\"org.pz.plain|$S1\",400,300,3000,300]" 2>&1) || true
 echo "  reportCommittedSize: $r"
-check "reportCommittedSize from a stranger" "$r" '~' "AccessDenied"
-r=$(PZ org.phosphor_works.Placement.WindowTracking.pruneStaleWindows "x")
+check "reportCommittedSize from a stranger" "$r" '~' "ACCESS_DENIED"
+r=$(pzctl bridge call "WindowTracking" pruneStaleWindows '["x"]' 2>&1) || true
 echo "  pruneStaleWindows: $r"
-check "pruneStaleWindows from a stranger" "$r" '~' "AccessDenied"
-r=$(PZ org.phosphor_works.Placement.Tiling.windowClosed "org.pz.plain|$S2")
+check "pruneStaleWindows from a stranger" "$r" '~' "ACCESS_DENIED"
+r=$(pzctl bridge call "Tiling" windowClosed "[\"org.pz.plain|$S2\"]" 2>&1) || true
 echo "  windowClosed: $r"
-check "Tiling.windowClosed from a stranger" "$r" '~' "AccessDenied"
+check "Tiling.windowClosed from a stranger" "$r" '~' "ACCESS_DENIED"
 sleep 1
 check "Virtual-0's strip after the stranger's calls" "$(striporder Virtual-0)" = "$STRIP"
 finish

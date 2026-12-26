@@ -26,7 +26,7 @@ ids
 P1U=$(uuid p1)
 [ -n "$P1U" ] || stage_fail "p1 never mapped"
 P1="org.pz.plain|$P1U"
-PZ org.phosphor_works.Placement.Snap.moveWindowToZone "$P1" "$ZONE2" >/dev/null
+pzctl placement moveToZone "$P1" "$ZONE2" >/dev/null
 sleep 2
 [ "$(zoneof "$P1")" = "$ZONE2" ] || stage_fail "p1 did not snap into Columns (2) zone 2"
 activate p1

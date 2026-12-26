@@ -73,7 +73,7 @@ assert_kept() {
     check "$1: the mode of desktop 2 (1 is autotile)" "$(modeof Virtual-0 2)" = 1
     desk 2
     sleep 2
-    PZ org.phosphor_works.Placement.Tiling.retile Virtual-0 >/dev/null
+    pzctl placement retile "$2" >/dev/null
     sleep 2
     check "$1: the order on desktop 2" "$(tileorder "$2")" = "$ORDER"
     check "$1: the master size on desktop 2" "$(size "$(geo "$MASTER")")" = "$WIDTH"

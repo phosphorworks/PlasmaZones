@@ -59,8 +59,6 @@ else
 fi
 desk 1
 echo "desktop $(curdesk) shown"
-MON="$NEST/f1102-monitor.log"
-mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.Tiling',member='windowsTileRequested'"
 echo "== Virtual-1 disabled"
 dmark
 ksd output.Virtual-1.disable
@@ -75,7 +73,6 @@ sleep 1.5
 [ "$(modeof "$AID" 2)" = 0 ] || stage_fail "A desktop 2 does not read snapping after the assignment ($(modeof "$AID" 2))"
 echo "== Virtual-1 enabled again, desktop 1 in view"
 dmark
-mmark "$MON"
 ksd output.Virtual-1.enable
 sleep 6
 echo "  outputs: $(screens)"
@@ -88,11 +85,11 @@ check "${ENG}Engine re-seated lines for c2" "$(reseated "$ENG" "$C2U")" -eq 0
 check "c1's return row verdict" "$(verdictof "$C1U")" != 1
 check "c2's return row verdict" "$(verdictof "$C2U")" != 1
 echo "== desktop 2 shown (it snaps now)"
-mmark "$MON"
+emark
 desk 2
 sleep 2.5
 echo "  desktop $(curdesk): c1 $(geo c1) | c2 $(geo c2)"
-note "windowsTileRequested batches naming c1, c2 since the switch: $(named "$MON" windowsTileRequested "$C1U") $(named "$MON" windowsTileRequested "$C2U")"
+note "tile requests naming c1, c2 since the switch: $(elog "Autotile tile request: [^ ]*$C1U" | wc -l) $(elog "Autotile tile request: [^ ]*$C2U" | wc -l)"
 note "zones: c1 '$(zoneof "org.pz.plain|$C1U")' c2 '$(zoneof "org.pz.plain|$C2U")'"
 if [ "$RUN" = scroll ]; then
     echo "== A desktop 2 put back to scrolling, in view"

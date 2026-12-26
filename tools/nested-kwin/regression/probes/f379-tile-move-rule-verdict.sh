@@ -23,9 +23,9 @@ for s in Virtual-0 Virtual-1; do
 done
 sleep 2
 R='{"actions":[{"value":true,"type":"setHideTitleBar"}],"enabled":true,"id":"{11111111-2222-4333-8444-555555555581}","match":{"all":[{"field":"title","op":"equals","value":"w"},{"field":"screenId","op":"equals","value":"Virtual-1"}]},"name":"probe F379","priority":50}'
-ADD=$(PZ org.phosphor_works.Placement.Rules.addRule "$R")
+ADD=$(rule_add "$R") || stage_fail "the rule was not added"
 echo "addRule: $ADD"
-[ "$ADD" = true ] || stage_fail "the rule was not added ($ADD)"
+[ -n "$ADD" ] || stage_fail "the rule was not added ($ADD)"
 sleep 1
 open w
 sendto w Virtual-0 || stage_fail "w is not on Virtual-0 ($(geo w))"

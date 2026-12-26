@@ -47,10 +47,6 @@ PX=$((${GX%.*} + ${GW%.*} / 2))
 PY=$((${GY%.*} + ${GH%.*} / 2))
 DX=$((BX + BW - 200))
 DY=$((BY + BH / 2))
-MON="$NEST/f1129-monitor.log"
-mon_start "$MON" "type='method_call',interface='org.phosphor_works.Placement.WindowTracking',member='windowCrossedScreens'" \
-    "type='method_call',interface='org.phosphor_works.Placement.WindowTracking',member='windowScreenChanged'"
-mmark "$MON"
 dmark
 emark
 echo "== drag of w from $PX,$PY across C to $DX,$DY on B, held"
@@ -68,7 +64,7 @@ echo "  w while held: $H"
 settlerows "$WU"
 V=$(verdictof "$WU")
 echo "== daemon frozen, button released (the endDrag reply cannot come)"
-mmark "$MON"
+dmark
 dstop || stage_fail "the daemon could not be frozen"
 wait "$FIPID"
 sleep 2
@@ -78,10 +74,10 @@ echo "  w dropped: $(geo w)"
 [ "$V" = 2 ] || stage_fail "w's settle row is not verdict 2 (${V:-no row})"
 [ "$(outof "$H")" = Virtual-1 ] || stage_fail "KWin did not move w to C (Virtual-1) at the removal ($H)"
 [ "$(elog "endDrag timed out" | wc -l)" -ge 1 ] || stage_fail "no endDrag timeout; the drop was answered"
-msgs "$MON" | grep "$WU" | sed 's/org.pz.plain|[^ ]*/<w>/; s/^/    /'
+dlog "(windowCrossedScreens|windowScreenChanged): .*$WU.*" | sed 's/org.pz.plain|[^ ]*/<w>/; s/^/    /'
 check "windowCrossedScreens naming w with Virtual-0 since the release" \
-    "$(msgs "$MON" | grep "^windowCrossedScreens " | grep "$WU" | grep -c "Virtual-0")" -ge 1
+    "$(dlog "windowCrossedScreens: .*$WU.*Virtual-0" | wc -l)" -ge 1
 check "windowCrossedScreens naming w with Virtual-2 since the release" \
-    "$(msgs "$MON" | grep "^windowCrossedScreens " | grep "$WU" | grep -c "Virtual-2")" -eq 0
+    "$(dlog "windowCrossedScreens: .*$WU.*Virtual-2" | wc -l)" -eq 0
 note "A tiles after the daemon resumed: $(tiles Virtual-0) | x $(geo x)"
 finish

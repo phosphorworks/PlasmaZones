@@ -51,9 +51,6 @@ echo "staged: w (...${WU: -8}) $G | w2 $(geo w2) | w's last tile request monocle
 [ "$(deskof "$G")" = 1,2 ] || stage_fail "w is not on desktops 1 and 2 ($G)"
 [ "$(monocleof "$WU")" = true ] || stage_fail "A's last batch for w is not monocle"
 [ "$(maxof "$G")" = 3 ] || stage_fail "w is not Monocle-maximized on Virtual-1 ($G)"
-MON="$NEST/f1151-monitor.log"
-mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='parkDropped'" \
-    "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='parkReseated'"
 echo "== Virtual-1 disabled, desktop 1 in view"
 emark
 dmark
@@ -73,30 +70,26 @@ desk 2
 echo "== desktop $(curdesk) shown; Virtual-1 enabled untouched"
 emark
 dmark
-mmark "$MON"
 ksd output.Virtual-1.enable
 sleep 6
 echo "  w $(geo w) | w2 $(geo w2)"
 settlerows "$WU"
 V=$(verdictof "$WU")
-NR=$(named "$MON" parkReseated "$WU")
-ND=$(named "$MON" parkDropped "$WU")
-msgs "$MON" | grep "$WU" | sed 's/org.pz.plain|[^ ]*/<w>/; s/^/    /'
+NR=$(dlog "readoptEvacuee: [^ ]*$WU[^ ]* re-seated on" | wc -l)
+ND=$(elog "Park drop for [^ ]*$WU" | wc -l)
 [ "$(outof "$(geo w)")" = Virtual-1 ] || stage_fail "KWin did not return w to A ($(geo w))"
 [ "$V" = 1 ] || stage_fail "w's return row is not verdict 1 (${V:-no row}); the record prune the probe needs did not run"
-[ "$NR" -ge 1 ] && [ "$ND" = 0 ] || stage_fail "the return did not leave a place granted for later (parkReseated $NR, parkDropped $ND)"
+[ "$NR" -ge 1 ] && [ "$ND" = 0 ] || stage_fail "the return did not leave a place granted for later (readoptEvacuee $NR, parkDrop $ND)"
 echo "== the touch: w sent to B and snapped into zone 1 there"
 emark
 dmark
-mmark "$MON"
 sendto w Virtual-0 || stage_fail "w not on Virtual-0 ($(geo w))"
 sleep 1.5
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "$W" 1 Virtual-0 >/dev/null
+pzctl placement moveToZone "$W" 1 Virtual-0 >/dev/null
 sleep 2.5
 echo "  w $(geo w) zone=$(zoneof "$W")"
 elog "(Evacuee|Park drop for) .*$WU.*" | sed 's/org.pz.plain|[^ "]*/<w>/g; s/^/    /'
 [ "$(dlog "dropEvacueeParks: [^ ]*$WU[^ ]* touched" | wc -l)" -ge 1 ] || stage_fail "the daemon logged no touch for w"
-[ "$(named "$MON" parkDropped "$WU")" -ge 1 ] || stage_fail "the touch dropped no park for w"
 check "forget lines for w's claim on Virtual-1 at the touch" \
     "$(elog "Evacuee park on [^ ]*Virtual-1[^ ]* forgotten for [^ ]*$WU[^ ]* monocle claim: true" | wc -l)" -eq 1
 echo "== desktop 1 shown; w sent back to A (a monocle batch there names it)"

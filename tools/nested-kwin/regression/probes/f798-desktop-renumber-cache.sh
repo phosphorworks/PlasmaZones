@@ -23,7 +23,7 @@ js 'workspace.currentDesktop = workspace.desktops[2];'
 sleep 1.5
 [ "$(curdesk)" = "3 of 4" ] || stage_fail "desktop 3 of 4 is not in view ($(curdesk))"
 MON="$NEST/f798-monitor.log"
-mon_start "$MON" "type='method_call',interface='org.phosphor_works.Placement.WindowTracking',member='screenDesktopChanged'"
+ipc_mon_start "$MON" desktops.changed
 FIRST=$(deskid 1)
 [ -n "$FIRST" ] || stage_fail "no id for desktop 1"
 echo "removing desktop 1 ($FIRST)"
@@ -37,9 +37,8 @@ sleep 1.5
 echo "after the switch right: $(curdesk)"
 [ "$(curdesk)" = "3 of 3" ] || stage_fail "the switch did not show desktop 3 ($(curdesk))"
 sleep 1
-echo "screenDesktopChanged sends since the switch:"
-msgs "$MON" | grep "^screenDesktopChanged " | sed 's/^/    /'
-check "screenDesktopChanged sends naming desktop 3 after the switch" \
-    "$(msgs "$MON" | awk '$1 == "screenDesktopChanged" && $NF == 3' | wc -l)" -ge 1
-check "the daemon's current desktop" "$(PZ org.phosphor_works.Placement.LayoutRegistry.getCurrentVirtualDesktop | head -1)" = 3
+echo "desktops.changed events since the switch:"
+ipc_events "$MON" | sed 's/^/    /'
+check "desktops.changed events after the switch" "$(ipc_events "$MON" | grep -c '"changed"')" -ge 1
+check "the daemon's current desktop" "$(cur_daemon_desk)" = 3
 finish

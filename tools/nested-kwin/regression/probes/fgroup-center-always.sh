@@ -7,7 +7,7 @@
 # Runner: 1 output, flags S.
 # Staging: Virtual-0 scrolling, scrollingCenterFocusedColumn 1 (Always), column width 0.30.
 #   Three windows c1, c2, c3 open in separate columns. c1 is focused and linked with its next
-#   neighbor c2 via org.phosphor_works.Placement.Scrolling.linkColumn.
+#   neighbor c2 via strip.link.
 # Asserts: stripModelJson reports the same positive link id for c1 and c2, and 0 for c3. The
 #   combined bounding box of c1 and c2 is centered on Virtual-0.
 # A FAIL means: the linked group did not center as one unit or stripModelJson dropped the link id.
@@ -37,11 +37,11 @@ U3=$(uuid c3)
 
 activate c1
 sleep 1
-LINKED=$(PZ org.phosphor_works.Placement.Scrolling.linkColumn "org.pz.plain|$U1" 1)
+LINKED=$(pzctl strip link "org.pz.plain|$U1" 1)
 echo "linkColumn returned: $LINKED"
 sleep 1.5
 
-MODEL=$(PZ org.phosphor_works.Placement.Scrolling.stripModelJson "Virtual-0")
+MODEL=$(pzctl strip get "Virtual-0" --field model)
 echo "stripModelJson: $MODEL"
 read -r L1 L2 L3 <<< "$(python3 - "$MODEL" "$U1" "$U2" "$U3" <<'PY'
 import json, sys

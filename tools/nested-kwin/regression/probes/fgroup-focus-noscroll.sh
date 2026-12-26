@@ -35,10 +35,10 @@ U2=$(uuid c2)
 
 activate c1
 sleep 1
-PZ org.phosphor_works.Placement.Scrolling.linkColumn "org.pz.plain|$U1" 1 >/dev/null
+pzctl strip link "org.pz.plain|$U1" 1 >/dev/null
 sleep 1.5
 
-MODEL1=$(PZ org.phosphor_works.Placement.Scrolling.stripModelJson "Virtual-0")
+MODEL1=$(pzctl strip get "Virtual-0" --field model)
 read -r L1 L2 OFF1 <<< "$(python3 - "$MODEL1" "$U1" "$U2" <<'PY'
 import json, sys
 m = json.loads(sys.argv[1])
@@ -69,7 +69,7 @@ sleep 1.5
 
 [ "$(activecap)" = "c2" ] || stage_fail "focus did not move to c2 ($(activecap))"
 OFF2=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("viewOffsetPx", -99999))' \
-    "$(PZ org.phosphor_works.Placement.Scrolling.stripModelJson "Virtual-0")")
+    "$(pzctl strip get "Virtual-0" --field model)")
 [ "$OFF2" != -99999 ] || stage_fail "invalid viewOffsetPx after focus switch ($OFF2)"
 G1B=$(geo c1)
 G2B=$(geo c2)

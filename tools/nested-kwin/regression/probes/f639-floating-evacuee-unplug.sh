@@ -37,8 +37,8 @@ P2U=$(uuid p2)
 [ -n "$P1U" ] && [ -n "$P2U" ] || stage_fail "p1 or p2 never mapped"
 P1="org.pz.plain|$P1U"
 P2="org.pz.plain|$P2U"
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "$P2" 3 Virtual-1 >/dev/null
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "$P1" 1 Virtual-1 >/dev/null
+pzctl placement moveToZone "$P2" 3 Virtual-1 >/dev/null
+pzctl placement moveToZone "$P1" 1 Virtual-1 >/dev/null
 sleep 1.5
 echo "p1 snapped in Virtual-1 zone 1: $(wstat p1 "$P1")"
 activate p1
@@ -77,14 +77,12 @@ for try in $(seq 1 "$TRIES"); do
         case "$(wstat p1 "$P1")" in *"@Virtual-1 floating=true"*) ;; *) break ;; esac
     fi
 done
-MON="$NEST/f639-monitor.log"
-mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='navigationFeedback'"
-mmark "$MON"
+dmark
 activate p1
 shortcut toggle_window_float
 sleep 2
-FB=$(msgs "$MON" | grep "^navigationFeedback " | head -1)
-echo "float shortcut on p1 on Virtual-0, feedback: $FB | p1 $(wstat p1 "$P1")"
-[ -n "$FB" ] || stage_fail "the float shortcut sent no navigationFeedback"
+FB=$(dlog "showNavigationOsd called:.*" | head -1)
+echo "float shortcut on p1 on Virtual-0, feedback: ${FB:-none} | p1 $(wstat p1 "$P1")"
+[ -n "$FB" ] || stage_fail "the float shortcut logged no showNavigationOsd feedback"
 check "the float shortcut's feedback on Virtual-0" "$FB" '!~' "not_managed"
 finish

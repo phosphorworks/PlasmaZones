@@ -5,7 +5,7 @@
 # f1057-vmax-split-move: a vertically maximized window counts on the half of a split monitor it is
 # on. Runner: 1 output, flag F (the keyboard move).
 # Staging: Virtual-0 split left/right into Virtual-0/vs:0 and Virtual-0/vs:1, both COLS3, Snap
-#   Assist off. A dbus-monitor records the effect's windowScreenChanged, activeWindowScreenChanged
+#   Assist off. The daemon log records the effect's windowScreenChanged, activeWindowScreenChanged
 #   and windowCrossedScreens calls.
 #   Run 1: p1 in the left half, setMaximize(true, false), its frame moved right by half the output
 #   with y and height kept (KWin keeps MaximizeVertical).
@@ -26,14 +26,11 @@ read -r OX OY OW OH <<< "$(scr Virtual-0)"
 SPLITX=$((OX + OW / 2))
 setting snapAssistEnabled false
 SPLIT='{"screens":[{"index":0,"displayName":"L","region":{"x":0,"y":0,"width":0.5,"height":1}},{"index":1,"displayName":"R","region":{"x":0.5,"y":0,"width":0.5,"height":1}}]}'
-PZ org.phosphor_works.Placement.Screen.setVirtualScreenConfig Virtual-0 "$SPLIT" >/dev/null
+set_virtual_screens Virtual-0 "$SPLIT" >/dev/null
 sleep 2
 assign Virtual-0/vs:0 "$COLS3"
 assign Virtual-0/vs:1 "$COLS3"
 sleep 1.5
-MON="$NEST/f1057-monitor.log"
-mon_start "$MON" "type='method_call',member='windowScreenChanged'" "type='method_call',member='activeWindowScreenChanged'" \
-    "type='method_call',member='windowCrossedScreens'"
 # stage CAPTION: open, place in the left half, vertical maximize; sets STAGED to its uuid
 stage() {
     open "$1"
@@ -56,7 +53,8 @@ verdicts() {
     g=$(geo "$1")
     echo "  $1 after the move: $g (split at $SPLITX)"
     [ "$(maxof "$g")" = 1 ] || stage_fail "$1 is no longer vertically maximized after the move ($g)"
-    check "$1: calls naming it with Virtual-0/vs:1 since the move" "$(msgs "$MON" | grep "$2" | grep -c "Virtual-0/vs:1")" -ge 1
+    check "$1: daemon screen-crossing logs naming it with Virtual-0/vs:1 since the move" \
+        "$(dlog "(windowScreenChanged|activeWindowScreenChanged|windowCrossedScreens): .*$2.*Virtual-0/vs:1" | wc -l)" -ge 1
     check "$1: getWindowState screenId" "$(wscreen "org.pz.plain|$2")" = "Virtual-0/vs:1"
     activate "$1"
     shortcut snap_to_zone_1
@@ -71,7 +69,7 @@ echo "== run 1: scripted x-only move of a vertically maximized p1"
 stage p1
 P1U="$STAGED"
 [ "$(wscreen "org.pz.plain|$P1U")" = "Virtual-0/vs:0" ] || stage_fail "p1 does not start on Virtual-0/vs:0"
-mmark "$MON"
+dmark
 read -r X Y _ _ <<< "$(geo p1)"
 moveto p1 $((${X%.*} + OW / 2)) "${Y%.*}"
 sleep 2
@@ -84,7 +82,7 @@ activate p2
 js 'workspace.slotWindowMove();'
 sleep 0.6
 [ "$(wprop p2 'w.move')" = true ] || stage_fail "the interactive move of p2 did not start"
-mmark "$MON"
+dmark
 N=$((OW / 2 / 8 + 2))
 ARGS=()
 for _ in $(seq "$N"); do ARGS+=(keydown 106 wait 12 keyup 106 wait 12); done

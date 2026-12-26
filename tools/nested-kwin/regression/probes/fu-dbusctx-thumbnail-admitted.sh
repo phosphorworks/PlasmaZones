@@ -20,11 +20,9 @@
 #   it answers notReady, and the effect sends raw pixels for that window. The row passes because
 #   the warm-up at daemon start maps the passive overlay shell for one frame, so the device is
 #   known before any snap.
-# Asserts, every row: the daemon logs "compositor: pid <kwin> trusts its children false" and
-#   "trustIfCompositor: admitted <name> pid= <kwin> compositor= <kwin>" (the equality arm), with
-#   <kwin> the pid of the nested kwin_wayland. It logs no "trustIfCompositor: rejecting" line.
-#   Snap Assist opens. At least one push logs result=accepted, and none logs result=error. The
-#   daemon logs no "authenticateKwinSender: refused" line.
+# Asserts, every row: the daemon logs "the compositor is" on the placement bridge and the effect
+#   logs no "the placement host refuses this compositor" line. Snap Assist opens. At least one push
+#   logs result=accepted, and none logs result=error.
 # Asserts, dma-buf rows: the effect announces "path: dma-buf", and at least one dma-buf push logs
 #   result=accepted, and none logs result=notready. The effect logs no "rest of this session"
 #   line, which says that it went to raw pixels. The import runs on the render thread when a card
@@ -59,12 +57,11 @@ kwjs_ok
 KP=$(kwinpid)
 [ -n "$KP" ] || stage_fail "no nested kwin_wayland pid for socket $WAYLAND_DISPLAY"
 grep -q "PHOSPHOR_THUMBNAIL_TRACE set" "$LOG" || note "the effect has not announced the thumbnail trace yet (it does at the first capture)"
-dlog "compositor: pid.*|trustIfCompositor: .*|validateExeAndTrust: .*" | head -6 | sed 's/^/    /'
-check "the compositor read (nested kwin $KP, no wrapper)" \
-    "$(dlog "compositor: pid $KP trusts its children false" | wc -l)" -ge 1
-check "trustIfCompositor admitted the nested kwin" \
-    "$(dlog "trustIfCompositor: admitted [^ ]+ pid= $KP compositor= $KP" | wc -l)" -ge 1
-check "trustIfCompositor refusals" "$(dlog "trustIfCompositor: rejecting" | wc -l)" -eq 0
+dlog "the compositor is.*" | head -6 | sed 's/^/    /'
+check "the placement bridge admitted the compositor" \
+    "$(dlog "the compositor is .* with version [0-9]+ of the bridge" | wc -l)" -ge 1
+check "the effect saw no bridge refusal" \
+    "$(grep -c "the placement host refuses this compositor" "$LOG")" -eq 0
 setting snapAssistEnabled true
 assign Virtual-0 "$COLS3"
 sleep 1.5
@@ -96,7 +93,6 @@ dlog "showSnapAssist: screen=.*" | sed 's/^/    /'
 elog "result=[a-z]+" | sed 's/^/    /'
 check "thumbnail pushes with result=accepted" "$(elog "result=accepted" | wc -l)" -ge 1
 check "thumbnail pushes with result=error" "$(elog "result=error" | wc -l)" -eq 0
-check "authenticateKwinSender refusals" "$(dlog "authenticateKwinSender: refused" | wc -l)" -eq 0
 if [ "${THUMBNAIL_PATH:-dma-buf}" = pixels ]; then
     check "the effect takes the raw-pixel path" "$(grep -c "path: pixels" "$LOG")" -ge 1
     sleep 2

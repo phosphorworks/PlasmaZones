@@ -37,7 +37,7 @@ U2=$(uuid c2)
 
 read_links() {
     local model
-    model=$(PZ org.phosphor_works.Placement.Scrolling.stripModelJson "Virtual-0")
+    model=$(pzctl strip get "Virtual-0" --field model)
     python3 - "$model" "$U1" "$U2" <<'PY'
 import json, sys
 m = json.loads(sys.argv[1])
@@ -89,7 +89,7 @@ check "horizontal outer edge drop keeps c1 and c2 in distinct columns ($C1 vs $C
 gsetting_ok scrollingStripAxis "<2>"
 sleep 2
 AXIS=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("axis", -1))' \
-    "$(PZ org.phosphor_works.Placement.Scrolling.stripModelJson "Virtual-0")")
+    "$(pzctl strip get "Virtual-0" --field model)")
 [ "$AXIS" = 1 ] || stage_fail "strip did not switch to vertical axis (got $AXIS)"
 G1=$(geo c1)
 [ -n "$G1" ] || stage_fail "no frame for c1 in Phase 2"

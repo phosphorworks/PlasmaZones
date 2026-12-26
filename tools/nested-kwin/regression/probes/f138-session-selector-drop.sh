@@ -19,7 +19,7 @@ NEST="$1"
 LOG="$2"
 . "$(dirname "$0")/../lib.sh"
 kwjs_ok
-layout_of() { PZ org.phosphor_works.Placement.LayoutRegistry.getLayoutForScreen Virtual-0 | tr -d ' \n'; }
+layout_of() { layoutof Virtual-0 | tr -d ' \n'; }
 setting snapAssistEnabled false
 setting zoneSelectorEnabled true
 echo "selector position: $(gsetting zoneSelectorPosition "<1>") | trigger distance: $(gsetting zoneSelectorTriggerDistance "<60>")"

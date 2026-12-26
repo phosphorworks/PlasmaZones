@@ -8,13 +8,12 @@
 #   of a Meta+left drag of p1 (no trigger) that carries it to 800,450, holds about 6 s and drops;
 #   1.9 s into the drag:
 #   run 1: shortcuts toggle_window_float, snap_to_zone_1, move_window_right and focus_zone_right;
-#   run 2: bus calls Snap.moveWindowToZone p1 zone 2, Snap.toggleFloatForWindow p1 Virtual-0 and
-#          Snap.snapToZoneByNumber 1 "".
+#   run 2: IPC calls placement.moveToZone p1 zone 2, placement.toggleFloating p1 and
+#          placement.moveToZone active 1.
 # Asserts: after each drop p1 sits where the drag left it, no longer moving, with no zone and still
 #   floating; run 1 logs one "shortcut: ignored, <p1> is being dragged" line for each placing
-#   shortcut (three, focus_zone_right is not one), run 2 logs "Bus snap of <p1> refused: it is
-#   being dragged", "Bus float of <p1> refused: it is being dragged" and "Bus verb refused: <p1>
-#   is being dragged".
+#   shortcut (three, focus_zone_right is not one), run 2 refuses all three IPC calls with REFUSED
+#   ("the user drags the window").
 # A FAIL means: a verb placed the dragged window, so it ended on a zone rect or with a zone
 #   committed under a free window.
 set -u
@@ -35,7 +34,7 @@ P2="org.pz.plain|$P2U"
 Z2=$(zoneid "$COLS3" 2)
 Z3=$(zoneid "$COLS3" 3)
 [ -n "$Z2" ] && [ -n "$Z3" ] || stage_fail "COLS3's zone ids did not resolve"
-PZ org.phosphor_works.Placement.Snap.moveWindowToZone "$P2" "$Z3" >/dev/null
+pzctl placement moveToZone "$P2" "$Z3" >/dev/null
 sleep 1.5
 case "$(zoneof "$P2")" in "{"*) ;; *) stage_fail "p2 did not snap into zone 3" ;; esac
 dragstate() { echo "$(geo p1) move=$(wprop p1 'w.move') active=$(activecap) zone='$(zoneof "$P1")' floating=$(floating "$P1")"; }
@@ -92,7 +91,7 @@ dlog "shortcut: ignored, [^ ]*$P1U[^ ]* is being dragged" | sed 's/^/    /'
 check "run 1: 'shortcut: ignored, <p1> is being dragged' lines" \
     "$(dlog "shortcut: ignored, [^ ]*$P1U[^ ]* is being dragged" | wc -l)" -eq 3
 
-echo "== run 2: bus calls during the drag"
+echo "== run 2: IPC calls during the drag"
 reset
 echo "p1 before: $(dragstate)"
 { [ "$(zoneof "$P1")" = "" ] && [ "$(floating "$P1")" = true ]; } || stage_fail "p1 is not free before the second drag"
@@ -101,16 +100,16 @@ drag
 sleep 1.9
 midread
 [ "$MV" = true ] || stage_fail "KWin is not moving p1 mid-drag in run 2"
-PZ org.phosphor_works.Placement.Snap.moveWindowToZone "$P1" "$Z2" >/dev/null
-PZ org.phosphor_works.Placement.Snap.toggleFloatForWindow "$P1" Virtual-0 >/dev/null
-PZ org.phosphor_works.Placement.Snap.snapToZoneByNumber 1 "" >/dev/null
+R_MOVE=$(pzctl placement moveToZone "$P1" "$Z2" 2>&1 || true)
+R_FLOAT=$(pzctl placement toggleFloating "$P1" 2>&1 || true)
+R_ZNUM=$(pzctl placement moveToZone active 1 2>&1 || true)
+echo "  moveToZone(Z2): $R_MOVE"
+echo "  toggleFloating: $R_FLOAT"
+echo "  moveToZone(1):  $R_ZNUM"
 wait "$FIPID"
 sleep 2
 landed 2
-check "run 2: 'Bus snap of <p1> refused: it is being dragged' lines" \
-    "$(dlog "Bus snap of [^ ]*$P1U[^ ]* refused: it is being dragged" | wc -l)" -eq 1
-check "run 2: 'Bus float of <p1> refused: it is being dragged' lines" \
-    "$(dlog "Bus float of [^ ]*$P1U[^ ]* refused: it is being dragged" | wc -l)" -eq 1
-check "run 2: 'Bus verb refused: <p1> is being dragged' lines" \
-    "$(dlog "Bus verb refused: [^ ]*$P1U[^ ]* is being dragged" | wc -l)" -eq 1
+check "run 2: placement.moveToZone(Z2) refused while dragged" "$R_MOVE" '~' "REFUSED|drags the window"
+check "run 2: placement.toggleFloating refused while dragged" "$R_FLOAT" '~' "REFUSED|drags the window"
+check "run 2: placement.moveToZone(active, 1) refused while dragged" "$R_ZNUM" '~' "REFUSED|drags the window"
 finish

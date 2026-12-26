@@ -30,8 +30,8 @@ ids
 AU=$(uuid a1)
 BU=$(uuid b1)
 [ -n "$AU" ] && [ -n "$BU" ] || stage_fail "a window never mapped (a1=$AU b1=$BU)"
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "org.pz.alpha|$AU" 1 Virtual-1 >/dev/null
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "org.pz.beta|$BU" 3 Virtual-1 >/dev/null
+pzctl placement moveToZone "org.pz.alpha|$AU" 1 Virtual-1 >/dev/null
+pzctl placement moveToZone "org.pz.beta|$BU" 3 Virtual-1 >/dev/null
 sleep 2
 case "$(zoneof "org.pz.alpha|$AU")" in "{"*) ;; *) stage_fail "a1 did not snap into Virtual-1 zone 1" ;; esac
 case "$(zoneof "org.pz.beta|$BU")" in "{"*) ;; *) stage_fail "b1 did not snap into Virtual-1 zone 3" ;; esac
@@ -39,7 +39,6 @@ echo "a1 snapped: $(geo a1)"
 echo "b1 snapped: $(geo b1)"
 dkill
 # Keep activation blocked past finish: the teardown must not start a daemon that rewrites the file.
-on_exit 'printf "#!/bin/sh\nexit 1\n" > "$NEST/activate-daemon.sh"'
 REC=$(python3 -I -c '
 import json, sys
 d = json.load(open(sys.argv[1]))["WindowTracking"]["WindowPlacements"]

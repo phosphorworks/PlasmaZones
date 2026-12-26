@@ -30,7 +30,7 @@ MODE="${PZ_FNUDGE_MODE:-snap}"
 kwintile() {
     jsread KTILE 'workspace.windowList().filter(function (w) { return w.caption === "'"$1"'"; }).map(function (w) { return w.tile ? "tile" : "none"; }).join()'
 }
-snapto() { PZ org.phosphor_works.Placement.Control.snapWindowToZone "$1" "$2" Virtual-0 >/dev/null; }
+snapto() { pzctl placement moveToZone "$1" "$2" Virtual-0 >/dev/null; }
 case "$MODE" in
 snap | supersede | minimized)
     setting snapAssistEnabled false

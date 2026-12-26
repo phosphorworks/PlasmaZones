@@ -36,6 +36,7 @@ case "$MODE" in
     *) stage_fail "unknown PZ_F136_MODE $MODE" ;;
 esac
 CFG="$XDG_CONFIG_HOME/phosphor-works/plasmazones/config.json"
+CFG_REV=$(config_rev)
 python3 -I - "$CFG" <<'EOF'
 import json, os, sys
 path = sys.argv[1]
@@ -47,10 +48,10 @@ behavior["MaximizedOwnWorkspace"] = True
 behavior["BorderlessOwnWorkspace"] = True
 data.setdefault("Scrolling", {}).setdefault("Behavior", {})["GroupSameAppAsTabs"] = True
 os.makedirs(os.path.dirname(path), exist_ok=True)
-json.dump(data, open(path, "w"), indent=4)
+tmp = path + ".tmp"; json.dump(data, open(tmp, "w"), indent=4); os.replace(tmp, path)
 EOF
 dmark
-PZ org.phosphor_works.Placement.Settings.reloadSettings >/dev/null
+wait_config_reload "$CFG_REV" || stage_fail "daemon did not reload config.json"
 sleep 3
 dlog "dynamic workspaces active" | grep -q . || stage_fail "the daemon did not start dynamic workspaces"
 setting snapAssistEnabled false

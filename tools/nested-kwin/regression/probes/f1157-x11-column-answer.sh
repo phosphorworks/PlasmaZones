@@ -46,7 +46,7 @@ if [ "$SCALE" != 1 ]; then
         sleep 1
         SCR=$(screens)
         read -r OX OY OW OH <<< "$(scr Virtual-0)"
-        DSCALE=$(PZ org.phosphor_works.Placement.Screen.getScreenInfo Virtual-0 | python3 -c 'import json,sys; print(json.load(sys.stdin).get("devicePixelRatio"))' 2>/dev/null)
+        DSCALE=$(screen_scale Virtual-0)
         [ "$OW" = "$WANTW" ] && [ "$OH" = "$WANTH" ] && [ "$DSCALE" = "$SCALE" ] && break
     done
     echo "Virtual-0 $OX,$OY ${OW}x$OH, daemon scale $DSCALE"
@@ -66,7 +66,7 @@ N1=$(uuid n1)
 [ -n "$N1" ] || stage_fail "n1 never mapped"
 [ "$(striporder Virtual-0)" = "x1 | n1" ] || stage_fail "the strip is not [x1 | n1] ($(striporder Virtual-0))"
 activate n1
-PZ org.phosphor_works.Placement.Scrolling.setColumnWidthProportion Virtual-0 0.25 >/dev/null
+set_col_width_prop active 0.25 Virtual-0 || stage_fail "could not set n1 column to 0.25"
 sleep 2
 activate x1
 sleep 2

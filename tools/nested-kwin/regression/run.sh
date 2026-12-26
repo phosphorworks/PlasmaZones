@@ -86,7 +86,8 @@ f677-plain-drop-floats-autotile f677-plain-drop-floats-autotile.sh 2 F
 f678-bus-float-engine f678-bus-float-engine.sh 2 -
 f680-refused-maximize-counter f680-refused-maximize-counter.sh 1 X
 f685-evacuee-monocle-unmaximize f685-evacuee-monocle-unmaximize.sh 2 -
-f699-tab-color-query f699-tab-color-query.sh 1 -
+# f699-tab-color-query is omitted from 'all': Tiling.scrollTabColors is compositor-only on 4.0 placement IPC with no public read.
+# f699-tab-color-query f699-tab-color-query.sh 1 -
 f702-x11-alt-release-grab f702-x11-alt-release-grab.sh 1 XF
 f703-restore-cache-setting f703-restore-cache-setting.sh 1 -
 f713-drag-onto-tiling-floats f713-drag-onto-tiling-floats.sh 2 F
@@ -452,8 +453,23 @@ kwin | phosphor) ;;
 esac
 
 [ -n "${XDG_RUNTIME_DIR:-}" ] || { echo "XDG_RUNTIME_DIR is unset; the nested session needs it" >&2; exit 1; }
+_check_plasmazonesctl() {
+    if [ -n "${PLASMAZONESCTL:-}" ]; then
+        [ -f "$PLASMAZONESCTL" ] && [ -x "$PLASMAZONESCTL" ] \
+            || { echo "PLASMAZONESCTL='$PLASMAZONESCTL' is not an executable file" >&2; exit 1; }
+    elif [ -f "$REPO/$BUILD/bin/plasmazonesctl" ] && [ -x "$REPO/$BUILD/bin/plasmazonesctl" ]; then
+        :
+    elif command -v plasmazonesctl >/dev/null 2>&1; then
+        :
+    else
+        echo "no plasmazonesctl binary at $REPO/$BUILD/bin/plasmazonesctl or on PATH; build plasmazonesctl first" >&2
+        exit 1
+    fi
+}
 if [ "$HOST" = kwin ]; then
     [ -d "$REPO/$BUILD/bin" ] || { echo "no build tree at $REPO/$BUILD/bin; build first or pass --build" >&2; exit 1; }
+    [ -x "$REPO/$BUILD/bin/plasmazonesd" ] || { echo "no plasmazonesd binary at $REPO/$BUILD/bin/plasmazonesd; build first" >&2; exit 1; }
+    _check_plasmazonesctl
 else
     case "$PHOSPHOR_BUILD" in
     /*) ;;
@@ -462,6 +478,7 @@ else
     PHOSPHOR_BUILD=$(realpath -m "$PHOSPHOR_BUILD")
     [ -x "$PHOSPHOR_BUILD/bin/phosphor" ] || { echo "no phosphor binary at $PHOSPHOR_BUILD/bin/phosphor; build first or pass --phosphor-build" >&2; exit 1; }
     [ -x "$PHOSPHOR_BUILD/bin/phosphorctl" ] || { echo "no phosphorctl binary at $PHOSPHOR_BUILD/bin/phosphorctl; build first or pass --phosphor-build" >&2; exit 1; }
+    _check_plasmazonesctl
 fi
 [ -n "$OUT" ] || OUT="$XDG_RUNTIME_DIR/pz-regression/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$OUT" || exit 1
@@ -640,20 +657,9 @@ launch() {
     done
     [ "$up" = 1 ] || return 1
     sleep 3
-    # The effect has usually D-Bus-activated a daemon by now, through the session's shim, which
-    # logs into daemon.log and records its pid in daemon.pid. daemon.sh evicts it and starts its
-    # own, holding activation off while it does, but a shim already past that check can still
-    # start a daemon that takes the name first: daemon.sh's daemon then exits ("Already running").
-    # So activation stays blocked from here to the session's end (run-nested.sh writes a fresh shim
-    # at the next launch), and a daemon that dies mid-probe stays gone, which finish counts as a
-    # failure.
-    printf '#!/bin/sh\nexit 1\n' > "$NEST/activate-daemon.sh"
-    # The block cannot stop an activation already in flight: dbus-daemon may have spawned the shim
-    # before it was overwritten, and that daemon can take the name after daemon.sh looked for an
-    # owner to evict, so daemon.sh's own daemon exits "Already running". daemon.sh's "daemon up"
-    # line names daemon.pid, not the owner, so it does not show this. Hence the ownership check is
-    # retried, and when another daemon holds the name daemon.sh runs again: it evicts that owner,
-    # and with activation blocked nothing can take its place.
+    # Start the build-tree daemon via daemon.sh and verify that our daemon owns the session's
+    # placement IPC socket. run-nested.sh shadows any legacy 3.x D-Bus service file with /bin/false,
+    # so nothing else can start a competing daemon on the nested session.
     local try ok=0
     for try in 1 2 3; do
         env "${daemonenv[@]}" PZ_NESTED_DIR="$NEST" PZ_NESTED_BUILD="$BUILD" "$REPO/tools/nested-kwin/daemon.sh" \
@@ -666,15 +672,15 @@ launch() {
             sleep 0.5
         done
         [ "$ok" = 1 ] && break
-        echo "daemon.sh run $try: org.phosphor_works.Placement is owned by pid '$(bus_owner)' (comm '$(cat "/proc/$(bus_owner)/comm" 2>/dev/null)'), daemon.pid is '$(cat "$NEST/daemon.pid" 2>/dev/null)'" >> "$slog"
+        echo "daemon.sh run $try: placement IPC socket is owned by pid '$(ipc_owner)' (comm '$(cat "/proc/$(ipc_owner)/comm" 2>/dev/null)'), daemon.pid is '$(cat "$NEST/daemon.pid" 2>/dev/null)'" >> "$slog"
     done
     [ "$ok" = 1 ]
 }
 shell_quote() {
     printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
 }
-# launch_phosphor NAME OUTPUTS FLAGS [KEY=VALUE...]: start headless Phosphor on a private session
-# bus, with in-process placement registered as org.phosphor_works.Placement.
+# launch_phosphor NAME OUTPUTS FLAGS [KEY=VALUE...]: start headless Phosphor on a private session,
+# with in-process placement exposed over placement IPC.
 launch_phosphor() {
     local name="$1" outputs="$2" flags="$3"
     shift 3
@@ -788,11 +794,12 @@ EOF
         echo "export XDG_STATE_HOME=$(shell_quote "$NEST/home/state")"
         echo "export XDG_DATA_DIRS=$(shell_quote "$xdg_data_dirs")"
         echo "export QT_QPA_PLATFORM=wayland"
-        echo "unset QT_WAYLAND_RECONNECT PHOSPHOR_PLACEMENT_SOCKET"
+        echo "unset QT_WAYLAND_RECONNECT PHOSPHOR_PLACEMENT_SOCKET PLASMAZONES_SOCKET PLASMAZONESD_SOCKET"
         echo "export QT_LOGGING_RULES=$(shell_quote "$log_rules")"
         echo "export QT_FORCE_STDERR_LOGGING=1"
         echo "export PZ_NESTED_DIR=$(shell_quote "$NEST")"
         echo "export PZ_NESTED_REPO=$(shell_quote "$REPO")"
+        echo "export PZ_NESTED_BUILD=$(shell_quote "$BUILD")"
     } > "$NEST/env.sh.static"
 
     local pcmd_quoted="" tok
@@ -803,7 +810,7 @@ EOF
     X11_BEFORE=$(ls /tmp/.X11-unix 2>/dev/null | tr '\n' ' ')
     ln -sf "$klog" "$NEST/daemon.log"
     env -u WAYLAND_DISPLAY -u DISPLAY -u XAUTHORITY -u QT_QPA_PLATFORM -u QT_PLUGIN_PATH \
-        -u PHOSPHOR_PLACEMENT_SOCKET \
+        -u PHOSPHOR_PLACEMENT_SOCKET -u PLASMAZONES_SOCKET -u PLASMAZONESD_SOCKET \
         XDG_CONFIG_HOME="$NEST/home/config" \
         XDG_DATA_HOME="$NEST/home/data" \
         XDG_CACHE_HOME="$NEST/home/cache" \
@@ -829,7 +836,7 @@ EOF
     local up=0 owner
     for _ in $(seq 60); do
         if [ -r "$NEST/env.sh" ] && [ -S "$ipc_sock" ]; then
-            owner=$(bus_owner)
+            owner=$(ipc_owner)
             if [ -n "$owner" ] && [ "$(cat "/proc/$owner/comm" 2>/dev/null)" = "phosphor" ]; then
                 if "$PHOSPHOR_BUILD/bin/phosphorctl" --socket "$ipc_sock" call placement.status 2>/dev/null \
                     | grep -Eq '"running"[[:space:]]*:[[:space:]]*true'; then
@@ -844,25 +851,46 @@ EOF
         sleep 0.5
     done
     if [ "$up" != 1 ]; then
-        echo "phosphor session did not come up (owner='$(bus_owner 2>/dev/null)', sock='$ipc_sock')" >> "$slog"
+        echo "phosphor session did not come up (owner='$(ipc_owner 2>/dev/null)', sock='$ipc_sock')" >> "$slog"
         tail -20 "$klog" >> "$slog"
         stop_session
         return 1
     fi
     return 0
 }
-# bus_owner -> the pid owning org.phosphor_works.Placement on the session's bus, empty when nobody does
-bus_owner() {
+# ipc_owner -> the kernel-verified peer pid listening on the session's placement IPC socket, empty
+# when nobody listens on it.
+ipc_owner() {
     (
         [ -r "$NEST/env.sh" ] && . "$NEST/env.sh" || return 1
-        dbus-send --session --print-reply --dest=org.freedesktop.DBus / \
-            org.freedesktop.DBus.GetConnectionUnixProcessID string:org.phosphor_works.Placement 2>/dev/null | awk '/uint32/ { print $2 }'
+        local sock
+        if [ "$HOST" = phosphor ]; then
+            sock="${PHOSPHOR_SOCKET:-$NEST/phosphor.sock}"
+        else
+            sock="$XDG_RUNTIME_DIR/plasmazones-$WAYLAND_DISPLAY.sock"
+            [ -S "$sock" ] || sock="$XDG_RUNTIME_DIR/phosphor-placement-$WAYLAND_DISPLAY.sock"
+        fi
+        [ -S "$sock" ] || return 1
+        python3 -c '
+import socket, struct, sys
+s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+s.settimeout(2.0)
+try:
+    s.connect(sys.argv[1])
+    pid, _, _ = struct.unpack("3i", s.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
+    if pid > 0:
+        print(pid)
+except OSError:
+    sys.exit(1)
+finally:
+    s.close()
+' "$sock" 2>/dev/null
     )
 }
-# daemon_is_ours: the process owning org.phosphor_works.Placement on the session's bus is daemon.sh's daemon
+# daemon_is_ours: the process listening on the session's placement IPC socket is daemon.sh's daemon.
 daemon_is_ours() {
     local owner
-    owner=$(bus_owner)
+    owner=$(ipc_owner)
     [ -n "$owner" ] && [ "$owner" = "$(cat "$NEST/daemon.pid" 2>/dev/null)" ] \
         && [ "$(cat "/proc/$owner/comm" 2>/dev/null)" = "plasmazonesd" ]
 }
@@ -939,7 +967,7 @@ for name in "${RUN[@]}"; do
             # The last probe's pre-restart daemon log must not be filed under this one, which may
             # end before it sources lib.sh, the other place that clears it.
             rm -f "$NEST/daemon.log.earlier"
-            env "${penv[@]}" PZR_HOST="$HOST" PZR_FAKEINPUT="$FI" PZR_UNTILED="$UC" PZR_X11_BEFORE="$X11_BEFORE" PZR_HOST_DISPLAY="$HOST_DISPLAY" \
+            env "${penv[@]}" PZ_NESTED_BUILD="$BUILD" PZR_HOST="$HOST" PZR_FAKEINPUT="$FI" PZR_UNTILED="$UC" PZR_X11_BEFORE="$X11_BEFORE" PZR_HOST_DISPLAY="$HOST_DISPLAY" \
                 bash "$HERE/probes/$script" "$NEST" "$OUT/$name.kwin.log" > "$OUT/$name.out" 2>&1 < /dev/null
             rc=$?
             if [ "$HOST" = phosphor ]; then

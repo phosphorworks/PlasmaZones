@@ -67,7 +67,7 @@ done
 ids
 T1="org.pz.plain|$(uuid t1)"
 [ -n "$(uuid t1)" ] && [ -n "$(uuid t2)" ] || stage_fail "t1 or t2 never mapped"
-PZ org.phosphor_works.Placement.Control.snapWindowToZone "$T1" 3 Virtual-0 >/dev/null
+pzctl placement moveToZone "$T1" 3 Virtual-0 >/dev/null
 sleep 2
 rects() { echo "$(rect "$(geo "$1")"), $(rect "$(geo "$2")")"; }
 FREE2=$(rect "$(geo t2)")

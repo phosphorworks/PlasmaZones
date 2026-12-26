@@ -53,9 +53,6 @@ sendto k Virtual-0 || stage_fail "k not on Virtual-0 ($(geo k))"
 activate k
 echo "desktop $(curdesk) shown, active: $(activecap)"
 [ "$(activecap)" = k ] || stage_fail "k is not the active window before the unplug"
-MON="$NEST/f1099-monitor.log"
-mon_start "$MON" "type='signal',interface='org.phosphor_works.Placement.Tiling',member='windowsTileRequested'" \
-    "type='signal',interface='org.phosphor_works.Placement.WindowTracking',member='parkDropped'"
 echo "== Virtual-1 disabled"
 dmark
 ksd output.Virtual-1.disable
@@ -67,7 +64,7 @@ for u in "$T1U" "$T2U" "$T3U"; do
 done
 echo "== Virtual-1 enabled again, desktop 1 still in view"
 dmark
-mmark "$MON"
+emark
 ksd output.Virtual-1.enable
 sleep 6
 echo "  outputs: $(screens)"
@@ -77,18 +74,18 @@ for u in "$T1U" "$T2U" "$T3U"; do
     [ "$(verdictof "$u")" = 1 ] || stage_fail "a return row is not verdict 1 Readopt (...${u: -8}); the readopt arm is not exercised"
 done
 note "readoptParked re-seat lines: t1 $(reseated Autotile "$T1U") t2 $(reseated Autotile "$T2U") t3 $(reseated Autotile "$T3U")"
-check "parkDropped for t1 at the return" "$(named "$MON" parkDropped "$T1U")" -eq 1
-check "parkDropped for t2 at the return" "$(named "$MON" parkDropped "$T2U")" -eq 1
-check "parkDropped for t3 at the return" "$(named "$MON" parkDropped "$T3U")" -eq 1
+check "park drop for t1 at the return" "$(elog "Park drop for [^ ]*$T1U" | wc -l)" -eq 1
+check "park drop for t2 at the return" "$(elog "Park drop for [^ ]*$T2U" | wc -l)" -eq 1
+check "park drop for t3 at the return" "$(elog "Park drop for [^ ]*$T3U" | wc -l)" -eq 1
 check "active window after the return" "$(activecap)" = k
 echo "== desktop 2 shown"
-mmark "$MON"
+emark
 desk 2
 sleep 2.5
 A2=$(geo t2)
 echo "  desktop $(curdesk): t1 $(geo t1) | t2 $A2 | t3 $(geo t3)"
-check "windowsTileRequested batches naming t1 since the switch" "$(named "$MON" windowsTileRequested "$T1U")" -ge 1
-check "windowsTileRequested batches naming t3 since the switch" "$(named "$MON" windowsTileRequested "$T3U")" -ge 1
+check "tile requests naming t1 since the switch" "$(elog "Autotile tile request: [^ ]*$T1U" | wc -l)" -ge 1
+check "tile requests naming t3 since the switch" "$(elog "Autotile tile request: [^ ]*$T3U" | wc -l)" -ge 1
 check "isWindowFloating t2" "$(floating "$T2")" = true
 check "t2 at its float frame" "$(rect "$A2")" = "$(rect "$G2")"
 note "tiles on Virtual-1 in batch order: $(tileorder Virtual-1)"

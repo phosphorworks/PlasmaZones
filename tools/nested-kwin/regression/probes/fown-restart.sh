@@ -33,6 +33,7 @@ case "$MODE" in
     *) stage_fail "unknown PZ_FOWN_MODE $MODE" ;;
 esac
 CFG="$XDG_CONFIG_HOME/phosphor-works/plasmazones/config.json"
+CFG_REV=$(config_rev)
 python3 -I - "$CFG" <<'PYEOF'
 import json, os, sys
 path = sys.argv[1]
@@ -41,10 +42,10 @@ behavior = data.setdefault("Workspaces", {}).setdefault("Behavior", {})
 behavior["Enabled"] = True
 behavior["MaximizedOwnWorkspace"] = True
 os.makedirs(os.path.dirname(path), exist_ok=True)
-json.dump(data, open(path, "w"), indent=4)
+tmp = path + ".tmp"; json.dump(data, open(tmp, "w"), indent=4); os.replace(tmp, path)
 PYEOF
 dmark
-PZ org.phosphor_works.Placement.Settings.reloadSettings >/dev/null
+wait_config_reload "$CFG_REV" || stage_fail "daemon did not reload config.json"
 sleep 3
 dlog "dynamic workspaces active" | grep -q . || stage_fail "the daemon did not start dynamic workspaces"
 setting snapAssistEnabled false
