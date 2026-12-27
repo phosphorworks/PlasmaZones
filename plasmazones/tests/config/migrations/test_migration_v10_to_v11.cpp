@@ -20,6 +20,7 @@
 #include "common/engineruntimenamespace.h"
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSet>
@@ -190,6 +191,52 @@ private Q_SLOTS:
         QVERIFY(again.has_value());
         QVERIFY2(!again->ruleById(expectedIds().at(1)).has_value(), "a deleted premade rule came back");
         QCOMPARE(again->rules().size(), 4);
+    }
+
+    void testSeedingKeepsACopyOfWrongRules_data()
+    {
+        QTest::addColumn<QJsonObject>("wrong");
+        QTest::addColumn<bool>("canCopy");
+        QJsonObject wrongMatch = userRule().toJson();
+        wrongMatch.insert(QStringLiteral("match"), 5);
+        QJsonObject wrongAction = userRule().toJson();
+        wrongAction.insert(QStringLiteral("actions"),
+                           wrongAction.value(QStringLiteral("actions")).toArray() + QJsonValue(5));
+        QTest::newRow("a rule") << wrongMatch << true;
+        QTest::newRow("an action") << wrongAction << true;
+        QTest::newRow("no copy, so no save") << wrongMatch << false;
+        QTest::newRow("no mistake") << userRule().toJson() << true;
+    }
+
+    /// The loader leaves a wrong rule out, so the save removes it.
+    void testSeedingKeepsACopyOfWrongRules()
+    {
+        QFETCH(QJsonObject, wrong);
+        QFETCH(bool, canCopy);
+        IsolatedConfigGuard guard;
+        const QString configPath = ConfigDefaults::configFilePath();
+        const QString rulesPath = ConfigDefaults::rulesFilePath();
+        const QString copyPath = rulesPath + QStringLiteral(".corrupt.bak");
+        const QJsonObject before{{kVersion, PhosphorRules::RuleSet::SchemaVersion},
+                                 {QStringLiteral("rules"), QJsonArray{userRule().toJson(), wrong}}};
+        writeJson(rulesPath, before);
+        if (!canCopy) {
+            // Each name for a copy is taken.
+            writeJson(copyPath, {});
+            for (int n = 2; n < 100; ++n) {
+                writeJson(copyPath + QLatin1Char('.') + QString::number(n), {});
+            }
+        }
+        QJsonObject root{{kVersion, 10}};
+        ConfigMigration::migrateV10ToV11(root, /*liveConfig=*/true);
+        writeJson(configPath, root);
+
+        QCOMPARE(ConfigMigration::seedCaptureOverlayRules(configPath), canCopy);
+        QCOMPARE(readJson(rulesPath) == before, !canCopy);
+        if (canCopy) {
+            const bool isWrong = QByteArray(QTest::currentDataTag()) != "no mistake";
+            QCOMPARE(readJson(copyPath), isWrong ? before : QJsonObject());
+        }
     }
 
     /// A store that does not load keeps the marker through a whole start,

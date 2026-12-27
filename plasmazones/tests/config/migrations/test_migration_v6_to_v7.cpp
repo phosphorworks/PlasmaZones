@@ -300,6 +300,54 @@ private Q_SLOTS:
         QCOMPARE(shaderEventOf(*after.ruleById(snapRule.id)), kPlaceIn);
         QCOMPARE(shaderEventOf(*after.ruleById(openRule.id)), kUnrelated);
     }
+
+    void testRenameKeepsACopyOfWrongRules_data()
+    {
+        QTest::addColumn<bool>("canCopy");
+        QTest::newRow("a copy") << true;
+        QTest::newRow("no copy, so no save") << false;
+    }
+
+    /// The loader leaves a wrong rule out, so the save of the renamed event removes it.
+    void testRenameKeepsACopyOfWrongRules()
+    {
+        QFETCH(bool, canCopy);
+        IsolatedConfigGuard guard;
+        const QString configPath = ConfigDefaults::configFilePath();
+        const QString rulesPath = ConfigDefaults::rulesFilePath();
+        const QString copyPath = rulesPath + QStringLiteral(".corrupt.bak");
+        const auto write = [](const QString& path, const QByteArray& bytes) {
+            QDir().mkpath(QFileInfo(path).absolutePath());
+            QFile file(path);
+            return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
+        };
+        const auto read = [](const QString& path) {
+            QFile file(path);
+            return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+        };
+        QJsonObject wrong = ruleWithShaderEvent(QStringLiteral("DP-2"), kUnrelated).toJson();
+        wrong.insert(QStringLiteral("match"), 5);
+        const QJsonArray rules{ruleWithShaderEvent(QStringLiteral("DP-1"), kSnapIn).toJson(), wrong};
+        const QByteArray before = QJsonDocument(QJsonObject{{QStringLiteral("_version"), PWR::RuleSet::SchemaVersion},
+                                                            {QStringLiteral("rules"), rules}})
+                                      .toJson();
+        QVERIFY(write(configPath, "{}"));
+        QVERIFY(write(rulesPath, before));
+        if (!canCopy) {
+            // Each name for a copy is taken.
+            QVERIFY(write(copyPath, "1"));
+            for (int n = 2; n < 100; ++n) {
+                QVERIFY(write(copyPath + QLatin1Char('.') + QString::number(n), "1"));
+            }
+        }
+
+        QCOMPARE(ConfigMigration::renameRetiredAnimationEventPaths(configPath), canCopy);
+        QCOMPARE(read(rulesPath) == before, !canCopy);
+        QCOMPARE(read(copyPath), canCopy ? before : QByteArray("1"));
+        const PWR::RuleSet after = loadRules();
+        QCOMPARE(after.rules().size(), 1);
+        QCOMPARE(shaderEventOf(after.rules().first()), canCopy ? kPlaceIn : kSnapIn);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestMigrationV6ToV7)

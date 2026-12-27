@@ -7,6 +7,7 @@
 
 #include <PhosphorEngineRuntime/ConfigKeys.h>
 #include "config/configmigration_v4detail.h"
+#include "config/configmigrationutil.h"
 
 #include <PhosphorConfig/JsonBackend.h>
 #include <PhosphorIdentity/WindowId.h>
@@ -716,16 +717,13 @@ bool holdsAppRules(const QByteArray& bytes, const QJsonValue& waiting)
            }));
 }
 
-/// Leave a copy of the layout file @p path, with the content @p bytes, because the next save of the layout removes the
-/// app rules that wait there. @p waiting holds them, or is undefined when the file does not load. A copy that holds
-/// them already is enough.
-void keepCopyOfAppRules(const QString& path, const QByteArray& bytes, const QJsonValue& waiting)
+/// Leave a copy of the file @p path, with the content @p bytes, beside it. A copy with the same content is enough.
+bool keepCopy(const QString& path, const QByteArray& bytes)
 {
     for (const QString& copyPath : ConfigMigration::quarantineCopies(path)) {
         QFile copy(copyPath);
-        const QByteArray copied = copy.open(QIODevice::ReadOnly) ? copy.readAll() : QByteArray();
-        if (copied == bytes || (!waiting.isUndefined() && holdsAppRules(copied, waiting))) {
-            return;
+        if (copy.open(QIODevice::ReadOnly) && copy.readAll() == bytes) {
+            return true;
         }
     }
     const QString copyPath = uniqueQuarantinePath(path + QStringLiteral(".corrupt.bak"));
@@ -733,12 +731,51 @@ void keepCopyOfAppRules(const QString& path, const QByteArray& bytes, const QJso
     if (QFile::exists(copyPath) || !copy.open(QIODevice::WriteOnly) || copy.write(bytes) != bytes.size()
         || !copy.commit()) {
         qWarning("ConfigMigration: cannot keep a copy of %s: %s", qPrintable(path), qPrintable(copy.errorString()));
-        return;
+        return false;
     }
-    qWarning("ConfigMigration: the app rules of %s wait for a correction. A copy of the file is %s.", qPrintable(path),
-             qPrintable(copyPath));
+    qWarning("ConfigMigration: %s has a mistake. A copy of the file is %s.", qPrintable(path), qPrintable(copyPath));
+    return true;
+}
+
+/// Leave a copy of the layout file @p path, with the content @p bytes, because the next save of the layout removes the
+/// app rules that wait there. @p waiting holds them, or is undefined when the file does not load. A copy that holds
+/// them already is enough.
+void keepCopyOfAppRules(const QString& path, const QByteArray& bytes, const QJsonValue& waiting)
+{
+    const auto holdsThem = [&waiting](const QString& copyPath) {
+        QFile copy(copyPath);
+        return copy.open(QIODevice::ReadOnly) && holdsAppRules(copy.readAll(), waiting);
+    };
+    if (waiting.isUndefined() || std::ranges::none_of(ConfigMigration::quarantineCopies(path), holdsThem)) {
+        keepCopy(path, bytes);
+    }
 }
 } // namespace
+
+bool keepCopyOfWrongRules(const QString& rulesPath, const PhosphorRules::RuleSet& loaded)
+{
+    QFile file(rulesPath);
+    if (!file.open(QIODevice::ReadOnly)) {
+        qWarning("ConfigMigration: cannot read %s: %s", qPrintable(rulesPath), qPrintable(file.errorString()));
+        return false;
+    }
+    const QByteArray bytes = file.readAll();
+    if (file.error() != QFileDevice::NoError) {
+        qWarning("ConfigMigration: cannot read %s: %s", qPrintable(rulesPath), qPrintable(file.errorString()));
+        return false;
+    }
+    const QJsonValue rules = QJsonDocument::fromJson(bytes).object().value(QLatin1StringView("rules"));
+    qsizetype inFile = rules.toArray().size();
+    for (const QJsonValue& rule : rules.toArray()) {
+        inFile += rule.toObject().value(QLatin1StringView("actions")).toArray().size();
+    }
+    qsizetype inSet = loaded.rules().size();
+    for (const PhosphorRules::Rule& rule : loaded.rules()) {
+        inSet += rule.actions.size();
+    }
+    const bool isList = rules.isArray() || rules.isUndefined();
+    return (isList && inFile == inSet) || keepCopy(rulesPath, bytes);
+}
 
 /// Convert each layout file's legacy per-layout `appRules` into first-class
 /// Rules. v3 stored app→zone assignments on the Layout (`Layout::appRules`:
