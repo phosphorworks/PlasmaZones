@@ -561,7 +561,7 @@ private Q_SLOTS:
         // The context gate is asked about the desktop being restored ONTO,
         // and about the other desktop that gets its zone back.
         QSet<int> gatedDesktops;
-        m_engine->setShouldRestorePredicate([&gatedDesktops](const QString&, int desktop) {
+        m_engine->setShouldRestorePredicate([&gatedDesktops](const QString&, int desktop, const QString&) {
             gatedDesktops.insert(desktop);
             return true;
         });
@@ -594,8 +594,8 @@ private Q_SLOTS:
 
     // The per-desktop restore decision. A record captured with the SNAPPED
     // desktop in view (state snapped, flat zoneIds z0, map {1: z0}) restored
-    // onto desktop 2, where the window was unsnapped, must float there and
-    // seed desktop 1, not re-snap z0 from the flat zoneIds; and a record
+    // onto desktop 2, where the window was unsnapped, must be free there, which
+    // is no float, and seed desktop 1, not re-snap z0 from the flat zoneIds; and a record
     // captured FLOATING on one desktop whose map names a zone for the
     // restore desktop must snap there.
     void restoreDecidesSnappedOrFloatedPerDesktop()
@@ -627,7 +627,7 @@ private Q_SLOTS:
         show(2);
         PhosphorEngine::SnapResult result = m_engine->resolveWindowRestore(kWindow, kScreen, false);
         QVERIFY2(!result.shouldSnap, "desktop 2 was unsnapped at capture time");
-        QVERIFY(m_engine->isFloating(kWindow));
+        QVERIFY(!m_engine->isFloating(kWindow));
         QCOMPARE(zonesOn(1, kWindow), QStringList{m_zoneIds[0]});
         QVERIFY(zonesOn(2, kWindow).isEmpty());
         // No pre-float zone on desktop 2: the flat zoneIds are desktop 1's,

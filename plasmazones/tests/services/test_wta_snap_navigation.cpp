@@ -229,7 +229,7 @@ private Q_SLOTS:
         f.wta->service()->recordFreeGeometry(w, kLeft, QRect(300, 200, 640, 480), true);
         f.snapOn(w, {f.zone(2)}, kLeft);
         f.cross.outputs.insert(kLeft + QStringLiteral("|right"), kRight);
-        f.snap->setShouldRestorePredicate([](const QString& screen, int) {
+        f.snap->setShouldRestorePredicate([](const QString& screen, int, const QString&) {
             return screen != kRight;
         });
         QSignalSpy states(f.snap.get(), &SnapEngine::windowSnapStateChanged);
@@ -259,7 +259,7 @@ private Q_SLOTS:
         f.wta->service()->recordFreeGeometry(w, kRight, QRect(2500, 300, 500, 400), true);
         f.snapOn(w, {f.zone(2)}, kLeft);
         f.cross.outputs.insert(kLeft + QStringLiteral("|right"), kRight);
-        f.snap->setShouldRestorePredicate([](const QString& screen, int) {
+        f.snap->setShouldRestorePredicate([](const QString& screen, int, const QString&) {
             return screen != kRight;
         });
         QSignalSpy applies(f.snap.get(), &SnapEngine::applyGeometryRequested);
@@ -280,7 +280,7 @@ private Q_SLOTS:
         const QRect zoneRect = f.zoneRect(2, kLeft);
         f.setFrame(w, zoneRect);
         f.cross.outputs.insert(kLeft + QStringLiteral("|right"), kRight);
-        f.snap->setShouldRestorePredicate([](const QString& screen, int) {
+        f.snap->setShouldRestorePredicate([](const QString& screen, int, const QString&) {
             return screen != kRight;
         });
         QSignalSpy applies(f.snap.get(), &SnapEngine::applyGeometryRequested);
@@ -304,7 +304,7 @@ private Q_SLOTS:
         f.wta->service()->recordFreeGeometry(w, kLeft, free, true);
         f.snapOn(w, {f.zone(2)}, kLeft, 1);
         f.cross.desktopCount = 2;
-        f.snap->setShouldRestorePredicate([](const QString&, int desktop) {
+        f.snap->setShouldRestorePredicate([](const QString&, int desktop, const QString&) {
             return desktop != 2;
         });
         QStringList order;
@@ -336,7 +336,7 @@ private Q_SLOTS:
         f.snapOn(w, {f.zone(2)}, kLeft);
         f.snapOn(w2, {f.zone(0)}, kRight);
         f.cross.outputs.insert(kLeft + QStringLiteral("|right"), kRight);
-        f.snap->setShouldRestorePredicate([](const QString& screen, int) {
+        f.snap->setShouldRestorePredicate([](const QString& screen, int, const QString&) {
             return screen != kRight;
         });
         QSignalSpy feedback(f.snap.get(), &PhosphorEngine::PlacementEngineBase::navigationFeedback);
@@ -357,7 +357,7 @@ private Q_SLOTS:
         f.snapOn(w, {f.zone(2)}, kLeft);
         f.snapOn(w2, {f.zone(0)}, kRight);
         f.cross.outputs.insert(kLeft + QStringLiteral("|right"), kRight);
-        f.snap->setShouldRestorePredicate([](const QString& screen, int) {
+        f.snap->setShouldRestorePredicate([](const QString& screen, int, const QString&) {
             return screen != kRight;
         });
         QSignalSpy activate(f.snap.get(), &PhosphorEngine::PlacementEngineBase::activateWindowRequested);

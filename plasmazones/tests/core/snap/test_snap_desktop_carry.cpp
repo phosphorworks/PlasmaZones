@@ -516,10 +516,10 @@ private Q_SLOTS:
     }
 
     // A move to an activity not in view places nothing now: the snap is
-    // released here and waits for that activity.
+    // released here, and the engine holds it in that activity.
     void anActivityMoveToAHiddenActivityPlacesNothingNow()
     {
-        activityLayout();
+        const QStringList other = activityLayout();
         showActivity(kActY);
         snapOn(1, m_zoneIds[1]);
 
@@ -527,7 +527,10 @@ private Q_SLOTS:
 
         QCOMPARE(result.released.size(), 1);
         QVERIFY(m_batch.isEmpty());
-        QVERIFY(!m_engine->isWindowTracked(kWindow));
+        QVERIFY(m_engine->isWindowTracked(kWindow));
+        QVERIFY(zonesOn(1).isEmpty());
+        showActivity(kActX);
+        QCOMPARE(zonesOn(1), QStringList{other[1]});
     }
 
     // It lands in the matching zone of that activity's layout the first time

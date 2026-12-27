@@ -683,11 +683,9 @@ private Q_SLOTS:
     void testRecordFloatingClose_synthSlotKeyedOnOwningModeEngine()
     {
         // The wired-resolver behavior the daemon relies on: the synthesized
-        // float slot must land under the CLOSE SCREEN's owning engine, and a
-        // record carrying only FOREIGN slots must still gain it — the tiling
-        // reopen accepts read strictly their own slot, so a snap-keyed (or
-        // absent) verdict re-tiles a window that closed floating. Deleting
-        // either half of the fix fails this test.
+        // float slot must land under the CLOSE SCREEN's owning engine. The
+        // tiling reopen accepts read strictly their own slot, so a snap-keyed
+        // (or absent) verdict re-tiles a window that closed floating.
         // RAII, same reason as the predicate guards above.
         const auto clearResolver = qScopeGuard([this] {
             m_service->setModeEngineIdResolver({});
@@ -706,27 +704,35 @@ private Q_SLOTS:
                  QString(PhosphorEngine::WindowPlacement::stateFloating()));
         QVERIFY(!rec->engines.contains(QString(PhosphorEngine::WindowPlacement::snapEngineId())));
 
-        // Case 2: an existing record with only a FOREIGN slot still gains the
-        // owning engine's float verdict (the old engines.isEmpty() gate
-        // skipped exactly this shape), and the foreign slot survives.
-        PhosphorEngine::WindowPlacement foreign;
-        foreign.windowId = QStringLiteral("octopi|foreign-slot");
-        foreign.appId = QStringLiteral("octopi");
-        foreign.screenId = QStringLiteral("DP-1");
-        PhosphorEngine::EngineSlot autotileSlot;
-        autotileSlot.state = QString(PhosphorEngine::WindowPlacement::stateFloating());
-        foreign.engines.insert(PhosphorEngine::WindowPlacement::autotileEngineId(), autotileSlot);
-        foreign.freeGeometryByScreen.insert(QStringLiteral("DP-1"), QRect(1, 2, 300, 200));
-        QVERIFY(m_service->placementStore().record(foreign));
-
-        m_service->recordFloatingClose(QStringLiteral("octopi|foreign-slot"), QStringLiteral("DP-1"),
-                                       QRect(30, 40, 600, 400));
-        rec = m_service->placementStore().peekExact(QStringLiteral("octopi|foreign-slot"));
+        // Case 2: a record with only a FOREIGN slot. The float of the user in
+        // snapping also counts for the engine of the screen, so the record
+        // gains its float. A float in the other tiling mode says nothing about
+        // this one, so the record gains none. The foreign slot survives.
+        const auto closeWithOnly = [this](const QString& windowId, const QString& engineId) {
+            PhosphorEngine::WindowPlacement foreign;
+            foreign.windowId = windowId;
+            foreign.appId = QStringLiteral("octopi");
+            foreign.screenId = QStringLiteral("DP-1");
+            PhosphorEngine::EngineSlot slot;
+            slot.state = QString(PhosphorEngine::WindowPlacement::stateFloating());
+            foreign.engines.insert(engineId, slot);
+            foreign.freeGeometryByScreen.insert(QStringLiteral("DP-1"), QRect(1, 2, 300, 200));
+            const bool isStored = m_service->placementStore().record(foreign);
+            m_service->recordFloatingClose(windowId, QStringLiteral("DP-1"), QRect(30, 40, 600, 400));
+            return isStored ? m_service->placementStore().peekExact(windowId) : std::nullopt;
+        };
+        const QString snapping = QString(PhosphorEngine::WindowPlacement::snapEngineId());
+        rec = closeWithOnly(QStringLiteral("octopi|foreign-snap-slot"), snapping);
         QVERIFY(rec.has_value());
         QCOMPARE(rec->slotFor(PhosphorEngine::WindowPlacement::scrollingEngineId()).state,
                  QString(PhosphorEngine::WindowPlacement::stateFloating()));
-        QCOMPARE(rec->slotFor(PhosphorEngine::WindowPlacement::autotileEngineId()).state,
-                 QString(PhosphorEngine::WindowPlacement::stateFloating()));
+        QCOMPARE(rec->slotFor(snapping).state, QString(PhosphorEngine::WindowPlacement::stateFloating()));
+
+        const QString autotile = QString(PhosphorEngine::WindowPlacement::autotileEngineId());
+        rec = closeWithOnly(QStringLiteral("octopi|foreign-tiling-slot"), autotile);
+        QVERIFY(rec.has_value());
+        QVERIFY(!rec->engines.contains(QString(PhosphorEngine::WindowPlacement::scrollingEngineId())));
+        QCOMPARE(rec->slotFor(autotile).state, QString(PhosphorEngine::WindowPlacement::stateFloating()));
     }
 
     void testRecordFloatingClose_crossScreenForgetsStoredDesktopZones()

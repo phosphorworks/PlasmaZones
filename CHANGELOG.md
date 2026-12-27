@@ -142,6 +142,19 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A window on several desktops gets its own zone or float back on each one after a restart**, and when tiling or
   scrolling turns off. Before, one state counted for all desktops, so a float could end or show on another desktop.
   PlasmaZones 3.7 still reads the new file, and a file of 3.7 loads as before.
+- **A window that moves to a hidden activity takes its zone along at once**. Before, the zone waited in memory until you
+  showed that activity, so a restart lost it.
+- **After a restart, a window that moves keeps its zones and floats in the activities that you did not show yet**. Before,
+  the move could end them or write another zone over them.
+- **A window that moves to another desktop or activity while the daemon is stopped** takes its zone, or your float, along.
+  Before, only the desktop of the last save counted.
+- **After a restart, a window without a zone on a desktop is free there**, and no float. It still gets its own position and
+  size back. Before, a move could take the wrong float to the next activity, and the window lost its zone there.
+- **A zone of a removed desktop or activity ends with it**. Before, a restart could give a window that zone on another
+  desktop or in another activity.
+- **A window that closes before its tiling or scrolling desktop shows leaves no float**, unless you floated it. Before, the
+  next window of the app floated there.
+- **Each new place of a window is saved**. Before, some places got into the file only with the next change of another one.
 - **A window that is on a hidden desktop or in a hidden activity at a restart keeps its place there**. Before, it got a
   zone or a float on the desktop in view.
 - **A window that floats on one desktop and has a tile or a zone on another gets its free position and size back** when

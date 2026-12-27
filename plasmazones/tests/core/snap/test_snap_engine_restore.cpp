@@ -217,7 +217,7 @@ private Q_SLOTS:
         m_wts->setSnapState(engine.snapState());
 
         // Predicate marks DP-OFF as a disabled context, every other screen active.
-        engine.setShouldRestorePredicate([](const QString& screenId, int) {
+        engine.setShouldRestorePredicate([](const QString& screenId, int, const QString&) {
             return screenId != QStringLiteral("DP-OFF");
         });
 
@@ -237,7 +237,7 @@ private Q_SLOTS:
         engine.setEngineSettings(m_settings);
         m_wts->setSnapState(engine.snapState());
 
-        engine.setShouldRestorePredicate([](const QString& screenId, int) {
+        engine.setShouldRestorePredicate([](const QString& screenId, int, const QString&) {
             return screenId != QStringLiteral("DP-OFF");
         });
 

@@ -187,7 +187,7 @@ private Q_SLOTS:
     void disabledDestinationCarriesNothing()
     {
         snapOn(1, m_zoneIds[1]);
-        m_engine->setShouldRestorePredicate([](const QString&, int desktop) {
+        m_engine->setShouldRestorePredicate([](const QString&, int desktop, const QString&) {
             return desktop != 2;
         });
         const auto result = m_engine->reconcileWindowMemberships(kWindow, spanOf(on({2})));
@@ -292,7 +292,7 @@ private Q_SLOTS:
     void rotationSkipsADisabledContext()
     {
         snapTwo();
-        m_engine->setShouldRestorePredicate([](const QString&, int) {
+        m_engine->setShouldRestorePredicate([](const QString&, int, const QString&) {
             return false;
         });
         QVERIFY(m_engine->calculateRotation(true, QString()).isEmpty());
