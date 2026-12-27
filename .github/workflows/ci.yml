@@ -59,7 +59,7 @@ jobs:
     permissions:
       actions: write
       contents: read
-    uses: phosphorworks/workspace/.github/workflows/cpp-ci.yml@v13
+    uses: phosphorworks/workspace/.github/workflows/cpp-ci.yml@v14
     with:
       pin-file: cmake/PlasmaZonesDependencies.cmake
       # Run in the suite CI images of the packaging repository.
@@ -313,7 +313,7 @@ jobs:
 
       - name: Restore luau-analyze
         id: luau-cache
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: luau-cli/luau-analyze
           key: luau-analyze-${{ steps.luau-pin.outputs.sha256 }}

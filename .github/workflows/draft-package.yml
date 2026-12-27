@@ -412,10 +412,9 @@ jobs:
       - name: Post sticky PR comment with install instructions
         # Only for PR events — workflow_dispatch has no PR to comment on.
         if: github.event_name == 'pull_request'
-        # marocchino/sticky-pull-request-comment v3.0.5 — SHA-pinned, as every
-        # third-party action should be, so a hijacked tag cannot run arbitrary
-        # code in a job that holds a write-scoped token.
-        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88
+        # SHA-pinned to v4.0.2, as every third-party action should be.
+        # A hijacked tag then cannot run code with a write-scoped token.
+        uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe # v4.0.2
         with:
           # `header` keys the sticky comment so re-runs update in place
           # instead of stacking new comments per build.
