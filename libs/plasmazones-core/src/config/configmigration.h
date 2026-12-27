@@ -351,8 +351,8 @@ public:
     /// the rename fails the file is removed outright).
     ///
     /// Idempotent: the cleanup-only branch runs whenever rules.json
-    /// already exists as a valid v4 `RuleSet` (probed via
-    /// `RuleSet::loadFromFile`, which requires `_version ==
+    /// already exists as a valid v4 rule store (probed via
+    /// `rulesFileLoads`, which requires a list of rules and `_version ==
     /// RuleSet::SchemaVersion`, pinned at 4 independently of the config
     /// ConfigSchemaVersion — that pin is why an already-converted rules.json
     /// survives a config schema bump without a rebuild). It is NOT a strict no-op — it
@@ -542,7 +542,7 @@ public:
     /// ignores the priority-0 catch-all at runtime, so deleting the stale rule
     /// is a display-only cleanup that needs no `_version` bump.
     ///
-    /// It loads rules.json via `RuleSet::loadFromFile` and removes the rule by
+    /// It loads rules.json via `RuleStore` and removes the rule by
     /// its deterministic provider-default UUID. Remaining rules keep their
     /// priorities verbatim. Idempotent: once the rule is gone this is a clean
     /// no-op (the id is stable, so a re-run finds nothing to remove).
@@ -641,9 +641,8 @@ public:
     /// Reads and writes the RAW rules.json with frozen key spellings (the
     /// live Rule/RuleAction types cannot represent the old shape), so it runs
     /// FIRST in finalizeV4Conversion, before the "already converted" probe:
-    /// the probe and every fix-up of the cleanup path load the store through
-    /// RuleSet, which drops the un-migrated action. The probe saves nothing,
-    /// but it would log a drop that does not happen. Idempotent: once split,
+    /// every fix-up of the cleanup path loads the rule store, which leaves out
+    /// a rule with an un-migrated action. Idempotent: once split,
     /// no timing action carries a curve and nothing is written.
     ///
     /// @param jsonPath Path to config.json (rules.json is derived as a sibling
@@ -663,8 +662,8 @@ public:
     /// embedded block is stale. It is still slimmed.
     /// An entry that is no object stays, and its layout file too.
     /// A missing layouts dir is a no-op success. Returns false on a write
-    /// failure, and when settings have to wait: the sidecar cannot be
-    /// read, does not load, or has a wrong entry for one of the layouts.
+    /// failure, and when settings have to wait: the sidecar cannot be locked
+    /// or read, does not load, or has a wrong entry for one of the layouts.
     /// Public for direct testing.
     static bool relocateLayoutSettings(const QString& layoutsDir, const QString& sidecarPath);
 

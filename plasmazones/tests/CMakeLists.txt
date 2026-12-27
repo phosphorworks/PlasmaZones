@@ -635,6 +635,7 @@ target_compile_definitions(test_configmigration_golden
 add_test(NAME test_configmigration_golden COMMAND test_configmigration_golden)
 p_add_test(test_migration_v1_animation config/migrations/test_migration_v1_animation.cpp)
 p_add_test(test_layoutsettings_relocation config/migrations/test_layoutsettings_relocation.cpp)
+target_link_libraries(test_layoutsettings_relocation PRIVATE PhosphorFsLoader::PhosphorFsLoader)
 # Explicit Qt6::Gui for the QTEST_MAIN QGuiApplication expansion, longhand like
 # the other Gui-needing targets in this file.
 add_executable(test_overlayshader_relocation config/migrations/test_overlayshader_relocation.cpp)
@@ -691,7 +692,7 @@ add_test(NAME test_migration_v3_to_v4_steam COMMAND test_migration_v3_to_v4_stea
 # sidecars, and the data-loss regressions each of those once caused.
 add_executable(test_migration_v3_to_v4_failures config/migrations/test_migration_v3_to_v4_failures.cpp)
 target_link_libraries(test_migration_v3_to_v4_failures
-    PRIVATE Qt6::Test Qt6::Core plasmazones_core PhosphorRules::PhosphorRules)
+    PRIVATE Qt6::Test Qt6::Core plasmazones_core PhosphorRules::PhosphorRules PhosphorFsLoader::PhosphorFsLoader)
 add_test(NAME test_migration_v3_to_v4_failures COMMAND test_migration_v3_to_v4_failures)
 
 # v3 → v4 animation app-rule and animation-exclusion folds.

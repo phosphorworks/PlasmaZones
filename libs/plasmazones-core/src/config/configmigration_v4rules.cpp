@@ -9,6 +9,7 @@
 #include "config/configmigration_v4detail.h"
 
 #include <PhosphorConfig/JsonBackend.h>
+#include <PhosphorFsLoader/FileLock.h>
 #include <PhosphorIdentity/WindowId.h>
 #include <PhosphorRules/IdentityKey.h>
 #include <PhosphorRules/MatchExpression.h>
@@ -928,17 +929,19 @@ bool stripLayoutAppRules(const QList<LayoutAppRules>& converted)
         if (appRules.left == appRules.found) {
             continue;
         }
+        // A daemon can save the layout too.
+        const auto lock = PhosphorFsLoader::FileLock::acquire(appRules.path);
         QFile f(appRules.path);
         const QJsonDocument doc = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()) : QJsonDocument();
         f.close();
         QJsonObject layout = doc.object();
-        if (layout.value(kLayoutAppRulesKey) != appRules.found) {
+        if (lock.isLocked() && layout.value(kLayoutAppRulesKey) != appRules.found) {
             // The user or another program changed the file. The next start converts what is there then.
             continue;
         }
         // An undefined value removes the key.
         layout.insert(QString(kLayoutAppRulesKey), appRules.left);
-        if (!PhosphorConfig::JsonBackend::writeJsonAtomically(appRules.path, layout)) {
+        if (!lock.isLocked() || !PhosphorConfig::JsonBackend::writeJsonAtomically(appRules.path, layout)) {
             qWarning("ConfigMigration: failed to remove the converted appRules from %s", qPrintable(appRules.path));
             ok = false;
         }

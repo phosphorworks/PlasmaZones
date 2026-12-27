@@ -440,14 +440,17 @@ private Q_SLOTS:
         QCOMPARE(ConfigMigration::takeFileMessages(), QStringList());
     }
 
-    /// The other rules count, and the wrong one stays in the file through the start.
+    /// The other rules count, and the wrong one stays in the file through the migration and the start.
     void aWrongRuleAtTheStart()
     {
         const QString path = ConfigDefaults::rulesFilePath();
         const PhosphorRules::Rule good = ruleNamed(QStringLiteral("Good"), 80);
         const QJsonObject wrong = withWrongPriority(ruleNamed(QStringLiteral("Browser"), 81));
         QVERIFY(writeAtomic(path, rulesFile({wrong, good.toJson()})));
+        // The update from version 10 adds rules, so it writes the file.
+        QVERIFY(writeAtomic(ConfigDefaults::configFilePath(), R"({"_version": 10})"));
         QVERIFY(ConfigMigration::ensureJsonConfig());
+        QVERIFY(readObject(path).value(QStringLiteral("rules")).toArray().size() > 2);
         QVERIFY(startRuntime());
         QTRY_COMPARE(m_server->texts,
                      QStringList(priorityMistake(QStringLiteral("Browser"), QStringLiteral("Leaving it out."))));
@@ -513,7 +516,7 @@ private Q_SLOTS:
         QCOMPARE(readObject(path).value(QStringLiteral("rules")).toArray(), (QJsonArray{wrong, added}));
     }
 
-    /// The conversion writes no new rules in the place of a file that it cannot read.
+    /// The conversion writes no new rules in the place of a file that it cannot open.
     void rulesThatNobodyCanReadAtTheStart()
     {
         if (geteuid() == 0) {
@@ -526,9 +529,20 @@ private Q_SLOTS:
         QVERIFY(!ConfigMigration::ensureJsonConfig());
         QVERIFY(startRuntime());
         QTRY_COMPARE(m_server->texts,
-                     QStringList(QStringLiteral("rules.json: the file cannot be read. Using the defaults.")));
+                     QStringList(QStringLiteral("rules.json: the file cannot be opened. Using the defaults.")));
         QVERIFY(QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner));
         QCOMPARE(readBytes(path), text);
+    }
+
+    void rulesThatAreNoListAtTheStart()
+    {
+        const QString path = ConfigDefaults::rulesFilePath();
+        const QByteArray text = R"({"_version": 4, "rules": {"a": 1}})";
+        QVERIFY(writeAtomic(path, text));
+        QVERIFY(!ConfigMigration::ensureJsonConfig());
+        QCOMPARE(ConfigMigration::takeFileMessages(),
+                 QStringList(QStringLiteral("rules.json: rules must be a list. Using the defaults.")));
+        QCOMPARE(readBytes(path + QStringLiteral(".corrupt.bak")), text);
     }
 
     /// The file cannot load because of its size, and not because of the wrong rule in it.

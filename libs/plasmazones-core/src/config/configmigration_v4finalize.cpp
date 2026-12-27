@@ -14,6 +14,7 @@
 #include "config/configmigrationutil.h"
 
 #include <PhosphorConfig/MigrationRunner.h>
+#include <PhosphorFsLoader/FileLock.h>
 #include <PhosphorEngineRules/ContextRuleBridge.h>
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorRules/Rule.h>
@@ -250,7 +251,7 @@ QJsonObject stripLayoutSettings(const QJsonObject& full)
     for (const QLatin1String key : kLayoutSettingKeys) {
         structural.remove(key);
     }
-    // Kept in lockstep with PhosphorZones::LayoutSettingsStore::stripSettings:
+    // As PhosphorZones::LayoutSettingsStore::stripSettings, which gets no faulty zones:
     // only touch zones when they are a list, and only strip the appearance of an
     // id-bearing zone (its appearance is what extractLayoutSettings moved to the
     // sidecar map, keyed by zone id). An id-less zone keeps its inline appearance.
@@ -328,10 +329,19 @@ bool relocateLayoutSettingsImpl(const QString& layoutsDir, const QString& sideca
     // failure) can never leave settings stripped from the layout file but absent
     // from the sidecar. Mirrors finalizeV4Conversion's "write rules.json
     // before retiring assignments.json" ordering.
-    const QList<LayoutWithSettings> pending = layoutsWithSettings(dir);
-    if (pending.isEmpty()) {
+    if (layoutsWithSettings(dir).isEmpty()) {
         return true; // every layout already slim — no writes, fully idempotent
     }
+
+    // A daemon that runs saves the sidecar and the layout files too, so the lock
+    // of the sidecar covers a new scan, the merge and the write. The daemon
+    // takes it before the lock of a layout file, and so does pass 2.
+    const auto lock = PhosphorFsLoader::FileLock::acquire(sidecarPath);
+    if (!lock.isLocked()) {
+        qWarning("ConfigMigration: layout-settings relocation cannot lock %s", qPrintable(sidecarPath));
+        return false;
+    }
+    const QList<LayoutWithSettings> pending = layoutsWithSettings(dir);
 
     // Merge into any existing sidecar rather than clobbering it, so a re-run
     // (or a sidecar already partly written by the runtime store) is preserved.
@@ -412,6 +422,12 @@ bool relocateLayoutSettingsImpl(const QString& layoutsDir, const QString& sideca
     // It reads each file again, because a daemon can have saved or deleted the
     // layout since the scan.
     for (const QString& path : std::as_const(strips)) {
+        const auto layoutLock = PhosphorFsLoader::FileLock::acquire(path);
+        if (!layoutLock.isLocked()) {
+            qWarning("ConfigMigration: layout-settings relocation cannot lock %s", qPrintable(path));
+            allOk = false;
+            continue;
+        }
         QFile f(path);
         if (!f.exists()) {
             continue;
@@ -437,25 +453,33 @@ bool ConfigMigration::relocateLayoutSettings(const QString& layoutsDir, const QS
 bool ConfigMigration::commitConvertedRules(const QString& rulesPath, const QList<PhosphorRules::Rule>& rules)
 {
     QDir().mkpath(QFileInfo(rulesPath).absolutePath());
-    PhosphorRules::RuleSet ruleSet;
-    QFile file(rulesPath);
-    if (!file.exists() || (file.open(QIODevice::ReadOnly) && file.readAll().trimmed().isEmpty())) {
-        ruleSet.setRules(rules);
-        return ruleSet.saveToFile(rulesPath);
+    {
+        const auto lock = PhosphorFsLoader::FileLock::acquire(rulesPath);
+        if (!lock.isLocked()) {
+            qWarning("ConfigMigration::commitConvertedRules: cannot lock %s", qPrintable(rulesPath));
+            return false;
+        }
+        if (!QFile::exists(rulesPath)) {
+            PhosphorRules::RuleSet ruleSet;
+            ruleSet.setRules(rules);
+            return ruleSet.saveToFile(rulesPath);
+        }
     }
-    file.close();
-    const auto stored = PhosphorRules::RuleSet::loadFromFile(rulesPath);
-    if (!stored.has_value()) {
+    // The store takes the lock itself, and merges what another program saves
+    // before it has it.
+    PhosphorRules::RuleStore store(rulesPath);
+    if (store.loadFailed() || store.blankFile()) {
         qWarning("ConfigMigration::commitConvertedRules: %s does not load", qPrintable(rulesPath));
         return false;
     }
-    ruleSet = *stored;
+    const QSet<QUuid> wrongIds = wrongRuleIds(store);
+    QList<PhosphorRules::Rule> all = store.ruleSet().rules();
     for (const PhosphorRules::Rule& rule : rules) {
-        if (!ruleSet.ruleById(rule.id).has_value()) {
-            ruleSet.addRule(rule);
+        if (!store.contains(rule.id) && !wrongIds.contains(rule.id)) {
+            all.append(rule);
         }
     }
-    return ruleSet.saveToFile(rulesPath);
+    return store.commitAllRules(all);
 }
 
 bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
@@ -530,23 +554,20 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
     //       fs, lock) they are retried on the next run — but the rebuild
     //       is NOT.
     //
-    // Probe "conversion done" by actually loading rules.json as a
-    // RuleSet (named SchemaVersion check, not a bare `_version >= 4` on
+    // Probe "conversion done" by actually loading rules.json as the
+    // rule store does it (named SchemaVersion check, not a bare `_version >= 4` on
     // an unrelated version namespace) — a file that parses as a v4 rule set is
     // by definition the completed conversion output.
     //
     // Move the curve off every timing action onto its own curve action BEFORE
     // that probe. The split reads and writes the raw JSON. The probe and the
-    // RuleSet fix-ups below load the store through RuleSet, which refuses a
-    // timing action that still carries a `curve`: the probe would log that it
-    // drops the action although nothing is saved and the split keeps the
-    // curve, and a fix-up that saves would really lose it (duration and all,
-    // and the whole rule when that was its only action). The split touches
+    // fix-ups below load the store, which refuses a rule with a timing action
+    // that still carries a `curve`. Such a rule stays in the file, but no
+    // fix-up reaches it. The split touches
     // only a store at the current rules schema, so a missing or unreadable
     // rules.json is left to the paths below.
     const bool timingCurvesSplit = splitTimingActionCurves(jsonPath);
-    const bool rulesAlreadyConverted =
-        QFile::exists(rulesPath) && PhosphorRules::RuleSet::loadFromFile(rulesPath).has_value();
+    const bool rulesAlreadyConverted = rulesFileLoads(rulesPath);
 
     if (rulesAlreadyConverted) {
         // The conversion is complete. NEVER rebuild + overwrite rules.json
@@ -554,8 +575,8 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
         // disable-list edit made since the first conversion. Only retry the
         // still-pending, idempotent cleanup steps.
         // The timing curve split ran before the probe above. If it could not
-        // write, the RuleSet fix-ups are skipped for this start rather than
-        // allowed to save the loss of the curves. They are all idempotent and
+        // write, the fix-ups are skipped for this start, because they do not
+        // reach the rules that it did not split. They are all idempotent and
         // run again next time.
         bool ok = timingCurvesSplit;
 
@@ -588,12 +609,9 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
                            || doc.object().contains(kV4AnimationRulesStashKey())
                            || doc.object().contains(kV4ExclusionStashKey())
                            || doc.object().contains(kV4AnimationExclusionStashKey())) {
-                    QJsonObject configRoot = doc.object();
-                    configRoot.remove(kV4DisableStashKey());
-                    configRoot.remove(kV4AnimationRulesStashKey());
-                    configRoot.remove(kV4ExclusionStashKey());
-                    configRoot.remove(kV4AnimationExclusionStashKey());
-                    if (!PhosphorConfig::JsonBackend::writeJsonAtomically(jsonPath, configRoot)) {
+                    if (!removeConfigKeys(jsonPath,
+                                          {kV4DisableStashKey(), kV4AnimationRulesStashKey(), kV4ExclusionStashKey(),
+                                           kV4AnimationExclusionStashKey()})) {
                         qWarning("ConfigMigration: failed to strip v4 stash keys from %s during cleanup retry",
                                  qPrintable(jsonPath));
                         ok = false;
@@ -660,8 +678,8 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
     // written. Only this path rebuilds and writes the rule store.
 
     // Pre-flight rules.json itself: the "already converted" probe
-    // above gates on a `RuleSet::loadFromFile(...).has_value()` parse
-    // check. If the file EXISTS but the loader returned nullopt (malformed
+    // above gates on `rulesFileLoads()`.
+    // If the file EXISTS but the store refuses it (malformed
     // JSON, truncated write, hand-edit error), we'd otherwise fall through
     // to a rebuild that overwrites the corrupt-but-recoverable original
     // with a freshly-seeded rule set — destroying every user-authored
@@ -976,6 +994,12 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
     // place, leaving every datum recoverable on the next run.
     if (!quickLayoutsToRelocate.isEmpty()) {
         const QString quickLayoutsPath = ConfigDefaults::quickLayoutsFilePath();
+        QDir().mkpath(QFileInfo(quickLayoutsPath).absolutePath());
+        const auto lock = PhosphorFsLoader::FileLock::acquire(quickLayoutsPath);
+        if (!lock.isLocked()) {
+            qWarning("ConfigMigration: cannot lock %s. The conversion waits.", qPrintable(quickLayoutsPath));
+            return false;
+        }
         // An existing quicklayouts.json is authoritative only if it is a
         // valid, non-empty JSON object — a partial earlier run that wrote an
         // empty/corrupt file then crashed must NOT shadow the real slots,
@@ -1006,7 +1030,6 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
             }
         }
         if (!existingIsAuthoritative) {
-            QDir().mkpath(QFileInfo(quickLayoutsPath).absolutePath());
             // Emit the mode-nested shape the reader expects (snapping slots
             // under the snapping key, autotile empty). There is exactly one
             // on-disk format — the reader does not accept a bare flat map.
@@ -1075,24 +1098,16 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
     // the four `_v4*Stash` scratch keys (`_v4DisableStash`,
     // `_v4AnimationRulesStash`, `_v4ExclusionStash`,
     // `_v4AnimationExclusionStash`) remain to be cleaned up here.
-    // Serialized under the cross-process QLockFile acquired in
-    // `ensureJsonConfig` (see the QLockFile setup near the top of that
-    // function): on a successful tryLock the rewrite races no peer, so
-    // the value we read into configRoot at the top of this function is
-    // still authoritative here. The lock is best-effort — a tryLock
-    // failure logs a warning at the matching site and falls through, in
-    // which case a concurrent peer COULD interleave; the warning is the
-    // operator's signal that the serialization guarantee was downgraded.
+    // The step reads the file again under its lock, because a daemon can have
+    // saved a setting since the top of this function.
     // Predicate gates the rewrite so a clean config (no stash keys) isn't
     // needlessly touched.
+    const QStringList stashKeys{kV4DisableStashKey(), kV4AnimationRulesStashKey(), kV4ExclusionStashKey(),
+                                kV4AnimationExclusionStashKey()};
     if (haveConfig
         && (configRoot.contains(kV4DisableStashKey()) || configRoot.contains(kV4AnimationRulesStashKey())
             || configRoot.contains(kV4ExclusionStashKey()) || configRoot.contains(kV4AnimationExclusionStashKey()))) {
-        configRoot.remove(kV4DisableStashKey());
-        configRoot.remove(kV4AnimationRulesStashKey());
-        configRoot.remove(kV4ExclusionStashKey());
-        configRoot.remove(kV4AnimationExclusionStashKey());
-        if (!PhosphorConfig::JsonBackend::writeJsonAtomically(jsonPath, configRoot)) {
+        if (!removeConfigKeys(jsonPath, stashKeys)) {
             qWarning("ConfigMigration: failed to rewrite %s after v4 conversion", qPrintable(jsonPath));
             return false;
         }
@@ -1387,15 +1402,10 @@ bool splitTimingCurvesInActions(QJsonArray& actions)
     return changed;
 }
 
-} // namespace
-
-bool ConfigMigration::splitTimingActionCurves(const QString& jsonPath)
+/// Worker of splitTimingActionCurves. Almost no start has something to split, so the first call reads the file without
+/// its lock. A call that finds something takes the lock and starts again, because a daemon can write the file too.
+bool splitTimingCurvesInFile(const QString& rulesPath, bool isLocked)
 {
-    // Same gate as withRuleSet: only a converted store is ours to touch.
-    if (!QFile::exists(jsonPath)) {
-        return true;
-    }
-    const QString rulesPath = ConfigDefaults::rulesFilePath();
     QFile file(rulesPath);
     if (!file.exists()) {
         return true;
@@ -1438,6 +1448,14 @@ bool ConfigMigration::splitTimingActionCurves(const QString& jsonPath)
     if (!changed) {
         return true; // already split, or never had a timing curve: no write
     }
+    if (!isLocked) {
+        const auto lock = PhosphorFsLoader::FileLock::acquire(rulesPath);
+        if (!lock.isLocked()) {
+            qWarning("ConfigMigration::splitTimingActionCurves: cannot lock %s", qPrintable(rulesPath));
+            return false;
+        }
+        return splitTimingCurvesInFile(rulesPath, /*isLocked=*/true);
+    }
     root.insert(kRulesListKey, rules);
     if (!PhosphorConfig::JsonBackend::writeJsonAtomically(rulesPath, root)) {
         qWarning("ConfigMigration::splitTimingActionCurves: failed to write %s", qPrintable(rulesPath));
@@ -1445,6 +1463,14 @@ bool ConfigMigration::splitTimingActionCurves(const QString& jsonPath)
     }
     qInfo("ConfigMigration::splitTimingActionCurves: rewrote %s", qPrintable(rulesPath));
     return true;
+}
+
+} // namespace
+
+bool ConfigMigration::splitTimingActionCurves(const QString& jsonPath)
+{
+    // Same gate as withRuleSet: only a converted store is ours to touch.
+    return !QFile::exists(jsonPath) || splitTimingCurvesInFile(ConfigDefaults::rulesFilePath(), /*isLocked=*/false);
 }
 
 } // namespace PlasmaZones

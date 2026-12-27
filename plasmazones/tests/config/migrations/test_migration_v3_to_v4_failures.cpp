@@ -43,6 +43,7 @@
 #include "helpers/IsolatedConfigGuard.h"
 
 #include <PhosphorEngineRules/ContextRuleBridge.h>
+#include <PhosphorFsLoader/FileLock.h>
 #include <PhosphorRules/RuleSet.h>
 
 #include "MigrationV3V4Fixture.h"
@@ -241,6 +242,23 @@ private Q_SLOTS:
         QVERIFY(kept.open(QIODevice::ReadOnly));
         QCOMPARE(kept.readAll(), future);
         QVERIFY2(!QFile::exists(rulesPath), "no stub rules.json may be written over the quarantined one");
+    }
+
+    /// Another program that writes the first rules.json holds its lock. The conversion does not write over that file.
+    void testConversionWaitsForTheLockOfTheRules()
+    {
+        IsolatedConfigGuard guard;
+        writeJson(ConfigDefaults::configFilePath(), makeV3Config());
+        const QString rulesPath = ConfigDefaults::rulesFilePath();
+        {
+            const auto lock = PhosphorFsLoader::FileLock::acquire(rulesPath);
+            QVERIFY(lock.isLocked());
+            QVERIFY(!ConfigMigration::ensureJsonConfig());
+            QVERIFY(!QFile::exists(rulesPath));
+        }
+        ConfigMigration::resetMigrationGuardForTesting();
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QVERIFY(QFile::exists(rulesPath));
     }
 
     /// Another program can write rules.json while the conversion runs.

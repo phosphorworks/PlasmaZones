@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "config/configmigration.h"
+#include "config/configmigrationutil.h"
 #include "common/engineruntimenamespace.h"
 
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
@@ -14,7 +15,7 @@
 #include <PhosphorRules/MatchTypes.h>
 #include <PhosphorRules/Rule.h>
 #include <PhosphorRules/RuleAction.h>
-#include <PhosphorRules/RuleSet.h>
+#include <PhosphorRules/RuleStore.h>
 
 #include <QFile>
 #include <QSet>
@@ -160,8 +161,8 @@ bool ConfigMigration::seedCaptureOverlayRules(const QString& jsonPath)
     }
 
     const QString rulesPath = ConfigDefaults::rulesFilePath();
-    // RuleSet refuses a timing action that still carries a curve, so a save
-    // through it before the split would drop such actions. Keep the key until
+    // The store refuses a rule with a timing action that still carries a
+    // curve, so the rule does not count before the split. Keep the key until
     // the split has written.
     if (!splitTimingActionCurves(jsonPath)) {
         qWarning("ConfigMigration::seedCaptureOverlayRules: the timing curves of %s are not split, the rules wait",
@@ -174,38 +175,36 @@ bool ConfigMigration::seedCaptureOverlayRules(const QString& jsonPath)
     if (!QFile::exists(rulesPath)) {
         return true;
     }
-    auto setOpt = PhosphorRules::RuleSet::loadFromFile(rulesPath);
-    if (!setOpt.has_value()) {
+    PhosphorRules::RuleStore store(rulesPath);
+    if (store.loadFailed() || store.blankFile()) {
         // A store this build cannot load. Keep the key, so that the rules
         // are added once the store loads again.
         qWarning("ConfigMigration::seedCaptureOverlayRules: %s does not load, the rules wait", qPrintable(rulesPath));
         return true;
     }
+    QList<PhosphorRules::Rule> rules = store.ruleSet().rules();
+    // A premade rule that the user edited into a wrong one is there too. The
+    // store has it only as a mistake.
+    const QSet<QUuid> wrongIds = wrongRuleIds(store);
     QList<PhosphorRules::Rule> missing;
     for (const PhosphorRules::Rule& rule : captureOverlayDefaultRules()) {
-        if (!setOpt->ruleById(rule.id).has_value()) {
+        if (!store.contains(rule.id) && !wrongIds.contains(rule.id)) {
             missing.append(rule);
         }
     }
     if (!missing.isEmpty()) {
-        assignFreeBandPriorities(missing, setOpt->rules());
-        for (const PhosphorRules::Rule& rule : std::as_const(missing)) {
-            if (!setOpt->addRule(rule)) {
-                qWarning("ConfigMigration::seedCaptureOverlayRules: the store refused the rule %s",
-                         qPrintable(rule.name));
-                return false;
-            }
-        }
-        if (!setOpt->saveToFile(rulesPath)) {
+        assignFreeBandPriorities(missing, rules);
+        // A wrong rule is not in the list, and the store leaves it in the
+        // file.
+        rules += missing;
+        if (!store.commitAllRules(rules)) {
             qWarning("ConfigMigration::seedCaptureOverlayRules: failed to write %s", qPrintable(rulesPath));
             return false;
         }
         qInfo("ConfigMigration::seedCaptureOverlayRules: added %lld rules to %s",
               static_cast<long long>(missing.size()), qPrintable(rulesPath));
     }
-    QJsonObject root = doc.object();
-    root.remove(captureOverlayStashKey());
-    if (!PhosphorConfig::JsonBackend::writeJsonAtomically(jsonPath, root)) {
+    if (!removeConfigKeys(jsonPath, {captureOverlayStashKey()})) {
         qWarning("ConfigMigration::seedCaptureOverlayRules: failed to remove the stash key from %s",
                  qPrintable(jsonPath));
         return false;

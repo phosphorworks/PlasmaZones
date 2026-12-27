@@ -20,6 +20,7 @@
 #include "common/engineruntimenamespace.h"
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSet>
@@ -190,6 +191,34 @@ private Q_SLOTS:
         QVERIFY(again.has_value());
         QVERIFY2(!again->ruleById(expectedIds().at(1)).has_value(), "a deleted premade rule came back");
         QCOMPARE(again->rules().size(), 4);
+    }
+
+    /// The seeding writes the store. A wrong rule of the user stays in it, also one with the id of a premade rule.
+    void testSeedingKeepsAWrongRule()
+    {
+        IsolatedConfigGuard guard;
+        const QString configPath = ConfigDefaults::configFilePath();
+        const QString rulesPath = ConfigDefaults::rulesFilePath();
+        QJsonObject wrong = userRule().toJson();
+        wrong.insert(QStringLiteral("priority"), QStringLiteral("high"));
+        QJsonObject wrongPremade = wrong;
+        wrongPremade.insert(QStringLiteral("id"), expectedIds().at(0).toString());
+        const PhosphorRules::Rule mine = userRule();
+        writeJson(rulesPath,
+                  {{kVersion, PhosphorRules::RuleSet::SchemaVersion},
+                   {QStringLiteral("rules"), QJsonArray{wrong, wrongPremade, mine.toJson()}}});
+        QJsonObject root{{kVersion, 10}};
+        ConfigMigration::migrateV10ToV11(root, /*liveConfig=*/true);
+        writeJson(configPath, root);
+
+        QVERIFY(ConfigMigration::seedCaptureOverlayRules(configPath));
+
+        const QJsonArray rules = readJson(rulesPath).value(QStringLiteral("rules")).toArray();
+        QCOMPARE(rules.size(), 5);
+        QVERIFY(rules.contains(QJsonValue(wrong)));
+        QVERIFY(rules.contains(QJsonValue(wrongPremade)));
+        QVERIFY(rules.contains(QJsonValue(mine.toJson())));
+        QVERIFY(!readJson(configPath).contains(kMarker));
     }
 
     /// A store that does not load keeps the marker through a whole start,

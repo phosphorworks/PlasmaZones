@@ -16,10 +16,16 @@
 
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 
+#include <PhosphorConfig/JsonBackend.h>
+#include <PhosphorFsLoader/FileLock.h>
 #include <PhosphorRules/RuleSet.h>
+#include <PhosphorRules/RuleStore.h>
 
 #include <QFile>
+#include <QJsonDocument>
 #include <QJsonObject>
+#include <QSet>
+#include <QUuid>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -140,8 +146,48 @@ inline void moveGroupAtPath(QJsonObject& root, const QString& fromDotPath, const
     removeGroupAtSegments(root, fromSegments);
 }
 
+/// Whether the rule store takes the file at @p rulesPath. RuleSet::loadFromFile() is not enough: it takes a `rules`
+/// that is no list as an empty one, but the store refuses it.
+inline bool rulesFileLoads(const QString& rulesPath)
+{
+    const PhosphorRules::RuleStore store(rulesPath);
+    return QFile::exists(rulesPath) && !store.loadFailed() && !store.blankFile();
+}
+
+/// The ids of the rules that @p store left in the file because of a mistake.
+inline QSet<QUuid> wrongRuleIds(const PhosphorRules::RuleStore& store)
+{
+    QSet<QUuid> ids;
+    for (const PhosphorRules::RuleMistake& mistake : store.mistakes()) {
+        ids.insert(QUuid(mistake.source.toObject().value(QLatin1String("id")).toString()));
+    }
+    return ids;
+}
+
+/// Remove the top-level @p keys from config.json. It reads the file under its lock, so the other settings are those
+/// that a daemon saved last.
+inline bool removeConfigKeys(const QString& jsonPath, const QStringList& keys)
+{
+    const auto lock = PhosphorFsLoader::FileLock::acquire(jsonPath);
+    QFile file(jsonPath);
+    if (!lock.isLocked() || !file.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll());
+    file.close();
+    if (!document.isObject()) {
+        return false;
+    }
+    QJsonObject root = document.object();
+    for (const QString& key : keys) {
+        root.remove(key);
+    }
+    return root == document.object() || PhosphorConfig::JsonBackend::writeJsonAtomically(jsonPath, root);
+}
+
 /// Load rules.json, hand the mutable set to @p mutate, and save only when it
-/// reports a change.
+/// reports a change. A wrong rule is not in the set, and it stays in the file
+/// for the user to correct.
 ///
 /// Shared by every finalizer that rewrites the rule store: the two v4 sidecar
 /// fix-ups to rows that code seeded, and the v8 relocation of overlay-shader
@@ -151,13 +197,8 @@ inline void moveGroupAtPath(QJsonObject& root, const QString& fromDotPath, const
 /// changed. Each caller still loads the store for itself — this is a DRY
 /// extraction, not a perf one.
 ///
-/// Not serialized against a RUNNING daemon that already holds the rule set in
-/// memory: `ensureJsonConfig` runs once at process startup, so launching the
-/// settings app beside a live daemon can rewrite rules.json underneath it. The
-/// exposure is the same one `pruneRetiredProviderDefaultRule` has always had,
-/// and it converges — a fix-up only fires while the shape it repairs is still
-/// on disk, so a clobbering save is repaired again on the next daemon start
-/// and stops firing for good once it sticks.
+/// A daemon can run with the same file. The store reads it again under its lock
+/// and merges by rule, so a save of the daemon is not lost.
 ///
 /// @param jsonPath config.json; only gates on the conversion having happened.
 /// @param what     fix-up name, for the failure warning.
@@ -169,18 +210,18 @@ inline bool withRuleSet(const QString& jsonPath, const char* what,
         return true;
     }
     const QString rulesPath = ConfigDefaults::rulesFilePath();
-    auto setOpt = PhosphorRules::RuleSet::loadFromFile(rulesPath);
-    if (!setOpt.has_value()) {
+    PhosphorRules::RuleStore store(rulesPath);
+    if (!QFile::exists(rulesPath) || store.loadFailed() || store.blankFile()) {
         // No rules.json yet (conversion not established), or a store this
         // build cannot load. Either way there is nothing of ours to repair,
         // and prevalidateRulesFile owns the unloadable-store case.
         return true;
     }
-    PhosphorRules::RuleSet ruleSet = *setOpt;
+    PhosphorRules::RuleSet ruleSet = store.ruleSet();
     if (!mutate(ruleSet)) {
         return true; // nothing to change — no write
     }
-    if (!ruleSet.saveToFile(rulesPath)) {
+    if (!store.commitAllRules(ruleSet.rules())) {
         qWarning("ConfigMigration::%s: failed to write %s", what, qPrintable(rulesPath));
         return false;
     }

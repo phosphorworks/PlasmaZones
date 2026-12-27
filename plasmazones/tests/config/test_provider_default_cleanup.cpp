@@ -24,6 +24,7 @@
 #include "common/engineruntimenamespace.h"
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTest>
@@ -201,6 +202,28 @@ private Q_SLOTS:
         QVERIFY(!after.ruleById(providerDefaultId()).has_value());
         QVERIFY(after.ruleById(screenRule.id).has_value());
         QCOMPARE(after.rules().size(), 1);
+    }
+
+    /// The cleanup removes its own rule. An entry with a mistake is from the user, who can still correct it.
+    void testWrongRuleStaysInTheFile()
+    {
+        IsolatedConfigGuard guard;
+        const PWR::Rule screenRule = CRB::makeAssignmentRule(
+            QStringLiteral("DP-1"), QStringLiteral("DP-1"), 0, QString(), QStringLiteral("snapping"),
+            QStringLiteral("{dp1-layout}"), QString(), CRB::kContextBandBase + 1, QString());
+        QJsonObject wrong = screenRule.toJson();
+        wrong.insert(QStringLiteral("id"), QUuid::createUuid().toString());
+        wrong.insert(QStringLiteral("priority"), QStringLiteral("high"));
+        const QJsonArray rules{makeProviderDefaultLike().toJson(), wrong, screenRule.toJson()};
+        writeJson(ConfigDefaults::rulesFilePath(),
+                  {{QStringLiteral("_version"), PWR::RuleSet::SchemaVersion}, {QStringLiteral("rules"), rules}});
+        writeJson(ConfigDefaults::configFilePath(), baseCurrentConfig());
+
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+
+        QCOMPARE(readJson(ConfigDefaults::rulesFilePath()).value(QStringLiteral("rules")).toArray(),
+                 (QJsonArray{wrong, screenRule.toJson()}));
+        QCOMPARE(ConfigMigration::takeFileMessages(), QStringList());
     }
 };
 

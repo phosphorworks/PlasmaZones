@@ -12,6 +12,7 @@
 #include <QStandardPaths>
 
 #include "config/configmigration.h"
+#include <PhosphorFsLoader/FileLock.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include "helpers/IsolatedConfigGuard.h"
 
@@ -258,6 +259,51 @@ private Q_SLOTS:
         QVERIFY(ConfigMigration::relocateLayoutSettings(layoutsDirPath(), sidecarPath));
         QCOMPARE(readJsonConfig(sidecarPath).value(layoutId).toObject().value(QStringLiteral("zonePadding")),
                  QJsonValue(8));
+    }
+
+    /// A daemon that saves the sidecar holds its lock.
+    void testLayoutSettingsRelocation_waitsForTheLock()
+    {
+        IsolatedConfigGuard guard;
+        const QString layoutPath = layoutsDirPath() + QStringLiteral("/layout.json");
+        QVERIFY(writeLayoutFileWithSettings(QStringLiteral("layout.json"),
+                                            QStringLiteral("{abcd0000-0000-0000-0000-000000000000}")));
+        const QByteArray layout = readBytes(layoutPath);
+        const QString sidecarPath = ConfigDefaults::layoutSettingsFilePath();
+        {
+            const auto lock = PhosphorFsLoader::FileLock::acquire(sidecarPath);
+            QVERIFY(lock.isLocked());
+            QVERIFY(!ConfigMigration::relocateLayoutSettings(layoutsDirPath(), sidecarPath));
+            QCOMPARE(readBytes(layoutPath), layout);
+            QVERIFY(!QFile::exists(sidecarPath));
+        }
+        QVERIFY(ConfigMigration::relocateLayoutSettings(layoutsDirPath(), sidecarPath));
+        QVERIFY(QFile::exists(sidecarPath));
+    }
+
+    /// The removal of the converted app rules writes the layout file, which a daemon can save at the same time.
+    void testRemovalOfTheAppRulesWaitsForTheLock()
+    {
+        IsolatedConfigGuard guard;
+        QVERIFY(writeJsonRaw(ConfigDefaults::configFilePath(), {{QStringLiteral("_version"), ConfigSchemaVersion}}));
+        QVERIFY(writeJsonRaw(ConfigDefaults::rulesFilePath(),
+                             {{QStringLiteral("_version"), 4}, {QStringLiteral("rules"), QJsonArray()}}));
+        const QString layoutPath = layoutsDirPath() + QStringLiteral("/layout.json");
+        QVERIFY(writeLayoutFile(QStringLiteral("layout.json"),
+                                {{QStringLiteral("id"), QStringLiteral("{abcd0000-0000-0000-0000-000000000000}")},
+                                 {QStringLiteral("appRules"), QJsonArray()},
+                                 {QStringLiteral("zones"), QJsonArray()}}));
+        const QByteArray layout = readBytes(layoutPath);
+        ConfigMigration::resetMigrationGuardForTesting();
+        {
+            const auto lock = PhosphorFsLoader::FileLock::acquire(layoutPath);
+            QVERIFY(lock.isLocked());
+            QVERIFY(!ConfigMigration::ensureJsonConfig());
+            QCOMPARE(readBytes(layoutPath), layout);
+        }
+        ConfigMigration::resetMigrationGuardForTesting();
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QVERIFY(!readJsonConfig(layoutPath).contains(QStringLiteral("appRules")));
     }
 
     // Format lock: the sidecar the migration writes MUST be consumable by

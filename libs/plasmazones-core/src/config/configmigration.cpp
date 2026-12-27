@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "config/configmigration.h"
+#include "config/configmigrationutil.h"
 #include "common/engineruntimenamespace.h"
 #include "config/legacyconfigkeys.h"
 #include "phosphor_i18n.h"
@@ -16,6 +17,7 @@
 #include <PhosphorEngineRuntime/PerScreenResolver.h>
 #include <PhosphorEngineRuntime/Settings.h>
 #include <PhosphorEngineRuntime/SettingsSchema.h>
+#include <PhosphorFsLoader/FileLock.h>
 #include <PhosphorFsLoader/SettingsFile.h>
 #include "config/configmigration_v4detail.h"
 
@@ -111,28 +113,16 @@ void ConfigMigration::runMigrationChainInMemory(QJsonObject& root, ExternalImpor
 
 bool ConfigMigration::runMigrationChain(const QString& jsonPath, ExternalImports imports)
 {
-    const auto read = [&jsonPath] {
-        return PhosphorFsLoader::readSettingsFile(jsonPath).value_or(QJsonObject());
+    PhosphorConfig::Schema schema = makeMigrationSchema(imports);
+    // The user wrote the old version, and not the values that the chain made of it. The correction belongs to the last
+    // step, so one write under the lock has both. In a file of the current version, a wrong value stays for the message
+    // about it.
+    PhosphorConfig::MigrationStep& last = schema.migrations.last();
+    last.migrate = [migrate = std::move(last.migrate)](QJsonObject& root) {
+        migrate(root);
+        root = withoutMigrationMistakes(root);
     };
-    const auto isCurrent = [](const QJsonObject& root) {
-        return root.value(ConfigKeys::versionKey()).toInt(0) >= ConfigSchemaVersion;
-    };
-    const bool wasCurrent = isCurrent(read());
-    const PhosphorConfig::Schema schema = makeMigrationSchema(imports);
-    if (!PhosphorConfig::MigrationRunner(schema).runOnFile(jsonPath)) {
-        return false;
-    }
-    // The user wrote the old version, and not the values that the chain made of it. In a file of the current version,
-    // a wrong value stays for the message about it.
-    const QJsonObject migrated = read();
-    if (wasCurrent || !isCurrent(migrated)) {
-        return true;
-    }
-    const QJsonObject corrected = withoutMigrationMistakes(migrated);
-    if (corrected != migrated && !PhosphorConfig::JsonBackend::writeJsonAtomically(jsonPath, corrected)) {
-        qWarning("ConfigMigration: could not correct the migrated values in %s", qPrintable(jsonPath));
-    }
-    return true;
+    return PhosphorConfig::MigrationRunner(schema).runOnFile(jsonPath);
 }
 
 // ── ensureJsonConfig ────────────────────────────────────────────────────────
@@ -312,9 +302,9 @@ bool prevalidateLegacyAssignmentsFile(const QString& assignmentsPath)
 /// Mirror of prevalidateLegacyAssignmentsFile for rules.json.
 ///
 /// finalizeV4Conversion's "already converted" gate probes via
-/// `RuleSet::loadFromFile(...).has_value()`. If the file exists but
-/// is corrupt (truncation, hand-edit error, power-loss), that probe returns
-/// nullopt — the gate falls through to the rebuild path, which mints a
+/// `rulesFileLoads()`. If the file exists but
+/// is corrupt (truncation, hand-edit error, power-loss), that probe gives
+/// false — the gate falls through to the rebuild path, which mints a
 /// freshly-seeded rule set and writes it on top of the corrupt-but-
 /// recoverable original. Every user-authored rule is destroyed without
 /// warning and without a backup.
@@ -333,16 +323,25 @@ bool prevalidateLegacyAssignmentsFile(const QString& assignmentsPath)
 /// other file gives false — a rebuild over it is the data loss we exist to
 /// prevent.
 ///
-/// The check is `RuleSet::loadFromFile(...).has_value()`, deliberately the
-/// SAME predicate the caller gates on rather than a weaker "is it a JSON
-/// object". A well-formed object can still fail to load — a `_version` that is
-/// the wrong type, or a schema version this build does not know because the
-/// user ran a newer build and then went back (`RuleSet::fromJson` requires an
-/// exact `SchemaVersion` match), or a file over the loader's size cap. Gating
+/// The check is `rulesFileLoads()`, deliberately the SAME predicate the caller
+/// gates on rather than a weaker "is it a JSON object". A well-formed object
+/// can still fail to load — a `_version` that is the wrong type, `rules` that
+/// is no list, or a schema version this build does not know because the user
+/// ran a newer build and then went back (the store requires an exact
+/// `SchemaVersion` match), or a file over the loader's size cap. Gating
 /// on JSON-parses-only let every one of those fall through to the rebuild and
 /// overwrite the user's entire rule store with a seeded one.
 bool prevalidateRulesFile(const QString& rulesPath)
 {
+    if (!QFile::exists(rulesPath)) {
+        return true;
+    }
+    // Another program can repair the file between the read and the move.
+    const auto lock = PhosphorFsLoader::FileLock::acquire(rulesPath);
+    if (!lock.isLocked()) {
+        qWarning("ConfigMigration: cannot lock %s. The conversion waits.", qPrintable(rulesPath));
+        return false;
+    }
     if (!QFile::exists(rulesPath)) {
         return true;
     }
@@ -357,7 +356,7 @@ bool prevalidateRulesFile(const QString& rulesPath)
     const QByteArray bytes = wf.readAll();
     wf.close();
     const bool isEmpty = bytes.trimmed().isEmpty();
-    if (!isEmpty && PhosphorRules::RuleSet::loadFromFile(rulesPath).has_value()) {
+    if (!isEmpty && rulesFileLoads(rulesPath)) {
         // It did not load a moment ago, so another program has just written it.
         // The commit keeps these rules and adds the converted ones.
         return true;
@@ -371,9 +370,11 @@ bool prevalidateRulesFile(const QString& rulesPath)
     if (!document) {
         mistake = document.error();
     } else {
-        // Only the version and the size stop the load of a JSON object, and no single rule.
+        // Only the version, the list itself and the size stop the load of a JSON object, and no single rule.
         QJsonObject head = *document;
-        head.insert(QStringLiteral("rules"), QJsonArray());
+        if (head.value(QLatin1String("rules")).isArray()) {
+            head.insert(QStringLiteral("rules"), QJsonArray());
+        }
         const QStringList mistakes = PhosphorRules::RuleSet::mistakes(head);
         mistake.reason = mistakes.isEmpty() ? PhosphorI18n::tr("the file is too large") : mistakes.constFirst();
     }
@@ -609,10 +610,23 @@ bool ConfigMigration::ensureJsonConfigImpl()
             return false;
         }
         const QString corruptBak = uniqueQuarantinePath(jsonPath + QStringLiteral(".corrupt.bak"));
-        if (!QFile::rename(jsonPath, corruptBak)) {
-            qWarning("ConfigMigration: failed to rename corrupt JSON to %s — leaving it in place",
-                     qPrintable(corruptBak));
-            return false;
+        bool repaired = false;
+        {
+            // Another program can repair the file between the read and the move.
+            const auto lock = PhosphorFsLoader::FileLock::acquire(jsonPath);
+            if (!lock.isLocked()) {
+                qWarning("ConfigMigration: cannot lock %s. The next start continues.", qPrintable(jsonPath));
+                return false;
+            }
+            repaired = PhosphorFsLoader::readSettingsFile(jsonPath).has_value();
+            if (!repaired && !QFile::rename(jsonPath, corruptBak)) {
+                qWarning("ConfigMigration: failed to rename corrupt JSON to %s — leaving it in place",
+                         qPrintable(corruptBak));
+                return false;
+            }
+        }
+        if (repaired) {
+            return ensureJsonConfigImpl();
         }
         const QString iniPath = legacyConfigFilePath();
         const bool hasIni = QFile::exists(iniPath);
@@ -733,7 +747,9 @@ bool ConfigMigration::migrateIniToJson(const QString& iniPath, const QString& js
     }
 
     // As runMigrationChain() does it.
-    return PhosphorConfig::JsonBackend::writeJsonAtomically(jsonPath, withoutMigrationMistakes(root));
+    const auto lock = PhosphorFsLoader::FileLock::acquire(jsonPath);
+    return lock.isLocked()
+        && PhosphorConfig::JsonBackend::writeJsonAtomically(jsonPath, withoutMigrationMistakes(root));
 }
 
 QJsonObject ConfigMigration::iniMapToJson(const QMap<QString, QVariant>& flatMap)

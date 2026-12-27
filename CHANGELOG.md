@@ -130,7 +130,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   kept the old layout until its next change.
 - **A window that you maximized to the edges and floated ends the maximize with one toggle**, also while its desktop is
   not in view. Before, it stayed maximized.
-- **An upgrade keeps a `rules.json` that it cannot read**. Before, it wrote new rules in the place of the file.
+- **An upgrade keeps a wrong rule in `rules.json`**, so that you can still correct it. It also keeps a file that it
+  cannot read. Before, the upgrade left the rule out of the file and wrote new rules in the place of such a file.
 - **An upgrade does not write over a faulty `layout-settings.json`**. It moves settings into this file or out of it only
   after you repaired the file or the wrong entry. Before, the settings of the other layouts could be lost.
 - **An upgrade from an old version keeps the app rules of a layout file that does not load**. They become rules at the

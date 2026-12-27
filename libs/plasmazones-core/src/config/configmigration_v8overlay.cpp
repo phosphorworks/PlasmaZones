@@ -9,6 +9,7 @@
 #include "config/configmigrationutil.h"
 
 #include <PhosphorConfig/JsonBackend.h>
+#include <PhosphorFsLoader/FileLock.h>
 #include <PhosphorEngineRules/ActionParams.h>
 #include <PhosphorEngineRules/ActionTypes.h>
 #include <PhosphorRules/Rule.h>
@@ -178,7 +179,7 @@ bool hasWrongGroup(const QJsonObject& root, const QString& dotPath)
 }
 
 /// The sidecar half of relocateOverlayShaderAssignments.
-bool liftOverlayShaders(const QString& jsonPath, const QString& sidecarPath)
+bool liftOverlayShaders(const QString& jsonPath, const QString& sidecarPath, bool isLocked)
 {
     if (!QFile::exists(sidecarPath)) {
         return true; // nothing to relocate — fresh install or already clean
@@ -247,15 +248,22 @@ bool liftOverlayShaders(const QString& jsonPath, const QString& sidecarPath)
     const bool sidecarDirty = stripShaderKeys(strippedSidecar);
 
     if (!sidecarDirty) {
-        // An OPTIMIZATION, not a correctness gate, and worth naming as such so
-        // nobody reads it as one. `lifted` cannot be non-empty here (an entry
-        // carrying a shaderId is exactly an entry stripShaderKeys finds), so
-        // the fall-through would skip the config write, re-read the sidecar,
-        // get false from the second strip and return true anyway. This bails
-        // one file re-read earlier. It is reached whenever the raw-bytes scan
+        // Nothing to lift: an entry with a shader to lift is an entry that
+        // stripShaderKeys finds. It is reached whenever the raw-bytes scan
         // sees the key NAMES somewhere the parse then finds no key for, which
         // testLift_shaderKeyNamesAppearingOnlyAsValuesAreNotAStrip pins.
         return true;
+    }
+
+    // The first call reads without the lock, because almost no start has
+    // something to lift. The second one starts again under it.
+    if (!isLocked) {
+        const auto lock = PhosphorFsLoader::FileLock::acquire(sidecarPath);
+        if (!lock.isLocked()) {
+            qWarning("ConfigMigration: overlay-shader relocation cannot lock %s", qPrintable(sidecarPath));
+            return false;
+        }
+        return liftOverlayShaders(jsonPath, sidecarPath, /*isLocked=*/true);
     }
 
     // Lift into the config root FIRST: the config copy is the authoritative
@@ -273,6 +281,11 @@ bool liftOverlayShaders(const QString& jsonPath, const QString& sidecarPath)
             // No config file yet (interrupted fresh install): leave the
             // sidecar untouched and retry once the config exists.
             return true;
+        }
+        const auto configLock = PhosphorFsLoader::FileLock::acquire(jsonPath);
+        if (!configLock.isLocked()) {
+            qWarning("ConfigMigration: overlay-shader relocation cannot lock %s", qPrintable(jsonPath));
+            return false;
         }
         QFile cf(jsonPath);
         if (!cf.open(QIODevice::ReadOnly)) {
@@ -355,45 +368,12 @@ bool liftOverlayShaders(const QString& jsonPath, const QString& sidecarPath)
         }
     }
 
-    // Strip the relocated keys from the sidecar. Re-read it FRESH here
-    // rather than rewriting the entry-time snapshot: the daemon's runtime
-    // LayoutSettingsStore rewrites this file without taking the migration
-    // lock, so a snapshot rewrite could clobber a concurrent save (a
-    // hiddenFromSelector or autotile toggle landing during this one-shot
-    // lift). Stripping from a just-read copy preserves such writes; nothing
-    // post-v8 writes shader keys, so re-stripping the fresh copy is safe.
-    // A failure here retries on the next run; the existing-entry-wins merge
-    // above keeps that safe.
-    //
-    // NOT pinned by a test, and it cannot be from outside: discriminating the
-    // fresh read from the entry-time snapshot needs the sidecar to change
-    // BETWEEN them, inside one synchronous call, which a test can only reach
-    // through a seam this function does not have and should not grow. Replacing
-    // this block with `strippedSidecar` therefore stays green while
-    // reintroducing the clobber. Treat the block as load-bearing on the
-    // strength of the reasoning above, not on the strength of the suite.
-    {
-        QFile sf(sidecarPath);
-        if (!sf.open(QIODevice::ReadOnly)) {
-            // Falling through would write the entry-time snapshot, which is the
-            // clobber this fresh read exists to prevent. Retry on the next run.
-            qWarning("ConfigMigration: overlay-shader relocation could not re-read %s — deferring strip",
-                     qPrintable(sidecarPath));
-            return false;
-        }
-        QJsonParseError err;
-        const QJsonDocument doc = QJsonDocument::fromJson(sf.readAll(), &err);
-        sf.close();
-        if (err.error != QJsonParseError::NoError || !doc.isObject()) {
-            qWarning("ConfigMigration: overlay-shader relocation: %s did not re-parse — deferring strip",
-                     qPrintable(sidecarPath));
-            return false;
-        }
-        QJsonObject fresh = doc.object();
-        if (!stripShaderKeys(fresh, keep)) {
-            return keep.isEmpty(); // someone else already stripped it, or each entry waits
-        }
-        strippedSidecar = fresh;
+    // Strip the relocated keys from the sidecar. The daemon's runtime
+    // LayoutSettingsStore rewrites this file too, but not while this holds the
+    // lock, so the copy from above is still the content of the file.
+    strippedSidecar = sidecar;
+    if (!stripShaderKeys(strippedSidecar, keep)) {
+        return false; // each entry waits for a correction
     }
     if (!PhosphorConfig::JsonBackend::writeJsonAtomically(sidecarPath, strippedSidecar)) {
         qWarning("ConfigMigration: failed to strip overlay shader keys from %s", qPrintable(sidecarPath));
@@ -424,7 +404,7 @@ bool ConfigMigration::relocateOverlayShaderAssignments(const QString& jsonPath)
     // result, never allowed to block the lift.
     const bool rulesOk = relocateOverlayShaderRulesToNodes(jsonPath);
 
-    const bool liftOk = liftOverlayShaders(jsonPath, ConfigDefaults::layoutSettingsFilePath());
+    const bool liftOk = liftOverlayShaders(jsonPath, ConfigDefaults::layoutSettingsFilePath(), /*isLocked=*/false);
     return rulesOk && liftOk;
 }
 
