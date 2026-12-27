@@ -154,6 +154,99 @@ private:
     }
 
 private Q_SLOTS:
+    /// The user can still correct these entries, so they stay for a later start. The good one moves.
+    void testLift_leavesAWrongShaderEntry()
+    {
+        IsolatedConfigGuard guard;
+        const QString configPath = ConfigDefaults::configFilePath();
+        const QString sidecarPath = ConfigDefaults::layoutSettingsFilePath();
+        const QString layoutC = QStringLiteral("{cccc0000-0000-0000-0000-000000000000}");
+        const QString shader = QStringLiteral("cosmic-flow");
+        const QJsonObject wrongId{{QStringLiteral("shaderId"), 5}, {QStringLiteral("zonePadding"), 8}};
+        const QJsonObject wrongParams{{QStringLiteral("shaderId"), shader}, {QStringLiteral("shaderParams"), 5}};
+        QVERIFY(writeJson(configPath, {{QStringLiteral("_version"), 8}}));
+        QVERIFY(writeJson(sidecarPath,
+                          {{layoutA(), wrongId},
+                           {layoutB(), wrongParams},
+                           {layoutC, QJsonObject{{QStringLiteral("shaderId"), shader}}}}));
+
+        QVERIFY(ConfigMigration::relocateOverlayShaderAssignments(configPath));
+
+        QCOMPARE(readJson(sidecarPath), (QJsonObject{{layoutA(), wrongId}, {layoutB(), wrongParams}}));
+        const QJsonObject overrides =
+            treeFromConfig(readJson(configPath)).value(QStringLiteral("overrides")).toObject();
+        QCOMPARE(overrides.keys(), QStringList(layoutC));
+
+        QVERIFY(writeJson(sidecarPath, {{layoutA(), QJsonObject{{QStringLiteral("shaderId"), shader}}}}));
+        QVERIFY(ConfigMigration::relocateOverlayShaderAssignments(configPath));
+        QVERIFY(treeFromConfig(readJson(configPath)).value(QStringLiteral("overrides")).toObject().contains(layoutA()));
+    }
+
+    /// The sidecar has the only good copy of a shader whose entry in config.json is wrong.
+    void testLift_waitsForAWrongOverride()
+    {
+        IsolatedConfigGuard guard;
+        const QString configPath = ConfigDefaults::configFilePath();
+        const QString sidecarPath = ConfigDefaults::layoutSettingsFilePath();
+        const QJsonObject shader{{QStringLiteral("shaderId"), QStringLiteral("cosmic-flow")}};
+        const QJsonObject tree{{QStringLiteral("overrides"), QJsonObject{{layoutA(), 5}}}};
+        QVERIFY(
+            writeJson(configPath,
+                      withGroup({{QStringLiteral("_version"), 8}}, {{ConfigDefaults::overlayShaderTreeKey(), tree}})));
+        QVERIFY(writeJson(sidecarPath, {{layoutA(), shader}, {layoutB(), shader}}));
+
+        QVERIFY(!ConfigMigration::relocateOverlayShaderAssignments(configPath));
+        QCOMPARE(readJson(sidecarPath), (QJsonObject{{layoutA(), shader}}));
+        QJsonObject overrides = treeFromConfig(readJson(configPath)).value(QStringLiteral("overrides")).toObject();
+        QCOMPARE(overrides.value(layoutA()), QJsonValue(5));
+        QVERIFY(overrides.value(layoutB()).isObject());
+
+        // The user removes the wrong entry.
+        overrides.remove(layoutA());
+        QVERIFY(writeJson(configPath,
+                          withGroup(readJson(configPath),
+                                    {{ConfigDefaults::overlayShaderTreeKey(),
+                                      QJsonObject{{QStringLiteral("overrides"), overrides}}}})));
+        QVERIFY(ConfigMigration::relocateOverlayShaderAssignments(configPath));
+        overrides = treeFromConfig(readJson(configPath)).value(QStringLiteral("overrides")).toObject();
+        QCOMPARE(overrides.value(layoutA()).toObject(), shader);
+        QVERIFY(readJson(sidecarPath).isEmpty());
+    }
+
+    /// Also when the group itself is wrong.
+    void testLift_waitsForAWrongGroup()
+    {
+        IsolatedConfigGuard guard;
+        QVERIFY(seedFixture());
+        const QString configPath = ConfigDefaults::configFilePath();
+        const QByteArray sidecar = readBytes(ConfigDefaults::layoutSettingsFilePath());
+        const QString group = ConfigDefaults::overlaysGroup().split(QLatin1Char('.')).constFirst();
+        QVERIFY(writeJson(configPath, {{QStringLiteral("_version"), 8}, {group, 5}}));
+        const QByteArray config = readBytes(configPath);
+        QVERIFY(!ConfigMigration::relocateOverlayShaderAssignments(configPath));
+        QCOMPARE(readBytes(configPath), config);
+        QCOMPARE(readBytes(ConfigDefaults::layoutSettingsFilePath()), sidecar);
+    }
+
+    /// The lift does not write over a wrong tree of the user.
+    void testLift_waitsForAWrongTree()
+    {
+        IsolatedConfigGuard guard;
+        QVERIFY(seedFixture());
+        const QString configPath = ConfigDefaults::configFilePath();
+        const QByteArray sidecar = readBytes(ConfigDefaults::layoutSettingsFilePath());
+        for (const QJsonValue& tree :
+             {QJsonValue(QStringLiteral("none")), QJsonValue(QJsonObject{{QStringLiteral("overrides"), 5}})}) {
+            QVERIFY(writeJson(
+                configPath,
+                withGroup({{QStringLiteral("_version"), 8}}, {{ConfigDefaults::overlayShaderTreeKey(), tree}})));
+            const QByteArray config = readBytes(configPath);
+            QVERIFY(!ConfigMigration::relocateOverlayShaderAssignments(configPath));
+            QCOMPARE(readBytes(configPath), config);
+            QCOMPARE(readBytes(ConfigDefaults::layoutSettingsFilePath()), sidecar);
+        }
+    }
+
     void testLift_movesShaderEntriesAndStripsSidecar()
     {
         IsolatedConfigGuard guard;
@@ -395,25 +488,17 @@ private Q_SLOTS:
         QCOMPARE(readBytes(ConfigDefaults::layoutSettingsFilePath()), sidecarBefore);
     }
 
-    /// The `params.isObject() && !params.toObject().isEmpty()` guard on the
-    /// lifted node, on both of its false arms. An empty object and a non-object
-    /// must both lift the shaderId with NO parameters key, and must still be
-    /// stripped from the sidecar. Neither arm has a fixture otherwise, so
-    /// dropping either half of the guard stays green.
-    void testLift_emptyAndNonObjectShaderParamsLiftWithoutParameters()
+    /// An empty parameters object lifts the shaderId with NO parameters key,
+    /// and the entry is still stripped from the sidecar. The wrong entries are
+    /// in testLift_leavesAWrongShaderEntry.
+    void testLift_emptyShaderParamsLiftWithoutParameters()
     {
         IsolatedConfigGuard guard;
-        const QString layoutC = QStringLiteral("{cccc1111-0000-0000-0000-000000000000}");
         QVERIFY(writeJson(ConfigDefaults::configFilePath(), QJsonObject{{QStringLiteral("_version"), 8}}));
         QVERIFY(writeJson(ConfigDefaults::layoutSettingsFilePath(),
-                          QJsonObject{
-                              {layoutA(),
-                               QJsonObject{{QStringLiteral("shaderId"), QStringLiteral("aurora")},
-                                           {QStringLiteral("shaderParams"), QJsonObject{}}}},
-                              {layoutC,
-                               QJsonObject{{QStringLiteral("shaderId"), QStringLiteral("cosmic-flow")},
-                                           {QStringLiteral("shaderParams"), QStringLiteral("not-an-object")}}},
-                          }));
+                          QJsonObject{{layoutA(),
+                                       QJsonObject{{QStringLiteral("shaderId"), QStringLiteral("aurora")},
+                                                   {QStringLiteral("shaderParams"), QJsonObject{}}}}}));
 
         QVERIFY(ConfigMigration::relocateOverlayShaderAssignments(ConfigDefaults::configFilePath()));
 
@@ -423,13 +508,7 @@ private Q_SLOTS:
         QCOMPARE(nodeA.value(QStringLiteral("shaderId")).toString(), QStringLiteral("aurora"));
         QVERIFY2(!nodeA.contains(QStringLiteral("parameters")),
                  "an empty shaderParams object was lifted as an empty parameters node");
-        const QJsonObject nodeC = overrides.value(layoutC).toObject();
-        QCOMPARE(nodeC.value(QStringLiteral("shaderId")).toString(), QStringLiteral("cosmic-flow"));
-        QVERIFY2(!nodeC.contains(QStringLiteral("parameters")), "a non-object shaderParams reached the lifted node");
-
-        const QJsonObject sidecar = readJson(ConfigDefaults::layoutSettingsFilePath());
-        QVERIFY(!sidecar.contains(layoutA()));
-        QVERIFY(!sidecar.contains(layoutC));
+        QVERIFY(!readJson(ConfigDefaults::layoutSettingsFilePath()).contains(layoutA()));
     }
 
     /// The rules half of the relocation. A rule written against the old

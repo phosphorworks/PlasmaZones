@@ -47,6 +47,8 @@
 
 #include "MigrationV3V4Fixture.h"
 
+#include <unistd.h>
+
 using namespace PlasmaZones;
 using PlasmaZones::TestHelpers::IsolatedConfigGuard;
 namespace CRB = PhosphorEngineRules::ContextRuleBridge;
@@ -243,6 +245,101 @@ private Q_SLOTS:
         QVERIFY2(!QFile::exists(rulesPath), "no stub rules.json may be written over the quarantined one");
     }
 
+    /// Another program can write rules.json while the conversion runs.
+    void testCommitKeepsTheRulesOfAnotherProgram()
+    {
+        IsolatedConfigGuard guard;
+        const QString rulesPath = ConfigDefaults::rulesFilePath();
+        const auto ruleFor = [](const QString& screen) {
+            return CRB::makeAssignmentRule(screen, screen, 0, QString(), QStringLiteral("snapping"),
+                                           QStringLiteral("{layout}"), QString(), CRB::kContextBandBase + 1, QString());
+        };
+        const PhosphorRules::Rule theirs = ruleFor(QStringLiteral("DP-1"));
+        const PhosphorRules::Rule converted = ruleFor(QStringLiteral("DP-2"));
+        PhosphorRules::Rule edited = ruleFor(QStringLiteral("DP-3"));
+        edited.name = QStringLiteral("Edited");
+        writeJson(rulesPath,
+                  {{QStringLiteral("_version"), PhosphorRules::RuleSet::SchemaVersion},
+                   {QStringLiteral("rules"), QJsonArray{theirs.toJson(), edited.toJson()}}});
+
+        QVERIFY(ConfigMigration::commitConvertedRules(rulesPath, {converted, ruleFor(QStringLiteral("DP-3"))}));
+        const auto after = PhosphorRules::RuleSet::loadFromFile(rulesPath);
+        QVERIFY(after.has_value());
+        QCOMPARE(after->rules().size(), 3);
+        QVERIFY(after->rules().contains(theirs));
+        QVERIFY(after->rules().contains(edited));
+        QVERIFY(after->rules().contains(converted));
+
+        // The user can still repair a wrong rule, and a list that is none.
+        const QJsonObject wrong{{QStringLiteral("name"), QStringLiteral("Mine")}, {QStringLiteral("match"), 5}};
+        QJsonObject root = readJson(rulesPath);
+        QJsonArray list = root.value(QStringLiteral("rules")).toArray();
+        list.append(wrong);
+        root.insert(QStringLiteral("rules"), list);
+        writeJson(rulesPath, root);
+        const PhosphorRules::Rule late = ruleFor(QStringLiteral("DP-4"));
+        QVERIFY(ConfigMigration::commitConvertedRules(rulesPath, {late}));
+        list.append(late.toJson());
+        QCOMPARE(readJson(rulesPath).value(QStringLiteral("rules")).toArray(), list);
+        root.insert(QStringLiteral("rules"), QJsonObject{{QStringLiteral("0"), wrong}});
+        writeJson(rulesPath, root);
+        QVERIFY(!ConfigMigration::commitConvertedRules(rulesPath, {late}));
+        QCOMPARE(readJson(rulesPath), root);
+
+        root = {{QStringLiteral("_version"), 9999}, {QStringLiteral("rules"), list}};
+        writeJson(rulesPath, root);
+        QVERIFY(!ConfigMigration::commitConvertedRules(rulesPath, {late}));
+        QCOMPARE(readJson(rulesPath), root);
+
+        const QByteArray faulty = "{ not json";
+        {
+            QFile f(rulesPath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            QCOMPARE(f.write(faulty), faulty.size());
+        }
+        QVERIFY(!ConfigMigration::commitConvertedRules(rulesPath, {converted}));
+        QFile f(rulesPath);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QCOMPARE(f.readAll(), faulty);
+    }
+
+    /// The conversion writes no new rules in the place of a file that it cannot read.
+    void testUnreadableRulesJsonStays()
+    {
+        if (geteuid() == 0) {
+            QSKIP("root reads each file");
+        }
+        IsolatedConfigGuard guard;
+        writeJson(ConfigDefaults::configFilePath(), makeV3Config());
+        const QString rulesPath = ConfigDefaults::rulesFilePath();
+        const QByteArray text = R"({"_version": 4, "rules": []})";
+        {
+            QFile f(rulesPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            QCOMPARE(f.write(text), text.size());
+        }
+        QVERIFY(QFile::setPermissions(rulesPath, QFile::WriteOwner));
+        QVERIFY(!ConfigMigration::ensureJsonConfig());
+        QVERIFY(QFile::setPermissions(rulesPath, QFile::ReadOwner | QFile::WriteOwner));
+        QFile kept(rulesPath);
+        QVERIFY(kept.open(QIODevice::ReadOnly));
+        QCOMPARE(kept.readAll(), text);
+    }
+
+    /// An empty file has no rules to keep, so the conversion goes on.
+    void testEmptyRulesJsonIsRebuilt()
+    {
+        IsolatedConfigGuard guard;
+        writeJson(ConfigDefaults::configFilePath(), makeV3Config());
+        const QString rulesPath = ConfigDefaults::rulesFilePath();
+        {
+            QFile f(rulesPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+        }
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QVERIFY(PhosphorRules::RuleSet::loadFromFile(rulesPath).has_value());
+    }
+
     void testMalformedRulesJsonAborts()
     {
         IsolatedConfigGuard guard;
@@ -413,6 +510,28 @@ private Q_SLOTS:
                  "animation stash must survive on disk so the next run can retry");
     }
 
+    // The conversion writes the slots again when quicklayouts.json is faulty,
+    // and keeps the faulty file for the user.
+    void testFaultyQuickLayoutsAreKept()
+    {
+        IsolatedConfigGuard guard;
+        writeJson(ConfigDefaults::configFilePath(), makeV3Config());
+        writeJson(assignmentsPath(), makeAssignments());
+        const QString path = ConfigDefaults::quickLayoutsFilePath();
+        QVERIFY(QDir().mkpath(QFileInfo(path).absolutePath()));
+        const QByteArray faulty = R"({"snapping": {"1": )";
+        {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            QCOMPARE(file.write(faulty), faulty.size());
+        }
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QFile copy(path + QStringLiteral(".corrupt.bak"));
+        QVERIFY(copy.open(QIODevice::ReadOnly));
+        QCOMPARE(copy.readAll(), faulty);
+        QVERIFY(readJson(path).value(QStringLiteral("snapping")).toObject().contains(QStringLiteral("3")));
+    }
+
     // ─── Data-loss regression (B4): QuickLayouts write failure is recoverable ─
     //
     // The v3→v4 conversion writes two files: quicklayouts.json (sidecar) and
@@ -423,20 +542,17 @@ private Q_SLOTS:
     // forever on the next run (the cleanup-only branch never re-attempts the
     // QuickLayouts relocation), losing the slots to the .migrated quarantine.
     //
-    // We simulate the sidecar write failure by pre-creating a DIRECTORY at
-    // the quicklayouts.json path: QSaveFile cannot replace a directory with a
-    // file, so the write fails deterministically.
+    // We simulate the sidecar failure by pre-creating a DIRECTORY at the
+    // quicklayouts.json path. It cannot be read or replaced, so the step fails
+    // deterministically.
     void testQuickLayoutsWriteFailureRecoverable()
     {
         IsolatedConfigGuard guard;
         writeJson(ConfigDefaults::configFilePath(), makeV3Config());
         writeJson(assignmentsPath(), makeAssignments());
 
-        // Wedge the sidecar write: a non-empty directory at the target path
-        // makes the atomic-write step fail. QSaveFile's commit() renames a
-        // temp file onto `quicklayouts.json`; renaming a file onto a non-empty
-        // directory fails deterministically on POSIX (ENOTEMPTY/EISDIR), and
-        // the directory stays failed for the duration of the first attempt.
+        // Wedge the sidecar step: a non-empty directory at the target path stays
+        // in the way for the duration of the first attempt.
         const QString quickLayoutsPath = ConfigDefaults::quickLayoutsFilePath();
         QDir().mkpath(QFileInfo(quickLayoutsPath).absolutePath());
         QVERIFY(QDir().mkpath(quickLayoutsPath));

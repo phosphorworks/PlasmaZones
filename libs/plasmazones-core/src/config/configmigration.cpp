@@ -117,6 +117,28 @@ std::atomic<ConfigMigration::CorruptConfigHandling> s_corruptHandling{
     ConfigMigration::CorruptConfigHandling::Quarantine};
 } // namespace
 
+/// A quarantine target that does not overwrite an existing one. A user who hit
+/// the corrupt path, restored a file by hand, and hit it again would otherwise
+/// lose the first quarantine to the second — the two failures are usually
+/// different, and the first copy is the one closest to the last good state.
+/// Falls back to the bare path after 99 suffixes. That does NOT overwrite:
+/// QFile::rename refuses an existing target, so the caller takes its
+/// failed-to-quarantine branch, leaves the file where it is and aborts — which
+/// is the right outcome for a directory in that state.
+QString uniqueQuarantinePath(const QString& preferred)
+{
+    if (!QFile::exists(preferred)) {
+        return preferred;
+    }
+    for (int n = 2; n < 100; ++n) {
+        const QString candidate = preferred + QLatin1Char('.') + QString::number(n);
+        if (!QFile::exists(candidate)) {
+            return candidate;
+        }
+    }
+    return preferred;
+}
+
 namespace {
 
 /// 3.x kept the app's config in <config root>/<app>/ and the user's own data
@@ -176,28 +198,6 @@ void adoptPreviousLocations()
 QString legacyAssignmentsFilePath()
 {
     return QFileInfo(ConfigDefaults::rulesFilePath()).absolutePath() + QStringLiteral("/assignments.json");
-}
-
-/// A quarantine target that does not overwrite an existing one. A user who hit
-/// the corrupt path, restored a file by hand, and hit it again would otherwise
-/// lose the first quarantine to the second — the two failures are usually
-/// different, and the first copy is the one closest to the last good state.
-/// Falls back to the bare path after 99 suffixes. That does NOT overwrite:
-/// QFile::rename refuses an existing target, so the caller takes its
-/// failed-to-quarantine branch, leaves the file where it is and aborts — which
-/// is the right outcome for a directory in that state.
-QString uniqueQuarantinePath(const QString& preferred)
-{
-    if (!QFile::exists(preferred)) {
-        return preferred;
-    }
-    for (int n = 2; n < 100; ++n) {
-        const QString candidate = preferred + QLatin1Char('.') + QString::number(n);
-        if (!QFile::exists(candidate)) {
-            return candidate;
-        }
-    }
-    return preferred;
 }
 
 /// Pre-flight check for the legacy assignments.json sidecar: if the file
@@ -281,9 +281,9 @@ bool prevalidateLegacyAssignmentsFile(const QString& assignmentsPath)
 /// log at critical, and return false so the caller aborts before any
 /// stub-rule write happens. Mirrors the assignments.json contract.
 ///
-/// Returns true if the file is absent, empty, or loads as a v4 rule set. The
-/// false case is a file that exists, is non-empty, and does NOT load — that's
-/// the data-loss trigger we exist to prevent.
+/// Returns true if the rebuild can go on: the file is absent, empty, or loads as
+/// a v4 rule set. Each other file gives false — a rebuild over it is the data
+/// loss we exist to prevent.
 ///
 /// The check is `RuleSet::loadFromFile(...).has_value()`, deliberately the
 /// SAME predicate the caller gates on rather than a weaker "is it a JSON
@@ -300,12 +300,11 @@ bool prevalidateRulesFile(const QString& rulesPath)
     }
     QFile wf(rulesPath);
     if (!wf.open(QIODevice::ReadOnly)) {
-        // Mirrors the assignments prevalidate — we can't read to decide, so
-        // surface a warning and let the downstream path's open-failure
-        // handling take its course.
-        qWarning("ConfigMigration: could not open %s for prevalidation: %s", qPrintable(rulesPath),
+        // The rebuild replaces the file with a rename, which needs no right to
+        // read it. It would thus write over rules that nobody looked at.
+        qWarning("ConfigMigration: cannot read %s: %s. The conversion waits.", qPrintable(rulesPath),
                  qPrintable(wf.errorString()));
-        return true;
+        return false;
     }
     const QByteArray bytes = wf.readAll();
     wf.close();
@@ -313,6 +312,8 @@ bool prevalidateRulesFile(const QString& rulesPath)
         return true;
     }
     if (PhosphorRules::RuleSet::loadFromFile(rulesPath).has_value()) {
+        // It did not load a moment ago, so another program has just written it.
+        // The commit keeps these rules and adds the converted ones.
         return true;
     }
     // Only for the log line — the load above is what decides.

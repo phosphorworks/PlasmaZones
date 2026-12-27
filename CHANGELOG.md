@@ -19,6 +19,13 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **An upgrade keeps a `rules.json` that it cannot read**. Before, it wrote new rules in the place of the file.
+- **An upgrade does not write over a faulty `layout-settings.json`**. It moves settings into this file or out of it only
+  after you repaired the file or the wrong entry. Repair the file before you change a layout, because that save still
+  writes over it.
+- **An upgrade from an old version keeps the app rules of a layout file that does not load**. They become rules at the
+  first start after you repaired the file. Before, that start removed them. A wrong app rule stays in its layout file
+  until you change that layout. A copy of each such file, with `.corrupt.bak` after its name, keeps the app rules.
 - **A screen reader reads the windows of the daemon**: the layout picker, the shortcut sheet and the other overlays give
   their contents to a screen reader. Earlier, the daemon started in a way that hid all its windows from it.
 - **Windows moved with KWin's "Window One Desktop" shortcuts stay tiled**: KWin can report a moved window before it
