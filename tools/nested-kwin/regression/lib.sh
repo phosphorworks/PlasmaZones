@@ -16,7 +16,8 @@
 #   exit 0  PASS            every check held
 #   exit 1  FAIL            a check failed, or the nested daemon died while the probe ran
 #   exit 2  STAGING-FAILED  stage_fail was called, the probe ended before finish, or it ran no
-#                           check: the staging did not hold, so the verdict does not count
+#                           check: the staging did not hold, so the verdict does not count. After
+#                           a failed check it is a FAIL, so that the staging hides no fault
 # The last line of the output says the same: "RESULT: PASS", "RESULT: FAIL" or
 # "RESULT: STAGING-FAILED", with the reason in brackets.
 #
@@ -69,10 +70,16 @@ _pzr_end() {
     exit "$1"
 }
 
+# _pzr_unstaged REASON: ends as STAGING-FAILED, or as FAIL when a check failed before
+_pzr_unstaged() {
+    [ "$PZR_FAILS" = 0 ] || _pzr_end 1 FAIL "$PZR_FAILS of $PZR_CHECKS checks failed, then no staging: $1"
+    _pzr_end 2 STAGING-FAILED "$1"
+}
+
 _pzr_trap() {
     local rc=$?
     [ "$PZR_DONE" = 1 ] && return
-    _pzr_end 2 STAGING-FAILED "the probe ended before finish, status $rc"
+    _pzr_unstaged "the probe ended before finish, status $rc"
 }
 trap _pzr_trap EXIT
 trap 'exit 2' TERM INT HUP
@@ -106,10 +113,11 @@ check() {
     fi
 }
 
-# stage_fail REASON: the staging did not hold. Ends the probe STAGING-FAILED.
+# stage_fail REASON: the staging did not hold. Ends the probe STAGING-FAILED, or FAIL when a check
+# failed before.
 stage_fail() {
     echo "STAGING FAILED: $1"
-    _pzr_end 2 STAGING-FAILED "$1"
+    _pzr_unstaged "$1"
 }
 
 # note TEXT: an informational line, never a verdict.
@@ -769,18 +777,31 @@ for d in ds:
         sys.exit()
 ' "$sid"
 }
-# modeof SCREEN DESKTOP -> 0 snapping, 1 tiling, 2 scrolling (from assignments.resolve)
+# modeof SCREEN DESKTOP -> the mode in effect (0 snapping, 1 tiling, 2 scrolling), or the error. It
+# answers only for a connected monitor: use savedmodeof while the monitor is away.
 modeof() {
     local sid mode
     sid=$(screenid "$1")
     [ -n "$sid" ] || sid="$1"
-    mode=$(pzctl assignments resolve "$sid" "$2" --field mode 2>/dev/null) || true
+    mode=$(pzctl assignments resolve "$sid" "$2" --field mode 2>&1) || true
     case "$mode" in
     snapping) echo 0 ;;
     tiling) echo 1 ;;
     scrolling) echo 2 ;;
     *) echo "$mode" ;;
     esac
+}
+# savedmodeof SCREEN-ID DESKTOP -> the mode of the saved assignment of that desktop, also for a
+# monitor that is away (0 snapping, 1 tiling, 2 scrolling), or empty without one
+savedmodeof() {
+    pzctl assignments list | python3 -c '
+import json, sys
+modes = {"snapping": 0, "tiling": 1, "scrolling": 2}
+for a in json.load(sys.stdin):
+    if a["screen"] == sys.argv[1] and a.get("desktop") == int(sys.argv[2]) and a["source"] == "saved":
+        print(modes.get(a["mode"], a["mode"]))
+        break
+' "$1" "$2"
 }
 # getsetting KEY -> current effective value of setting KEY
 getsetting() { pzctl settings get "[\"$1\"]" --field "$1" 2>/dev/null; }
@@ -1607,6 +1628,9 @@ dlog() { tail -n +"${DMARK:-1}" "$NEST/daemon.log" | grep -oE "($1).*" | cut -c1
 # last one's verdict (1 Readopt, 2 EvacueeFloat, 3 Reassert, 4 UserMove)
 settlerows() { dlog "reportOutputSettle: [^ ]*$1.*" | sed 's/org.pz.plain|//; s/^/    /'; }
 verdictof() { dlog "reportOutputSettle: [^ ]*$1.*" | tail -1 | grep -o "verdict [0-9]*" | grep -o "[0-9]*"; }
+# dragcancelled UUID: true or false, what the effect told the daemon at the last end of a drag of
+# UUID since dmark (a cancel or a drop), or empty without one
+dragcancelled() { dlog "endDrag: .*$1.*cancelled= (true|false)" | tail -1 | grep -oE "cancelled= (true|false)" | cut -d' ' -f2; }
 # floatsends UUID [true|false]: setWindowFloatingForScreen sends for UUID since dmark with that value
 floatsends() { dlog "setWindowFloatingForScreen: windowId= [^ ]*$1" | grep -c "floating= ${2:-true}"; }
 # reseated ENGINE UUID: "<ENGINE>Engine::readoptParked: <id> re-seated" lines since dmark

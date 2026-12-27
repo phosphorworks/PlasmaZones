@@ -12,8 +12,9 @@
 #   bursts until t1 is over Virtual-1 with noBorder false (the suspension), Left bursts until it is
 #   over Virtual-0 again, then Escape (KWin cancels and puts t1 back at its start rect).
 #   Control: a pointer Meta+left drag onto Virtual-1 and back, released on Virtual-0 (a drop).
-# Asserts: after the Escape "endDrag canceled: re-tiling" for t1, one retile naming Virtual-0, t1
-#   back at its tile rect with noBorder true. Control: no canceled-endDrag line and no retile.
+# Asserts: after the Escape the drag ends as a cancel (CancelSnap), t1 is a tile again at its tile
+#   rect with noBorder true, "endDrag canceled: re-tiling" for t1, one retile naming Virtual-0.
+#   Control: no canceled-endDrag line and no retile.
 # A FAIL means: the cancel left the tile with its tiled mark shed until an unrelated batch.
 set -u
 NEST="$1"
@@ -105,17 +106,21 @@ drop() {
     dmark
     fake abs "$cx" "$cy" wait 100 keydown 125 wait 50 down left wait 150 \
         path "$cx" "$cy" $((BX + BW / 2)) $((BY + BH / 2)) 20 30 wait 2500 \
-        path $((BX + BW / 2)) $((BY + BH / 2)) "$cx" "$cy" 20 30 wait 1200 up left wait 80 keyup 125
+        path $((BX + BW / 2)) $((BY + BH / 2)) "$cx" "$cy" 20 30 wait 1200 up left wait 80 keyup 125 &
+    sleep 1.6
+    [ "$(wprop t1 'w.move')" = true ] || stage_fail "the pointer drag of t1 did not start"
+    wait $!
     sleep 2.5
 }
 echo "== keyboard move Virtual-0 -> Virtual-1 -> Virtual-0, Escape"
 kbexcursion
 A=$(geo t1)
 echo "  t1 $A | t2 $(geo t2)"
-elog "Window move finished without button release, reverted= [a-z]*" | head -1 | grep -q "reverted= true" \
-    || stage_fail "KWin did not cancel the move (no reverted= true)"
-elog "endDrag outcome: .*$T1U" | grep -q "action= 4" || stage_fail "the endDrag outcome for t1 is not action= 4 (CancelSnap)"
-[ "$(rect "$A")" = "$(rect "$G1")" ] || stage_fail "KWin did not put t1 back at its tile rect ($A)"
+check "t1 moving after the Escape" "$(wprop t1 'w.move')" = false
+check "t1's frame after the cancel (its tile rect)" "$(rect "$A")" = "$(rect "$G1")"
+check "the action of t1's endDrag (4 is CancelSnap)" "$(elog "endDrag outcome: [^ ]*$T1U.*" | grep -o "action= [0-9]*" | head -1)" = "action= 4"
+check "t1 floating after the cancel" "$(floating "org.pz.plain|$T1U")" = false
+check "tiles on Virtual-0 after the cancel" "$(tiles Virtual-0 | awk '{ print $1 }')" = 2
 check "'endDrag canceled: re-tiling' lines for t1" "$(elog "endDrag cancel+ed: re-tiling [^ ]* for [^ ]*$T1U" | wc -l)" -eq 1
 check "retile calls naming Virtual-0 since the gesture" "$(dlog 'retile: screen= "?Virtual-0"?' | wc -l)" -eq 1
 check "t1's tiled look (noBorder) back at the read" "$(nbof "$A")" = true
@@ -124,6 +129,7 @@ pzctl placement retile Virtual-0 >/dev/null
 sleep 2
 drop
 echo "  t1 $(geo t1) | t2 $(geo t2) | tiles $(tiles Virtual-0)"
+check "control: the canceled flag of the endDrag" "$(dragcancelled "$T1U")" = false
 check "control: canceled-endDrag lines for t1 after a drop" "$(elog "endDrag cancel+ed: re-tiling [^ ]* for [^ ]*$T1U" | wc -l)" -eq 0
 check "control: retile calls after a drop" "$(dlog 'retile: screen=' | wc -l)" -eq 0
 finish

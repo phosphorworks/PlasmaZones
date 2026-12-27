@@ -10,9 +10,9 @@
 #   Run 1: workspace.slotWindowMove() on m1, the pointer walks onto Virtual-1's center and up to its
 #   top edge (held 1.2 s for the maximize outline), Return.
 #   Control: a keyboard move of m2 on Virtual-0, two Right arrows, Escape.
-# Asserts: run 1 logs reverted= false, no canceled endDrag for m1, no retile of Virtual-0, and m1
-#   ends maximized on Virtual-1. Control: reverted= true, a canceled endDrag for m2 and a retile of
-#   Virtual-0.
+# Asserts: run 1 ends as a drop (the daemon's endDrag line has cancelled= false), no canceled
+#   endDrag for m1, no retile of Virtual-0, and m1 ends maximized on Virtual-1. Control: the
+#   line has cancelled= true, a canceled endDrag for m2 and a retile of Virtual-0.
 # A FAIL means: the edge maximize read as a cancel and the source was retiled.
 set -u
 NEST="$1"
@@ -44,8 +44,6 @@ kbmove() {
     sleep 0.5
     [ "$(wprop "$1" 'w.move')" = true ] || stage_fail "the keyboard move of $1 did not start"
 }
-reverted() { elog "Window move finished without button release, reverted= [a-z]*" | head -1 | grep -o "reverted= [a-z]*" | cut -d' ' -f2; }
-
 echo "== run 1: keyboard move of m1 onto Virtual-1's top edge, Return"
 read -r X Y W H _ <<< "$(geo m1)"
 CX=$((${X%.*} + ${W%.*} / 2))
@@ -62,7 +60,7 @@ echo "  m1 $A | m2 $(geo m2) | m3 $(geo m3)"
 if [ "$(outof "$A")" = Virtual-1 ] && [ "$(maxof "$A")" != 3 ]; then
     stage_fail "m1 is on Virtual-1 but not maximized: KWin's edge maximize did not trigger"
 fi
-check "run 1: the move-finished line's reverted" "$(reverted)" = false
+check "run 1: the canceled flag of m1's endDrag" "$(dragcancelled "$M1U")" = false
 check "run 1: canceled endDrag lines for m1" "$(elog "endDrag cancel+ed: re-tiling [^ ]* for [^ ]*$M1U" | wc -l)" -eq 0
 check "run 1: retile calls naming Virtual-0" "$(dlog 'retile: screen= "?Virtual-0"?' | wc -l)" -eq 0
 check "run 1: m1 maximized on Virtual-1" "$(maxof "$A")@$(outof "$A")" = "3@Virtual-1"
@@ -75,7 +73,7 @@ kbmove m2
 fake keydown 106 wait 20 keyup 106 wait 40 keydown 106 wait 20 keyup 106 wait 300 keydown 1 wait 40 keyup 1
 sleep 3
 echo "  m2 $(geo m2)"
-check "control: the move-finished line's reverted" "$(reverted)" = true
+check "control: the canceled flag of m2's endDrag" "$(dragcancelled "$M2U")" = true
 check "control: canceled endDrag lines for m2" "$(elog "endDrag cancel+ed: re-tiling [^ ]* for [^ ]*$M2U" | wc -l)" -eq 1
 check "control: retile calls naming Virtual-0" "$(dlog 'retile: screen= "?Virtual-0"?' | wc -l)" -eq 1
 finish

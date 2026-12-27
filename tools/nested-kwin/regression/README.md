@@ -82,7 +82,7 @@ example, the thumbnail trace switch). A plain `KEY=VALUE` goes into the environm
 A probe ends with `RESULT: PASS`, `RESULT: FAIL` or `RESULT: STAGING-FAILED`, and exits with 0, 1 or 2.
 
 - STAGING-FAILED means that the scene did not hold (a window did not map, a race did not occur, the KWin scripting
-  flake). The verdict does not count. Run the probe again.
+  flake). The verdict does not count. Run the probe again. After a failed check, such a probe ends as a FAIL.
 - A dead nested daemon at the end is a FAIL.
 - Some probes depend on timing (f1013, f1147, f1149, f625-rules-burst-refetch). By design, their scene setup fails
   from time to time.

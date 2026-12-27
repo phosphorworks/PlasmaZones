@@ -8,10 +8,10 @@
 #   on top, both maximized. A Meta+left drag of m1 by 40 px is held about 2.5 s, then Escape is
 #   pressed with the button still down (KWin cancels the move and re-applies its starting
 #   maximize), then the button comes up.
-# Asserts: no "Monocle window manually unmaximized" line for m1 mid-drag or after; the effect logs
-#   "Window move finished without button release, reverted= true"; m1 and m2 are both maximized
-#   again; m1 does not read floating; the drag ends with endDrag action= 4 (CancelSnap) and the
-#   daemon gets no float send for m1.
+# Asserts: no "Monocle window manually unmaximized" line for m1 mid-drag or after; the Escape
+#   ends the move while the button is still down; m1 and m2 are both maximized again; m1 does not
+#   read floating; the drag ends with endDrag action= 4 (CancelSnap) and the daemon gets no float
+#   send for m1.
 # A FAIL means: the canceled drag was taken as a drop (ApplyFloat) and m1 left the stack floating.
 set -u
 NEST="$1"
@@ -46,19 +46,24 @@ emark
 dmark
 # KEY_LEFTMETA = 125, KEY_ESC = 1.
 fake abs "$CX" "$CY" wait 100 keydown 125 wait 50 down left wait 150 \
-    path "$CX" "$CY" $((CX + 40)) "$CY" 8 30 wait 2500 keydown 1 wait 40 keyup 1 wait 300 up left wait 50 keyup 125 &
+    path "$CX" "$CY" $((CX + 40)) "$CY" 8 30 wait 2500 keydown 1 wait 40 keyup 1 wait 4000 up left wait 50 keyup 125 &
 FIPID=$!
 sleep 1.6
 MID=$(monostate)
 echo "mid-drag: $MID"
-case "$MID" in *"m1 "*"move=true"*) ;; *) note "m1 does not read as moving mid-drag" ;; esac
+case "$MID" in *"m1 "*"move=true"*) ;; *) stage_fail "m1 does not read as moving mid-drag ($MID)" ;; esac
 check "manual un-maximize lines for m1 mid-drag" "$(unmax)" -eq 0
+sleep 1.8
+# The Escape must end the move while the button is still down: its release would end the move too.
+ESC=$(monostate)
+echo "after Escape, button down: $ESC"
+kill -0 "$FIPID" 2>/dev/null || stage_fail "the button was released before the read after the Escape"
+[ -n "$ESC" ] || stage_fail "no window state read after the Escape"
+check "m1's move over after the Escape, button down" "$ESC" '~' "m1 [^|]* move=false"
 wait "$FIPID"
 sleep 2.5
 S=$(monostate)
 echo "after Escape: $S"
-check "the move-finished line" "$(elog "Window move finished without button release, reverted= [a-z]*" | head -1)" \
-    = "Window move finished without button release, reverted= true"
 check "m1 and m2 maximized after Escape" "$S" '~' "m1 [^|]* max=3 .*m2 [^|]* max=3 "
 check "m1 floating after Escape" "$(floating "$ID")" = false
 check "manual un-maximize lines for m1 since the drag" "$(unmax)" -eq 0

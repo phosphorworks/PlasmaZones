@@ -70,7 +70,7 @@ settlerows "$C2U"
 echo "== A desktop 2 assigned COLS3 while A is away"
 assignd "$AID" 2 "$COLS3"
 sleep 1.5
-[ "$(modeof "$AID" 2)" = 0 ] || stage_fail "A desktop 2 does not read snapping after the assignment ($(modeof "$AID" 2))"
+[ "$(savedmodeof "$AID" 2)" = 0 ] || stage_fail "A desktop 2 is not saved as snapping after the assignment ($(savedmodeof "$AID" 2))"
 echo "== Virtual-1 enabled again, desktop 1 in view"
 dmark
 ksd output.Virtual-1.enable
@@ -80,6 +80,7 @@ echo "  outputs: $(screens)"
 echo "  c1 $(geo c1) | c2 $(geo c2)"
 settlerows "$C1U"
 settlerows "$C2U"
+[ -n "$(verdictof "$C1U")" ] && [ -n "$(verdictof "$C2U")" ] || stage_fail "no return row for c1 or c2"
 check "${ENG}Engine re-seated lines for c1" "$(reseated "$ENG" "$C1U")" -eq 0
 check "${ENG}Engine re-seated lines for c2" "$(reseated "$ENG" "$C2U")" -eq 0
 check "c1's return row verdict" "$(verdictof "$C1U")" != 1

@@ -33,6 +33,8 @@ assignd Virtual-1 2 "autotile:monocle"
 assignd Virtual-0 1 "$COLS3"
 assignd Virtual-0 2 "$COLS3"
 sleep 1.5
+AID=$(screenid Virtual-1)
+[ -n "$AID" ] || stage_fail "no screen id for Virtual-1"
 desk 1
 emark
 for c in w w2; do
@@ -63,9 +65,10 @@ elog "Evacuee [^ ]*$WU.*" | sed 's/org.pz.plain|[^ "]*/<w>/g; s/^/    /'
 check "effect filed w's Monocle claim for Virtual-1" \
     "$(elog "Evacuee [^ ]*$WU[^ ]* parked for [^ ]*Virtual-1[^ ]* monocle claim: true" | wc -l)" -ge 1
 echo "== while A is away: A desktop 2 given COLS3 (snapping)"
-assignd Virtual-1 2 "$COLS3"
+assignd "$AID" 2 "$COLS3"
 sleep 1.5
-echo "  modes: A 1=$(modeof Virtual-1 1) 2=$(modeof Virtual-1 2)"
+echo "  saved modes: A 1=$(savedmodeof "$AID" 1) 2=$(savedmodeof "$AID" 2)"
+[ "$(savedmodeof "$AID" 2)" = 0 ] || stage_fail "A desktop 2 is not saved as snapping after the assignment"
 desk 2
 echo "== desktop $(curdesk) shown; Virtual-1 enabled untouched"
 emark

@@ -10,10 +10,9 @@
 #   cancelSnap). w active, workspace.slotWindowMove(), Alt (the default snap trigger) held so the next
 #   cursor tick promotes the pending snap drag, Alt+Right arrows until the pointer is 80 px inside
 #   Virtual-1, held 1.2 s, Alt released, 0.6 s, Escape: KWin cancels and puts w back. Staging gates:
-#   the effect logs reverted= true, the daemon logs the promotion, and endDrag's cursor x is at or
-#   past Virtual-1's left edge.
-# Asserts: no "Cross-screen drag: releasing" line for w, w keeps zone 1, and w sits on its zone-1
-#   rect (KWin's cancel).
+#   the daemon logs the promotion, and endDrag's cursor x is at or past Virtual-1's left edge.
+# Asserts: the Escape ends the move, endDrag arrives canceled, no "Cross-screen drag: releasing"
+#   line for w, w keeps zone 1, and w sits on its zone-1 rect (KWin's cancel).
 # A FAIL means: the cross-screen block ran for the canceled drag and w lost its zone while KWin put
 #   it back.
 set -u
@@ -60,13 +59,13 @@ A=$(geo w)
 END=$(dlog "endDrag: [^ ]*$WU.*cancelled=.*" | tail -1)
 ECX=$(echo "$END" | grep -o "cursor= [-0-9]*" | grep -o "[-0-9]*$")
 echo "  ${END:-no endDrag line}"
-[ "$(elog "Window move finished without button release, reverted= true" | wc -l)" -ge 1 ] \
-    || stage_fail "KWin's move did not end reverted (no 'reverted= true' line)"
+check "w moving after the Escape" "$(wprop w 'w.move')" = false
 [ "$(dlog "activateSnapDragIfNeeded: promoting [^ ]*$WU" | wc -l)" -ge 1 ] \
     || stage_fail "the snap drag was never promoted to an active one"
-echo "$END" | grep -q "cancelled= true" || stage_fail "endDrag did not arrive canceled"
-{ [ -n "$ECX" ] && [ "$ECX" -ge "$BX" ]; } || stage_fail "the endDrag cursor (${ECX:-?}) is not over Virtual-1 (x >= $BX)"
+# Without an endDrag there is no cursor to read, and the check below fails.
+[ -z "$END" ] || { [ -n "$ECX" ] && [ "$ECX" -ge "$BX" ]; } || stage_fail "the endDrag cursor (${ECX:-?}) is not over Virtual-1 (x >= $BX)"
 echo "  w $A"
+check "endDrag for w arrived canceled" "$(dragcancelled "$WU")" = true
 check "cross-screen release lines for w" "$(dlog "Cross-screen drag: releasing.*$WU.*" | wc -l)" -eq 0
 check "w's zone after the cancel (its zone 1)" "$(zoneof "$W")" = "$Z"
 check "w on its zone-1 rect" "$(rect "$A")" = "$(rect "$G")"

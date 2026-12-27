@@ -17,9 +17,10 @@
 # Asserts: monocle: one retile of Virtual-0, no reapply, m1 back at its tile rect maximized, not
 #   floating. bsp: one retile, t1 back at its tile rect with noBorder true; the drop and the drag of
 #   an already floating window make no retile and no reapply. scroll: one reapply naming the tile,
-#   no retile, the tile back at its column rect.
-# A FAIL means: the cancel left the tile at KWin's restored frame with no re-emit, so its tiled
-#   look and rect waited for an unrelated batch.
+#   no retile, the tile back at its column rect. Each Escape ends the move while the button is
+#   still down, and its drag ends as a cancel (endDrag action= 4). Control 1 ends as a drop.
+# A FAIL means: the cancel was taken as a drop, or it left the tile at KWin's restored frame with
+#   no re-emit, so its tiled look and rect waited for an unrelated batch.
 set -u
 NEST="$1"
 LOG="$2"
@@ -47,9 +48,10 @@ ncalls() {
     esac
 }
 # gesture CAPTION KIND: KIND escape (hold, Escape with the button down, release) or drop (released
-# 200 px away); sets the marks the reads use
+# 200 px away); sets the marks the reads use. The Escape must end the move while the button is still
+# down, because its release would end the move too.
 gesture() {
-    local g x y w h cx cy
+    local g x y w h cx cy pid moving
     g=$(geo "$1")
     read -r x y w h _ <<< "$g"
     cx=$((${x%.*} + ${w%.*} / 2))
@@ -60,21 +62,31 @@ gesture() {
     # KEY_LEFTMETA = 125, KEY_ESC = 1.
     if [ "$2" = escape ]; then
         fake abs "$cx" "$cy" wait 100 keydown 125 wait 50 down left wait 150 \
-            path "$cx" "$cy" $((cx + 40)) "$cy" 8 30 wait 2500 keydown 1 wait 40 keyup 1 wait 300 up left wait 50 keyup 125
+            path "$cx" "$cy" $((cx + 40)) "$cy" 8 30 wait 2500 keydown 1 wait 40 keyup 1 wait 4000 up left wait 50 keyup 125 &
+        pid=$!
+        sleep 1.6
+        [ "$(wprop "$1" 'w.move')" = true ] || stage_fail "the drag of $1 did not start"
+        sleep 1.8
+        moving=$(wprop "$1" 'w.move')
+        kill -0 "$pid" 2>/dev/null || stage_fail "the button was released before the read after the Escape"
+        check "$1 moving after the Escape, button down" "$moving" = false
+        wait "$pid"
     else
         fake abs "$cx" "$cy" wait 100 keydown 125 wait 50 down left wait 150 \
-            path "$cx" "$cy" $((cx - 200)) $((cy - 80)) 10 30 wait 1500 up left wait 80 keyup 125
+            path "$cx" "$cy" $((cx - 200)) $((cy - 80)) 10 30 wait 2500 up left wait 80 keyup 125 &
+        pid=$!
+        sleep 1.2
+        [ "$(wprop "$1" 'w.move')" = true ] || stage_fail "the drag of $1 did not start"
+        wait "$pid"
     fi
     sleep 2.5
     echo "  retiles: $(dlog "retile: screen=" | tr '\n' ';')"
     echo "  endDrag outcome: $(elog "endDrag outcome: .*" | grep -o "action=.*" | head -1 | cut -c1-80)"
 }
-# canceled UUID: the gesture was a cancel KWin reverted, ending in endDrag CancelSnap
+# cancelled CAPTION UUID: the effect took the canceled move as a cancel
 cancelled() {
-    elog "Window move finished without button release, reverted= true" | grep -q . \
-        || stage_fail "KWin did not revert the canceled move of ...${1: -8}"
-    [ "$(elog "endDrag outcome: [^ ]*$1.*" | grep -o "action= [0-9]*" | head -1)" = "action= 4" ] \
-        || stage_fail "the canceled drag of ...${1: -8} did not end as CancelSnap"
+    check "the action of $1's endDrag (4 is CancelSnap)" \
+        "$(elog "endDrag outcome: [^ ]*$2.*" | grep -o "action= [0-9]*" | head -1)" = "action= 4"
 }
 
 case "$RUN" in
@@ -92,7 +104,7 @@ monocle)
     [ "$(maxof "$TILE")" = 3 ] && [ "$(maxof "$(geo m2)")" = 3 ] || stage_fail "no monocle (both maximized)"
     echo "== Escape on the dragged Monocle tile m1"
     gesture m1 escape
-    cancelled "$M1"
+    cancelled m1 "$M1"
     A1=$(geo m1)
     echo "  m1 $A1 | m2 $(geo m2)"
     check "retile calls naming Virtual-0" "$(ncalls retile Virtual-0)" -eq 1
@@ -121,7 +133,7 @@ bsp)
     [ "$(nbof "$G1")" = true ] || stage_fail "the tiled-look rule did not hide t1's title bar while tiled"
     echo "== Escape on the dragged tile t1"
     gesture t1 escape
-    cancelled "$T1"
+    cancelled t1 "$T1"
     A1=$(geo t1)
     echo "  t1 $A1 | t2 $(geo t2)"
     check "retile calls naming Virtual-0" "$(ncalls retile Virtual-0)" -eq 1
@@ -133,20 +145,19 @@ bsp)
     sleep 2
     gesture t1 drop
     echo "  t1 $(geo t1)"
+    check "control 1: the canceled flag of the endDrag" "$(dragcancelled "$T1")" = false
     check "control 1: retile calls after a plain drop" "$(ncalls retile)" -eq 0
     check "control 1: reapplyWindowGeometry calls after a plain drop" "$(ncalls reapplyWindowGeometry)" -eq 0
     echo "== control 2: t2 floated before the drag, then the Escape gesture"
     activate t2
     shortcut toggle_window_float
     sleep 2
-    if [ "$(floating "org.pz.plain|$T2")" != true ]; then
-        note "t2 did not float through toggle_window_float, so control 2 is skipped"
-    else
-        gesture t2 escape
-        echo "  t2 $(geo t2)"
-        check "control 2: retile calls after canceling a floating window's drag" "$(ncalls retile)" -eq 0
-        check "control 2: reapplyWindowGeometry calls" "$(ncalls reapplyWindowGeometry)" -eq 0
-    fi
+    [ "$(floating "org.pz.plain|$T2")" = true ] || stage_fail "t2 did not float through toggle_window_float"
+    gesture t2 escape
+    echo "  t2 $(geo t2)"
+    check "control 2: the canceled flag of the endDrag" "$(dragcancelled "$T2")" = true
+    check "control 2: retile calls after canceling a floating window's drag" "$(ncalls retile)" -eq 0
+    check "control 2: reapplyWindowGeometry calls" "$(ncalls reapplyWindowGeometry)" -eq 0
     ;;
 scroll)
     assign Virtual-0 "scrolling:"
@@ -169,7 +180,7 @@ scroll)
     echo "staged: c1 $(geo c1) | c2 $(geo c2); subject $S"
     echo "== Escape on the dragged strip tile $S"
     gesture "$S" escape
-    cancelled "$SU"
+    cancelled "$S" "$SU"
     A=$(geo "$S")
     echo "  $S $A"
     check "reapplyWindowGeometry calls naming $S" "$(ncalls reapplyWindowGeometry "$SU")" -eq 1
