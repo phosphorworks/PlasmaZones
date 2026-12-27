@@ -34,6 +34,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   one, still becomes a tile. After that, each mode keeps its own state of the window. A file from before the update does
   not tell who made a float. A window in it that floats in snapping counts as floated by you when it has a saved zone,
   also when you only dragged it out. Without a saved zone, it becomes a tile when its desktop starts to tile or scroll.
+- **A window that comes from tiling or scrolling gets a free zone** when new windows get one by themselves and it was never
+  in a zone there. This also applies when the window opens again and after a restart. Before, it stayed out of the
+  zones. A window that you floated stays a float. A window rule and the zones from before go first. When no zone is
+  free, the window goes to the last used zone if that option is on. Otherwise it floats.
 - **A window that floats in snapping still goes back to its zone** after it also floated in tiling or scrolling. Before,
   the float in the other mode removed that zone.
 - **A wrong value in the settings file keeps the default** when the daemon starts, or the value from before while it
@@ -120,6 +124,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A window that waits for a monitor that is away keeps its place there** when it floats and the other monitor goes from
+  scrolling to snapping. Before, it did not go back to that place.
 - **An empty `layout-settings.json` stays as it is** until you repair it, and a notification tells you about it. Before,
   a daemon that started on the empty file wrote over it with its next save.
 - **An import of settings names a `rules.json` that does not load**, with its mistake. Before, it said that the upgrade
