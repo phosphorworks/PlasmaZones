@@ -20,6 +20,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - **An upgrade keeps a `rules.json` that it cannot read**. Before, it wrote new rules in the place of the file.
+- **An upgrade that has to rewrite `rules.json` leaves a copy when it cannot take over a rule or an action**. The copy
+  has `.corrupt.bak` after its name. Before, the rule or the action was gone.
 - **An upgrade does not write over a faulty `layout-settings.json`**. It moves settings into this file or out of it only
   after you repaired the file or the wrong entry. Repair the file before you change a layout, because that save still
   writes over it.

@@ -7,6 +7,7 @@
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include <PhosphorEngineRuntime/ConfigKeys.h>
 #include "config/configmigration_v4detail.h"
+#include "config/configmigrationutil.h"
 #include <PhosphorConfig/JsonBackend.h>
 #include <PhosphorEngineRules/ActionTypes.h>
 #include <PhosphorRules/IdentityKey.h>
@@ -188,6 +189,9 @@ bool ConfigMigration::seedCaptureOverlayRules(const QString& jsonPath)
         }
     }
     if (!missing.isEmpty()) {
+        if (!keepCopyOfWrongRules(rulesPath, *setOpt)) {
+            return false;
+        }
         assignFreeBandPriorities(missing, setOpt->rules());
         for (const PhosphorRules::Rule& rule : std::as_const(missing)) {
             if (!setOpt->addRule(rule)) {

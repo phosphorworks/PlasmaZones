@@ -140,6 +140,11 @@ inline void moveGroupAtPath(QJsonObject& root, const QString& fromDotPath, const
     removeGroupAtSegments(root, fromSegments);
 }
 
+/// Leave a copy of rules.json beside it when @p loaded, the set of the file, lacks a rule or an action that the file
+/// has. The loader leaves a wrong one out, so a save of the set removes it. Returns false when the copy fails. The
+/// caller must not save then.
+bool keepCopyOfWrongRules(const QString& rulesPath, const PhosphorRules::RuleSet& loaded);
+
 /// Load rules.json, hand the mutable set to @p mutate, and save only when it
 /// reports a change.
 ///
@@ -161,7 +166,7 @@ inline void moveGroupAtPath(QJsonObject& root, const QString& fromDotPath, const
 ///
 /// @param jsonPath config.json; only gates on the conversion having happened.
 /// @param what     fix-up name, for the failure warning.
-/// @return true on success or a clean no-op; false only on a write failure.
+/// @return true on success or a clean no-op; false only when the write or the copy fails.
 inline bool withRuleSet(const QString& jsonPath, const char* what,
                         const std::function<bool(PhosphorRules::RuleSet&)>& mutate)
 {
@@ -179,6 +184,9 @@ inline bool withRuleSet(const QString& jsonPath, const char* what,
     PhosphorRules::RuleSet ruleSet = *setOpt;
     if (!mutate(ruleSet)) {
         return true; // nothing to change — no write
+    }
+    if (!keepCopyOfWrongRules(rulesPath, *setOpt)) {
+        return false;
     }
     if (!ruleSet.saveToFile(rulesPath)) {
         qWarning("ConfigMigration::%s: failed to write %s", what, qPrintable(rulesPath));
