@@ -87,11 +87,16 @@ QString legacyAssignmentsFilePath();
 bool prevalidateLegacyAssignmentsFile(const QString& assignmentsPath);
 bool prevalidateRulesFile(const QString& rulesPath);
 void retireLegacyAssignmentsFile(const QString& assignmentsPath);
+/// A name like @p preferred that no file has yet.
+QString uniqueQuarantinePath(const QString& preferred);
 
 // ── Rule-builder helpers ───────────────────────────────────────────────────
 // Defined in configmigration_v4rules.cpp; called by finalizeV4Conversion to
 // assemble the migrated RuleSet.
 void assignBandPrioritiesToZeroRules(QList<PhosphorRules::Rule>& rules);
+/// Give each rule of @p added, all with the priority 0, the highest priority
+/// of its band that no other rule has, so that it ties none of @p existing.
+void assignFreeBandPriorities(QList<PhosphorRules::Rule>& added, const QList<PhosphorRules::Rule>& existing);
 void appendAnimationRulesFromStash(QList<PhosphorRules::Rule>& rules, const QJsonArray& stash);
 void appendExclusionRulesFromStash(QList<PhosphorRules::Rule>& rules, const QJsonObject& stash);
 void appendSteamDefaultRule(QList<PhosphorRules::Rule>& rules);
@@ -115,10 +120,22 @@ void applySteamDefaultRuleShape(PhosphorRules::Rule& rule);
 /// name) rather than left with the bug.
 bool isRetiredSteamRuleShape(const PhosphorRules::Rule& rule);
 void appendAnimationExclusionRulesFromStash(QList<PhosphorRules::Rule>& rules, const QJsonObject& stash);
-void appendLayoutAppRulesAsSnapToZone(QList<PhosphorRules::Rule>& rules, const QString& layoutsDir);
-/// Remove the retired `appRules` key from every layout file in @p layoutsDir.
-/// Call it only after rules.json holds the converted rules. Returns false when
-/// a file that holds the key cannot be written again.
-bool stripLayoutAppRules(const QString& layoutsDir);
+/// The retired `appRules` key of a layout file.
+struct LayoutAppRules
+{
+    QString path;
+    QJsonValue found; ///< As the conversion read it.
+    QJsonValue left; ///< The wrong entries, which stay for the user. Undefined when there are none.
+};
+/// Convert the `appRules` of each layout file to @p rules, and return where they were. An app that has a rule to snap
+/// to a zone in @p existing gets no second one.
+QList<LayoutAppRules> appendLayoutAppRulesAsSnapToZone(QList<PhosphorRules::Rule>& rules,
+                                                       const QList<PhosphorRules::Rule>& existing,
+                                                       const QString& layoutsDir);
+/// Remove the converted `appRules` from the layout files. Call it only after
+/// rules.json holds the converted rules. An entry that changed since the
+/// conversion read it stays for the next start. Returns false when a file
+/// cannot be written again.
+bool stripLayoutAppRules(const QList<LayoutAppRules>& converted);
 
 } // namespace PlasmaZones

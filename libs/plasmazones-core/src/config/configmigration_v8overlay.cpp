@@ -77,9 +77,20 @@ QSet<QString> liftedMarkerIds(const QJsonObject& root)
     return ids;
 }
 
+/// Whether the user can still correct a shader key of @p entry. The lift would lose it, so it takes the entry only
+/// after the correction.
+bool hasWrongShaderKey(const QJsonObject& entry)
+{
+    const QJsonValue id = entry.value(kSidecarShaderId);
+    const QJsonValue params = entry.value(kSidecarShaderParams);
+    return !(id.isUndefined() || id.isString()) || !(params.isUndefined() || params.isObject());
+}
+
 /// Remove the two relocated shader keys from every object-valued sidecar
-/// entry, dropping entries left empty. Returns true when anything changed.
-bool stripShaderKeys(QJsonObject& sidecar)
+/// entry, dropping entries left empty. An entry with a wrong shader key stays.
+/// So do the entries of the layouts in @p keep. Returns true when anything
+/// changed.
+bool stripShaderKeys(QJsonObject& sidecar, const QSet<QUuid>& keep = {})
 {
     bool dirty = false;
     const QJsonObject snapshot = sidecar;
@@ -88,7 +99,8 @@ bool stripShaderKeys(QJsonObject& sidecar)
             continue;
         }
         QJsonObject entry = it.value().toObject();
-        if (!entry.contains(kSidecarShaderId) && !entry.contains(kSidecarShaderParams)) {
+        if ((!entry.contains(kSidecarShaderId) && !entry.contains(kSidecarShaderParams)) || hasWrongShaderKey(entry)
+            || keep.contains(QUuid::fromString(it.key()))) {
             continue;
         }
         entry.remove(kSidecarShaderId);
@@ -149,31 +161,27 @@ bool relocateOverlayShaderRulesToNodes(const QString& jsonPath)
     });
 }
 
-} // namespace
-
-// v8's overlay-shader half moves zone-overlay shader assignments out of the
-// layout-settings sidecar into the config's Overlays/OverlayShaderTree blob,
-// and rewrites the rules that addressed the old per-layout property onto the
-// tree's node shape (relocateOverlayShaderRulesToNodes above).
-// There is no chain step for it: the config root carries nothing to transform,
-// and the sidecar lift needs filesystem access and must NOT run on the sparse
-// profile deltas the chain also processes (it would stamp the user's live
-// assignments into every profile). So it lives here, invoked from
-// ensureJsonConfig's finalize pass on every run, the same split as the v4
-// layout-settings relocation (relocateLayoutSettings). The version stamp is
-// migrateV7ToV8's alone.
-bool ConfigMigration::relocateOverlayShaderAssignments(const QString& jsonPath)
+/// Whether @p root has a value that is no object where the group @p dotPath or one of its parents belongs.
+bool hasWrongGroup(const QJsonObject& root, const QString& dotPath)
 {
-    // The rules half first, and unconditionally: it does not depend on the
-    // sidecar existing (a user can have overlay rules and no per-layout
-    // settings at all), and the sidecar lift below must not be able to skip
-    // it by returning early. Its own failure is reported through the combined
-    // result, never allowed to block the lift.
-    const bool rulesOk = relocateOverlayShaderRulesToNodes(jsonPath);
+    QJsonValue value = root;
+    for (const QString& segment : dotPath.split(QLatin1Char('.'), Qt::SkipEmptyParts)) {
+        value = value.toObject().value(segment);
+        if (value.isUndefined()) {
+            return false;
+        }
+        if (!value.isObject()) {
+            return true;
+        }
+    }
+    return false;
+}
 
-    const QString sidecarPath = ConfigDefaults::layoutSettingsFilePath();
+/// The sidecar half of relocateOverlayShaderAssignments.
+bool liftOverlayShaders(const QString& jsonPath, const QString& sidecarPath)
+{
     if (!QFile::exists(sidecarPath)) {
-        return rulesOk; // nothing to relocate — fresh install or already clean
+        return true; // nothing to relocate — fresh install or already clean
     }
 
     QJsonObject sidecar;
@@ -218,7 +226,7 @@ bool ConfigMigration::relocateOverlayShaderAssignments(const QString& jsonPath)
         const QJsonObject entry = it.value().toObject();
         const QString shaderId = entry.value(kSidecarShaderId).toString();
         const QUuid layoutId = QUuid::fromString(it.key());
-        if (shaderId.isEmpty() || layoutId.isNull()) {
+        if (shaderId.isEmpty() || layoutId.isNull() || hasWrongShaderKey(entry)) {
             continue;
         }
         QJsonObject node;
@@ -234,6 +242,7 @@ bool ConfigMigration::relocateOverlayShaderAssignments(const QString& jsonPath)
         // check below and the tree itself on one spelling.
         lifted.insert(layoutId.toString(), node);
     }
+    QSet<QUuid> keep;
     QJsonObject strippedSidecar = sidecar;
     const bool sidecarDirty = stripShaderKeys(strippedSidecar);
 
@@ -289,16 +298,38 @@ bool ConfigMigration::relocateOverlayShaderAssignments(const QString& jsonPath)
         // restored backup or a layout file copied in after the first start
         // still reach the tree instead of being stripped away silently.
         const QSet<QString> alreadyMerged = liftedMarkerIds(root);
-        QJsonObject tree = group.value(ConfigKeys::overlayShaderTreeKey()).toObject();
-        QJsonObject overrides = tree.value(kTreeOverrides).toObject();
+        if (hasWrongGroup(root, ConfigKeys::overlaysGroup())) {
+            qWarning("ConfigMigration: overlay-shader relocation waits, because %s has a wrong %s",
+                     qPrintable(jsonPath), qPrintable(ConfigKeys::overlaysGroup()));
+            return false;
+        }
+        const QJsonValue treeValue = group.value(ConfigKeys::overlayShaderTreeKey());
+        QJsonObject tree = treeValue.toObject();
+        const QJsonValue overridesValue = tree.value(kTreeOverrides);
+        if (!(treeValue.isUndefined() || treeValue.isObject())
+            || !(overridesValue.isUndefined() || overridesValue.isObject())) {
+            qWarning("ConfigMigration: overlay-shader relocation waits, because %s has a wrong %s",
+                     qPrintable(jsonPath), qPrintable(ConfigKeys::overlayShaderTreeKey()));
+            return false;
+        }
+        QJsonObject overrides = overridesValue.toObject();
         bool treeDirty = false;
         QSet<QString> mergedNow = alreadyMerged;
         for (auto it = lifted.constBegin(); it != lifted.constEnd(); ++it) {
             if (alreadyMerged.contains(it.key())) {
                 continue; // merged by an earlier run — the user may have since removed it
             }
+            const QJsonValue present = overrides.value(it.key());
+            if (!(present.isUndefined() || present.isObject())) {
+                // The sidecar has the only good copy. It moves after the
+                // correction.
+                qWarning("ConfigMigration: the overlay shader of the layout %s in %s is wrong, so the lift waits",
+                         qPrintable(it.key()), qPrintable(jsonPath));
+                keep.insert(QUuid::fromString(it.key()));
+                continue;
+            }
             mergedNow.insert(it.key());
-            if (overrides.contains(it.key())) {
+            if (present.isObject()) {
                 continue; // already present (edited copy) — that copy is live
             }
             overrides.insert(it.key(), it.value());
@@ -359,8 +390,8 @@ bool ConfigMigration::relocateOverlayShaderAssignments(const QString& jsonPath)
             return false;
         }
         QJsonObject fresh = doc.object();
-        if (!stripShaderKeys(fresh)) {
-            return true; // someone else already stripped it
+        if (!stripShaderKeys(fresh, keep)) {
+            return keep.isEmpty(); // someone else already stripped it, or each entry waits
         }
         strippedSidecar = fresh;
     }
@@ -368,7 +399,33 @@ bool ConfigMigration::relocateOverlayShaderAssignments(const QString& jsonPath)
         qWarning("ConfigMigration: failed to strip overlay shader keys from %s", qPrintable(sidecarPath));
         return false;
     }
-    return true;
+    return keep.isEmpty();
+}
+
+} // namespace
+
+// v8's overlay-shader half moves zone-overlay shader assignments out of the
+// layout-settings sidecar into the config's Overlays/OverlayShaderTree blob,
+// and rewrites the rules that addressed the old per-layout property onto the
+// tree's node shape (relocateOverlayShaderRulesToNodes above).
+// There is no chain step for it: the config root carries nothing to transform,
+// and the sidecar lift needs filesystem access and must NOT run on the sparse
+// profile deltas the chain also processes (it would stamp the user's live
+// assignments into every profile). So it lives here, invoked from
+// ensureJsonConfig's finalize pass on every run, the same split as the v4
+// layout-settings relocation (relocateLayoutSettings). The version stamp is
+// migrateV7ToV8's alone.
+bool ConfigMigration::relocateOverlayShaderAssignments(const QString& jsonPath)
+{
+    // The rules half first, and unconditionally: it does not depend on the
+    // sidecar existing (a user can have overlay rules and no per-layout
+    // settings at all), and the sidecar lift below must not be able to skip
+    // it by returning early. Its own failure is reported through the combined
+    // result, never allowed to block the lift.
+    const bool rulesOk = relocateOverlayShaderRulesToNodes(jsonPath);
+
+    const bool liftOk = liftOverlayShaders(jsonPath, ConfigDefaults::layoutSettingsFilePath());
+    return rulesOk && liftOk;
 }
 
 } // namespace PlasmaZones
