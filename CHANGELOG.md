@@ -23,8 +23,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **An upgrade that has to rewrite `rules.json` leaves a copy when it cannot take over a rule or an action**. The copy
   has `.corrupt.bak` after its name. Before, the rule or the action was gone.
 - **An upgrade does not write over a faulty `layout-settings.json`**. It moves settings into this file or out of it only
-  after you repaired the file or the wrong entry. Repair the file before you change a layout, because that save still
-  writes over it.
+  after you repaired the file or the wrong entry. When you change a layout before that, the program first leaves a copy
+  with `.corrupt.bak` after its name. To repair the file, stop the program first.
 - **An upgrade from an old version keeps the app rules of a layout file that does not load**. They become rules at the
   first start after you repaired the file. Before, that start removed them. A wrong app rule stays in its layout file
   until you change that layout. A copy of each such file, with `.corrupt.bak` after its name, keeps the app rules.
