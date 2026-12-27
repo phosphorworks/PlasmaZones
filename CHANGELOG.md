@@ -27,8 +27,15 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   after an edit of a rule. Desktop 0 is each desktop of the screen.
 - **`LayoutRegistry` tells whether a call is saved**: `deleteLayout`, `setLayoutHidden`, `setLayoutAutoAssign` and
   `setLayoutAspectRatioClass` return a boolean. Before, they returned nothing.
-- **A window with its own float on one desktop gets a tile on a new one** when it has a tile on another desktop. Before, it
-  floated there too. A window that floats on each of its desktops also floats on a new one.
+- **A window with its own float on one desktop gets a tile on a new one** when it has a tile on another desktop in the same
+  mode. Before, it floated there too. A window that floats on each of its desktops in that mode also floats on a new one.
+- **A window that you floated in snapping stays a float when its desktop starts to tile or scroll** and that mode does not
+  know the window yet. Before, it became a tile. A window that you only dragged out of its zone, or that opened without
+  one, still becomes a tile. After that, each mode keeps its own state of the window. A file from before the update does
+  not tell who made a float. A window in it that floats in snapping counts as floated by you when it has a saved zone,
+  also when you only dragged it out. Without a saved zone, it becomes a tile when its desktop starts to tile or scroll.
+- **A window that floats in snapping still goes back to its zone** after it also floated in tiling or scrolling. Before,
+  the float in the other mode removed that zone.
 - **A wrong value in the settings file keeps the default** when the daemon starts, or the value from before while it
   runs. Before, it took the nearest limit or the default, and the next save removed it. The entry stays in the file
   until you correct it or change that setting. The settings of one screen and the splits of a screen do the same.

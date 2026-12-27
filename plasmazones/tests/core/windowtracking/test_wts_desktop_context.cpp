@@ -133,7 +133,8 @@ private Q_SLOTS:
     }
 
     // A float on the desktop in view clears the pre-float zone the screen
-    // shows and every other screen's, and keeps the one of a desktop the
+    // shows (unless the window floats there in snapping) and every other
+    // screen's, and keeps the one of a desktop the
     // screen does not show: that is the window's snap home there (F450). The
     // plain clear forgets it too, which tells the two apart.
     void clearPreFloatZoneExceptHiddenContexts_keepsTheHiddenDesktopsHome()

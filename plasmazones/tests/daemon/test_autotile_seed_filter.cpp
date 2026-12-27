@@ -3,8 +3,8 @@
 
 // Pins the autotile seed-order filter (EngineRuntime::seedAutotileOrderForScreen's
 // admission predicate, extracted as filterEngineSeedOrder): float is per
-// engine, so non-minimized windows always pass (a source-mode float must not
-// make the window untileable in the target engine); minimized windows stay as
+// engine, so non-minimized windows always pass, and the target engine decides
+// if a window starts as a float; minimized windows stay as
 // positional placeholders EXCEPT user-floated-then-minimized ones, which are
 // dropped so unminimize restores the float. That drop reads the durable slot
 // of the engine BEING SEEDED, never a fixed one — the same per-engine rule.
@@ -71,8 +71,8 @@ private Q_SLOTS:
     {
         // The toggle seeds BEFORE the assignment flips, so a live float read
         // here is the SOURCE mode's float (per-engine, not this engine's).
-        // It must not disqualify the window: dropping it made a snap-floated
-        // window untileable by mode swap.
+        // The filter keeps the window in the order. The engine then decides
+        // from the record if it starts as a float of the user.
         m_registry->upsert(QStringLiteral("u1"), makeMeta(QStringLiteral("kate"), false));
         m_service->setWindowFloating(QStringLiteral("kate|u1"), true);
         QStringList order{QStringLiteral("kate|u1")};
@@ -95,10 +95,10 @@ private Q_SLOTS:
     void durableSnapFloatSlot_passes()
     {
         // The snap slot's stateFloating is the window's SNAPPING-mode verdict.
-        // It stays untouched for the return-to-snapping restore, but it must
-        // not leak into a tiling seed: dropping on it meant even an explicit
-        // Meta+F tile in autotile never survived a mode round trip (each
-        // snapping interlude re-poisoned the next seed).
+        // It stays untouched for the return-to-snapping restore. It counts in
+        // tiling only while the window has no state there, and the engine
+        // looks at that. A drop in the filter meant that even an explicit
+        // Meta+F tile in autotile never survived a mode round trip.
         m_registry->upsert(QStringLiteral("u1"), makeMeta(QStringLiteral("kate"), false));
         PhosphorEngine::WindowPlacement p;
         p.windowId = QStringLiteral("kate|u1");
@@ -122,9 +122,9 @@ private Q_SLOTS:
         //
         // The slot set here is the one belonging to the engine being seeded.
         // It used to be the SNAP slot while seeding autotile, which passed
-        // only because the filter hard-coded that slot — the per-engine float
-        // invariant says a snapping-mode float verdict cannot speak for
-        // autotile. minimizedDrop_readsTheTargetEnginesOwnFloatSlot covers the
+        // only because the filter hard-coded that slot. The filter reads only
+        // the slot of its engine, and the engine decides from the snap slot.
+        // minimizedDrop_readsTheTargetEnginesOwnFloatSlot covers the
         // cross-engine case directly.
         m_registry->upsert(QStringLiteral("u1"), makeMeta(QStringLiteral("kate"), true));
         PhosphorEngine::WindowPlacement p;
@@ -172,7 +172,7 @@ private Q_SLOTS:
         QCOMPARE(autotileOrder, QStringList{QStringLiteral("kate|u1")});
 
         // Arm 2 — seeding SCROLLING. Same window, same floating snap slot.
-        // The snap verdict says nothing about scrolling, so it must survive.
+        // The filter does not read the snap slot, so the window must survive.
         QStringList scrollOrder{QStringLiteral("kate|u1")};
         filterEngineSeedOrder(scrollOrder, m_service, m_registry, PhosphorEngine::WindowPlacement::scrollingEngineId(),
                               {});

@@ -8,10 +8,10 @@
  * Tests cover the scenario where stale pre-float snap state was leaking across
  * autotile sessions:
  *
- * 1. preFloatStateClearedOnAutotileFloat: snap -> float -> autotile takes over
- *    -> pre-float state must be cleared
- * 2. crossVsUnfloatDoesNotUseStalePreFloat: snap on VS1 -> float -> autotile
- *    clears pre-float -> unfloat on VS2 must not restore stale state
+ * 1. preFloatStateClearedOnAutotileFloat: snap -> float -> clearPreFloatZone
+ *    -> no pre-float state is left, so an unfloat finds no zone
+ * 2. crossVsUnfloatDoesNotUseStalePreFloat: snap on VS1 -> float ->
+ *    clearPreFloatZone -> unfloat on VS2 must not restore stale state
  * 3. normalSnapFloatUnfloatCyclePreservesState: normal (non-cross-mode) cycle
  *    still works correctly end-to-end
  * 4. perEngineFloatIndependence: a window's float bit in one mode does not
@@ -182,7 +182,7 @@ private Q_SLOTS:
     }
 
     // =====================================================================
-    // Test 1: Pre-float state cleared when autotile takes over
+    // Test 1: No pre-float state is left after clearPreFloatZone
     // =====================================================================
 
     void testPreFloatStateClearedOnAutotileFloat()
@@ -204,8 +204,8 @@ private Q_SLOTS:
         QCOMPARE(m_service->preFloatZone(windowId), m_zoneIds[0]);
         QCOMPARE(m_service->preFloatScreen(windowId), screenId);
 
-        // Step 4: Simulate autotile taking over the window —
-        // clear stale pre-float snap state (autotile-float marking now on AutotileEngine)
+        // Step 4: Clear the pre-float snap state. At run time, autotile keeps
+        // it while the window floats in the snap store in view.
         m_service->clearPreFloatZone(windowId);
 
         // Step 5: Verify pre-float zone is now empty
@@ -242,7 +242,7 @@ private Q_SLOTS:
         QCOMPARE(m_service->preFloatScreen(windowId), vs0);
         QCOMPARE(m_service->preFloatZone(windowId), m_zoneIds[1]);
 
-        // Step 4: Simulate autotile takeover — clears pre-float state
+        // Step 4: Clear the pre-float state
         m_service->clearPreFloatZone(windowId);
 
         // Step 5: Verify pre-float data is gone
@@ -250,7 +250,7 @@ private Q_SLOTS:
         QVERIFY(m_service->preFloatScreen(windowId).isEmpty());
 
         // Step 6: Attempt unfloat on a different VS — must return found=false
-        // because autotile cleared the stale pre-float state
+        // because no pre-float state is left
         UnfloatResult result = m_engine->resolveUnfloatGeometry(windowId, vs1);
         QCOMPARE(result.found, false);
         QVERIFY(result.zoneIds.isEmpty());
