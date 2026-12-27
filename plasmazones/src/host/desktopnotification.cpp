@@ -3,6 +3,8 @@
 
 #include "desktopnotification.h"
 
+#include "phosphor_i18n.h"
+
 #include <QVariantMap>
 
 namespace PlasmaZones {
@@ -22,6 +24,14 @@ QDBusMessage desktopNotification(const QString& title, const QString& text, cons
            << QVariantMap() // hints
            << -1; // timeout (server default)
     return notify;
+}
+
+QDBusMessage failedConversionNotification()
+{
+    return desktopNotification(
+        PhosphorI18n::tr("Your old settings could not be converted"),
+        PhosphorI18n::tr("You see the defaults, and changes are not saved. Your old settings are safe. Log out and log "
+                         "in again to try again."));
 }
 
 } // namespace PlasmaZones

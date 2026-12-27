@@ -3,9 +3,11 @@
 
 #include "kzonesimporter.h"
 #include "phosphor_i18n.h"
+#include "config/configmigration.h"
 
 #include <PhosphorEngineRules/ActionParams.h>
 #include <PhosphorEngineRules/ActionTypes.h>
+#include <PhosphorEngineRuntime/ConfigBackends.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include <PhosphorEngineRuntime/Constants.h>
 #include <PhosphorRules/MatchExpression.h>
@@ -140,6 +142,16 @@ ImportResult importLayouts(const QJsonArray& kzonesArray)
 {
     ImportResult result;
     if (kzonesArray.isEmpty()) {
+        return result;
+    }
+
+    // This store has no Settings that would hold its rules. A rules.json made here would look like the result of the
+    // conversion.
+    const auto config = PhosphorEngineRuntime::createDefaultConfigBackend();
+    const auto* const json = dynamic_cast<const PhosphorConfig::JsonBackend*>(config.get());
+    if ((json != nullptr && json->waitsForConversion()) || ConfigMigration::conversionIsDue({})) {
+        result.message =
+            PhosphorI18n::tr("Your old settings could not be converted yet. Log out and log in again to try again.");
         return result;
     }
 

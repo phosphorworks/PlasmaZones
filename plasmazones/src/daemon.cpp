@@ -178,6 +178,9 @@ void Daemon::start()
     queryPlasmaWorkspaceState();
     // The files that the migration in main() moved away.
     m_settingsFileNotification.show(ConfigMigration::takeFileMessages());
+    if (ConfigMigration::takeFailedConversion()) {
+        m_settingsFileNotification.showFailedConversion();
+    }
     m_sessionLockMonitor->start();
 
     m_runtime->start();

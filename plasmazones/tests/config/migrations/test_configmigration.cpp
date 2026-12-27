@@ -3,8 +3,10 @@
 
 #include <QTest>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include "common/engineruntimenamespace.h"
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -17,6 +19,7 @@
 #include "config/configmigration.h"
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include <PhosphorEngineRuntime/ConfigBackends.h>
+#include <PhosphorEngineRuntime/Settings.h>
 #include <PhosphorEngineRuntime/SettingsSchema.h>
 #include "helpers/IsolatedConfigGuard.h"
 
@@ -29,12 +32,19 @@
 #include <PhosphorRules/Rule.h>
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorRules/RuleSet.h>
+#include <PhosphorRules/RuleStore.h>
 
 #include <QHash>
 #include <QSet>
 #include <QUuid>
 
+#include <chrono>
+#include <thread>
+
+#include <unistd.h>
+
 using namespace PlasmaZones;
+using namespace std::chrono_literals;
 using PlasmaZones::TestHelpers::IsolatedConfigGuard;
 
 class TestConfigMigration : public QObject
@@ -107,6 +117,181 @@ private Q_SLOTS:
     // =========================================================================
     // Migration
     // =========================================================================
+
+    /// The conversion of the INI fails, and a program goes on. Its save does not hide the INI, and the next start
+    /// converts it.
+    void testAFailedConversionIsTriedAgain_data()
+    {
+        QTest::addColumn<bool>("isDaemon");
+        QTest::newRow("the daemon") << true;
+        QTest::newRow("the settings app") << false;
+    }
+    void testAFailedConversionIsTriedAgain()
+    {
+        QFETCH(const bool, isDaemon);
+        IsolatedConfigGuard guard;
+        const auto restoreHandling = qScopeGuard([] {
+            ConfigMigration::setCorruptConfigHandling(ConfigMigration::CorruptConfigHandling::Quarantine);
+        });
+        ConfigMigration::setCorruptConfigHandling(isDaemon ? ConfigMigration::CorruptConfigHandling::Quarantine
+                                                           : ConfigMigration::CorruptConfigHandling::LeaveInPlace);
+        const QString ini = ConfigMigration::legacyConfigFilePath();
+        writeIniFile(ini, QStringLiteral("[Display]\nShowOnAllMonitors=true\n[WindowTracking]\nLast=one\n"));
+        // The step to version 2 cannot write its file.
+        const QString blocked = ConfigDefaults::sessionFilePath();
+        QVERIFY(QDir().mkpath(blocked));
+        (void)ConfigMigration::takeFailedConversion();
+
+        const QString path = ConfigDefaults::configFilePath();
+        for (int start = 0; start < 2; ++start) {
+            // The user gets one message for all tries.
+            QVERIFY(!ConfigMigration::ensureJsonConfigWithRetries(1ms));
+            QVERIFY(QFile::exists(ini));
+            QVERIFY(ConfigMigration::takeFailedConversion());
+            const auto backend = PhosphorEngineRuntime::createDefaultConfigBackend();
+            QVERIFY(backend->loadFailed());
+            backend->group(QStringLiteral("Display"))->writeBool(QStringLiteral("Other"), true);
+            QVERIFY(!backend->sync());
+            QVERIFY(!QFile::exists(path));
+        }
+
+        QVERIFY(QDir().rmdir(blocked));
+        const auto backend = PhosphorEngineRuntime::createDefaultConfigBackend();
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QVERIFY(!ConfigMigration::takeFailedConversion());
+        QVERIFY(!QFile::exists(ini));
+        backend->reparseConfiguration();
+        QVERIFY(!backend->loadFailed());
+        QCOMPARE(readJsonConfig(path).value(QStringLiteral("_version")).toInt(), PlasmaZones::ConfigSchemaVersion);
+        QVERIFY(PhosphorEngineRuntime::Settings().showZonesOnAllMonitors());
+    }
+
+    /// config.json is a link to a file that no program can write, as a package manager makes it. Its known keys apply,
+    /// the rules can be saved, and the start does not wait.
+    void testAReadOnlyConfigDoesNotWait_data()
+    {
+        QTest::addColumn<QByteArray>("version");
+        QTest::newRow("no version") << QByteArray();
+        QTest::newRow("an old version") << QByteArray(R"("_version": 10, )");
+    }
+    void testAReadOnlyConfigDoesNotWait()
+    {
+        if (::geteuid() == 0) {
+            QSKIP("Root can write a file that is read-only.");
+        }
+        QFETCH(const QByteArray, version);
+        IsolatedConfigGuard guard;
+        const QString path = ConfigDefaults::configFilePath();
+        const QDir dir = QFileInfo(path).dir();
+        QVERIFY(dir.mkpath(QStringLiteral("store")));
+        const QString target = dir.filePath(QStringLiteral("store/config.json"));
+        QFile file(target);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QVERIFY(file.write("{" + version + R"("Unknown": {"a": 1}})") > 0);
+        file.close();
+        QVERIFY(file.setPermissions(QFile::ReadOwner));
+        QVERIFY(QFile::link(target, path));
+        // The assignments of the user wait too, but the rules are saved as before.
+        QFile assignments(dir.filePath(QStringLiteral("assignments.json")));
+        QVERIFY(assignments.open(QIODevice::WriteOnly) && assignments.write("{}") == 2);
+        assignments.close();
+
+        QElapsedTimer timer;
+        timer.start();
+        QVERIFY(!ConfigMigration::ensureJsonConfigWithRetries(10s));
+        QVERIFY(timer.elapsed() < 10000);
+        QVERIFY(!ConfigMigration::takeFailedConversion());
+        QVERIFY(!ConfigMigration::conversionIsDue({}));
+        PhosphorRules::RuleStore store(ConfigDefaults::rulesFilePath());
+        const PhosphorEngineRuntime::Settings settings(&store, nullptr);
+        QVERIFY(!settings.configUnreadable() && store.maySave());
+    }
+
+    /// The conversion fails for a moment only. The daemon tries it again before it starts, and tells nothing.
+    void testARetryConvertsAfterAShortFault()
+    {
+        IsolatedConfigGuard guard;
+        writeIniFile(ConfigMigration::legacyConfigFilePath(),
+                     QStringLiteral("[Display]\nShowOnAllMonitors=true\n[WindowTracking]\nLast=one\n"));
+        const QString blocked = ConfigDefaults::sessionFilePath();
+        QVERIFY(QDir().mkpath(blocked));
+        (void)ConfigMigration::takeFailedConversion();
+        std::jthread other([blocked] {
+            std::this_thread::sleep_for(500ms);
+            QDir().rmdir(blocked);
+        });
+        QVERIFY(ConfigMigration::ensureJsonConfigWithRetries(2s));
+        QVERIFY(!ConfigMigration::takeFailedConversion());
+        QVERIFY(PhosphorEngineRuntime::Settings().showZonesOnAllMonitors());
+    }
+
+    /// The migration of an old config.json fails. The file stays as it was, and the user gets a message.
+    void testAFailedMigrationLeavesTheFile_data()
+    {
+        QTest::addColumn<QByteArray>("version");
+        QTest::newRow("version 1") << QByteArray(R"(, "_version": 1)");
+        QTest::newRow("no version") << QByteArray();
+    }
+    void testAFailedMigrationLeavesTheFile()
+    {
+        QFETCH(const QByteArray, version);
+        IsolatedConfigGuard guard;
+        const QString path = ConfigDefaults::configFilePath();
+        const QByteArray old = R"({"WindowTracking": {"Last": "one"})" + version + "}";
+        const auto bytes = [&path] {
+            QFile file(path);
+            return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+        };
+        QVERIFY(QDir().mkpath(QFileInfo(path).absolutePath()));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write(old) == old.size());
+        file.close();
+        // The step to version 2 cannot write its file.
+        QVERIFY(QDir().mkpath(ConfigDefaults::sessionFilePath()));
+        (void)ConfigMigration::takeFailedConversion();
+        QVERIFY(!ConfigMigration::ensureJsonConfig());
+        QVERIFY(ConfigMigration::takeFailedConversion());
+        const auto backend = PhosphorEngineRuntime::createDefaultConfigBackend();
+        QVERIFY(backend->loadFailed());
+        backend->group(QStringLiteral("Display"))->writeBool(QStringLiteral("Other"), true);
+        QVERIFY(!backend->sync());
+        QCOMPARE(bytes(), old);
+    }
+
+    /// A user makes a small config.json by hand while the program runs, and it has no version. No conversion failed on
+    /// it, so it applies, and a save of it works.
+    void testAHandmadeConfigWithoutAVersionApplies()
+    {
+        IsolatedConfigGuard guard;
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        PhosphorEngineRuntime::Settings settings;
+        const bool value = !settings.showZonesOnAllMonitors();
+        const QString path = ConfigDefaults::configFilePath();
+        const QJsonObject display{{QStringLiteral("ShowOnAllMonitors"), value}};
+        const QJsonObject behavior{{QStringLiteral("Display"), display}};
+        const QByteArray byHand = QJsonDocument(QJsonObject{{QStringLiteral("Snapping"),
+                                                             QJsonObject{{QStringLiteral("Behavior"), behavior}}}})
+                                      .toJson();
+        QVERIFY(QDir().mkpath(QFileInfo(path).absolutePath()));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write(byHand) == byHand.size());
+        file.close();
+        settings.load();
+        QVERIFY(!settings.configUnreadable());
+        QCOMPARE(settings.showZonesOnAllMonitors(), value);
+        settings.setShowOsd(!settings.showOsd());
+        const int duration = settings.animationDuration() + 10;
+        settings.setAnimationDuration(duration);
+        QVERIFY(settings.save());
+        QCOMPARE(PhosphorEngineRuntime::Settings().showZonesOnAllMonitors(), value);
+
+        // The next start does not convert it as version 1, which has other keys in groups of the same name.
+        ConfigMigration::resetMigrationGuardForTesting();
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        const PhosphorEngineRuntime::Settings next;
+        QCOMPARE(next.animationDuration(), duration);
+        QCOMPARE(next.showZonesOnAllMonitors(), value);
+    }
 
     void testMigrateBasicSettings()
     {

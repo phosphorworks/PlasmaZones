@@ -42,6 +42,15 @@ void SettingsFileNotification::show(const QStringList& messages)
         QDBusConnection::sessionBus().asyncCall(
             desktopNotification(PhosphorFsLoader::settingsFileMessageTitle(), message));
     }
+    if (std::exchange(m_hasFailedConversion, false)) {
+        QDBusConnection::sessionBus().asyncCall(failedConversionNotification());
+    }
+}
+
+void SettingsFileNotification::showFailedConversion()
+{
+    m_hasFailedConversion = true;
+    show({});
 }
 
 } // namespace PlasmaZones

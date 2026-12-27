@@ -124,9 +124,30 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **An upgrade does not lose your settings when their conversion fails**, for example because the disk is full. This
+  applies to the old INI file, to a `config.json` of an earlier version, and to the assignments that become rules.
+  Before, the next save replaced the old settings, and PlasmaZones never read them again. Now it saves no settings and
+  no rules until the conversion works. A notification and the settings app tell you about it, and each start tries
+  again.
+- **A window keeps its zone while placement is off**.
+- **A window goes to the zones of its new layout** when a program saves the layout and the rules together, or when one
+  change gives a split monitor another layout. This also applies when the file of a layout comes back. Before, the window
+  lost its zone.
+- **A drag keeps its zone when a layout file changes**, unless that layout is the one below the pointer. Before, each
+  change of a layout file ended the zone selection of a drag.
+- **A tile gets its free position when you choose snapping, or a snapping layout, for its monitor**. Before, a window that
+  opened as a tile stayed at the place of the tile. Only the shortcut for the mode moved it.
+- **A tile stays a tile when you split its tiling monitor into virtual screens, or end the split**, and the new screens
+  tile too. Before, it could get its free position or a zone of the old screen.
+- **A window on several desktops keeps its scrolling column on each of them after a restart**. Before, a restart kept the
+  column of one desktop only.
+- **A drag on a desktop where the window has no tile or column changes only that desktop**. Before, it could change the
+  place of the window on another desktop.
+- **A new window of an app gets the zones that the closed one had on its own desktops and in its own activities**. Before,
+  it could also get a zone of a desktop that the closed window had left.
 - **A window keeps its place on a monitor that goes away a second time**. Before, it lost the place when the monitor
   had come back without the window, and you had put the window there again.
-- **A window that waits for a monitor that is away keeps its place there** when it floats and the other monitor goes from
+- **A window that waits for a monitor that is away keeps its place there** when the other monitor goes from tiling or
   scrolling to snapping. Before, it did not go back to that place.
 - **An empty `layout-settings.json` stays as it is** until you repair it, and a notification tells you about it. Before,
   a daemon that started on the empty file wrote over it with its next save.

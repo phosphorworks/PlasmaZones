@@ -20,6 +20,8 @@
 #include <QStringList>
 #include <QVariant>
 
+#include <chrono>
+
 namespace PlasmaZones {
 
 /// Current config schema version. Written by JsonBackend::sync() (fresh
@@ -164,6 +166,11 @@ public:
     /// session, drop the guard first via resetMigrationGuardForTesting().
     static bool ensureJsonConfig();
 
+    /// ensureJsonConfig(), with two more tries after a conversion that failed,
+    /// each after @p pause. For the start of the daemon, before it opens a
+    /// settings file. Blocks the calling thread.
+    static bool ensureJsonConfigWithRetries(std::chrono::milliseconds pause);
+
     /// What ensureJsonConfig does with a config.json that does not parse, and
     /// with a rules.json that does not load.
     enum class CorruptConfigHandling {
@@ -191,6 +198,13 @@ public:
     /// of ensureJsonConfig().
     static QStringList takeFileMessages();
 
+    /// Whether the last ensureJsonConfig() of this process could not convert
+    /// old settings, which still wait, and forget it. The user then sees the
+    /// defaults, and no save writes them. False when a faulty assignments.json
+    /// stopped the conversion, because takeFileMessages() tells about it. Call
+    /// it from the thread of ensureJsonConfig().
+    static bool takeFailedConversion();
+
     /// The quarantine copies of @p filePath that exist now, under the names
     /// Quarantine gives them (`<file>.corrupt.bak`, then `.2` up to `.99`,
     /// since it never overwrites an older one). Comparing two calls tells
@@ -207,6 +221,19 @@ public:
     /// The absolute path of the legacy <app>rc file (INI format) that the v1
     /// config lived in, where <app> is PhosphorPaths::appDirectoryName().
     static QString legacyConfigFilePath();
+
+    /// Whether settings of the user still wait for their conversion. @p config is
+    /// the document of config.json, or empty when there is none. These wait:
+    /// - an INI config or a config directory of 3.x without a config.json,
+    /// - a config.json without a version, when its last conversion failed,
+    /// - a `_v4*Stash` key of @p config, an assignments.json or a
+    ///   windowrules.json without a rules.json.
+    ///
+    /// Nothing waits when config.json is read-only, because no start can convert
+    /// it. As ConfigMigrationHost::conversionIsDue, it keeps each process from
+    /// writing config.json, rules.json and quicklayouts.json. The next start would
+    /// take such a file as the result of the conversion.
+    static bool conversionIsDue(const QJsonObject& config);
 
     /// External state a migration step may read.
     ///

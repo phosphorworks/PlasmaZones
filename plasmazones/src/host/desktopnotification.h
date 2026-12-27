@@ -14,4 +14,7 @@ namespace PlasmaZones {
 [[nodiscard]] QDBusMessage desktopNotification(const QString& title, const QString& text,
                                                const QStringList& actions = {});
 
+/// The notification that the old settings could not be converted, so that the user sees the defaults.
+[[nodiscard]] QDBusMessage failedConversionNotification();
+
 } // namespace PlasmaZones

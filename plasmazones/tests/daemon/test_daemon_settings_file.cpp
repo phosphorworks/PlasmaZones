@@ -212,6 +212,9 @@ private:
         m_runtime->setConfigWatchDebounceForTest(20);
         m_notification = std::make_unique<SettingsFileNotification>(*m_runtime);
         m_notification->show(ConfigMigration::takeFileMessages());
+        if (ConfigMigration::takeFailedConversion()) {
+            m_notification->showFailedConversion();
+        }
         m_notification->setSessionLocked(locked);
         if (!m_runtime->init()) {
             return false;
@@ -428,6 +431,25 @@ private Q_SLOTS:
         QTRY_COMPARE(m_server->texts, QStringList(message.toHtmlEscaped()));
         settle();
         QCOMPARE(m_server->texts.size(), 1);
+    }
+
+    /// The conversion of an old config.json fails. The user gets one message, after the unlock.
+    void aFailedConversionAtTheStart()
+    {
+        const QString path = ConfigDefaults::configFilePath();
+        QVERIFY(writeAtomic(path, R"({"_version": 1, "WindowTracking": {"Last": "one"}})"));
+        // The step to version 2 cannot write its file.
+        QVERIFY(QDir().mkpath(ConfigDefaults::sessionFilePath()));
+        QVERIFY(!ConfigMigration::ensureJsonConfig());
+        QVERIFY(startRuntime(/*locked=*/true));
+        settle();
+        QCOMPARE(m_server->texts, QStringList());
+        m_notification->setSessionLocked(false);
+        QTRY_COMPARE(m_server->titles, QStringList(QStringLiteral("Your old settings could not be converted")));
+        settle();
+        QCOMPARE(m_server->texts,
+                 QStringList(QStringLiteral("You see the defaults, and changes are not saved. Your old settings are "
+                                            "safe. Log out and log in again to try again.")));
     }
 
     void rulesOfAnotherVersionAtTheStart()

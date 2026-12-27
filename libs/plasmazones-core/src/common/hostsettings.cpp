@@ -121,6 +121,7 @@ void initPlasmaZonesHost()
     PhosphorEngineRuntime::ConfigMigrationHost migration;
     migration.schemaVersion = ConfigSchemaVersion;
     migration.ensureConfig = &ConfigMigration::ensureJsonConfig;
+    migration.conversionIsDue = &ConfigMigration::conversionIsDue;
     migration.oldestProfileVersion = ConfigMigration::OldestProfileVersion;
     migration.migrateProfile = &ConfigMigration::migrateProfileDelta;
     migration.quarantineCopies = &ConfigMigration::quarantineCopies;

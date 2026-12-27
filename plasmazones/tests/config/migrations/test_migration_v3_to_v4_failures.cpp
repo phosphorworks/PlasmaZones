@@ -36,15 +36,18 @@
 #include <QUuid>
 
 #include <algorithm>
+#include <chrono>
 
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include <PhosphorEngineRuntime/ConfigKeys.h>
+#include <PhosphorEngineRuntime/Settings.h>
 #include "config/configmigration.h"
 #include "helpers/IsolatedConfigGuard.h"
 
 #include <PhosphorEngineRules/ContextRuleBridge.h>
 #include <PhosphorFsLoader/FileLock.h>
 #include <PhosphorRules/RuleSet.h>
+#include <PhosphorRules/RuleStore.h>
 
 #include "MigrationV3V4Fixture.h"
 
@@ -357,6 +360,8 @@ private Q_SLOTS:
     void testMalformedAssignmentsJsonAborts()
     {
         IsolatedConfigGuard guard;
+        // The tests of rules.json before this one leave their messages.
+        (void)ConfigMigration::takeFileMessages();
         writeJson(ConfigDefaults::configFilePath(), makeV3Config());
 
         // Truncated / hand-edited corruption: a non-empty payload that fails
@@ -373,8 +378,14 @@ private Q_SLOTS:
         }
 
         // Migration MUST abort.
-        QVERIFY2(!ConfigMigration::ensureJsonConfig(),
-                 "ensureJsonConfig must return false on a malformed assignments.json");
+        // The daemon does not try again either, before the user could repair the file.
+        QVERIFY2(!ConfigMigration::ensureJsonConfigWithRetries(std::chrono::milliseconds(1)),
+                 "the migration must return false on a malformed assignments.json");
+        // The message names the file that the user must repair.
+        const QStringList told = ConfigMigration::takeFileMessages();
+        QCOMPARE(told.size(), 1);
+        QVERIFY2(told.constFirst().startsWith(QStringLiteral("assignments.json")), qPrintable(told.constFirst()));
+        QVERIFY(!ConfigMigration::takeFailedConversion());
 
         // rules.json must NOT have been created — silently writing a
         // disable-only rule set would mask the data-loss.
@@ -533,6 +544,19 @@ private Q_SLOTS:
         QVERIFY2(QFile::exists(assignmentsPath()),
                  "assignments.json must remain on disk so the user can re-attempt the migration");
 
+        // config.json is current by now, but the assignments still wait. The user gets a message, and no program makes
+        // a file that the next attempt would take as its own result.
+        QCOMPARE(readJson(ConfigDefaults::configFilePath()).value(ConfigKeys::versionKey()).toInt(),
+                 ConfigSchemaVersion);
+        QVERIFY(ConfigMigration::takeFailedConversion());
+        PhosphorRules::RuleStore store(ConfigDefaults::rulesFilePath());
+        PhosphorEngineRuntime::Settings settings(&store, nullptr);
+        QVERIFY(settings.configWaitsForConversion());
+        QVERIFY(!store.save());
+        settings.setShowZonesOnAllMonitors(!settings.showZonesOnAllMonitors());
+        QVERIFY(!settings.save());
+        QVERIFY(!QFile::exists(ConfigDefaults::rulesFilePath()));
+
         // Recovery: remove the wedge (delete the pin file, then the
         // directory) so the next run can write the sidecar. The user's
         // environment is otherwise unchanged.
@@ -546,6 +570,11 @@ private Q_SLOTS:
         QVERIFY2(ConfigMigration::ensureJsonConfig(),
                  "the migration must succeed once the QuickLayouts sidecar write can complete");
         QVERIFY(QFile::exists(ConfigDefaults::rulesFilePath()));
+        settings.load();
+        QVERIFY(!settings.configUnreadable());
+        store.load();
+        QVERIFY(store.count() > 0);
+        QVERIFY(store.save());
         QVERIFY2(QFile::exists(quickLayoutsPath), "the QuickLayouts sidecar must be populated on the second attempt");
         const QJsonObject slots = readJson(quickLayoutsPath);
         QCOMPARE(slots.value(QStringLiteral("snapping")).toObject().value(QStringLiteral("3")).toString(),

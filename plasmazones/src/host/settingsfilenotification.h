@@ -33,9 +33,13 @@ public:
     /// Show the ready @p messages, or keep them until the unlock.
     void show(const QStringList& messages);
 
+    /// Tell now or after the unlock that the old settings could not be converted.
+    void showFailedConversion();
+
 private:
     EngineRuntime& m_runtime;
     QStringList m_waiting;
+    bool m_hasFailedConversion = false;
     bool m_isLocked = true;
 };
 

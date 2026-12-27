@@ -19,6 +19,8 @@
 #include <PhosphorZones/Layout.h>
 #include <PhosphorZones/LayoutRegistry.h>
 
+#include "config/configmigration.h"
+
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
@@ -69,6 +71,33 @@ private Q_SLOTS:
         kwinrc.endGroup();
         kwinrc.sync();
         QVERIFY(KZonesImporter::hasKZonesConfig());
+    }
+
+    /// The old settings are not converted yet. An import makes no rules.json, which the conversion would take as its
+    /// own.
+    void anImportWaitsForTheConversion()
+    {
+        IsolatedConfigGuard guard;
+        QFile ini(ConfigMigration::legacyConfigFilePath());
+        QVERIFY(ini.open(QIODevice::WriteOnly) && ini.write("[Display]\n") > 0);
+        ini.close();
+        const QJsonObject zone{{QStringLiteral("x"), 0},
+                               {QStringLiteral("y"), 0},
+                               {QStringLiteral("width"), 100},
+                               {QStringLiteral("height"), 100},
+                               {QStringLiteral("applications"), QJsonArray{QStringLiteral("firefox")}}};
+        const QJsonArray layouts{
+            QJsonObject{{QStringLiteral("name"), QStringLiteral("One")}, {QStringLiteral("zones"), QJsonArray{zone}}}};
+        const KZonesImporter::ImportResult refused = KZonesImporter::importLayouts(layouts);
+        QCOMPARE(refused.imported, 0);
+        QCOMPARE(
+            refused.message,
+            QStringLiteral("Your old settings could not be converted yet. Log out and log in again to try again."));
+        QVERIFY(!QFile::exists(PhosphorEngineRuntime::ConfigDefaults::rulesFilePath()));
+
+        QVERIFY(ini.remove());
+        QCOMPARE(KZonesImporter::importLayouts(layouts).imported, 1);
+        QVERIFY(QFile::exists(PhosphorEngineRuntime::ConfigDefaults::rulesFilePath()));
     }
 
     void importFromKwinrc_persistsLayoutsAndSnapRulesToDisk()

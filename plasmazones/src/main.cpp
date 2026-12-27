@@ -50,6 +50,7 @@
 #include <QtQml/qqml.h>
 #include <QtQml/qqmlextensionplugin.h>
 
+#include <chrono>
 #include <cerrno>
 #include <cstddef>
 #include <cstdio>
@@ -270,7 +271,8 @@ void notifyVulkanUnavailable(PlasmaZones::VulkanUnavailable reason)
     QDBusConnection::sessionBus().call(notify, QDBus::Block, NotifyTimeoutMs);
 }
 
-// Tell the user about the settings files that the migration moved away, when no
+// Tell the user about the settings files that the migration moved away, and
+// about old settings that it could not convert, when no
 // Daemon starts that does it. The next start finds nothing to tell. The calls
 // block for the reason that notifyVulkanUnavailable gives.
 void notifyMovedSettingsFiles()
@@ -281,6 +283,9 @@ void notifyMovedSettingsFiles()
         QDBusConnection::sessionBus().call(
             PlasmaZones::desktopNotification(PhosphorFsLoader::settingsFileMessageTitle(), message), QDBus::Block,
             NotifyTimeoutMs);
+    }
+    if (PlasmaZones::ConfigMigration::takeFailedConversion()) {
+        QDBusConnection::sessionBus().call(PlasmaZones::failedConversionNotification(), QDBus::Block, NotifyTimeoutMs);
     }
 }
 
@@ -701,7 +706,7 @@ int main(int argc, char* argv[])
     // that does NOT route through migrateAndCreateOwnedBackend(). Only the
     // backend-owning overloads migrate on construction. Drop this call and the
     // daemon opens an unmigrated config.
-    if (!PlasmaZones::ConfigMigration::ensureJsonConfig()) {
+    if (!PlasmaZones::ConfigMigration::ensureJsonConfigWithRetries(std::chrono::seconds(1))) {
         qCWarning(PlasmaZones::lcDaemon)
             << "Config migration reported a failure — continuing with whatever the backend can load,"
             << "which may mean defaults for settings the old config held";

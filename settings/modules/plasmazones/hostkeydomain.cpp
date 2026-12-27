@@ -157,9 +157,14 @@ void HostKeyDomain::apply()
     // no such read, so after a repair the user opens the settings again.
     if (m_backend != nullptr && m_backend->loadFailed()) {
         refresh(true);
-        Q_EMIT applyResult(false,
-                           PhosphorI18n::tr("The settings file cannot be read. Repair it, then open the settings "
-                                            "again."));
+        const auto* const json = dynamic_cast<const PhosphorConfig::JsonBackend*>(m_backend);
+        Q_EMIT applyResult(
+            false,
+            json != nullptr && json->waitsForConversion()
+                ? PhosphorI18n::tr(
+                      "Your old settings could not be converted yet. Log out and log in again to try again.")
+                : PhosphorI18n::tr("The settings file cannot be read. Repair it, then open the "
+                                   "settings again."));
         return;
     }
     const bool ok = m_backend != nullptr && m_backend->commit();

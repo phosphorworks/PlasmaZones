@@ -87,6 +87,142 @@ private Q_SLOTS:
         QVERIFY2(!QFileInfo::exists(m_dataRoot + m_oldDir), "the old data directory is gone");
     }
 
+    /// The files of 3.x cannot move. No program starts a new config.json then, and the next start moves them.
+    void aFailedMoveIsTriedAgain()
+    {
+        const QString old = m_configRoot + m_oldDir + QStringLiteral("/config.json");
+        QVERIFY(writeFile(old,
+                          QByteArrayLiteral("{\"_version\": ") + QByteArray::number(ConfigSchemaVersion)
+                              + QByteArrayLiteral("}")));
+        // A file stands in the way of the new directory.
+        const QString blocked = m_configRoot + QStringLiteral("/phosphor-works");
+        QVERIFY(writeFile(blocked, "x"));
+        QVERIFY(ConfigMigration::conversionIsDue({}));
+        QVERIFY(!ConfigMigration::ensureJsonConfig());
+        QVERIFY(ConfigMigration::takeFailedConversion());
+        QVERIFY(QFile::exists(old));
+
+        // Only the layouts cannot move. config.json waits for them.
+        QVERIFY(QFile::remove(blocked));
+        const QString layout = m_dataRoot + m_oldDir + QStringLiteral("/layouts/mine.json");
+        const QString layouts = m_dataRoot + QLatin1Char('/') + ConfigKeys::layoutsSubdir();
+        QVERIFY(writeFile(layout, "{}"));
+        QVERIFY(writeFile(layouts, "x"));
+        QVERIFY(!ConfigMigration::ensureJsonConfig());
+        QVERIFY(ConfigMigration::takeFailedConversion());
+        QVERIFY(QFile::exists(old) && QFile::exists(layout));
+        // The session of this run does not hide the one of the user.
+        QVERIFY(writeFile(m_configRoot + m_oldDir + QStringLiteral("/session.json"), "{\"a\":\"old\"}"));
+        QVERIFY(writeFile(ConfigDefaults::sessionFilePath(), "{\"a\":\"defaults\"}"));
+        // Nothing moves yet, so the session of this run stays.
+        QVERIFY(!ConfigMigration::ensureJsonConfig());
+        QVERIFY(QFile::exists(ConfigDefaults::sessionFilePath()));
+
+        QVERIFY(QFile::remove(layouts));
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QVERIFY(!QFile::exists(layout));
+        QVERIFY(QFile::exists(ConfigDefaults::configFilePath()));
+        QVERIFY(!QFile::exists(old));
+        QFile session(ConfigDefaults::sessionFilePath());
+        QVERIFY(session.open(QIODevice::ReadOnly));
+        QVERIFY(session.readAll().contains("old"));
+        QVERIFY(!ConfigMigration::conversionIsDue({}));
+    }
+
+    /// The target of a linked config.json moved, then the move stopped. The old settings still count as there.
+    void aLinkedConfigWaitsForTheRestOfTheMove()
+    {
+        const QString oldDir = m_configRoot + m_oldDir;
+        const QString newDir = QFileInfo(ConfigDefaults::configFilePath()).path();
+        QVERIFY(writeFile(oldDir + QStringLiteral("/main.json"),
+                          QByteArrayLiteral("{\"_version\": ") + QByteArray::number(ConfigSchemaVersion)
+                              + QByteArrayLiteral(", \"marker\": \"linked\"}")));
+        QVERIFY(QFile::link(QStringLiteral("main.json"), oldDir + QStringLiteral("/config.json")));
+        QVERIFY(writeFile(oldDir + QStringLiteral("/sub/other.json"), "{}"));
+        QVERIFY(writeFile(newDir + QStringLiteral("/sub"), "x"));
+
+        QVERIFY(!ConfigMigration::ensureJsonConfig());
+        QVERIFY(ConfigMigration::takeFailedConversion());
+        QVERIFY(!QFile::exists(oldDir + QStringLiteral("/main.json")));
+        QVERIFY(!QFileInfo(ConfigDefaults::configFilePath()).isSymLink());
+        // Another program asks, which did not run the move itself.
+        ConfigMigration::resetMigrationGuardForTesting();
+        QVERIFY(ConfigMigration::conversionIsDue({}));
+
+        QVERIFY(QFile::remove(newDir + QStringLiteral("/sub")));
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QFile config(ConfigDefaults::configFilePath());
+        QVERIFY(config.open(QIODevice::ReadOnly));
+        QVERIFY(config.readAll().contains("linked"));
+        QVERIFY(!QFileInfo::exists(oldDir));
+    }
+
+    /// There is no old config.json. The other files still wait for their move, and no new config.json hides them.
+    void filesWithoutAConfigWaitForTheirMove_data()
+    {
+        QTest::addColumn<bool>("hasIni");
+        QTest::newRow("no settings") << false;
+        QTest::newRow("INI") << true;
+    }
+    void filesWithoutAConfigWaitForTheirMove()
+    {
+        QFETCH(bool, hasIni);
+        const QString layout = m_dataRoot + m_oldDir + QStringLiteral("/layouts/mine.json");
+        const QString layouts = m_dataRoot + QLatin1Char('/') + ConfigKeys::layoutsSubdir();
+        QVERIFY(writeFile(layout, "{}"));
+        QVERIFY(writeFile(layouts, "x"));
+        if (hasIni) {
+            QVERIFY(writeFile(ConfigMigration::legacyConfigFilePath(), "[General]\na=1\n"));
+        }
+
+        QVERIFY(!ConfigMigration::ensureJsonConfig());
+        QVERIFY(ConfigMigration::takeFailedConversion());
+        QVERIFY(!QFile::exists(ConfigDefaults::configFilePath()));
+        QVERIFY(ConfigMigration::conversionIsDue({}));
+
+        QVERIFY(QFile::remove(layouts));
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QVERIFY(QFile::exists(layouts + QStringLiteral("/mine.json")));
+        QVERIFY(!ConfigMigration::conversionIsDue({}));
+        QCOMPARE(QFile::exists(ConfigDefaults::configFilePath()), hasIni);
+    }
+
+    /// The target of the linked config.json is away. The new place has its file, so an old one does not wait.
+    void aLinkedConfigToNothingDoesNotWait()
+    {
+        const QString path = ConfigDefaults::configFilePath();
+        QVERIFY(QDir().mkpath(QFileInfo(path).path()));
+        QVERIFY(QFile::link(m_dataRoot + QStringLiteral("/away/config.json"), path));
+        const QString old = m_configRoot + m_oldDir + QStringLiteral("/config.json");
+        QVERIFY(writeFile(old, "{}"));
+
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QVERIFY(!ConfigMigration::conversionIsDue({}));
+        QVERIFY(QFile::exists(old));
+    }
+
+    /// The trees of 3.x can hold links into each other. The first tree of the list moves long before the last one.
+    void aLinkIntoAnotherTreeStillWorks()
+    {
+        const QString oldData = m_dataRoot + m_oldDir;
+        QVERIFY(writeFile(oldData + QStringLiteral("/profiles/main.json"),
+                          QByteArrayLiteral("{\"_version\": ") + QByteArray::number(ConfigSchemaVersion)
+                              + QByteArrayLiteral(", \"marker\": \"linked\"}")));
+        QVERIFY(QDir().mkpath(oldData + QStringLiteral("/layouts")));
+        QVERIFY(QFile::link(QStringLiteral("../profiles/main.json"), oldData + QStringLiteral("/layouts/a.json")));
+        QVERIFY(QDir().mkpath(m_configRoot + m_oldDir));
+        QVERIFY(QFile::link(oldData + QStringLiteral("/profiles/main.json"),
+                            m_configRoot + m_oldDir + QStringLiteral("/config.json")));
+
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        const QString layout = m_dataRoot + QLatin1Char('/') + ConfigKeys::layoutsSubdir() + QStringLiteral("/a.json");
+        for (const QString& path : {layout, ConfigDefaults::configFilePath()}) {
+            QFile file(path);
+            QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(path));
+            QVERIFY(file.readAll().contains("linked"));
+        }
+    }
+
     void leavesANewConfigAlone()
     {
         const QByteArray current = QByteArrayLiteral("{\"_version\": ") + QByteArray::number(ConfigSchemaVersion)

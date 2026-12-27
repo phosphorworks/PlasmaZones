@@ -328,7 +328,8 @@ private Q_SLOTS:
         QVERIFY2(harness.loaded, qPrintable(harness.error));
         PhosphorControl::StagingDomain* domain = harness.extension(k.extension);
         QVERIFY(domain != nullptr);
-        // The file exists, as it does after the first save.
+        // Nothing is staged, so this writes no file. The other writer makes it, without a version as an edit by hand
+        // can.
         domain->apply();
 
         QVERIFY(harness.writeFileValue(k.group, k.key, QJsonValue::fromVariant(k.edited)));
