@@ -13,7 +13,6 @@
 
 #include <PhosphorEngineRuntime/ConfigBackends.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
-#include <PhosphorEngineRuntime/ConfigMistakes.h>
 #include <PhosphorEngineRuntime/PerScreenResolver.h>
 #include <PhosphorEngineRuntime/Settings.h>
 #include <PhosphorEngineRuntime/SettingsSchema.h>
@@ -94,28 +93,11 @@ PhosphorConfig::Schema makeMigrationSchema(ConfigMigration::ExternalImports impo
     return s;
 }
 
-/// @p target with the entry that @p source has at @p path.
-QJsonObject withEntryOf(QJsonObject target, const QJsonObject& source, const QStringList& path)
-{
-    const QString& name = path.constFirst();
-    const QJsonValue entry = source.value(name);
-    target.insert(
-        name, path.size() == 1 ? entry : withEntryOf(target.value(name).toObject(), entry.toObject(), path.sliced(1)));
-    return target;
-}
-
 /// @p root without the wrong values that the chain made, because the user did not write them. No version wrote a value
-/// where a group belongs, so such an entry is from the user. It stays for the message about it.
+/// where an object belongs, so such an entry is from the user. It stays for the message about it.
 QJsonObject withoutMigrationMistakes(const QJsonObject& root)
 {
-    QJsonObject corrected = withoutConfigMistakes(cachedSettingsSchema(), root);
-    for (const ConfigMistake& mistake : configMistakes(cachedSettingsSchema(), root)) {
-        const auto& [group, key] = mistake.keys.constFirst();
-        if (mistake.path.join(QLatin1Char('.')) != group + QLatin1Char('.') + key) {
-            corrected = withEntryOf(corrected, root, mistake.path);
-        }
-    }
-    return corrected;
+    return Settings::withoutFileMistakes(cachedSettingsSchema(), root);
 }
 } // namespace
 

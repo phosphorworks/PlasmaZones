@@ -78,7 +78,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **A notification tells about a mistake in `config.json` or `rules.json`**: it names the file and the reason, for example
   "config.json, line 12: a comma is missing. Keeping the current settings.". It comes when you save the file, or when
-  the daemon starts. While the session is locked, it waits for the unlock.
+  the daemon starts. While the session is locked, it waits for the unlock. A wrong rule has the name of the rule in it:
+  "rules.json: in the rule "Browser", priority must be a whole number. Leaving it out.".
 - **`LayoutRegistry.chooseMode`** gives one desktop a mode and turns the placement on there. Its answer is empty, or it
   tells why the mode does not run there.
 - **The service answers on two local sockets**. One has the name `phosphor-placement`, which is the same for each
@@ -112,6 +113,16 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **An empty `layout-settings.json` stays as it is** until you repair it, and a notification tells you about it. Before,
+  a daemon that started on the empty file wrote over it with its next save.
+- **An import of settings names a `rules.json` that does not load**, with its mistake. Before, it said that the upgrade
+  could not be saved.
+- **The settings app and the layout editor do not write over an empty `config.json` or `rules.json`**, also when they
+  start on it. Before, a daemon that still ran with the settings lost them.
+- **A tiled window that gets a new minimum size gets a new layout on each of its desktops**. Before, the desktop in view
+  kept the old layout until its next change.
+- **A window that you maximized to the edges and floated ends the maximize with one toggle**, also while its desktop is
+  not in view. Before, it stayed maximized.
 - **The settings app and the layout editor leave a faulty `rules.json` in place**. Before, they moved it away at their
   start, and a daemon that ran on the last good rules lost them.
 - **A window on several desktops gets its own zone or float back on each one after a restart**, and when tiling or

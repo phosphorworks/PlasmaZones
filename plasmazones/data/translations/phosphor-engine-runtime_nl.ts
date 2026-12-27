@@ -2042,11 +2042,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/config/configmistakes.cpp" line="208"/>
-        <source>%1 must be a text</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/config/configmistakes.cpp" line="210"/>
         <source>%1 must be a list</source>
         <translation type="unfinished"></translation>
@@ -2097,8 +2092,13 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/runtime/engine/engineruntime.cpp" line="139"/>
-        <source>%1 must be %2</source>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/config/configmistakes.cpp" line="208"/>
+        <source>%1 must be text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-engine-runtime/src/config/settingsfilenotice.cpp" line="145"/>
+        <source>the file is too large</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

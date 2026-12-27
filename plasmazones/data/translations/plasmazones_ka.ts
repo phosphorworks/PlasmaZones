@@ -4208,12 +4208,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="phosphor-libs/libs/phosphor-rules/src/matchexpression.cpp" line="546"/>
-        <location filename="phosphor-libs/libs/phosphor-rules/src/rule.cpp" line="333"/>
-        <source>%1 must be a text</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="phosphor-libs/libs/phosphor-rules/src/matchexpression.cpp" line="551"/>
         <source>field is missing in match</source>
         <translation type="unfinished"></translation>
@@ -4308,6 +4302,12 @@
     <message>
         <location filename="phosphor-libs/libs/phosphor-rules/src/ruleentries.cpp" line="52"/>
         <source>%1 must be %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/matchexpression.cpp" line="546"/>
+        <location filename="phosphor-libs/libs/phosphor-rules/src/rule.cpp" line="333"/>
+        <source>%1 must be text</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -9,15 +9,20 @@
 #include "config/configmigration.h"
 #include "host/settingsfilenotification.h"
 
+#include <PhosphorEngineRules/ContextRuleBridge.h>
 #include <PhosphorEngineRules/MatchFields.h>
 #include <PhosphorEngineRules/Registration.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include <PhosphorEngineRuntime/EngineRuntime.h>
+#include <PhosphorEngineRuntime/RuleService.h>
 #include <PhosphorEngineRuntime/Settings.h>
 #include <PhosphorFsLoader/SettingsFile.h>
 #include <PhosphorLayer/ILayerShellTransport.h>
 #include <PhosphorRules/FieldRegistry.h>
+#include <PhosphorRules/Rule.h>
 #include <PhosphorRules/RuleAction.h>
+#include <PhosphorRules/RuleSet.h>
+#include <PhosphorZones/LayoutRegistry.h>
 
 #include <QDBusConnection>
 #include <QDir>
@@ -29,6 +34,7 @@
 #include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QUuid>
 #include <QVariantMap>
 
 #include <memory>
@@ -123,6 +129,35 @@ QString thresholdMistake()
         .arg(ConfigDefaults::snappingGapsGroup(), ConfigDefaults::adjacentThresholdKey())
         .arg(ConfigDefaults::adjacentThresholdMin())
         .arg(ConfigDefaults::adjacentThresholdMax());
+}
+
+PhosphorRules::Rule ruleNamed(const QString& name, int priority)
+{
+    return PhosphorEngineRules::ContextRuleBridge::makeAssignmentRule(
+        name, name, 0, QString(), QStringLiteral("snapping"), QUuid::createUuid().toString(), QString(), priority,
+        QString());
+}
+
+/// @p rule as the user wrote it with a priority that is no number.
+QJsonObject withWrongPriority(const PhosphorRules::Rule& rule)
+{
+    QJsonObject object = rule.toJson();
+    object.insert(QStringLiteral("priority"), QStringLiteral("high"));
+    return object;
+}
+
+QByteArray rulesFile(const QJsonArray& rules)
+{
+    return bytes(
+        {{QStringLiteral("_version"), PhosphorRules::RuleSet::SchemaVersion}, {QStringLiteral("rules"), rules}});
+}
+
+/// The body of the notification about the wrong priority of the rule @p name.
+QString priorityMistake(const QString& name, const QString& outcome)
+{
+    return QStringLiteral("rules.json: in the rule \"%1\", priority must be a whole number. %2")
+        .arg(name, outcome)
+        .toHtmlEscaped();
 }
 
 } // namespace
@@ -403,6 +438,77 @@ private Q_SLOTS:
         QCOMPARE(ConfigMigration::takeFileMessages(), QStringList());
     }
 
+    /// The other rules count, and the wrong one stays in the file through the start.
+    void aWrongRuleAtTheStart()
+    {
+        const QString path = ConfigDefaults::rulesFilePath();
+        const PhosphorRules::Rule good = ruleNamed(QStringLiteral("Good"), 80);
+        const QJsonObject wrong = withWrongPriority(ruleNamed(QStringLiteral("Browser"), 81));
+        QVERIFY(writeAtomic(path, rulesFile({wrong, good.toJson()})));
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QVERIFY(startRuntime());
+        QTRY_COMPARE(m_server->texts,
+                     QStringList(priorityMistake(QStringLiteral("Browser"), QStringLiteral("Leaving it out."))));
+        QCOMPARE(m_server->titles, QStringList(PhosphorFsLoader::settingsFileMessageTitle()));
+        const QList<PhosphorRules::Rule> used = m_runtime->ruleService()->rulesForEdit();
+        QVERIFY(used.contains(good));
+        QVERIFY(readObject(path).value(QStringLiteral("rules")).toArray().contains(QJsonValue(wrong)));
+        settle();
+        QCOMPARE(m_server->texts.size(), 1);
+    }
+
+    /// The settings of the layouts too. No save writes over the file.
+    void anEmptyFileOfTheLayoutSettingsAtTheStart()
+    {
+        const QString path = ConfigDefaults::layoutSettingsFilePath();
+        const QUuid layoutId = QUuid::createUuid();
+        const QJsonObject geometry{{QStringLiteral("x"), 0.0},
+                                   {QStringLiteral("y"), 0.0},
+                                   {QStringLiteral("width"), 1.0},
+                                   {QStringLiteral("height"), 1.0}};
+        const QJsonObject zone{{QStringLiteral("id"), QUuid::createUuid().toString()},
+                               {QStringLiteral("name"), QStringLiteral("Full")},
+                               {QStringLiteral("zoneNumber"), 1},
+                               {QStringLiteral("relativeGeometry"), geometry}};
+        QVERIFY(writeAtomic(ConfigDefaults::layoutsDirPath() + QStringLiteral("/layout.json"),
+                            bytes({{QStringLiteral("id"), layoutId.toString()},
+                                   {QStringLiteral("name"), QStringLiteral("Mine")},
+                                   {QStringLiteral("zones"), QJsonArray{zone}}})));
+        QVERIFY(writeAtomic(path, {}));
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QVERIFY(startRuntime());
+        const QString message = PhosphorFsLoader::settingsFileMessage(path, PhosphorFsLoader::parseSettings({}).error(),
+                                                                      PhosphorFsLoader::SettingsFallback::Defaults);
+        QTRY_COMPARE(m_server->texts, QStringList(message.toHtmlEscaped()));
+        QVERIFY(m_runtime->layoutManager()->layoutById(layoutId));
+        QVERIFY(!m_runtime->layoutManager()->setLayoutHidden(layoutId, true));
+        QVERIFY(QFile::exists(path));
+        QCOMPARE(readBytes(path), QByteArray());
+    }
+
+    /// One save with a rule that had a good version and with a new one gives one message for each kind.
+    void wrongRulesWhileItRuns()
+    {
+        const QString path = ConfigDefaults::rulesFilePath();
+        const PhosphorRules::Rule known = ruleNamed(QStringLiteral("Browser"), 80);
+        QVERIFY(writeAtomic(path, rulesFile({known.toJson()})));
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QVERIFY(startRuntime());
+        QVERIFY(m_runtime->ruleService()->rulesForEdit().contains(known));
+
+        const QJsonObject wrong = withWrongPriority(known);
+        const QJsonObject added = withWrongPriority(ruleNamed(QStringLiteral("Mail"), 81));
+        QVERIFY(writeAtomic(path, rulesFile({wrong, added})));
+        QTRY_COMPARE(m_server->texts.size(), 2);
+        QCOMPARE(m_server->texts,
+                 QStringList({priorityMistake(QStringLiteral("Browser"), QStringLiteral("Keeping the current value.")),
+                              priorityMistake(QStringLiteral("Mail"), QStringLiteral("Leaving it out."))}));
+        settle();
+        QCOMPARE(m_server->texts.size(), 2);
+        QVERIFY(m_runtime->ruleService()->rulesForEdit().contains(known));
+        QCOMPARE(readObject(path).value(QStringLiteral("rules")).toArray(), (QJsonArray{wrong, added}));
+    }
+
     /// The file cannot load because of its size, and not because of the wrong rule in it.
     void rulesThatAreTooLargeAtTheStart()
     {
@@ -444,6 +550,40 @@ private Q_SLOTS:
         QCOMPARE(thresholdIn(path), QJsonValue(ConfigDefaults::adjacentThresholdMax()));
         QVERIFY(startRuntime());
         QCOMPARE(m_runtime->settings()->adjacentThreshold(), ConfigDefaults::adjacentThresholdMax());
+        settle();
+        QCOMPARE(m_server->texts, QStringList());
+    }
+
+    /// The settings of one screen and the splits of a screen too.
+    void aMigrationGivesNoMessageForAScreen()
+    {
+        const QString path = ConfigDefaults::configFilePath();
+        const QString screen = QStringLiteral("Acme:DisplayA:1001");
+        const QString split = ConfigDefaults::virtualScreenGroupPrefix() + screen;
+        const QJsonObject perScreen{
+            {QStringLiteral("Autotile"),
+             QJsonObject{{screen, QJsonObject{{QStringLiteral("AutotileMasterCount"), 100000}}}}}};
+        const QJsonObject root{{QStringLiteral("PerScreen"), perScreen},
+                               {split, QJsonObject{{ConfigDefaults::virtualScreenCountKey(), 1000}}}};
+        // The current version has the same entries as mistakes of the user.
+        QCOMPARE(Settings().fileMistakes(root).size(), 2);
+        QJsonObject old = root;
+        old.insert(QStringLiteral("_version"), 11);
+        QVERIFY(writeAtomic(path, bytes(old)));
+        // The settings object above did the migration of this process already.
+        ConfigMigration::resetMigrationGuardForTesting();
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        const QJsonObject migrated = readObject(path);
+        QCOMPARE(Settings().fileMistakes(migrated).size(), 0);
+        QCOMPARE(migrated.value(QStringLiteral("PerScreen"))
+                     .toObject()
+                     .value(QStringLiteral("Autotile"))
+                     .toObject()
+                     .value(screen)
+                     .toObject()
+                     .value(QStringLiteral("AutotileMasterCount")),
+                 QJsonValue(ConfigDefaults::autotileMasterCountMax()));
+        QVERIFY(startRuntime());
         settle();
         QCOMPARE(m_server->texts, QStringList());
     }

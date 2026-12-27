@@ -20298,5 +20298,15 @@
         <source>Could not create the layout.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/appstate/settingstransfer.cpp" line="113"/>
+        <source>the file is too large</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/appstate/settingstransfer.cpp" line="130"/>
+        <source>the file cannot be read</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 </TS>
