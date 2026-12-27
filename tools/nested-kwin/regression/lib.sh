@@ -446,7 +446,7 @@ sendto_once() {
     if [ "$PZR_HOST" = phosphor ]; then
         local sid
         sid=$(_pzr_phosphor_win_id "$1")
-        [ -n "$sid" ] && pctl call windows.moveToOutput --arg windowId="$sid" --arg outputName="$2" >/dev/null
+        [ -n "$sid" ] && pctl call windows.moveToOutput --arg windowId="$sid" --arg output="$2" >/dev/null
         return 0
     fi
     js "var o = null; for (var i = 0; i < workspace.screens.length; i++) { if (workspace.screens[i].name === \"$2\") { o = workspace.screens[i]; } } const w = workspace.windowList(); for (var j = 0; j < w.length; j++) { if (w[j].caption === \"$1\" && o && w[j].output !== o) { workspace.sendClientToScreen(w[j], o); } }"
