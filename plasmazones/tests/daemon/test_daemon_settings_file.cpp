@@ -39,6 +39,8 @@
 
 #include <memory>
 
+#include <unistd.h>
+
 namespace {
 
 using PhosphorEngineRuntime::ConfigDefaults;
@@ -457,7 +459,8 @@ private Q_SLOTS:
         QCOMPARE(m_server->texts.size(), 1);
     }
 
-    /// The settings of the layouts too. No save writes over the file.
+    /// The settings of the layouts too. No save writes over the file, and no start moves the settings of a layout into
+    /// it.
     void anEmptyFileOfTheLayoutSettingsAtTheStart()
     {
         const QString path = ConfigDefaults::layoutSettingsFilePath();
@@ -473,6 +476,7 @@ private Q_SLOTS:
         QVERIFY(writeAtomic(ConfigDefaults::layoutsDirPath() + QStringLiteral("/layout.json"),
                             bytes({{QStringLiteral("id"), layoutId.toString()},
                                    {QStringLiteral("name"), QStringLiteral("Mine")},
+                                   {QStringLiteral("zonePadding"), 8},
                                    {QStringLiteral("zones"), QJsonArray{zone}}})));
         QVERIFY(writeAtomic(path, {}));
         QVERIFY(ConfigMigration::ensureJsonConfig());
@@ -507,6 +511,24 @@ private Q_SLOTS:
         QCOMPARE(m_server->texts.size(), 2);
         QVERIFY(m_runtime->ruleService()->rulesForEdit().contains(known));
         QCOMPARE(readObject(path).value(QStringLiteral("rules")).toArray(), (QJsonArray{wrong, added}));
+    }
+
+    /// The conversion writes no new rules in the place of a file that it cannot read.
+    void rulesThatNobodyCanReadAtTheStart()
+    {
+        if (geteuid() == 0) {
+            QSKIP("root reads each file");
+        }
+        const QString path = ConfigDefaults::rulesFilePath();
+        const QByteArray text = rulesFile({ruleNamed(QStringLiteral("Browser"), 80).toJson()});
+        QVERIFY(writeAtomic(path, text));
+        QVERIFY(QFile::setPermissions(path, QFile::WriteOwner));
+        QVERIFY(!ConfigMigration::ensureJsonConfig());
+        QVERIFY(startRuntime());
+        QTRY_COMPARE(m_server->texts,
+                     QStringList(QStringLiteral("rules.json: the file cannot be read. Using the defaults.")));
+        QVERIFY(QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner));
+        QCOMPARE(readBytes(path), text);
     }
 
     /// The file cannot load because of its size, and not because of the wrong rule in it.

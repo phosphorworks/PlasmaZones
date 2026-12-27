@@ -188,24 +188,7 @@ bool ConfigMigration::seedCaptureOverlayRules(const QString& jsonPath)
         }
     }
     if (!missing.isEmpty()) {
-        // Give each rule the highest priority of its band that no rule of
-        // the store holds, so that it ties none. The helper gives the top
-        // of the band, which names the band.
-        assignBandPrioritiesToZeroRules(missing);
-        constexpr int kBandWidth = 100;
-        QSet<int> used;
-        for (const PhosphorRules::Rule& existing : setOpt->rules()) {
-            used.insert(existing.priority);
-        }
-        for (PhosphorRules::Rule& rule : missing) {
-            const int base = rule.priority - rule.priority % kBandWidth;
-            int priority = base + kBandWidth - 1;
-            while (priority > base && used.contains(priority)) {
-                --priority;
-            }
-            rule.priority = priority;
-            used.insert(priority);
-        }
+        assignFreeBandPriorities(missing, setOpt->rules());
         for (const PhosphorRules::Rule& rule : std::as_const(missing)) {
             if (!setOpt->addRule(rule)) {
                 qWarning("ConfigMigration::seedCaptureOverlayRules: the store refused the rule %s",

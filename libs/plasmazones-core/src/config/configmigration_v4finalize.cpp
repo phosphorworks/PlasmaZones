@@ -251,10 +251,10 @@ QJsonObject stripLayoutSettings(const QJsonObject& full)
         structural.remove(key);
     }
     // Kept in lockstep with PhosphorZones::LayoutSettingsStore::stripSettings:
-    // only touch zones when present, and only strip the appearance of an
+    // only touch zones when they are a list, and only strip the appearance of an
     // id-bearing zone (its appearance is what extractLayoutSettings moved to the
     // sidecar map, keyed by zone id). An id-less zone keeps its inline appearance.
-    if (structural.contains(kLayoutZonesKey)) {
+    if (structural.value(kLayoutZonesKey).isArray()) {
         QJsonArray zones = structural.value(kLayoutZonesKey).toArray();
         for (int i = 0; i < zones.size(); ++i) {
             QJsonObject zone = zones.at(i).toObject();
@@ -268,43 +268,18 @@ QJsonObject stripLayoutSettings(const QJsonObject& full)
     return structural;
 }
 
-/// Worker for ConfigMigration::relocateLayoutSettings — kept in this anonymous
-/// namespace so it can reach the frozen `kLayout*` literals above.
-bool relocateLayoutSettingsImpl(const QString& layoutsDir, const QString& sidecarPath)
+/// A layout file that still has settings, and these settings.
+struct LayoutWithSettings
 {
-    QDir dir(layoutsDir);
-    if (!dir.exists()) {
-        return true; // nothing to relocate — not an error
-    }
+    QString path;
+    QString layoutId;
+    QJsonObject settings;
+};
 
-    // Merge into any existing sidecar rather than clobbering it, so a re-run
-    // (or a sidecar already partly written by the runtime store) is preserved.
-    QJsonObject sidecar;
-    {
-        QFile sf(sidecarPath);
-        if (sf.open(QIODevice::ReadOnly)) {
-            const QJsonDocument doc = QJsonDocument::fromJson(sf.readAll());
-            if (doc.isObject()) {
-                sidecar = doc.object();
-            }
-        }
-    }
-
-    // Pass 1: scan every layout file, accumulate its settings into the in-memory
-    // sidecar, and stage the slimmed structural body — but DON'T touch any layout
-    // file on disk yet. The sidecar is the authoritative copy; it must be durably
-    // written BEFORE any source file is slimmed, so a crash (or a sidecar write
-    // failure) can never leave settings stripped from the layout file but absent
-    // from the sidecar. Mirrors finalizeV4Conversion's "write rules.json
-    // before retiring assignments.json" ordering.
-    struct PendingStrip
-    {
-        QString path;
-        QJsonObject structural;
-    };
+QList<LayoutWithSettings> layoutsWithSettings(const QDir& dir)
+{
     const QStringList files = dir.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name);
-    QList<PendingStrip> pending;
-    bool sidecarDirty = false;
+    QList<LayoutWithSettings> layouts;
     for (const QString& fileName : files) {
         const QString path = dir.filePath(fileName);
         QFile f(path);
@@ -325,7 +300,63 @@ bool relocateLayoutSettingsImpl(const QString& layoutsDir, const QString& sideca
         if (layoutId.isEmpty() || settings.isEmpty()) {
             continue; // already slimmed, or no settings / unidentifiable — leave as-is
         }
+        if (full.contains(kLayoutZonesKey) && !full.value(kLayoutZonesKey).isArray()) {
+            // The colors of the zones are not found there, and the relocation
+            // imports a layout only one time. So all settings move after the
+            // user corrected the file.
+            qWarning("ConfigMigration: the zones in %s are no list, so its settings wait", qPrintable(path));
+            continue;
+        }
+        layouts.append({path, layoutId, settings});
+    }
+    return layouts;
+}
 
+/// Worker for ConfigMigration::relocateLayoutSettings — kept in this anonymous
+/// namespace so it can reach the frozen `kLayout*` literals above.
+bool relocateLayoutSettingsImpl(const QString& layoutsDir, const QString& sidecarPath)
+{
+    QDir dir(layoutsDir);
+    if (!dir.exists()) {
+        return true; // nothing to relocate — not an error
+    }
+
+    // Pass 1: scan every layout file and merge its settings into the sidecar —
+    // but DON'T touch any layout
+    // file on disk yet. The sidecar is the authoritative copy; it must be durably
+    // written BEFORE any source file is slimmed, so a crash (or a sidecar write
+    // failure) can never leave settings stripped from the layout file but absent
+    // from the sidecar. Mirrors finalizeV4Conversion's "write rules.json
+    // before retiring assignments.json" ordering.
+    const QList<LayoutWithSettings> pending = layoutsWithSettings(dir);
+    if (pending.isEmpty()) {
+        return true; // every layout already slim — no writes, fully idempotent
+    }
+
+    // Merge into any existing sidecar rather than clobbering it, so a re-run
+    // (or a sidecar already partly written by the runtime store) is preserved.
+    // A sidecar that does not load stays for the user to repair, and so do the
+    // layout files: their settings move after the repair.
+    QJsonObject sidecar;
+    if (QFile sf(sidecarPath); sf.exists()) {
+        if (!sf.open(QIODevice::ReadOnly)) {
+            qWarning("ConfigMigration: layout-settings relocation cannot read %s: %s", qPrintable(sidecarPath),
+                     qPrintable(sf.errorString()));
+            return false;
+        }
+        const QJsonDocument doc = QJsonDocument::fromJson(sf.readAll());
+        if (!doc.isObject()) {
+            qWarning("ConfigMigration: layout-settings relocation waits, because %s does not load",
+                     qPrintable(sidecarPath));
+            return false;
+        }
+        sidecar = doc.object();
+    }
+
+    bool allOk = true;
+    bool sidecarDirty = false;
+    QStringList strips;
+    for (const LayoutWithSettings& p : pending) {
         // Import a layout's embedded settings ONCE. If the sidecar already
         // carries an entry for it, pass 2 failed on a previous run (the file
         // is still fat) and the sidecar copy is the live one the runtime store
@@ -341,15 +372,19 @@ bool relocateLayoutSettingsImpl(const QString& layoutsDir, const QString& sideca
         // reading and writing; the fat file's block is a stale snapshot from
         // before pass 2 first ran, and preferring it would lose every edit made
         // since. A shader id is one field of that same stale block.
-        if (!sidecar.contains(layoutId)) {
-            sidecar.insert(layoutId, settings);
+        const QJsonValue entry = sidecar.value(p.layoutId);
+        if (entry.isUndefined()) {
+            sidecar.insert(p.layoutId, p.settings);
             sidecarDirty = true;
+        } else if (!entry.isObject()) {
+            // The runtime store skips a wrong entry, so the layout file has the
+            // only good copy.
+            qWarning("ConfigMigration: the entry of the layout %s in %s is no object, so its settings wait",
+                     qPrintable(p.layoutId), qPrintable(sidecarPath));
+            allOk = false;
+            continue;
         }
-        pending.append({path, stripLayoutSettings(full)});
-    }
-
-    if (pending.isEmpty()) {
-        return true; // every layout already slim — no writes, fully idempotent
+        strips.append(p.path);
     }
 
     // Commit the authoritative sidecar FIRST. If it can't be persisted, leave the
@@ -373,10 +408,19 @@ bool relocateLayoutSettingsImpl(const QString& layoutsDir, const QString& sideca
     // A failure here is recoverable — the still-fat file keeps its embedded
     // settings (harmlessly re-applied by mergeSettings) and is re-slimmed on the
     // next run.
-    bool allOk = true;
-    for (const PendingStrip& p : pending) {
-        if (!PhosphorConfig::JsonBackend::writeJsonAtomically(p.path, p.structural)) {
-            qWarning("ConfigMigration: layout-settings relocation failed to rewrite %s", qPrintable(p.path));
+    //
+    // It reads each file again, because a daemon can have saved or deleted the
+    // layout since the scan.
+    for (const QString& path : std::as_const(strips)) {
+        QFile f(path);
+        if (!f.exists()) {
+            continue;
+        }
+        const QJsonDocument doc = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()) : QJsonDocument();
+        f.close();
+        if (!doc.isObject()
+            || !PhosphorConfig::JsonBackend::writeJsonAtomically(path, stripLayoutSettings(doc.object()))) {
+            qWarning("ConfigMigration: layout-settings relocation failed to rewrite %s", qPrintable(path));
             allOk = false;
         }
     }
@@ -388,6 +432,30 @@ bool relocateLayoutSettingsImpl(const QString& layoutsDir, const QString& sideca
 bool ConfigMigration::relocateLayoutSettings(const QString& layoutsDir, const QString& sidecarPath)
 {
     return relocateLayoutSettingsImpl(layoutsDir, sidecarPath);
+}
+
+bool ConfigMigration::commitConvertedRules(const QString& rulesPath, const QList<PhosphorRules::Rule>& rules)
+{
+    QDir().mkpath(QFileInfo(rulesPath).absolutePath());
+    PhosphorRules::RuleSet ruleSet;
+    QFile file(rulesPath);
+    if (!file.exists() || (file.open(QIODevice::ReadOnly) && file.readAll().trimmed().isEmpty())) {
+        ruleSet.setRules(rules);
+        return ruleSet.saveToFile(rulesPath);
+    }
+    file.close();
+    const auto stored = PhosphorRules::RuleSet::loadFromFile(rulesPath);
+    if (!stored.has_value()) {
+        qWarning("ConfigMigration::commitConvertedRules: %s does not load", qPrintable(rulesPath));
+        return false;
+    }
+    ruleSet = *stored;
+    for (const PhosphorRules::Rule& rule : rules) {
+        if (!ruleSet.ruleById(rule.id).has_value()) {
+            ruleSet.addRule(rule);
+        }
+    }
+    return ruleSet.saveToFile(rulesPath);
 }
 
 bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
@@ -437,7 +505,7 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
         const QString layoutsDir = ConfigDefaults::layoutsDirPath();
         if (!relocateLayoutSettings(layoutsDir, ConfigDefaults::layoutSettingsFilePath())) {
             qWarning(
-                "ConfigMigration: per-layout settings relocation reported a write failure — "
+                "ConfigMigration: per-layout settings relocation reported a failure — "
                 "affected layouts keep their embedded settings until next save");
         }
     }
@@ -540,9 +608,21 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
         // nothing reads it), so a delete-failure can never loop forever.
         retireLegacyAssignmentsFile(assignmentsPath);
 
-        // Re-attempt the removal of the converted per-layout appRules, for a
-        // run that stopped after the rules.json commit and before the removal.
-        ok = stripLayoutAppRules(ConfigDefaults::layoutsDirPath()) && ok;
+        // A layout file can still have appRules: the conversion could not read
+        // the file, or the run stopped before their removal. The ids are fixed,
+        // so a rule that is in the store already stays as the user left it.
+        const QList<PhosphorRules::Rule> stored =
+            PhosphorRules::RuleSet::loadFromFile(rulesPath).value_or(PhosphorRules::RuleSet()).rules();
+        QList<PhosphorRules::Rule> lateRules;
+        const QList<LayoutAppRules> lateAppRules =
+            appendLayoutAppRulesAsSnapToZone(lateRules, stored, ConfigDefaults::layoutsDirPath());
+        assignFreeBandPriorities(lateRules, stored);
+        if (lateRules.isEmpty() || commitConvertedRules(rulesPath, lateRules)) {
+            ok = stripLayoutAppRules(lateAppRules) && ok;
+        } else {
+            qWarning("ConfigMigration: failed to add the app rules of the layout files to %s", qPrintable(rulesPath));
+            ok = false;
+        }
 
         if (!timingCurvesSplit) {
             return false;
@@ -862,10 +942,8 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
     // from config.json / rules.json), so resolve that path directly. This
     // runs only on the first conversion (the `rulesAlreadyConverted` gate
     // above), which every real v3→v4 upgrade hits exactly once.
-    {
-        const QString layoutsDir = ConfigDefaults::layoutsDirPath();
-        appendLayoutAppRulesAsSnapToZone(rules, layoutsDir);
-    }
+    const QList<LayoutAppRules> layoutAppRules =
+        appendLayoutAppRulesAsSnapToZone(rules, {}, ConfigDefaults::layoutsDirPath());
 
     // ── Premade capture-overlay rules ──────────────────────────────────────
     // Seeded here for the same reason as the Steam rule. Last, so that the
@@ -902,16 +980,29 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
         // valid, non-empty JSON object — a partial earlier run that wrote an
         // empty/corrupt file then crashed must NOT shadow the real slots,
         // which would otherwise be lost when assignments.json is retired
-        // below. In that case re-derive from assignments.json.
+        // below. In that case re-derive from assignments.json. A faulty file
+        // moves away first, and one that cannot be read stops the conversion.
         bool existingIsAuthoritative = false;
         if (QFile::exists(quickLayoutsPath)) {
             QFile qf(quickLayoutsPath);
-            if (qf.open(QIODevice::ReadOnly)) {
-                QJsonParseError err;
-                const QJsonDocument doc = QJsonDocument::fromJson(qf.readAll(), &err);
-                if (err.error == QJsonParseError::NoError && doc.isObject() && !doc.object().isEmpty()) {
-                    existingIsAuthoritative = true;
+            if (!qf.open(QIODevice::ReadOnly)) {
+                qWarning("ConfigMigration: cannot read %s: %s. The conversion waits.", qPrintable(quickLayoutsPath),
+                         qPrintable(qf.errorString()));
+                return false;
+            }
+            const QByteArray bytes = qf.readAll();
+            qf.close();
+            const QJsonDocument doc = QJsonDocument::fromJson(bytes);
+            existingIsAuthoritative = !doc.object().isEmpty();
+            if (!doc.isObject() && !bytes.trimmed().isEmpty()) {
+                const QString corruptBak = uniqueQuarantinePath(quickLayoutsPath + QStringLiteral(".corrupt.bak"));
+                if (!QFile::rename(quickLayoutsPath, corruptBak)) {
+                    qWarning("ConfigMigration: %s does not load, and it cannot move to %s. The conversion waits.",
+                             qPrintable(quickLayoutsPath), qPrintable(corruptBak));
+                    return false;
                 }
+                qWarning("ConfigMigration: %s does not load. It is now %s.", qPrintable(quickLayoutsPath),
+                         qPrintable(corruptBak));
             }
         }
         if (!existingIsAuthoritative) {
@@ -945,8 +1036,7 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
     const int inputRuleCount = rules.size();
     ruleSet.setRules(rules);
     const int storedRuleCount = ruleSet.count();
-    QDir().mkpath(QFileInfo(rulesPath).absolutePath());
-    if (!ruleSet.saveToFile(rulesPath)) {
+    if (!commitConvertedRules(rulesPath, ruleSet.rules())) {
         qWarning("ConfigMigration: failed to write %s — aborting v4 conversion", qPrintable(rulesPath));
         return false;
     }
@@ -1023,7 +1113,7 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
     // from a layout file. Only after the commit above: the conversion reads
     // the key, and a run that fails before the commit converts it again.
     // Non-fatal like the retire above: the cleanup branch retries it.
-    stripLayoutAppRules(ConfigDefaults::layoutsDirPath());
+    stripLayoutAppRules(layoutAppRules);
 
     return true;
 }

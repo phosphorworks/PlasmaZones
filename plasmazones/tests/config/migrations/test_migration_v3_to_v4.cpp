@@ -46,6 +46,7 @@
 #include <QJsonObject>
 #include <QStandardPaths>
 #include <QTest>
+#include <QSet>
 #include <QUuid>
 
 #include <algorithm>
@@ -203,10 +204,10 @@ private Q_SLOTS:
         QVERIFY(!readJson(layoutsDir + QStringLiteral("/layout1.json")).contains(QStringLiteral("appRules")));
     }
 
-    // A start that finds rules.json already converted (a crash after the commit,
-    // before the layout files were cleaned) removes the appRules that are still
-    // in a layout file, and keeps every other key of the file.
-    void testLayoutAppRules_leftoverRemovedAfterConversion()
+    // A start that finds rules.json already converted can find appRules in a
+    // layout file, for example because the file was faulty at the conversion.
+    // It converts them, removes them from the file, and keeps every other key.
+    void testLayoutAppRules_leftoverConvertedLater()
     {
         IsolatedConfigGuard guard;
         writeJson(ConfigDefaults::configFilePath(), makeV3Config());
@@ -214,7 +215,30 @@ private Q_SLOTS:
         const QString layoutsDir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
             + QLatin1Char('/') + ConfigDefaults::layoutsSubdir();
         const QString layoutPath = layoutsDir + QStringLiteral("/layout1.json");
+        QVERIFY(QDir().mkpath(layoutsDir));
+        const QByteArray faulty = R"({"appRules": [)";
+        {
+            QFile file(layoutPath);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            QCOMPARE(file.write(faulty), faulty.size());
+        }
         QVERIFY(ConfigMigration::ensureJsonConfig());
+        const QJsonArray before = rulesFromRules();
+        {
+            QFile file(layoutPath);
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            QCOMPARE(file.readAll(), faulty);
+        }
+        // A save of the layout before the next start removes the rules, so there is a copy. One is enough.
+        const QStringList copies{layoutPath + QStringLiteral(".corrupt.bak")};
+        ConfigMigration::resetMigrationGuardForTesting();
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QCOMPARE(ConfigMigration::quarantineCopies(layoutPath), copies);
+        {
+            QFile file(copies.constFirst());
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            QCOMPARE(file.readAll(), faulty);
+        }
 
         const QJsonObject layout{{QStringLiteral("id"), QStringLiteral("{3f2a6c1e-8b4d-4e7a-9c21-5d6e7f8a9b01}")},
                                  {QStringLiteral("name"), QStringLiteral("Leftover")},
@@ -229,6 +253,130 @@ private Q_SLOTS:
         QJsonObject expected = layout;
         expected.remove(QStringLiteral("appRules"));
         QCOMPARE(readJson(layoutPath), expected);
+        const QJsonArray after = rulesFromRules();
+        QCOMPARE(after.size(), before.size() + 1);
+        QCOMPARE(std::ranges::count_if(after,
+                                       [this](const QJsonValue& rule) {
+                                           return matchLeafValueByOp(rule.toObject(), QStringLiteral("appId"),
+                                                                     QStringLiteral("appIdMatches"))
+                                               == QLatin1String("firefox");
+                                       }),
+                 1);
+
+        // A run that stopped before the removal does not change the rule that the user edited since.
+        QJsonObject rules = readJson(ConfigDefaults::rulesFilePath());
+        QJsonArray edited = after;
+        for (QJsonValueRef rule : edited) {
+            QJsonObject object = rule.toObject();
+            object.insert(QStringLiteral("enabled"), false);
+            rule = object;
+        }
+        rules.insert(QStringLiteral("rules"), edited);
+        writeJson(ConfigDefaults::rulesFilePath(), rules);
+        writeJson(layoutPath, layout);
+        ConfigMigration::resetMigrationGuardForTesting();
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QCOMPARE(readJson(layoutPath), expected);
+        QCOMPARE(rulesFromRules(), edited);
+    }
+
+    // A late rule does not compete with the rule that the app has already, and
+    // an entry with a mistake stays in its file.
+    void testLayoutAppRules_leftoverKeepsStoredRuleAndWrongEntries()
+    {
+        IsolatedConfigGuard guard;
+        writeJson(ConfigDefaults::configFilePath(), makeV3Config());
+        writeJson(assignmentsPath(), makeAssignments());
+        const QString layoutsDir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+            + QLatin1Char('/') + ConfigDefaults::layoutsSubdir();
+        const auto appRule = [](const QString& pattern, const QJsonValue& zone) {
+            return QJsonObject{{QStringLiteral("pattern"), pattern}, {QStringLiteral("zoneNumber"), zone}};
+        };
+        const QString key = QStringLiteral("appRules");
+        const QString first = layoutsDir + QStringLiteral("/a.json");
+        const QString second = layoutsDir + QStringLiteral("/b.json");
+        const QString third = layoutsDir + QStringLiteral("/c.json");
+        const QJsonObject wrong = appRule(QStringLiteral("vlc"), QStringLiteral("2"));
+        const QJsonObject noList{{key, QJsonObject{{QStringLiteral("0"), appRule(QStringLiteral("gimp"), 1)}}}};
+        // The rules refuse such a long name of a screen.
+        QJsonObject longScreen = appRule(QStringLiteral("okular"), 1);
+        longScreen.insert(QStringLiteral("targetScreen"), QString(1000, QLatin1Char('x')));
+        const QJsonArray waiting{wrong, longScreen};
+        const QJsonObject firstLayout{{key, QJsonArray{appRule(QStringLiteral("mpv"), 1), wrong, longScreen}}};
+        writeJson(first, firstLayout);
+        writeJson(third, noList);
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QCOMPARE(readJson(first), (QJsonObject{{key, waiting}}));
+        QCOMPARE(readJson(third), noList);
+        // The rule editor can write the same condition in a group, and with the long id of the app.
+        QJsonObject store = readJson(ConfigDefaults::rulesFilePath());
+        QJsonArray before = rulesFromRules();
+        QJsonArray narrow;
+        for (QJsonValueRef value : before) {
+            QJsonObject rule = value.toObject();
+            if (matchLeafValueByOp(rule, QStringLiteral("appId"), QStringLiteral("appIdMatches"))
+                == QLatin1String("mpv")) {
+                QJsonObject leaf = rule.value(QStringLiteral("match")).toObject();
+                // These two rules do not cover the apps `org.example.zathura` and `firefox`.
+                const auto addNarrow = [&](const QString& op, const QString& app) {
+                    QJsonObject other = rule;
+                    QJsonObject test = leaf;
+                    test.insert(QStringLiteral("op"), op);
+                    test.insert(QStringLiteral("value"), app);
+                    other.insert(QStringLiteral("id"), QUuid::createUuid().toString());
+                    other.insert(QStringLiteral("match"), test);
+                    other.insert(QStringLiteral("priority"), 9000 + int(narrow.size()));
+                    narrow.append(other);
+                };
+                addNarrow(QStringLiteral("equals"), QStringLiteral("zathura"));
+                addNarrow(QStringLiteral("appIdMatches"), QStringLiteral("org.mozilla.firefox-esr"));
+                leaf.insert(QStringLiteral("value"), QStringLiteral("org.example.MPV"));
+                rule.insert(QStringLiteral("match"), QJsonObject{{QStringLiteral("any"), QJsonArray{leaf}}});
+                value = rule;
+            }
+        }
+        QCOMPARE(narrow.size(), 2);
+        for (const QJsonValue& rule : std::as_const(narrow)) {
+            before.append(rule);
+        }
+        store.insert(QStringLiteral("rules"), before);
+        writeJson(ConfigDefaults::rulesFilePath(), store);
+
+        const QStringList added{QStringLiteral("krita"), QStringLiteral("org.example.zathura"),
+                                QStringLiteral("firefox")};
+        QJsonArray lateRules{appRule(QStringLiteral("mpv"), 4)};
+        for (const QString& app : added) {
+            lateRules.append(appRule(app, 3));
+        }
+        writeJson(second, QJsonObject{{key, lateRules}});
+        ConfigMigration::resetMigrationGuardForTesting();
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QCOMPARE(readJson(second), QJsonObject());
+        QCOMPARE(readJson(first), (QJsonObject{{key, waiting}}));
+        QCOMPARE(readJson(third), noList);
+        // One copy of each file with rules that wait, also after the second start.
+        const QString suffix = QStringLiteral(".corrupt.bak");
+        QCOMPARE(ConfigMigration::quarantineCopies(first), QStringList(first + suffix));
+        QCOMPARE(readJson(first + suffix), firstLayout);
+        QCOMPARE(ConfigMigration::quarantineCopies(second), QStringList());
+        QCOMPARE(ConfigMigration::quarantineCopies(third), QStringList(third + suffix));
+        QCOMPARE(readJson(third + suffix), noList);
+        const QJsonArray after = rulesFromRules();
+        QCOMPARE(after.size(), before.size() + added.size());
+        QSet<int> priorities;
+        for (const QJsonValue& value : before) {
+            QVERIFY(after.contains(value));
+            priorities.insert(value.toObject().value(QStringLiteral("priority")).toInt());
+        }
+        qsizetype late = 0;
+        for (const QJsonValue& value : after) {
+            const QJsonObject rule = value.toObject();
+            if (added.contains(matchLeafValueByOp(rule, QStringLiteral("appId"), QStringLiteral("appIdMatches")))) {
+                ++late;
+                QVERIFY(!priorities.contains(rule.value(QStringLiteral("priority")).toInt()));
+            }
+        }
+        QCOMPARE(late, added.size());
     }
 
     // The reporter's exact shape (discussion #686): a v3 appRule whose pattern is

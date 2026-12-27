@@ -17,6 +17,8 @@
 
 #include <PhosphorZones/LayoutSettingsStore.h>
 
+#include <unistd.h>
+
 using namespace PlasmaZones;
 using PlasmaZones::TestHelpers::IsolatedConfigGuard;
 
@@ -170,6 +172,92 @@ private Q_SLOTS:
         IsolatedConfigGuard guard;
         QVERIFY(ConfigMigration::relocateLayoutSettings(layoutsDirPath(), ConfigDefaults::layoutSettingsFilePath()));
         QVERIFY(!QFile::exists(ConfigDefaults::layoutSettingsFilePath()));
+    }
+
+    void testLayoutSettingsRelocation_leavesASidecarThatDoesNotLoad_data()
+    {
+        QTest::addColumn<QByteArray>("text");
+        QTest::addColumn<bool>("readable");
+        QTest::newRow("empty") << QByteArray() << true;
+        QTest::newRow("a comma is missing") << QByteArray(R"({"_version": 1 "{a}": {}})") << true;
+        QTest::newRow("no object") << QByteArray("[]") << true;
+        QTest::newRow("nobody can read it") << QByteArray(R"({"_version": 1})") << false;
+    }
+
+    /// The user can still repair the settings of the other layouts in it.
+    void testLayoutSettingsRelocation_leavesASidecarThatDoesNotLoad()
+    {
+        QFETCH(QByteArray, text);
+        QFETCH(bool, readable);
+        if (!readable && geteuid() == 0) {
+            QSKIP("root reads each file");
+        }
+        IsolatedConfigGuard guard;
+        const QString layoutPath = layoutsDirPath() + QStringLiteral("/layout.json");
+        QVERIFY(writeLayoutFileWithSettings(QStringLiteral("layout.json"),
+                                            QStringLiteral("{abcd0000-0000-0000-0000-000000000000}")));
+        const QByteArray layout = readBytes(layoutPath);
+        const QString sidecarPath = ConfigDefaults::layoutSettingsFilePath();
+        QDir().mkpath(QFileInfo(sidecarPath).absolutePath());
+        {
+            QFile f(sidecarPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            QCOMPARE(f.write(text), text.size());
+        }
+        if (!readable) {
+            QVERIFY(QFile::setPermissions(sidecarPath, QFile::WriteOwner));
+        }
+
+        QVERIFY(!ConfigMigration::relocateLayoutSettings(layoutsDirPath(), sidecarPath));
+
+        QVERIFY(QFile::setPermissions(sidecarPath, QFile::ReadOwner | QFile::WriteOwner));
+        QCOMPARE(readBytes(sidecarPath), text);
+        QCOMPARE(readBytes(layoutPath), layout);
+    }
+
+    /// The settings and the colors of the zones move together, after the user corrected zones that are no list.
+    void testLayoutSettingsRelocation_waitsForWrongZones()
+    {
+        IsolatedConfigGuard guard;
+        const QString layoutId = QStringLiteral("{abcd0000-0000-0000-0000-000000000000}");
+        const QString layoutPath = layoutsDirPath() + QStringLiteral("/layout.json");
+        const QString sidecarPath = ConfigDefaults::layoutSettingsFilePath();
+        const QJsonObject good = fullLayoutWithSettings(layoutId);
+        QJsonObject wrong = good;
+        wrong.insert(QStringLiteral("zones"),
+                     QJsonObject{{QStringLiteral("0"), good.value(QStringLiteral("zones")).toArray().first()}});
+        QVERIFY(writeLayoutFile(QStringLiteral("layout.json"), wrong));
+        QVERIFY(ConfigMigration::relocateLayoutSettings(layoutsDirPath(), sidecarPath));
+        QCOMPARE(readJsonConfig(layoutPath), wrong);
+        QVERIFY(!QFile::exists(sidecarPath));
+
+        QVERIFY(writeLayoutFile(QStringLiteral("layout.json"), good));
+        QVERIFY(ConfigMigration::relocateLayoutSettings(layoutsDirPath(), sidecarPath));
+        const QJsonObject settings = readJsonConfig(sidecarPath).value(layoutId).toObject();
+        QCOMPARE(settings.value(QStringLiteral("zonePadding")).toInt(), 8);
+        QCOMPARE(settings.value(QStringLiteral("zoneAppearance")).toObject().size(), 1);
+        QVERIFY(!readJsonConfig(layoutPath).contains(QStringLiteral("zonePadding")));
+    }
+
+    /// The runtime skips a wrong entry, so the layout file has the only good copy of the settings.
+    void testLayoutSettingsRelocation_leavesTheLayoutOfAWrongEntry()
+    {
+        IsolatedConfigGuard guard;
+        const QString layoutId = QStringLiteral("{abcd0000-0000-0000-0000-000000000000}");
+        const QString layoutPath = layoutsDirPath() + QStringLiteral("/layout.json");
+        QVERIFY(writeLayoutFileWithSettings(QStringLiteral("layout.json"), layoutId));
+        const QByteArray layout = readBytes(layoutPath);
+        const QString sidecarPath = ConfigDefaults::layoutSettingsFilePath();
+        QVERIFY(writeJsonRaw(sidecarPath, {{QStringLiteral("_version"), 1}, {layoutId, 5}}));
+
+        QVERIFY(!ConfigMigration::relocateLayoutSettings(layoutsDirPath(), sidecarPath));
+        QCOMPARE(readBytes(layoutPath), layout);
+        QCOMPARE(readJsonConfig(sidecarPath).value(layoutId), QJsonValue(5));
+
+        QVERIFY(writeJsonRaw(sidecarPath, {{QStringLiteral("_version"), 1}}));
+        QVERIFY(ConfigMigration::relocateLayoutSettings(layoutsDirPath(), sidecarPath));
+        QCOMPARE(readJsonConfig(sidecarPath).value(layoutId).toObject().value(QStringLiteral("zonePadding")),
+                 QJsonValue(8));
     }
 
     // Format lock: the sidecar the migration writes MUST be consumable by

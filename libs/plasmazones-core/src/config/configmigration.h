@@ -12,7 +12,9 @@
 #include "common/engineruntimenamespace.h"
 
 #include "plasmazones_export.h"
+#include <PhosphorRules/Rule.h>
 #include <QJsonObject>
+#include <QList>
 #include <QMap>
 #include <QString>
 #include <QStringList>
@@ -659,9 +661,19 @@ public:
     /// still-fat file on a later run means the strip failed earlier, so the
     /// sidecar copy is the live one the runtime has been editing since and the
     /// embedded block is stale. It is still slimmed.
-    /// A missing layouts dir is a no-op success. Returns false only on a write
-    /// failure. Public for direct testing.
+    /// An entry that is no object stays, and its layout file too.
+    /// A missing layouts dir is a no-op success. Returns false on a write
+    /// failure, and when settings have to wait: the sidecar cannot be
+    /// read, does not load, or has a wrong entry for one of the layouts.
+    /// Public for direct testing.
     static bool relocateLayoutSettings(const QString& layoutsDir, const QString& sidecarPath);
+
+    /// Part of the v4 conversion: write the converted @p rules to @p rulesPath.
+    /// When another program wrote the file during the conversion, its rules
+    /// stay, and this adds the converted ones that they lack. Returns false
+    /// when it cannot write the file, or when the file has content that does
+    /// not load. Public for direct testing.
+    static bool commitConvertedRules(const QString& rulesPath, const QList<PhosphorRules::Rule>& rules);
 
 private:
     ConfigMigration() = default;

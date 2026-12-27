@@ -19,12 +19,15 @@
 #include <PhosphorEngineRules/ActionParams.h>
 #include <PhosphorEngineRules/ActionTypes.h>
 
+#include <algorithm>
+
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLatin1String>
+#include <QSaveFile>
 #include <QSet>
 #include <QUuid>
 
@@ -342,6 +345,26 @@ void assignBandPrioritiesToZeroRules(QList<PhosphorRules::Rule>& rules)
     }
 }
 
+void assignFreeBandPriorities(QList<PhosphorRules::Rule>& added, const QList<PhosphorRules::Rule>& existing)
+{
+    // The helper gives the top of the band, which names the band.
+    assignBandPrioritiesToZeroRules(added);
+    constexpr int kBandWidth = 100;
+    QSet<int> used;
+    for (const PhosphorRules::Rule& rule : existing) {
+        used.insert(rule.priority);
+    }
+    for (PhosphorRules::Rule& rule : added) {
+        const int base = rule.priority - rule.priority % kBandWidth;
+        int priority = base + kBandWidth - 1;
+        while (priority > base && used.contains(priority)) {
+            --priority;
+        }
+        rule.priority = priority;
+        used.insert(priority);
+    }
+}
+
 void appendAnimationRulesFromStash(QList<PhosphorRules::Rule>& rules, const QJsonArray& stash)
 {
     QList<QJsonObject> valid;
@@ -649,6 +672,74 @@ void appendAnimationExclusionRulesFromStash(QList<PhosphorRules::Rule>& rules, c
     appendOne(stash.value(LegacyConfigKeys::v3ExcludedWindowClassesKey()).toString(), Field::WindowClass);
 }
 
+namespace {
+/// Whether @p test covers the app @p appId. `Equals` compares the whole id. For `AppIdMatches`, one id can be the last
+/// part of the other. The match by prefix does not count here, because `firefox-esr` does not cover `firefox`.
+bool coversApp(const PhosphorRules::MatchExpression::Predicate& test, const QString& appId)
+{
+    using namespace PhosphorRules;
+    const QString value = test.value.toString();
+    if (test.field != Field::AppId || value.isEmpty()) {
+        return false;
+    }
+    if (value.compare(appId, Qt::CaseInsensitive) == 0) {
+        return test.op == Operator::AppIdMatches || test.op == Operator::Equals;
+    }
+    return test.op == Operator::AppIdMatches
+        && (value.endsWith(QLatin1Char('.') + appId, Qt::CaseInsensitive)
+            || appId.endsWith(QLatin1Char('.') + value, Qt::CaseInsensitive));
+}
+
+/// Whether @p rule snaps the windows of the app @p appId to a zone, and tests only the app. The rule editor can leave
+/// one condition in a group.
+bool snapsApp(const PhosphorRules::Rule& rule, const QString& appId)
+{
+    using namespace PhosphorRules;
+    const QList<MatchExpression>& children = rule.match.children();
+    const bool isGroupOfOne = rule.match.kind() != MatchExpression::Kind::None && children.size() == 1;
+    const MatchExpression& match = isGroupOfOne ? children.constFirst() : rule.match;
+    if (!match.isLeaf() || match.isOpaque()) {
+        return false;
+    }
+    return coversApp(match.predicate(), appId) && std::ranges::any_of(rule.actions, [](const RuleAction& action) {
+               return action.type == PhosphorEngineRules::ActionType::SnapToZone;
+           });
+}
+
+/// Whether @p bytes, a copy of a layout file, holds each app rule of @p waiting.
+bool holdsAppRules(const QByteArray& bytes, const QJsonValue& waiting)
+{
+    const QJsonValue copied = QJsonDocument::fromJson(bytes).object().value(kLayoutAppRulesKey);
+    const QJsonArray entries = waiting.toArray();
+    return copied == waiting || (!entries.isEmpty() && std::ranges::all_of(entries, [&copied](const QJsonValue& entry) {
+               return copied.toArray().contains(entry);
+           }));
+}
+
+/// Leave a copy of the layout file @p path, with the content @p bytes, because the next save of the layout removes the
+/// app rules that wait there. @p waiting holds them, or is undefined when the file does not load. A copy that holds
+/// them already is enough.
+void keepCopyOfAppRules(const QString& path, const QByteArray& bytes, const QJsonValue& waiting)
+{
+    for (const QString& copyPath : ConfigMigration::quarantineCopies(path)) {
+        QFile copy(copyPath);
+        const QByteArray copied = copy.open(QIODevice::ReadOnly) ? copy.readAll() : QByteArray();
+        if (copied == bytes || (!waiting.isUndefined() && holdsAppRules(copied, waiting))) {
+            return;
+        }
+    }
+    const QString copyPath = uniqueQuarantinePath(path + QStringLiteral(".corrupt.bak"));
+    QSaveFile copy(copyPath);
+    if (QFile::exists(copyPath) || !copy.open(QIODevice::WriteOnly) || copy.write(bytes) != bytes.size()
+        || !copy.commit()) {
+        qWarning("ConfigMigration: cannot keep a copy of %s: %s", qPrintable(path), qPrintable(copy.errorString()));
+        return;
+    }
+    qWarning("ConfigMigration: the app rules of %s wait for a correction. A copy of the file is %s.", qPrintable(path),
+             qPrintable(copyPath));
+}
+} // namespace
+
 /// Convert each layout file's legacy per-layout `appRules` into first-class
 /// Rules. v3 stored app→zone assignments on the Layout (`Layout::appRules`:
 /// a `{pattern, zoneNumber, targetScreen}` triple, single zone); v4 unifies them
@@ -685,36 +776,51 @@ void appendAnimationExclusionRulesFromStash(QList<PhosphorRules::Rule>& rules, c
 /// placement; on a same-pattern / different-zone conflict the first wins and the
 /// rest are logged. Layout files are visited in name order for deterministic
 /// "first wins".
-void appendLayoutAppRulesAsSnapToZone(QList<PhosphorRules::Rule>& rules, const QString& layoutsDir)
+///
+/// An entry with no pattern or no usable zone gives no rule and stays in its
+/// file. That file, and one that does not load, also gets a copy.
+QList<LayoutAppRules> appendLayoutAppRulesAsSnapToZone(QList<PhosphorRules::Rule>& rules,
+                                                       const QList<PhosphorRules::Rule>& existing,
+                                                       const QString& layoutsDir)
 {
     using namespace PhosphorRules;
     using namespace PhosphorEngineRules;
-    QDir dir(layoutsDir);
-    if (!dir.exists()) {
-        return;
-    }
+    const QDir dir(layoutsDir);
+    QList<LayoutAppRules> converted;
     const QStringList files = dir.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name);
     QSet<QString> seenPatterns;
     for (const QString& fileName : files) {
         QFile f(dir.filePath(fileName));
-        if (!f.open(QIODevice::ReadOnly)) {
-            continue;
-        }
-        QJsonParseError err;
-        const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &err);
+        const QByteArray bytes = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
         f.close();
-        if (err.error != QJsonParseError::NoError || !doc.isObject()) {
+        const QJsonDocument doc = QJsonDocument::fromJson(bytes);
+        if (!doc.isObject()) {
+            // The cleanup of a later start converts them.
+            qWarning("ConfigMigration: %s does not load, so its app rules wait", qPrintable(f.fileName()));
+            if (bytes.contains(kLayoutAppRulesKey.data())) {
+                keepCopyOfAppRules(f.fileName(), bytes, QJsonValue::Undefined);
+            }
             continue;
         }
-        const QJsonArray appRules = doc.object().value(kLayoutAppRulesKey).toArray();
+        const QJsonValue found = doc.object().value(kLayoutAppRulesKey);
+        if (found.isUndefined()) {
+            continue;
+        }
+        if (!found.isArray()) {
+            qWarning("ConfigMigration: the app rules in %s are no list, so they stay there", qPrintable(f.fileName()));
+            keepCopyOfAppRules(f.fileName(), bytes, found);
+            continue;
+        }
+        QJsonArray wrong;
+        const QJsonArray appRules = found.toArray();
         for (const QJsonValue& entry : appRules) {
-            if (!entry.isObject()) {
-                continue;
-            }
             const QJsonObject ar = entry.toObject();
             const QString rawPattern = ar.value(kLayoutAppRulePattern).toString().trimmed();
             const int zoneNumber = ar.value(kLayoutAppRuleZoneNumber).toInt(0);
             if (rawPattern.isEmpty() || zoneNumber < 1) {
+                qWarning("ConfigMigration: an app rule in %s has no pattern or no zone, so it stays there",
+                         qPrintable(f.fileName()));
+                wrong.append(entry);
                 continue;
             }
             // Normalize the legacy matcher to the single appId token the v4 daemon
@@ -726,18 +832,20 @@ void appendLayoutAppRulesAsSnapToZone(QList<PhosphorRules::Rule>& rules, const Q
             // lowercased) so the migrated leaf matches.
             const QString pattern = PhosphorIdentity::WindowId::normalizeAppId(QString(), rawPattern);
             if (pattern.isEmpty()) {
+                wrong.append(entry);
                 continue;
             }
             const QString targetScreen = ar.value(kLayoutAppRuleTargetScreen).toString().trimmed();
             // The SnapToZone action validator caps ordinals at MaxZoneOrdinal, so a
             // legacy zoneNumber beyond it would be silently dropped by the loader's
-            // validator. Skip it here with a visible warning instead of emitting a
-            // rule that vanishes on the next load.
+            // validator. Leave it in its file with a visible warning instead of
+            // emitting a rule that vanishes on the next load.
             if (zoneNumber > MaxZoneOrdinal) {
                 qWarning(
                     "ConfigMigration: app->zone pattern '%s' targets zone %d beyond the max ordinal (%d) — "
-                    "dropping the assignment.",
+                    "it stays in the layout file.",
                     qPrintable(rawPattern), zoneNumber, MaxZoneOrdinal);
+                wrong.append(entry);
                 continue;
             }
             // Dedup on the NORMALIZED appId: two raw patterns that normalize to the
@@ -753,7 +861,14 @@ void appendLayoutAppRulesAsSnapToZone(QList<PhosphorRules::Rule>& rules, const Q
                     qPrintable(rawPattern), qPrintable(pattern), zoneNumber);
                 continue;
             }
-            seenPatterns.insert(patternKey);
+            const bool hasRule = std::ranges::any_of(existing, [&pattern](const Rule& rule) {
+                return snapsApp(rule, pattern);
+            });
+            if (hasRule) {
+                qWarning("ConfigMigration: the app '%s' has a rule for a zone already, so the one in %s is dropped",
+                         qPrintable(pattern), qPrintable(f.fileName()));
+                continue;
+            }
 
             Rule rule;
             // Deterministic id from (normalized pattern, zone, target screen) so a
@@ -787,35 +902,44 @@ void appendLayoutAppRulesAsSnapToZone(QList<PhosphorRules::Rule>& rules, const Q
                 route.params = routeParams;
                 rule.actions.append(route);
             }
+            if (!rule.isValid()) {
+                // For example because the name of the screen is too long.
+                qWarning("ConfigMigration: the app rule for '%s' in %s makes no valid rule, so it stays there",
+                         qPrintable(rawPattern), qPrintable(f.fileName()));
+                wrong.append(entry);
+                continue;
+            }
+            seenPatterns.insert(patternKey);
             rules.append(rule);
         }
+        if (!wrong.isEmpty()) {
+            keepCopyOfAppRules(f.fileName(), bytes, wrong);
+        }
+        converted.append(
+            {f.fileName(), found, wrong.isEmpty() ? QJsonValue(QJsonValue::Undefined) : QJsonValue(wrong)});
     }
+    return converted;
 }
 
-bool stripLayoutAppRules(const QString& layoutsDir)
+bool stripLayoutAppRules(const QList<LayoutAppRules>& converted)
 {
-    QDir dir(layoutsDir);
-    if (!dir.exists()) {
-        return true;
-    }
     bool ok = true;
-    const QStringList files = dir.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name);
-    for (const QString& fileName : files) {
-        const QString path = dir.filePath(fileName);
-        QFile f(path);
-        if (!f.open(QIODevice::ReadOnly)) {
+    for (const LayoutAppRules& appRules : converted) {
+        if (appRules.left == appRules.found) {
             continue;
         }
-        QJsonParseError err;
-        const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &err);
+        QFile f(appRules.path);
+        const QJsonDocument doc = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()) : QJsonDocument();
         f.close();
-        if (err.error != QJsonParseError::NoError || !doc.isObject() || !doc.object().contains(kLayoutAppRulesKey)) {
+        QJsonObject layout = doc.object();
+        if (layout.value(kLayoutAppRulesKey) != appRules.found) {
+            // The user or another program changed the file. The next start converts what is there then.
             continue;
         }
-        QJsonObject layout = doc.object();
-        layout.remove(kLayoutAppRulesKey);
-        if (!PhosphorConfig::JsonBackend::writeJsonAtomically(path, layout)) {
-            qWarning("ConfigMigration: failed to remove the converted appRules from %s", qPrintable(path));
+        // An undefined value removes the key.
+        layout.insert(QString(kLayoutAppRulesKey), appRules.left);
+        if (!PhosphorConfig::JsonBackend::writeJsonAtomically(appRules.path, layout)) {
+            qWarning("ConfigMigration: failed to remove the converted appRules from %s", qPrintable(appRules.path));
             ok = false;
         }
     }
