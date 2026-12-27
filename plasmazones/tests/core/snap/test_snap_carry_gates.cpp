@@ -414,9 +414,17 @@ private Q_SLOTS:
         m_engine->setCurrentDesktopForScreen(kScreen, 1);
         m_engine->setFloatingWithResidence(kWindow, kScreen);
         WindowPlacement record;
-        record.engines[WindowPlacement::snapEngineId()].zonesByDesktop.insert(
-            2, {m_destination->zones().at(0)->id().toString()});
-        m_engine->seedPersistedDesktopZones(kWindow, record, kScreen, 1);
+        record.windowId = kWindow;
+        record.appId = QStringLiteral("app");
+        record.screenId = kScreen;
+        record.virtualDesktop = 2;
+        PhosphorEngine::EngineSlot& slot = record.engines[WindowPlacement::snapEngineId()];
+        slot.state = WindowPlacement::stateSnapped();
+        slot.zoneIds = QStringList{m_destination->zones().at(0)->id().toString()};
+        slot.placeByContext.insert({2, QString()}, {false, slot.zoneIds});
+        m_service->placementStore().record(record);
+        // The window left desktop 2, so the engine takes its place there.
+        m_engine->takeRecordedPlaces(kWindow, on({3}));
         QVERIFY(m_engine->isWindowTracked(kWindow));
         QVERIFY(m_engine->isFloating(kWindow));
 

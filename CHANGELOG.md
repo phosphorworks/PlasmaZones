@@ -157,6 +157,26 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Each new place of a window is saved**. Before, some places got into the file only with the next change of another one.
 - **A window that is on a hidden desktop or in a hidden activity at a restart keeps its place there**. Before, it got a
   zone or a float on the desktop in view.
+- **A window that goes to several new desktops or activities while the daemon is stopped gets its place on each one**.
+  Before, only the one that showed first got it.
+- **A window that goes to another desktop keeps its zone when the layout there has it**, also after a restart. Else it
+  gets the zone at the same position, or its free size. Before, it could get a zone that the layout does not have.
+- **A window that is minimized when the daemon stops keeps its place**, also when it goes to another desktop before you
+  show it again. Before, it could lose its zone.
+- **A window that goes to another screen while the daemon is stopped stays there**, when the old screen is still
+  connected. Before, it could go back when the desktop of its old zone showed.
+- **A window that opens on a tiling desktop gets no old zone when that desktop snaps later**. This applies when you turned
+  off that windows go back to their zones.
+- **A float from snapping ends with its desktop**, also when that desktop tiled or scrolled later. Before, when the
+  desktop went away while the daemon was stopped, the next desktop could show the float.
+- **A window that comes to another mode does not float at the place of a closed window of its application**. Before, this
+  could occur when the window had no saved position or size.
+- **A command from a script for a scrolling column past the edge of its screen acts on that screen**. Before, it could
+  act on the next screen or on the primary one.
+- **A window that opens on a desktop where all other windows are on all desktops keeps its place there** when you go to
+  another desktop. Before, that tiling or scrolling desktop could have no layout until you showed it again.
+- **A zone on a hidden desktop stays in use while its window floats on the desktop in view**. This applies to a window on
+  several desktops. Before, the zone counted as empty, so another window could go there.
 - **A window that floats on one desktop and has a tile or a zone on another gets its free position and size back** when
   you go to the desktop where it floats. Before, it stayed at the place and size of the tile or zone.
 - **A tile that is minimized while its desktop gets another mode stays a tile**. Before, it floated when the desktop got
