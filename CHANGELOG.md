@@ -124,6 +124,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A window keeps its place on a monitor that goes away a second time**. Before, it lost the place when the monitor
+  had come back without the window, and you had put the window there again.
 - **A window that waits for a monitor that is away keeps its place there** when it floats and the other monitor goes from
   scrolling to snapping. Before, it did not go back to that place.
 - **An empty `layout-settings.json` stays as it is** until you repair it, and a notification tells you about it. Before,

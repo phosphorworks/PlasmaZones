@@ -129,18 +129,10 @@ void ScreenChangeHandler::captureEvacuees(KWin::LogicalOutput* output, const QSt
         if (!w || w->isDeleted() || !m_effect->shouldHandleWindow(w, nullptr, /*exemptFullscreen=*/true)) {
             return;
         }
-        QHash<QString, EvacueeRecord>& records = m_evacueeRecords[w];
-        // Once per output while it lives: a second removal of the same output
-        // (KWin re-adds then drops it in one sleep) must not replace the
-        // state from before the first with KWin's restore of it (F709).
-        if (records.contains(uuid)) {
-            return;
-        }
-        EvacueeRecord entry;
-        entry.state = snapshotOf(w);
-        entry.state.outputUuid = uuid;
-        entry.state.screenId = screenId;
-        records.insert(uuid, entry);
+        WindowSnapshot state = snapshotOf(w);
+        state.outputUuid = uuid;
+        state.screenId = screenId;
+        EvacueeRecords::recordDeparture(m_evacueeRecords[w], state);
     };
     for (KWin::EffectWindow* w : KWin::effects->stackingOrder()) {
         if (w && w->window() && w->window()->moveResizeOutput() == output) {
@@ -167,10 +159,7 @@ void ScreenChangeHandler::noteOutputAdded(KWin::LogicalOutput* output)
     }
     const QString uuid = output->uuid();
     for (QHash<QString, EvacueeRecord>& records : m_evacueeRecords) {
-        const auto it = records.find(uuid);
-        if (it != records.end()) {
-            it->classified = false;
-        }
+        EvacueeRecords::noteOutputAdded(records, uuid);
     }
 }
 
@@ -510,22 +499,17 @@ PhosphorProtocol::OutputSettleRowList ScreenChangeHandler::buildSettleRows() con
         const WindowSnapshot base = baseIt != m_settleBaseline.constEnd() ? *baseIt : now;
         bool report = !(now == base);
 
-        // S0: the record for the output it is on, else one not classified
-        // yet, else any.
+        const bool isBaseConnected = outputConnected(base.outputUuid);
         const EvacueeRecord* s0 = nullptr;
         if (hasRecords) {
             for (auto it = recordsIt->cbegin(); it != recordsIt->cend(); ++it) {
-                if (!s0 || (s0->classified && !it->classified)) {
-                    s0 = &it.value();
-                }
                 // A record naming an output that is connected again is due a
                 // verdict even when KWin moved nothing this time (F728: an
                 // MST dock returns its outputs over several settles).
                 report = report || outputConnected(it.key());
             }
-            if (const auto onOutput = recordsIt->constFind(now.outputUuid); onOutput != recordsIt->cend()) {
-                s0 = &onOutput.value();
-            }
+            s0 =
+                EvacueeRecords::recordForRow(*recordsIt, isBaseConnected ? QString() : base.outputUuid, now.outputUuid);
         }
         if (!report) {
             continue;
@@ -535,7 +519,7 @@ PhosphorProtocol::OutputSettleRowList ScreenChangeHandler::buildSettleRows() con
         row.outputUuid = now.outputUuid;
         row.screenId = now.screenId;
         row.sourceScreenId = base.screenId;
-        row.sourceConnected = outputConnected(base.outputUuid);
+        row.sourceConnected = isBaseConnected;
         row.x = now.frame.x();
         row.y = now.frame.y();
         row.width = now.frame.width();
@@ -598,6 +582,9 @@ void ScreenChangeHandler::sendSettleReport()
     // No daemon: nothing is parked, so every crossing is a move. An old
     // daemon answers with an error and takes the same path.
     if (!m_effect->isDaemonReady("report an output settle")) {
+        for (QHash<QString, EvacueeRecord>& records : m_evacueeRecords) {
+            EvacueeRecords::noteReported(records);
+        }
         applySettleVerdicts({}, crossings, skipped);
         return;
     }
@@ -638,6 +625,9 @@ void ScreenChangeHandler::sendSettleReport()
             record->sentAsS0 = true;
         }
     }
+    for (QHash<QString, EvacueeRecord>& records : m_evacueeRecords) {
+        EvacueeRecords::noteReported(records);
+    }
     QPointer<ScreenChangeHandler> self(this);
     m_effect->placementTransport()->callAsync(
         this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("reportOutputSettle"),
@@ -663,11 +653,9 @@ void ScreenChangeHandler::applySettleVerdicts(const PhosphorProtocol::OutputSett
                                               const QList<QPointer<KWin::EffectWindow>>& skipped,
                                               const QHash<QString, QString>& sources)
 {
-    // Every record has had its settle; a returning output resets its own.
+    // Every record of the report has had its settle.
     for (QHash<QString, EvacueeRecord>& records : m_evacueeRecords) {
-        for (EvacueeRecord& entry : records) {
-            entry.classified = true;
-        }
+        EvacueeRecords::classify(records);
     }
     QSet<KWin::EffectWindow*> placed;
     QHash<KWin::EffectWindow*, QString> readopted;

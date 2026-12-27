@@ -1681,6 +1681,12 @@ target_link_libraries(test_unfloat_decisions PRIVATE Qt6::Test Qt6::Core Phospho
 target_include_directories(test_unfloat_decisions PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 add_test(NAME test_unfloat_decisions COMMAND test_unfloat_decisions)
 
+# The state of a window at each departure of its output
+# (handlers/evacueerecords.h). Same header-only reach.
+add_executable(test_evacuee_records ui/effect/test_evacuee_records.cpp)
+target_link_libraries(test_evacuee_records PRIVATE Qt6::Test Qt6::Core)
+target_include_directories(test_evacuee_records PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
+add_test(NAME test_evacuee_records COMMAND test_evacuee_records)
 
 # The gate of the covered and revealed modes of the Focused animation setting
 # (plasmazoneseffect/raisedecisions.h). It decides whether a restack brought a

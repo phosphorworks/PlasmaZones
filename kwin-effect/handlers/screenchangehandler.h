@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "evacueerecords.h"
+
 #include <PhosphorCompositor/GestureEndDecisions.h>
 #include <PhosphorCompositor/PlacementScreenChangeHandler.h>
 
@@ -96,8 +98,10 @@ public:
     /// the id @p screenId it was published with. Called from the effect's
     /// screen-removed handler, which runs before KWin moves the windows and
     /// restores their older state. Members of the output's strip are
-    /// recorded too, wherever their parked frame sits. A record is written
-    /// once per (window, output) and kept until the daemon drops the park.
+    /// recorded too, wherever their parked frame sits. Each departure writes
+    /// the record of its (window, output) again, except before the settle that
+    /// follows a return (EvacueeRecords::recordDeparture). It stays until the
+    /// daemon drops the park.
     void captureEvacuees(KWin::LogicalOutput* output, const QString& screenId);
     /// An output came (back): its records are classified again at the next
     /// settle, and windows on it are not announced to the tiling engines
@@ -205,28 +209,8 @@ private:
     /// Runs as the queued continuation scheduled by @ref scheduleClientAreaReport.
     void reportClientArea();
 
-    /// What the settle compares: where KWin has a window and the KWin state
-    /// that tells a window it moved from one the user touched.
-    struct WindowSnapshot
-    {
-        QString outputUuid;
-        QString screenId; ///< PlasmaZones physical id
-        QRect frame;
-        int moveResizeCount = 0;
-        int maximizeMode = 0;
-        int quickTileMode = 0;
-        bool fullscreen = false;
-        bool operator==(const WindowSnapshot&) const = default;
-    };
-    struct EvacueeRecord
-    {
-        WindowSnapshot state; ///< S0: as it was when its output went away
-        bool classified = false;
-        /// A settle report carried it as its row's S0, which is how the
-        /// daemon's ledger entry for that output learns the uuid. Set as the
-        /// report goes out (F1150).
-        bool sentAsS0 = false;
-    };
+    using WindowSnapshot = EvacueeRecords::WindowSnapshot;
+    using EvacueeRecord = EvacueeRecords::EvacueeRecord;
     using DeferredCrossings = QList<QPair<QPointer<KWin::EffectWindow>, QString>>;
 
     WindowSnapshot snapshotOf(KWin::EffectWindow* w) const;
