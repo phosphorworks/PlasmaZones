@@ -45,8 +45,9 @@ Each screen, desktop and activity runs one of three placement modes:
 
 - Bundled layouts, algorithms and templates live in `phosphor-engine-libs`. Change them there, then move the pin here.
 - Shared placement policy lives in `libs/phosphor-engine` of `phosphor-engine-libs`. A decision in one mode never
-  controls another mode, and each engine keeps its own float state (`PhosphorEngine/WindowPlacement.h`). A cross-mode
-  feature is complete only when every affected mode handles it.
+  controls another mode, and each engine keeps its own float state (`PhosphorEngine/WindowPlacement.h`). A tiling mode
+  that has no state of a window starts from the float that the user made in snapping. A cross-mode feature is complete
+  only when every affected mode handles it.
 
 ## Layout
 
