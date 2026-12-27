@@ -204,8 +204,8 @@ QStringList guardedProperties()
 /// outside the sweep's sight.
 ///
 /// THREE roots, because the guarded properties are declared on ShaderEffect and its
-/// hosts do not all live in one tier. editor/qml and settings/qml hold the editor and
-/// the settings window; the qml/ of phosphor-placement-settings (phosphor-engine-libs)
+/// hosts do not all live in one tier. settings/qml holds the settings window;
+/// the qml/ of phosphor-placement-settings (phosphor-engine-libs)
 /// holds the settings pages, among them the shader browser and the decoration
 /// previews; phosphor-surface-quick's qml/ holds SurfaceDecoration.qml, the file the
 /// silent-Binding regression this test exists for actually lived in. Scoped to the app QML
@@ -215,8 +215,8 @@ QStringList shippingQmlFiles()
 {
     QStringList files;
     for (const QString& root :
-         {QStringLiteral(P_SOURCE_DIR "/editor/qml"), QStringLiteral(P_SOURCE_DIR "/settings/qml"),
-          QStringLiteral(P_PLACEMENT_SETTINGS_QML_DIR), QStringLiteral(P_SURFACE_QUICK_QML_DIR)}) {
+         {QStringLiteral(P_SOURCE_DIR "/settings/qml"), QStringLiteral(P_PLACEMENT_SETTINGS_QML_DIR),
+          QStringLiteral(P_SURFACE_QUICK_QML_DIR)}) {
         QDirIterator it(root, QStringList{QStringLiteral("*.qml")}, QDir::Files, QDirIterator::Subdirectories);
         while (it.hasNext())
             files.append(it.next());

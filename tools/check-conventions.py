@@ -300,17 +300,17 @@ GPL3 = "GPL-3.0-or-later"
 # Anchored to the real data tree. An unanchored "(^|/)data/" also
 # swallowed plasmazones/tests/**/data/, quietly un-governing real GPL-3
 # sources that happened to sit in a directory called data.
-LICENSE_UNGOVERNED = re.compile(r"^(?:plasmazones|editor|settings|kcm)/data/")
+LICENSE_UNGOVERNED = re.compile(r"^(?:plasmazones|settings|kcm)/data/")
 
 
 def expected_license(path: str) -> str | None:
     if LICENSE_UNGOVERNED.search(path):
         return None
-    # The programs (plasmazones/ with the tests, ctl/, editor/, settings/, kcm/,
+    # The programs (plasmazones/ with the tests, ctl/, settings/, kcm/,
     # kwin-effect/), their internal libraries in libs/ and the repository
     # tools. The LGPL libraries live in the phosphor-libs repository, which
     # checks its own headers.
-    if path.startswith(("plasmazones/", "ctl/", "editor/", "settings/", "kcm/", "kwin-effect/", "libs/", "tools/")):
+    if path.startswith(("plasmazones/", "ctl/", "settings/", "kcm/", "kwin-effect/", "libs/", "tools/")):
         return GPL3
     return None
 
@@ -339,7 +339,7 @@ def rule_license(files: list[str]) -> list[Violation]:
                     "license",
                     f,
                     line_of(head, m.start()),
-                    f"license is {got}, but this tree is {want} (app/daemon/editor tree)",
+                    f"license is {got}, but this tree is {want} (app/daemon tree)",
                 )
             )
     return out
@@ -843,10 +843,8 @@ def rule_js_pragma(files: list[str]) -> list[Violation]:
         # matching Qt exactly keeps it that way if one ever lands.
         #
         # NOT modeled: QT_QML_SKIP_QMLDIR_ENTRY. Qt runs the pragma check only
-        # when that source-file property is unset, and plasmazones/src/
-        # CMakeLists.txt sets it TRUE on qml/editor/ColorUtils.js, which Qt
-        # therefore never inspects. Parsing CMake to learn that is not worth it
-        # for one file, so the rule is stricter than Qt there by design.
+        # when that source-file property is unset. Parsing CMake to learn that
+        # is not worth it, so the rule stays stricter than Qt by design.
         if name.count(".") != 1 or not name.endswith(".js"):
             continue
         if name[:1] not in string.ascii_uppercase:

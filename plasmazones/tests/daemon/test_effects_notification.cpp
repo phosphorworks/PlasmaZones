@@ -161,26 +161,47 @@ private Q_SLOTS:
     void desktopEffectsIsThePageOfSystemSettings()
     {
         QTemporaryDir bin;
+        QTemporaryDir runtimeDir;
         QVERIFY(bin.isValid());
+        QVERIFY(runtimeDir.isValid());
+        QVERIFY(QDir(runtimeDir.path()).mkpath(QStringLiteral("systemd")));
+        QFile privateSocket(QDir(runtimeDir.path()).filePath(QStringLiteral("systemd/private")));
+        QVERIFY(privateSocket.open(QIODevice::WriteOnly));
+        privateSocket.close();
+
         const QString record = bin.filePath(QStringLiteral("arguments"));
         QFile fake(bin.filePath(QStringLiteral("systemd-run")));
         QVERIFY(fake.open(QIODevice::WriteOnly));
         fake.write("#!/bin/sh\necho \"$*\" > '" + QFile::encodeName(record) + "'\n");
         fake.close();
         QVERIFY(fake.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+
+        const bool hadPath = qEnvironmentVariableIsSet("PATH");
         const QByteArray path = qgetenv("PATH");
-        const auto restore = qScopeGuard([&path] {
-            qputenv("PATH", path);
+        const bool hadRuntimeDir = qEnvironmentVariableIsSet("XDG_RUNTIME_DIR");
+        const QByteArray savedRuntimeDir = qgetenv("XDG_RUNTIME_DIR");
+        const auto restore = qScopeGuard([hadPath, &path, hadRuntimeDir, &savedRuntimeDir] {
+            if (hadPath) {
+                qputenv("PATH", path);
+            } else {
+                qunsetenv("PATH");
+            }
+            if (hadRuntimeDir) {
+                qputenv("XDG_RUNTIME_DIR", savedRuntimeDir);
+            } else {
+                qunsetenv("XDG_RUNTIME_DIR");
+            }
         });
         // Only this directory, so that no real program can start.
         qputenv("PATH", QFile::encodeName(bin.path()));
+        qputenv("XDG_RUNTIME_DIR", QFile::encodeName(runtimeDir.path()));
 
         QVERIFY(PlasmaZonesApps::openDesktopEffects());
         const auto arguments = [&record] {
             QFile file(record);
             return file.open(QIODevice::ReadOnly) ? file.readAll().trimmed() : QByteArray();
         };
-        QTRY_COMPARE(arguments(), QByteArray("--user --scope systemsettings kcm_kwin_effects"));
+        QTRY_COMPARE(arguments(), QByteArray("--user --scope -- systemsettings kcm_kwin_effects"));
     }
 
 private:

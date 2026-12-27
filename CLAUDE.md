@@ -26,8 +26,10 @@ phosphor-engine-libs (see Other repositories).
 | App ID | Program |
 | --- | --- |
 | `org.phosphor_works.PlasmaZones` | `plasmazonesd`, the daemon |
-| `org.phosphor_works.PlasmaZones.Editor` | `plasmazones-editor`, the layout editor |
 | `org.phosphor_works.Facet` | `plasmazones-settings`, the settings app |
+
+The daemon launches the standalone `mullion` app (`org.phosphor_works.Mullion`) to edit snapping layouts and scrolling
+templates.
 
 `plasmazonesd` exposes placement control, queries and events over local Unix sockets (`PhosphorPlacementIpc` and
 `plasmazonesctl`). User docs are at [phosphor-works.org/plasmazones](https://phosphor-works.org/plasmazones/), and
@@ -58,7 +60,6 @@ name. Code shared across programs lives in `libs/`.
 | --- | --- | --- |
 | `plasmazones/` | `plasmazonesd` | `src/` (hosts `PhosphorPlacementIpc::PlacementIpcHost` from `phosphor-engine-libs`), `data/` (systemd unit, desktop entries, `translations/`, What's New list), `tests/` |
 | `ctl/` | `plasmazonesctl` | Command-line client for placement IPC sockets (`PhosphorIpcCli`) |
-| `editor/` | `plasmazones-editor` | `src/`, `qml/`, `data/` (desktop entry and AppStream), `tests/` |
 | `settings/` | `plasmazones-settings` | `host/` (the host tier behind its firewall), `src/` (the window shell), `qml/`, `modules/plasmazones/` (the `plasmazones` control module), `placementhost/` (what PlasmaZones gives the `placement` module), `data/`, `tests/` (self-contained for Facet) |
 | `kwin-effect/` | `kwin_effect_plasmazones` | KWin effect: overlays, decorations, tab indicators and transitions |
 | `kcm/` | `kcm_plasmazones_about` | System Settings module (`about/ui/` QML and `data/`) |
@@ -107,8 +108,7 @@ python3 tools/check-conventions.py                                              
 
 ## Code
 
-- **Architecture.** Services receive dependencies through constructors (`ILayoutService`, `ZoneManager`,
-  `SnappingService`). Placement runs in `EngineRuntime` (`phosphor-engine-libs`), hosted by `plasmazonesd`; the KWin
+- **Architecture.** Services receive dependencies through constructors. Placement runs in `EngineRuntime` (`phosphor-engine-libs`), hosted by `plasmazonesd`; the KWin
   effect draws overlays, decorations and tab indicators. Logic stays in C++ and UI in QML via `Q_PROPERTY`. PlasmaZones
   is Wayland-only (custom layer-shell QPA plugin; XWayland windows run inside the Wayland session).
 - **Path-scoped code rules.** Detailed rules load automatically when editing matching files:

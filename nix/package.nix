@@ -77,7 +77,7 @@
   version,
 
   # -- Feature flags (nixpkgs-style, override with .override { }) --
-  withKdeFrameworks ? true,  # Set false for the portable Qt-only daemon+editor
+  withKdeFrameworks ? true,  # Set false for the portable Qt-only build
 
   # LTO is OFF by default: every NixOS / Home-Manager / overlay consumer
   # rebuilds this package against their *host* pkgs (see overlays.nix), and LTO
@@ -227,7 +227,7 @@ stdenv.mkDerivation (finalAttrs: {
     qt6.qtdeclarative     # Qml, Quick, QuickControls2 — QML engine + runtime
     qt6.qtshadertools     # ShaderTools + ShaderToolsPrivate (QShaderBaker)
                           # Required for GPU shader compilation in the daemon
-    qt6.qtsvg             # Svg module — used by the settings app and editor
+    qt6.qtsvg             # Svg module — used by the settings app
     qt6.qtwayland         # WaylandClient + WaylandClientPrivate
                           # Direct Wayland protocol access (layer-shell overlays)
 
@@ -375,23 +375,23 @@ stdenv.mkDerivation (finalAttrs: {
       an endless strip, modeled on the niri compositor, so opening a window
       never resizes the ones already open.
 
-      It ships a visual layout editor, GLSL shader effects on zone overlays,
-      window decoration packs and animations, per-application window rules,
-      per-monitor and per-virtual-desktop assignments, and full KDE
-      integration via a KWin effect plugin and System Settings module.
+      It ships GLSL shader effects on zone overlays, window decoration packs,
+      animations and per-application window rules. It also provides per-monitor
+      and per-virtual-desktop assignments, a KWin effect plugin and a System
+      Settings module. The standalone Mullion app edits snapping layouts and
+      scrolling templates.
 
       The daemon (plasmazonesd) runs as a systemd user service and communicates
-      over a local placement IPC socket. The settings app (plasmazones-settings),
-      command-line tool (plasmazonesctl) and layout editor are standalone Qt
-      applications.
+      over a local placement IPC socket. The settings app (plasmazones-settings)
+      and command-line tool (plasmazonesctl) are standalone Qt applications.
     '';
     homepage = "https://github.com/phosphorworks/PlasmaZones";
-    # GPL-3.0-or-later for the app, daemon, editor, settings and KCM;
+    # GPL-3.0-or-later for the app, daemon, settings and KCM;
     # LGPL-2.1-or-later for the bundled Phosphor component libraries.
     # MIT and BSL-1.0 for the bundled Luau runtime and jsoncons headers, which
     # are compiled into the shipped objects, BSD-3-Clause for the vibrancy block in
     # the installed surface packs' shared/surface_color.glsl, CC0-1.0 for the
-    # two AppStream metainfo files the package installs, and OFL-1.1 for the
+    # AppStream metainfo file the package installs, and OFL-1.1 for the
     # fonts Manrope and JetBrains Mono, which Phosphor.Design compiles in. Same
     # set the RPM spec's License tag names, and for the same reason it records
     # there.

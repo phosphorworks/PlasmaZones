@@ -55,12 +55,14 @@ message(STATUS "")
 message(STATUS "[2/5] Removing all known PlasmaZones files and directories...")
 
 # Known files (manifest is primary; this covers installs without manifest and
-# also cleans up legacy 3.x org.phosphor_works.Placement D-Bus service and
-# interface XML files left behind by earlier installations).
+# also cleans up legacy 3.x/4.0 files left behind by earlier installations,
+# including org.phosphor_works.Placement D-Bus service/interface XML files and
+# the retired in-tree plasmazones-editor binary, desktop, AppStream and icons).
 # Daemon uses systemd user service, not XDG autostart
 set(KNOWN_FILES
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazonesd"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazonesctl"
+    # legacy 3.x/4.0 cleanup: in-tree editor retired in favor of standalone mullion
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazones-editor"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazones-report"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazones-settings"
@@ -69,6 +71,7 @@ set(KNOWN_FILES
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_DATADIR@/kglobalaccel/plasmazonesd.desktop"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_DATADIR@/@PHOSPHOR_SUITE_DIRECTORY_NAME@/placement-hosts/plasmazones.json"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_APPDIR@/org.phosphor_works.PlasmaZones.desktop"
+    # legacy 3.x/4.0 cleanup: retired in-tree editor desktop entry
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_APPDIR@/org.phosphor_works.PlasmaZones.Editor.desktop"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_APPDIR@/org.phosphor_works.Facet.desktop"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_DBUSINTERFACEDIR@/org.phosphor_works.Placement.Autotile.xml"
@@ -87,6 +90,7 @@ set(KNOWN_FILES
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_DBUSINTERFACEDIR@/org.phosphor_works.Placement.WindowTracking.xml"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_DBUSINTERFACEDIR@/org.phosphor_works.Placement.ZoneDetection.xml"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_DBUSSERVICEDIR@/org.phosphor_works.Placement.service"
+    # legacy 3.x/4.0 cleanup: retired in-tree editor metainfo and icons
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_METAINFODIR@/org.phosphor_works.PlasmaZones.Editor.metainfo.xml"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_METAINFODIR@/org.phosphor_works.Facet.metainfo.xml"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_ICONDIR@/hicolor/scalable/apps/org.phosphor_works.PlasmaZones.svg"
@@ -106,7 +110,8 @@ set(KNOWN_FILES
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_SYSTEMDUSERUNITDIR@/plasmazones.service"
 )
 
-# The rendered icon sizes the branding release ships next to the scalable ones.
+# The rendered icon sizes the branding release ships next to the scalable ones
+# (org.phosphor_works.PlasmaZones.Editor stays for legacy 3.x/4.0 cleanup).
 foreach(theme hicolor hicolor-light)
     foreach(size 16 22 24 32 48 64 128 256 512)
         foreach(icon org.phosphor_works.PlasmaZones org.phosphor_works.PlasmaZones.Editor org.phosphor_works.Facet)

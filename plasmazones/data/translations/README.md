@@ -4,7 +4,7 @@
 # Translations
 
 This directory holds the translation catalogs of PlasmaZones. PlasmaZones uses Qt Linguist for all translations
-(daemon, editor and KCM). C++ code calls `PhosphorI18n::tr()`. QML code calls `i18n()` through
+(daemon, settings app and KCM). C++ code calls `PhosphorI18n::tr()`. QML code calls `i18n()` through
 `PhosphorLocalizedContext`.
 
 ## Contents
@@ -103,6 +103,6 @@ you copy it. Do not edit the numerus blocks by hand.
 You can test a translation without a change to your system locale:
 
 ```bash
-LANGUAGE=de build/bin/plasmazones-editor --help
 LANGUAGE=de build/bin/plasmazonesd --help
+LANGUAGE=de build/bin/plasmazones-settings --help
 ```

@@ -21,7 +21,7 @@ surfaces of PlasmaZones, so the screen looks blurred all the time.
 /^plasmazones/
 ```
 
-The slashes are necessary. They put the parser into regex mode. One entry covers the daemon, the editor and the
+The slashes are necessary. They put the parser into regex mode. One entry covers the daemon and the
 settings app. The "Blur all except matching" setting is the important part. In the default mode, the list is a list
 of windows to blur, not a list of exclusions.
 

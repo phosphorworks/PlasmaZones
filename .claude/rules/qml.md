@@ -11,7 +11,7 @@ paths:
 # QML and JavaScript modules
 
 - List every QML file in `qt_add_qml_module`. An unlisted file fails at run time with a "not a type" error.
-- Keep each `editor/qml/` and `settings/qml/` file's `QT_RESOURCE_ALIAS` intact via the glob next to each
+- Keep each `settings/qml/` file's `QT_RESOURCE_ALIAS` intact via the glob next to each
   `qt_add_qml_module`.
 - Use Kirigami, `QtQuick.Controls` and `QtQuick.Layouts`.
 - Take colors from `Kirigami.Theme` (see `docs/kirigami-color-map.md`) and spacing from `Kirigami.Units`. Never

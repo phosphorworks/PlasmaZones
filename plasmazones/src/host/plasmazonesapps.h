@@ -6,10 +6,16 @@
 #include "common/engineruntimenamespace.h"
 #include <PhosphorEngineRuntime/IHostApps.h>
 
+#include <QProcessEnvironment>
+#include <QString>
+#include <QStringList>
+
+#include <functional>
+
 namespace PlasmaZones {
 
 /**
- * @brief IHostApps for plasmazonesd: plasmazones-settings and plasmazones-editor
+ * @brief IHostApps for plasmazonesd: plasmazones-settings and mullion
  *
  * Each starts with the environment the daemon inherited rather than the one it
  * runs with (childProcessEnvironment): the GPU-preference variables the daemon
@@ -22,14 +28,35 @@ namespace PlasmaZones {
 class PlasmaZonesApps : public IHostApps
 {
 public:
+    using ProcessLauncher = std::move_only_function<bool(const QString& program, const QStringList& arguments,
+                                                         const QProcessEnvironment& env)>;
+    using ExecutableResolver = std::move_only_function<QString()>;
+
+    explicit PlasmaZonesApps(ProcessLauncher launcher = {}, ExecutableResolver executableResolver = {});
+
     /// In its own systemd scope (systemd-run --user --scope) so stopping the
     /// daemon's service does not take the settings app with it; started
     /// directly when systemd-run is unavailable.
     bool openSettings() override;
     /// The Desktop Effects page of System Settings, started in the same way.
     static bool openDesktopEffects();
-    /// plasmazones-editor from PATH, else beside the daemon's binary.
+    /// Launches mullion from PATH, or beside the daemon's binary, in its own
+    /// systemd scope (falling back to direct start when systemd-run is
+    /// unavailable) so stopping the daemon does not close an open editor.
+    /// Returns false when mullion is missing or fails to start.
     bool openEditor(const EditorRequest& request) override;
+
+    /// Locates the mullion executable on PATH, or in @p applicationDir (or the
+    /// daemon's binary directory when empty). Returns an empty string when no
+    /// executable binary exists.
+    [[nodiscard]] static QString findEditorExecutable(const QString& applicationDir = {});
+
+    /// Builds Mullion command-line arguments for @p request.
+    [[nodiscard]] static QStringList buildEditorArguments(const EditorRequest& request);
+
+private:
+    ProcessLauncher m_launcher;
+    ExecutableResolver m_executableResolver;
 };
 
 } // namespace PlasmaZones

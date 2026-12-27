@@ -64,7 +64,6 @@
 
 using namespace PlasmaZones;
 using PlasmaZones::TestHelpers::IsolatedConfigGuard;
-using PlasmaZones::TestHelpers::keysFetchedByEditor;
 using PlasmaZones::TestHelpers::keysFetchedByEffect;
 
 class TestSettingsRegistryContract : public QObject
@@ -163,42 +162,6 @@ private Q_SLOTS:
         QCOMPARE(m_service->getSetting(key).value_or(QVariant()).toString(), QStringLiteral("always"));
     }
 
-    /// The editor is a SECOND process reading the SAME registry over placement IPC, and it
-    /// fails the same way: an unregistered key returns an error and the editor keeps
-    /// its built-in default, silently. The effect had a tripwire and the editor did not, so
-    /// its keys were guarded by nothing at all.
-    void testEveryKeyTheEditorFetchesIsRegistered()
-    {
-        QString why;
-        QStringList unaccounted;
-        const QStringList fetched = keysFetchedByEditor(&why, &unaccounted);
-        QVERIFY2(!fetched.isEmpty(), qPrintable(why));
-
-        QVERIFY2(unaccounted.isEmpty(),
-                 qPrintable(QStringLiteral("Unrecognized setting-fetch call shape in the editor: %1. Teach "
-                                           "keysFetchedByEditor() the new shape, or the key it fetches goes "
-                                           "unchecked.")
-                                .arg(unaccounted.join(QStringLiteral("; ")))));
-
-        const QStringList registeredKeys = m_service->getSettingKeys();
-        const QSet<QString> registered(registeredKeys.cbegin(), registeredKeys.cend());
-
-        QStringList missing;
-        for (const QString& key : fetched) {
-            if (!registered.contains(key)) {
-                missing << key;
-            }
-        }
-
-        QVERIFY2(missing.isEmpty(),
-                 qPrintable(QStringLiteral("The editor fetches these settings, but SettingsService does not register "
-                                           "them, so getSetting misses and the editor silently keeps "
-                                           "its built-in default: %1. Add a REGISTER_*_SETTING line for each in "
-                                           "settingsservice.cpp, or for a PlasmaZones host setting, a "
-                                           "registerHostSetting call in HostSettings::registerWith.")
-                                .arg(missing.join(QStringLiteral(", ")))));
-    }
-
     /**
      * The Decorations.Performance keys specifically, spelled out. The scrape above
      * would catch a regression on these too, but naming them pins the exact bug that
@@ -275,7 +238,7 @@ private Q_SLOTS:
      * Every shortcut setting must be registered, checked by REFLECTION rather than
      * by scraping fetch sites.
      *
-     * The scrapes above only cover keys some other process is already known to
+     * The scrape above only covers keys some other process is already known to
      * fetch. Shortcut settings have no such fetch site: they are read in-process by
      * ShortcutManager, and the placement IPC surface exists for the settings UI, which
      * enumerates generically. A whole directional quad can therefore be added to
@@ -285,11 +248,6 @@ private Q_SLOTS:
      *
      * Q_PROPERTY reflection closes that hole with no list to maintain: every
      * property whose name ends in "Shortcut" must resolve through getSetting.
-     *
-     * The `editor*` prefix is reserved: the editor keeps its own shortcuts in
-     * its own config store (editor/src/controller/settings.cpp) and never reads
-     * them over placement IPC, so any such property added to Settings later would be
-     * out of scope here. None exist today, so the clause excludes nothing yet.
      */
     void testEveryShortcutPropertyIsRegistered()
     {
@@ -301,7 +259,7 @@ private Q_SLOTS:
         // below still passed on the concrete ones.
         for (int i = 0; i < mo->propertyCount(); ++i) {
             const QString name = QString::fromLatin1(mo->property(i).name());
-            if (!name.endsWith(QLatin1String("Shortcut")) || name.startsWith(QLatin1String("editor"))) {
+            if (!name.endsWith(QLatin1String("Shortcut"))) {
                 continue;
             }
             ++checked;

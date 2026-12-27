@@ -18,5 +18,5 @@ use and troubleshooting pages. Developers read the other pages. The user documen
 | [Troubleshooting](TROUBLESHOOTING.md) | How to fix known problems and attach a support report to a bug. |
 | [D-Bus API](DBUS.md) | The retirement of `org.phosphor_works.Placement`, the `plasmazonesctl` migration table and the external D-Bus services PlasmaZones uses. |
 | [Dynamic per-monitor workspaces](dynamic-workspaces.md) | How dynamic per-monitor workspaces behave and which policy decisions apply. |
-| [Kirigami color rules](kirigami-color-map.md) | Which Kirigami theme role to use when you paint QML in the settings app and the editor. |
+| [Kirigami color rules](kirigami-color-map.md) | Which Kirigami theme role to use when you paint QML in the settings app. |
 | [ADR-0001: Luau](architecture/adr/0001-luau-shell-scripting-language.md) | The decision to use Luau as the shell scripting and configuration language, and why. |

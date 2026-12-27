@@ -7,10 +7,13 @@
 #include <PhosphorEngineRuntime/Logging.h>
 
 #include <QCoreApplication>
-#include <QFile>
+#include <QDir>
+#include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QStringList>
+
+#include <utility>
 
 namespace PlasmaZones {
 
@@ -18,14 +21,23 @@ namespace {
 bool startInScope(const QString& program, const QStringList& arguments)
 {
     const QProcessEnvironment env = childProcessEnvironment();
-    // systemd-run --scope runs the command as a child of this call, so the
-    // environment set here is what the application inherits.
-    QProcess scoped;
-    scoped.setProgram(QStringLiteral("systemd-run"));
-    scoped.setArguments(QStringList{QStringLiteral("--user"), QStringLiteral("--scope"), program} + arguments);
-    scoped.setProcessEnvironment(env);
-    if (scoped.startDetached()) {
-        return true;
+    // Only route through systemd-run --user --scope when a user systemd
+    // instance is reachable in XDG_RUNTIME_DIR. Otherwise startDetached()
+    // returns true and systemd-run exits non-zero asynchronously (for example
+    // in nested-kwin or non-systemd sessions).
+    const QString runtimeDir = env.value(QStringLiteral("XDG_RUNTIME_DIR"));
+    if (!runtimeDir.isEmpty() && QFileInfo::exists(QDir(runtimeDir).filePath(QStringLiteral("systemd/private")))) {
+        // systemd-run --scope runs the command as a child of this call, so the
+        // environment set here is what the application inherits.
+        QProcess scoped;
+        scoped.setProgram(QStringLiteral("systemd-run"));
+        scoped.setArguments(
+            QStringList{QStringLiteral("--user"), QStringLiteral("--scope"), QStringLiteral("--"), program}
+            + arguments);
+        scoped.setProcessEnvironment(env);
+        if (scoped.startDetached()) {
+            return true;
+        }
     }
     QProcess direct;
     direct.setProgram(program);
@@ -34,6 +46,12 @@ bool startInScope(const QString& program, const QStringList& arguments)
     return direct.startDetached();
 }
 } // namespace
+
+PlasmaZonesApps::PlasmaZonesApps(ProcessLauncher launcher, ExecutableResolver executableResolver)
+    : m_launcher(std::move(launcher))
+    , m_executableResolver(std::move(executableResolver))
+{
+}
 
 bool PlasmaZonesApps::openSettings()
 {
@@ -45,26 +63,28 @@ bool PlasmaZonesApps::openDesktopEffects()
     return startInScope(QStringLiteral("systemsettings"), {QStringLiteral("kcm_kwin_effects")});
 }
 
-bool PlasmaZonesApps::openEditor(const EditorRequest& request)
+QString PlasmaZonesApps::findEditorExecutable(const QString& applicationDir)
 {
-    // Resolved once for the daemon's lifetime, deliberately: the fallback is
-    // the bare name, which QProcess re-resolves against PATH at every spawn,
-    // so an editor installed after daemon start still launches. Only a
-    // package move to a different prefix goes stale until a daemon restart.
-    static const QString editor = []() {
-        const QString found = QStandardPaths::findExecutable(QStringLiteral("plasmazones-editor"));
-        if (!found.isEmpty()) {
-            return found;
+    // Resolve dynamically on every call so installing Mullion after daemon
+    // start works without restarting plasmazonesd.
+    const QString fromPath = QStandardPaths::findExecutable(QStringLiteral("mullion"));
+    if (!fromPath.isEmpty()) {
+        return fromPath;
+    }
+    const QString dir = applicationDir.isEmpty() ? QCoreApplication::applicationDirPath() : applicationDir;
+    if (!dir.isEmpty()) {
+        const QFileInfo local(QDir(dir).filePath(QStringLiteral("mullion")));
+        if (local.isFile() && local.isExecutable()) {
+            return local.filePath();
         }
-        const QString local = QCoreApplication::applicationDirPath() + QStringLiteral("/plasmazones-editor");
-        if (QFile::exists(local)) {
-            return local;
-        }
-        return QStringLiteral("plasmazones-editor");
-    }();
+    }
+    return {};
+}
 
-    // The editor's command line. A screen id goes through verbatim: the
-    // editor matches it against QScreen::name() and looks the geometry up.
+QStringList PlasmaZonesApps::buildEditorArguments(const EditorRequest& request)
+{
+    // Match Mullion's EditorCommandLine. A screen id goes through verbatim:
+    // Mullion matches it against QScreen::name() and looks the geometry up.
     QStringList args;
     if (request.newScrollingTemplate) {
         args << QStringLiteral("--new-scrolling-template");
@@ -78,12 +98,32 @@ bool PlasmaZonesApps::openEditor(const EditorRequest& request)
             args << QStringLiteral("--screen") << request.screenId;
         }
     }
+    return args;
+}
 
-    QProcess process;
-    process.setProgram(editor);
-    process.setArguments(args);
-    process.setProcessEnvironment(childProcessEnvironment());
-    return process.startDetached();
+bool PlasmaZonesApps::openEditor(const EditorRequest& request)
+{
+    const QString program = m_executableResolver ? m_executableResolver() : findEditorExecutable();
+    if (program.isEmpty()) {
+        qCWarning(lcDaemon) << "Cannot open layout editor because the mullion executable is missing";
+        return false;
+    }
+
+    const QStringList args = buildEditorArguments(request);
+
+    if (m_launcher) {
+        if (!m_launcher(program, args, childProcessEnvironment())) {
+            qCWarning(lcDaemon) << "Cannot start layout editor" << program << args;
+            return false;
+        }
+        return true;
+    }
+
+    if (!startInScope(program, args)) {
+        qCWarning(lcDaemon) << "Cannot start layout editor" << program << args;
+        return false;
+    }
+    return true;
 }
 
 } // namespace PlasmaZones

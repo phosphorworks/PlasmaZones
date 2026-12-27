@@ -1452,11 +1452,11 @@ void PlasmaZonesEffect::slotRunningWindowsRequested()
 
         const QString rawClass = w->windowClass();
 
-        // Hide the daemon's own overlay / editor windows from the rule picker —
-        // surfacing `plasmazonesd` or `plasmazones-editor` as an authoring
-        // target invites users to write rules against the very surfaces that
-        // implement the rule engine. The settings app windowClass falls
-        // outside `isOwnOverlayClass` so it stays pickable.
+        // Hide the daemon's own overlay and Mullion editor windows from the
+        // rule picker: surfacing `plasmazonesd` or `mullion` as an authoring
+        // target invites users to write rules against surfaces that should not
+        // be managed. The settings app windowClass falls outside
+        // `isOwnOverlayClass` so it stays pickable.
         if (isOwnOverlayClass(rawClass)) {
             continue;
         }

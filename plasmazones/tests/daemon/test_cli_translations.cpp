@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// CLI translation loading regression tests for plasmazonesd, plasmazones-editor
-// and plasmazones-settings:
+// CLI translation loading regression tests for plasmazonesd and
+// plasmazones-settings:
 //   - --help and --version produce no phosphorpaths.translations noise on
 //     stderr in English or German locales (and plasmazonesd produces no stderr
 //     at all).
@@ -103,34 +103,6 @@ private Q_SLOTS:
         QCOMPARE(debugHelp.exitCode, 0);
         QVERIFY2(debugHelp.stderrText.contains(QLatin1String("phosphorpaths.translations")),
                  qPrintable(debugHelp.stderrText));
-    }
-
-    void editorHelpAndVersionHaveNoTranslationNoiseAndTranslate()
-    {
-        const QString bin = QStringLiteral(PLASMAZONES_EDITOR_BIN);
-
-        const CliResult enHelp = runCli(bin, {QStringLiteral("--help")}, QStringLiteral("en_US"));
-        QCOMPARE(enHelp.exitStatus, QProcess::NormalExit);
-        QCOMPARE(enHelp.exitCode, 0);
-        QVERIFY2(!enHelp.stderrText.contains(QLatin1String("phosphorpaths.translations")),
-                 qPrintable(enHelp.stderrText));
-        QVERIFY2(enHelp.stdoutText.contains(QLatin1String("Visual layout editor for PlasmaZones")),
-                 qPrintable(enHelp.stdoutText));
-
-        const CliResult enVersion = runCli(bin, {QStringLiteral("--version")}, QStringLiteral("en_US"));
-        QCOMPARE(enVersion.exitStatus, QProcess::NormalExit);
-        QCOMPARE(enVersion.exitCode, 0);
-        QVERIFY2(!enVersion.stderrText.contains(QLatin1String("phosphorpaths.translations")),
-                 qPrintable(enVersion.stderrText));
-        QVERIFY2(enVersion.stdoutText.contains(QLatin1String("plasmazones-editor")), qPrintable(enVersion.stdoutText));
-
-        const CliResult deHelp = runCli(bin, {QStringLiteral("--help")}, QStringLiteral("de"));
-        QCOMPARE(deHelp.exitStatus, QProcess::NormalExit);
-        QCOMPARE(deHelp.exitCode, 0);
-        QVERIFY2(!deHelp.stderrText.contains(QLatin1String("phosphorpaths.translations")),
-                 qPrintable(deHelp.stderrText));
-        QVERIFY2(deHelp.stdoutText.contains(QStringLiteral("Visueller Layout-Editor für PlasmaZones")),
-                 qPrintable(deHelp.stdoutText));
     }
 
     void settingsHelpAndVersionHaveNoTranslationNoiseAndTranslate()

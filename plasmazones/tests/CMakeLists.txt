@@ -3,25 +3,23 @@
 #
 # The tests of plasmazonesd and the tests that cross programs: the engine
 # runtime as the daemon hosts it, the runtime services, the KWin effect's pure
-# helpers, the data and the contracts between the programs. The settings app,
-# the editor and plasmazones_core have their tests in their own folders.
+# helpers, the data and the contracts between the programs. The settings app
+# and plasmazones_core have their tests in their own folders.
 
 include(${PLASMAZONES_TEST_SUPPORT_DIR}/cmake/PlasmaZonesTestSupport.cmake)
 plasmazones_test_directory()
 
 # Include paths: this directory, for the helpers/ that only these tests use,
 # the daemon's plasmazones/src, and the sources of the settings app (with its
-# host tier and its build tree) and of the editor, which some contract tests
-# compile or read. Their relative paths do not collide. A target names only
-# the extra roots that it needs (the effect tree, a library's tests
-# directory).
+# host tier and its build tree), which some contract tests compile or read.
+# Their relative paths do not collide. A target names only the extra roots that
+# it needs (the effect tree, a library's tests directory).
 include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${PROJECT_SOURCE_DIR}/plasmazones/src
     ${PROJECT_SOURCE_DIR}/settings/src
     ${PROJECT_SOURCE_DIR}/settings/host/src
     ${PROJECT_BINARY_DIR}/settings
-    ${PROJECT_SOURCE_DIR}/editor/src
 )
 
 # Sources several test executables compile, built ONCE as OBJECT libraries.
@@ -769,7 +767,7 @@ add_test(NAME test_rule_store COMMAND test_rule_store)
 
 # The golden test of the rule vocabulary: a rules file written before the
 # vocabulary moved out of phosphor-rules, and what that tree resolved from it,
-# through the store (daemon, editor) and the pushed rule set (effect, settings).
+# through the store (daemon) and the pushed rule set (effect, settings).
 add_executable(test_rules_golden config/test_rules_golden.cpp)
 target_link_libraries(test_rules_golden
     PRIVATE Qt6::Test Qt6::Core plasmazones_core PhosphorRules::PhosphorRules)
@@ -1047,11 +1045,9 @@ if(TARGET plasmazones_translations AND TARGET plasmazones_settings_translations)
     target_link_libraries(test_cli_translations PRIVATE Qt6::Test Qt6::Core)
     target_compile_definitions(test_cli_translations PRIVATE
         PLASMAZONESD_BIN="$<TARGET_FILE:plasmazonesd>"
-        PLASMAZONES_EDITOR_BIN="$<TARGET_FILE:plasmazones-editor>"
         PLASMAZONES_SETTINGS_BIN="$<TARGET_FILE:plasmazones-settings>")
     add_dependencies(test_cli_translations
         plasmazonesd
-        plasmazones-editor
         plasmazones-settings
         plasmazones_translations
         plasmazones_settings_translations)
@@ -1196,9 +1192,9 @@ target_sources(test_layoutmanager_assignment_entry PRIVATE core/layout/LayoutMan
 target_sources(test_layoutmanager_default_synthesis PRIVATE core/layout/LayoutManagerAssignmentFixture.h)
 p_add_test(test_layout_registry_cache core/layout/test_layout_registry_cache.cpp)
 
-# The editor's save payload is schema-gated at the D-Bus boundary, so the shape
-# EditorController::saveLayout emits has to satisfy the layout schema. Pins both
-# serialized forms of aspectRatioClass (editor int, canonical string from
+# A layout editor's save payload is schema-gated at the placement IPC boundary,
+# so the shape a layout editor emits has to satisfy the layout schema. Pins both
+# serialized forms of aspectRatioClass (numeric int, canonical string from
 # Layout::toJson) against the schema that gates
 # createLayoutFromJson/updateLayout, the type of the device-pixel unit flag
 # (#1160), and the Layout::toJson round
@@ -1435,8 +1431,8 @@ target_link_libraries(test_zone_overlay_highlight_motion PRIVATE Qt6::Test Qt6::
 add_test(NAME test_zone_overlay_highlight_motion COMMAND test_zone_overlay_highlight_motion)
 
 # The interface font reaches the QML engine of the overlays, and the engine and
-# the application font of the settings app and the editor. The presentation
-# host of the daemon compiles into the test. No GPU runs.
+# the application font of the settings app. The presentation host of the daemon
+# compiles into the test. No GPU runs.
 find_package(Vulkan REQUIRED)
 add_executable(test_interface_font
     ui/test_interface_font.cpp
@@ -1788,6 +1784,13 @@ target_include_directories(test_placement_record PRIVATE ${PROJECT_SOURCE_DIR}/k
 add_test(NAME test_placement_record COMMAND test_placement_record)
 
 
+# Pure-logic test for the KWin effect's own-overlay and Mullion window-class
+# predicates (plasmazoneseffect/windowclasspredicates.h).
+add_executable(test_window_class_predicates ui/effect/test_window_class_predicates.cpp)
+target_link_libraries(test_window_class_predicates PRIVATE Qt6::Test Qt6::Core)
+target_include_directories(test_window_class_predicates PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
+add_test(NAME test_window_class_predicates COMMAND test_window_class_predicates)
+
 # Pure-geometry test for per-VS wallpaper cropping (PR #333). Pins the C++
 # cover-fit math against hand-worked expected rects so it can't silently
 # drift from the GLSL wallpaperUv helper it mirrors.
@@ -2129,17 +2132,15 @@ target_compile_definitions(test_preset_registry_wiring
 target_link_libraries(test_preset_registry_wiring PRIVATE Qt6::Test Qt6::Core)
 add_test(NAME test_preset_registry_wiring COMMAND test_preset_registry_wiring)
 
-# Every setting the KWin effect and editor fetch must be present in
-# SettingsService's hand-maintained getter registry. getSetting resolves keys
-# through that map, NOT through Qt property reflection, so a forgotten
-# REGISTER_*_SETTING line ships a feature that is dead on the effect/editor
-# side while every other layer looks complete. The expected keys are scraped
-# from the effect's and editor's sources rather than duplicated, so the test
-# cannot drift.
+# Every setting the KWin effect fetches must be present in SettingsService's
+# hand-maintained getter registry. getSetting resolves keys through that map,
+# NOT through Qt property reflection, so a forgotten REGISTER_*_SETTING line
+# ships a feature that is dead on the effect side while every other layer looks
+# complete. The expected keys are scraped from the effect's sources rather than
+# duplicated, so the test cannot drift.
 add_executable(test_settings_registry_contract contracts/test_settings_registry_contract.cpp)
 target_compile_definitions(test_settings_registry_contract
                            PRIVATE PLASMAZONES_EFFECT_SRC_DIR="${PROJECT_SOURCE_DIR}/kwin-effect"
-                                   PLASMAZONES_EDITOR_SRC_DIR="${PROJECT_SOURCE_DIR}/editor/src"
                                    PLASMAZONES_PROTOCOL_INC_DIR="${phosphor-libs_SOURCE_DIR}/libs/phosphor-protocol/include")
 # PhosphorAnimation: the fixture builds a real PhosphorProfileRegistry, because
 # initializeRegistry() gates the motionProfileTree getter behind a non-null one — with
@@ -2475,6 +2476,14 @@ if(PLASMAZONES_USE_KDE_FRAMEWORKS)
         PhosphorScreens::PhosphorScreens PhosphorProtocol::PhosphorProtocol PhosphorShortcuts::PhosphorShortcuts)
     add_test(NAME test_workspace_controller COMMAND test_workspace_controller)
 endif()
+
+# PlasmaZonesApps::openEditor launches mullion with EditorCommandLine flags,
+# resolves PATH and applicationDir dynamically without caching missing binaries.
+add_executable(test_plasmazones_apps daemon/test_plasmazones_apps.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/plasmazonesapps.cpp)
+target_include_directories(test_plasmazones_apps PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
+target_link_libraries(test_plasmazones_apps PRIVATE Qt6::Test Qt6::Core plasmazones_core)
+add_test(NAME test_plasmazones_apps COMMAND test_plasmazones_apps)
 
 # The notification that the KWin effect does not run: its button opens the
 # Desktop Effects page. The test plays the notification server on its private bus.

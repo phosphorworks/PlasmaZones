@@ -45,7 +45,7 @@ ctest --test-dir build --output-on-failure --no-tests=error
 ```
 
 Each program has its tests in its own `tests/` folder: `plasmazones/tests/` (the daemon and the tests that
-cross programs), `settings/tests/`, `editor/tests/` and `libs/plasmazones-core/tests/`. Add a test for each new
+cross programs), `settings/tests/` and `libs/plasmazones-core/tests/`. Add a test for each new
 function, and a test that finds each bug that you fix. Register it above `phosphor_apply_directory_test_isolation()`
 in its `CMakeLists.txt`. The configure stops when a test runs without the isolation.
 
@@ -57,7 +57,7 @@ in its `CMakeLists.txt`. The configure stops when a test runs without the isolat
 ## Run from the build tree
 
 ```bash
-cmake --build build --target plasmazones-editor && build/bin/plasmazones-editor --new
+cmake --build build --target plasmazones-settings && PHOSPHOR_WORKS_PLUGIN_PATH=$PWD/build/plugins build/bin/plasmazones-settings
 cmake --build build --target plasmazonesd && build/bin/plasmazonesd
 ```
 

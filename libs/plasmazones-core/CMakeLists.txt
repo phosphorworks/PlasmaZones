@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # plasmazones_core: the code that more than one PlasmaZones program links (the
-# daemon, the editor, the settings app, the tools and the tests). Its headers
+# daemon, the settings app, the tools and the tests). Its headers
 # are included from src/ as "core/...", "common/..." and "config/...".
 
 include(GenerateExportHeader)
@@ -42,8 +42,6 @@ set(plasmazones_core_SRCS
     src/core/platform/supportreport.cpp
     src/core/platform/supportreport.h
     # layersurface moved to PhosphorWayland; shaderregistry/params moved to PhosphorShaders
-    # Header-only: the environment the daemon's spawn sites hand the editor and
-    # the settings app.
     # screen_resolver.{h,cpp} and screenmanager.{h,cpp} + screenmanager/
     # lifted to phosphor-libs/libs/phosphor-screens. Daemon consumers take
     # PhosphorScreens::ScreenManager* via constructor injection -

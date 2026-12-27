@@ -90,7 +90,6 @@ ui_*.h
 *.out
 *.app
 plasmazonesd
-plasmazones-editor
 kcm_plasmazones
 
 # Debug files

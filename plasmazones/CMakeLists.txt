@@ -62,7 +62,6 @@ plasmazones_fetch_dependency(branding)
 include(${branding_SOURCE_DIR}/cmake/PhosphorBranding.cmake)
 phosphor_install_brand_icons(
     org.phosphor_works.PlasmaZones plasmazones
-    org.phosphor_works.PlasmaZones.Editor plasmazones-editor
     org.phosphor_works.Facet plasmazones-settings
 )
 

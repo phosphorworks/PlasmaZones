@@ -4,7 +4,6 @@ paths:
   - "libs/plasmazones-core/src/common/hostsettings*"
   - "settings/**"
   - "plasmazones/src/**"
-  - "editor/src/**"
 ---
 
 <!-- SPDX-FileCopyrightText: 2026 Phosphor Works Team -->
@@ -45,6 +44,6 @@ A bump of `ConfigSchemaVersion` is the only place migrations belong:
   `"Snapping.Behavior.ZoneSpan"`).
 - Host-only KWin and `plasmazonesd` settings (per-output desktop consent, stock shortcut takeover, Rendering GPU,
   Focused animation mode) live in `libs/plasmazones-core/src/common/hostsettings.{h,cpp}` via `HostSettingsExtension`
-  and `HostSettings::registerWith` (called on daemon `init()`). `EditorController` keeps editor-only settings.
+  and `HostSettings::registerWith` (called on daemon `init()`).
 - Use the `plasmazones:add-setting` skill to add an engine setting across all six files in `phosphor-engine-libs`.
 - Use `PhosphorShortcuts::IBackend` and `ShortcutManager` for shortcuts. Never call KGlobalAccel directly.

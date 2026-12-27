@@ -3,8 +3,8 @@
 #
 # Translations (Qt Linguist)
 #
-# Daemon and editor use Qt Linguist (.ts/.qm).  lupdate scans source files
-# directly - i18n()/i18nc() are backed by Q_DECLARE_TR_FUNCTIONS(plasmazones)
+# Daemon, KCM and settings app use Qt Linguist (.ts/.qm). lupdate scans source
+# files directly - i18n()/i18nc() are backed by Q_DECLARE_TR_FUNCTIONS(plasmazones)
 # in phosphor_i18n.h, so lupdate recognizes them as tr() calls.
 #
 #   make update-ts   - run lupdate to refresh .ts from source
@@ -17,7 +17,7 @@ find_package(Qt6LinguistTools QUIET)
 
 # Source files for lupdate string extraction.
 #
-# The daemon, editor, KCM and settings app all load the same plasmazones
+# The daemon, KCM and settings app all load the same plasmazones
 # catalog at runtime via PlasmaZones::loadTranslations(), so they share one
 # translation context and one source set. The settings app also loads the
 # catalogs of its own parts: one for each of its modules and one for the app
@@ -27,9 +27,8 @@ find_package(Qt6LinguistTools QUIET)
 # a per-binary list: partitioning it by binary is what produced every
 # extraction gap this file has had. plasmazones/src/daemon/lifecycle.cpp lost a
 # user-facing notification when the daemon.cpp split moved it out of a listed
-# file, and editor/src/EditorGapsModel.cpp, editor/src/helpers/
-# BatchOperationScope.h and libs/plasmazones-core/src/config/settingsvaluelabels.cpp were
-# each unreachable until someone happened to notice. Headers are included
+# file, and libs/plasmazones-core/src/config/settingsvaluelabels.cpp was
+# unreachable until someone happened to notice. Headers are included
 # because PhosphorI18n::tr() calls live in them too.
 #
 # "Whole app tree" means src/, kcm/ and kwin-effect/. libs/ is NOT swept
@@ -45,8 +44,6 @@ find_package(Qt6LinguistTools QUIET)
 file(GLOB_RECURSE PLASMAZONES_I18N_SOURCES CONFIGURE_DEPENDS
     "${PROJECT_SOURCE_DIR}/plasmazones/src/*.cpp"
     "${PROJECT_SOURCE_DIR}/plasmazones/src/*.h"
-    "${PROJECT_SOURCE_DIR}/editor/src/*.cpp"
-    "${PROJECT_SOURCE_DIR}/editor/src/*.h"
     "${PROJECT_SOURCE_DIR}/libs/*.cpp"
     "${PROJECT_SOURCE_DIR}/libs/*.h"
     "${PROJECT_SOURCE_DIR}/kcm/*.cpp"
@@ -78,9 +75,11 @@ file(GLOB_RECURSE PHOSPHOR_ENGINE_RUNTIME_I18N_SOURCES CONFIGURE_DEPENDS
     "${phosphor-engine-libs_SOURCE_DIR}/libs/phosphor-engine-runtime/include/*.h"
     "${phosphor-engine-libs_SOURCE_DIR}/libs/phosphor-engine-runtime/qml/*.qml"
 )
-file(GLOB_RECURSE PLASMAZONES_I18N_QML CONFIGURE_DEPENDS
-    "${PROJECT_SOURCE_DIR}/editor/qml/*.qml"
-)
+# QML files that call i18n() in the shared plasmazones catalog. Currently none
+# exist after the layout editor moved to standalone Mullion. settings/ extracts
+# its own QML through settings/CMakeLists.txt. Keep the list explicit so future
+# QML files can be added here and empty lists skip stub extraction cleanly.
+set(PLASMAZONES_I18N_QML "")
 
 # QML that calls qsTr() goes to lupdate raw, because lupdate reads qsTr()
 # natively. qsTr keeps the enclosing component as the message context instead
@@ -172,15 +171,24 @@ file(GLOB _every_ts_file CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/plasmazones/da
 phosphor_ts_work_files(_runtime_ts_work ${_runtime_ts_files})
 if(Qt6LinguistTools_FOUND AND Python3_Interpreter_FOUND)
     # The stub list is only known after the script runs, so lupdate is pointed
-    # at the whole stub tree via the @list file the script writes.
+    # at the whole stub tree via the @list file the script writes. Skip the
+    # stub step and @list argument cleanly when PLASMAZONES_I18N_QML is empty.
+    set(_qml_stub_commands)
+    set(_qml_stub_lupdate_arg)
+    if(PLASMAZONES_I18N_QML)
+        set(_qml_stub_commands
+            COMMAND ${CMAKE_COMMAND} -E rm -rf ${_qml_stub_dir}
+            COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/qml-i18n-stubs.py
+                --source-root ${PROJECT_SOURCE_DIR}
+                --out-dir ${_qml_stub_dir}
+                --list ${_qml_stub_dir}/stubs.txt
+                ${PLASMAZONES_I18N_QML}
+        )
+        set(_qml_stub_lupdate_arg "@${_qml_stub_dir}/stubs.txt")
+    endif()
     add_custom_target(update-ts
         COMMENT "Updating .ts translation files from source (lupdate)"
-        COMMAND ${CMAKE_COMMAND} -E rm -rf ${_qml_stub_dir}
-        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/qml-i18n-stubs.py
-            --source-root ${PROJECT_SOURCE_DIR}
-            --out-dir ${_qml_stub_dir}
-            --list ${_qml_stub_dir}/stubs.txt
-            ${PLASMAZONES_I18N_QML}
+        ${_qml_stub_commands}
         COMMAND ${Python3_EXECUTABLE} ${PHOSPHOR_TS_UPDATE_TOOL} prepare --work-dir ${PHOSPHOR_TS_WORK_DIR}
             ${_all_ts_files} ${_runtime_ts_files}
         # -no-obsolete: drop `type="vanished"` / `type="obsolete"` entries for
@@ -203,10 +211,9 @@ if(Qt6LinguistTools_FOUND AND Python3_Interpreter_FOUND)
             -no-obsolete
             -I ${PROJECT_SOURCE_DIR}/plasmazones/src
             -I ${PROJECT_SOURCE_DIR}/libs/plasmazones-core/src
-            -I ${PROJECT_SOURCE_DIR}/editor/src
             ${PLASMAZONES_I18N_SOURCES}
             ${PLASMAZONES_I18N_QML_QSTR}
-            "@${_qml_stub_dir}/stubs.txt"
+            ${_qml_stub_lupdate_arg}
             -ts ${_all_ts_work}
         # The engine runtime's catalog, from its own sources only. Its include
         # directory is on the path so lupdate reads the
@@ -219,7 +226,6 @@ if(Qt6LinguistTools_FOUND AND Python3_Interpreter_FOUND)
             -I ${PROJECT_SOURCE_DIR}/plasmazones/src
             -I ${PROJECT_SOURCE_DIR}/libs/plasmazones-core/src
             -I ${PROJECT_SOURCE_DIR}/settings/src
-            -I ${PROJECT_SOURCE_DIR}/editor/src
             ${PHOSPHOR_ENGINE_RUNTIME_I18N_SOURCES}
             -ts ${_runtime_ts_work}
         COMMAND ${Python3_EXECUTABLE} ${PHOSPHOR_TS_UPDATE_TOOL} merge ${PHOSPHOR_TS_MERGE_ARGS}

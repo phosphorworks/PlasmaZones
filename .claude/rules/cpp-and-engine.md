@@ -31,7 +31,7 @@ paths:
 - `libs/plasmazones-core/src/core/` and `config/` hold only PlasmaZones-specific code (`supportreport`,
   `modifierutils`, `settingsvaluelabels`, config migration and `version.h`). The single-instance
   service and the translation loader are in phosphor-libs (`PhosphorIpc::SingleInstanceSocket`,
-  `PhosphorPaths::loadTranslations`). `common/appidentity.h` holds the app id of the editor.
+  `PhosphorPaths::loadTranslations`).
   `common/translationcatalogs.h` installs their catalogs: plasmazones, then phosphor-components.
 - The settings host (`settings/host/`, namespace `Facet`) holds the navigation, the `ModuleHost`, the deep links, the
   single-instance claim and the translations of the settings app. It links only phosphor-libs and Qt, and includes no

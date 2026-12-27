@@ -4,7 +4,7 @@
 # Kirigami color rules
 
 This page tells developers which Kirigami theme role to use when they paint QML in
-`settings/qml`, `editor/qml`, `libs/phosphor-placement-settings/qml` of
+`settings/qml`, `libs/phosphor-placement-settings/qml` of
 phosphor-engine-libs and `libs/phosphor-control` of phosphor-libs. The
 shell libraries (`phosphor-shell*`, `phosphor-popout`, `phosphor-theme`) have their own token system, and these
 rules do not apply to them. The rules apply to `phosphor-control`, because it paints the sidebar and footer of the
@@ -60,7 +60,6 @@ Copy these files:
 | --- | --- |
 | `EasingPreview.qml` / `SpringPreview.qml` | `View` colorSet |
 | `ShaderBrowserCard.qml`, `ParameterRow.qml` | `focusColor` |
-| `DimensionTooltip.qml` | `Tooltip` colorSet |
 | `UnsavedChangesFooter.qml` | `Window` pin with `inherit: false` |
 
 `ParameterRow.qml` is in phosphor-components, and `UnsavedChangesFooter.qml` is in `libs/phosphor-control` of

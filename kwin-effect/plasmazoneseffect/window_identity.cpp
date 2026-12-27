@@ -5,6 +5,7 @@
 #include "compositor/iplacementtransport.h"
 
 #include "window_query.h"
+#include "windowclasspredicates.h"
 
 #include <PhosphorAnimation/ProfilePaths.h>
 #include <PhosphorIdentity/WindowId.h>
@@ -512,12 +513,11 @@ bool PlasmaZonesEffect::isRuleShieldedSurface(KWin::EffectWindow* w)
 
 bool PlasmaZonesEffect::isOwnOverlayClass(const QString& windowClass)
 {
-    // Match the same substrings the shouldHandleWindow filter uses for its
+    // Match the same classes the shouldHandleWindow filter uses for its
     // "own overlay/editor window class" rejection. The settings app is
     // deliberately NOT here — it is a real user window the snap/tile pipeline
     // should treat normally.
-    return windowClass.contains(QLatin1String("plasmazonesd"), Qt::CaseInsensitive)
-        || windowClass.contains(QLatin1String("plasmazones-editor"), Qt::CaseInsensitive);
+    return WindowClassPredicates::isOwnOverlayClass(windowClass);
 }
 
 bool PlasmaZonesEffect::isOwnPassthroughOverlayClass(const QString& windowClass)
@@ -530,14 +530,14 @@ bool PlasmaZonesEffect::isOwnPassthroughOverlayClass(const QString& windowClass)
     // beneath, or FFM bails on every cursor move while any OSD/snap-preview/
     // layout-picker is shown (discussion #461 #3 / PR #517).
     //
-    // The editor (windowClass "plasmazones-editor") is deliberately NOT here:
-    // it is an interactive fullscreen xdg-shell toplevel the user works in, not
-    // a passthrough overlay. Looking through it stole the editor's focus to the
-    // tiled window beneath on every cursor move — that is what this predicate
-    // exists to prevent. It is still rejected from tiling by isOwnOverlayClass()
-    // (shouldHandleWindow), so FFM treats it as a genuine occluder and pauses,
-    // leaving focus on the editor.
-    return windowClass.contains(QLatin1String("plasmazonesd"), Qt::CaseInsensitive);
+    // Mullion (windowClass "mullion" / "org.phosphor_works.Mullion") is
+    // deliberately NOT here: it is an interactive fullscreen xdg-shell toplevel
+    // the user works in, not a passthrough overlay. Looking through it stole
+    // the editor's focus to the tiled window beneath on every cursor move —
+    // that is what this predicate exists to prevent. It is still rejected from
+    // tiling by isOwnOverlayClass() (shouldHandleWindow), so FFM treats it as a
+    // genuine occluder and pauses, leaving focus on the editor.
+    return WindowClassPredicates::isOwnPassthroughOverlayClass(windowClass);
 }
 
 bool PlasmaZonesEffect::isXdgDesktopPortalSurface(const QString& windowClass)
