@@ -172,7 +172,7 @@ public:
     static bool ensureJsonConfigWithRetries(std::chrono::milliseconds pause);
 
     /// What ensureJsonConfig does with a config.json that does not parse, and
-    /// with a rules.json that does not load.
+    /// with a rules.json or an assignments.json that does not load.
     enum class CorruptConfigHandling {
         /// Move it, or an empty one, to config.json.corrupt.bak and start from defaults (or the
         /// INI). The daemon's choice: it owns the config, and it needs a file
@@ -196,6 +196,9 @@ public:
     /// The messages about the settings files that ensureJsonConfig() moved away
     /// in this process, ready to show, and forget them. Call it from the thread
     /// of ensureJsonConfig().
+    ///
+    /// Call it before takeFailedConversion(), which forgets the result that a
+    /// message about a replaced config.json depends on.
     static QStringList takeFileMessages();
 
     /// Whether the last ensureJsonConfig() of this process could not convert

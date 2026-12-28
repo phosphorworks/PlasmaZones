@@ -206,6 +206,9 @@ std::atomic<bool> s_migrated{false};
 std::atomic<ConfigMigration::CorruptConfigHandling> s_corruptHandling{
     ConfigMigration::CorruptConfigHandling::Quarantine};
 QStringList s_fileMessages;
+/// The mistake in a config.json that was moved away while the INI is there. The message about it depends on whether the
+/// INI converts.
+std::optional<PhosphorFsLoader::SettingsFileMistake> s_configReplacedByIni;
 
 /// The message about a faulty file that stopped the conversion. The next try removes it.
 QString s_failedConversion;
@@ -253,6 +256,12 @@ QString uniqueQuarantinePath(const QString& preferred)
 QStringList ConfigMigration::takeFileMessages()
 {
     QStringList messages = std::exchange(s_fileMessages, {});
+    if (const auto mistake = std::exchange(s_configReplacedByIni, std::nullopt)) {
+        messages.append(PhosphorFsLoader::settingsFileMessage(ConfigDefaults::configFilePath(), *mistake,
+                                                              s_isConversionWaiting
+                                                                  ? PhosphorFsLoader::SettingsFallback::Defaults
+                                                                  : PhosphorFsLoader::SettingsFallback::Current));
+    }
     if (!s_failedConversion.isEmpty()) {
         messages.append(std::exchange(s_failedConversion, {}));
     }
@@ -383,7 +392,10 @@ QString legacyAssignmentsFilePath()
 /// layout slots would be lost without warning. The `.migrated` suffix also
 /// falsely implies the file was successfully migrated, masking the failure.
 ///
-/// On failure: rename the malformed file to `assignments.json.corrupt.bak`
+/// A file that cannot be opened also stops the conversion, and it stays where
+/// it is. So does a malformed one with CorruptConfigHandling::LeaveInPlace.
+///
+/// On failure otherwise: rename the malformed file to `assignments.json.corrupt.bak`
 /// (NOT `.migrated`), log the parse error at critical severity, and return
 /// false so the caller aborts. The user can inspect/repair the `.corrupt.bak`
 /// file, rename it back to `assignments.json`, and re-run.
@@ -397,14 +409,10 @@ bool prevalidateLegacyAssignmentsFile(const QString& assignmentsPath)
     }
     QFile af(assignmentsPath);
     if (!af.open(QIODevice::ReadOnly)) {
-        // We can't read it to decide either way — log and let the downstream
-        // finalize-step's open-failure handling take its course (it will see
-        // !haveAssignments and continue with the disable-only rule set). This
-        // is the same behavior as before the prevalidation existed; the
-        // critical case (parse error) is the one this guard exists for.
-        qWarning("ConfigMigration: could not open %s for prevalidation: %s", qPrintable(assignmentsPath),
+        // A conversion without it would lose the assignments, because it retires the file.
+        qWarning("ConfigMigration: cannot read %s: %s. The conversion waits.", qPrintable(assignmentsPath),
                  qPrintable(af.errorString()));
-        return true;
+        return false;
     }
     const QByteArray bytes = af.readAll();
     af.close();
@@ -418,6 +426,12 @@ bool prevalidateLegacyAssignmentsFile(const QString& assignmentsPath)
     const QJsonDocument doc = QJsonDocument::fromJson(bytes, &err);
     if (err.error == QJsonParseError::NoError && doc.isObject()) {
         return true;
+    }
+
+    if (leavesFaultyFiles()) {
+        // The program that moves it away also names it to the user.
+        qWarning("ConfigMigration: %s does not parse — leaving it in place", qPrintable(assignmentsPath));
+        return false;
     }
 
     // Corrupt: quarantine to .corrupt.bak (NOT .migrated — that name implies
@@ -441,6 +455,21 @@ bool prevalidateLegacyAssignmentsFile(const QString& assignmentsPath)
             qPrintable(assignmentsPath), qPrintable(err.errorString()), qPrintable(corruptBak));
     }
     return false;
+}
+
+QString setAsideBadAssignments()
+{
+    const QString path = legacyAssignmentsFilePath();
+    if (!QFile::exists(path) || PhosphorFsLoader::readSettingsFile(path)) {
+        return {};
+    }
+    const QString copy = uniqueQuarantinePath(path + QStringLiteral(".corrupt.bak"));
+    if (QFile::rename(path, copy)) {
+        qWarning("ConfigMigration: %s cannot be read — moved to %s, because other settings replace it",
+                 qPrintable(path), qPrintable(copy));
+        return copy;
+    }
+    return {};
 }
 
 /// Mirror of prevalidateLegacyAssignmentsFile for rules.json.
@@ -779,7 +808,13 @@ bool ConfigMigration::ensureJsonConfigImpl()
                 // stamp, so the user's next run can re-attempt the
                 // conversion against the (now-quarantined) corrupt
                 // input after they repair it. (B5 data-loss fix.)
-                if (!prevalidateLegacyAssignmentsFile(legacyAssignmentsFilePath())) {
+                // Rules that are converted already need nothing from it, and
+                // the finalizer retires it.
+                const QString rulesPath = ConfigDefaults::rulesFilePath();
+                const bool hasRules = rulesFileLoads(rulesPath)
+                    || (!QFile::exists(rulesPath)
+                        && rulesFileLoads(QFileInfo(rulesPath).absolutePath() + QStringLiteral("/windowrules.json")));
+                if (!hasRules && !prevalidateLegacyAssignmentsFile(legacyAssignmentsFilePath())) {
                     return false;
                 }
                 // The live config on this machine, which is the one
@@ -846,11 +881,11 @@ bool ConfigMigration::ensureJsonConfigImpl()
         }
         const QString iniPath = legacyConfigFilePath();
         const bool hasIni = QFile::exists(iniPath);
-        // The settings of the INI are no defaults.
-        s_fileMessages.append(PhosphorFsLoader::settingsFileMessage(
-            jsonPath, root.error(),
-            hasIni ? PhosphorFsLoader::SettingsFallback::Current : PhosphorFsLoader::SettingsFallback::Defaults));
-        if (!hasIni) {
+        if (hasIni) {
+            s_configReplacedByIni = root.error();
+        } else {
+            s_fileMessages.append(PhosphorFsLoader::settingsFileMessage(jsonPath, root.error(),
+                                                                        PhosphorFsLoader::SettingsFallback::Defaults));
             qWarning(
                 "ConfigMigration: corrupt JSON config moved to %s — no INI to re-migrate from, "
                 "using defaults",
@@ -958,6 +993,12 @@ bool ConfigMigration::conversionIsDue(const QJsonObject& config)
 
 bool ConfigMigration::migrateIniToJson(const QString& iniPath, const QString& jsonPath, ExternalImports imports)
 {
+    // The read below gives the same for an empty file and for one that it cannot open.
+    if (QFile ini(iniPath); !ini.open(QIODevice::ReadOnly)) {
+        qWarning("ConfigMigration: cannot read %s: %s. The conversion waits.", qPrintable(iniPath),
+                 qPrintable(ini.errorString()));
+        return false;
+    }
     const QMap<QString, QVariant> flatMap = PhosphorConfig::QSettingsBackend::readConfigFromDisk(iniPath);
     if (flatMap.isEmpty()) {
         qInfo("ConfigMigration: old config is empty — writing minimal JSON to complete migration");

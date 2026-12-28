@@ -347,6 +347,35 @@ private Q_SLOTS:
         QCOMPARE(cfg.value(QStringLiteral("_version")).toInt(), PlasmaZones::ConfigSchemaVersion);
     }
 
+    /// The settings app leaves a malformed assignments.json in place, so that the daemon moves it and names it.
+    void testTheSettingsAppLeavesMalformedAssignments()
+    {
+        IsolatedConfigGuard guard;
+        const auto restoreHandling = qScopeGuard([] {
+            ConfigMigration::setCorruptConfigHandling(ConfigMigration::CorruptConfigHandling::Quarantine);
+        });
+        (void)ConfigMigration::takeFileMessages();
+        writeJson(ConfigDefaults::configFilePath(), makeV3Config());
+        const QByteArray malformed = "{ \"Assignment:DP-2\": ";
+        QFile file(assignmentsPath());
+        QVERIFY(QDir().mkpath(QFileInfo(file).absolutePath()));
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write(malformed) == malformed.size());
+        file.close();
+
+        ConfigMigration::setCorruptConfigHandling(ConfigMigration::CorruptConfigHandling::LeaveInPlace);
+        QVERIFY(!ConfigMigration::ensureJsonConfig());
+        QVERIFY(QFile::exists(assignmentsPath()));
+        QVERIFY(ConfigMigration::takeFileMessages().isEmpty());
+
+        ConfigMigration::setCorruptConfigHandling(ConfigMigration::CorruptConfigHandling::Quarantine);
+        QVERIFY(!ConfigMigration::ensureJsonConfig());
+        QVERIFY(!QFile::exists(assignmentsPath()));
+        const QStringList messages = ConfigMigration::takeFileMessages();
+        QCOMPARE(messages.size(), 1);
+        QVERIFY2(messages.constFirst().startsWith(QStringLiteral("assignments.json")),
+                 qPrintable(messages.constFirst()));
+    }
+
     // ─── Data-loss regression (B5): malformed assignments.json aborts ─────
     //
     // A corrupt assignments.json (truncation, power-loss, hand-edit error)
