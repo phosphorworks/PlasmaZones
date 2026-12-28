@@ -85,6 +85,10 @@ constexpr QLatin1StringView kStashAutotileActivitiesField{"autotileActivities"};
 // and finalizeV4Conversion (reads + retires it).
 QString legacyAssignmentsFilePath();
 bool prevalidateLegacyAssignmentsFile(const QString& assignmentsPath);
+/// Move an assignments.json that cannot be read to assignments.json.corrupt.bak. For an import, which replaces the
+/// settings, and for old settings that bring their own assignments: they must neither fail on the file nor write over
+/// it. Returns the path of the copy, or an empty one when nothing moved.
+QString setAsideBadAssignments();
 bool prevalidateRulesFile(const QString& rulesPath);
 void retireLegacyAssignmentsFile(const QString& assignmentsPath);
 /// A name like @p preferred that no file has yet.

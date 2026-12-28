@@ -595,6 +595,7 @@ void ConfigMigration::migrateV1ToV2(QJsonObject& root)
         bool assignmentsCommitOk = true;
         if (!assignRoot.isEmpty()) {
             const QString assignPath = legacyAssignmentsFilePath();
+            (void)setAsideBadAssignments();
             if (!PhosphorConfig::JsonBackend::writeJsonAtomically(assignPath, assignRoot)) {
                 qWarning(
                     "ConfigMigration: failed to write assignments to %s — "
