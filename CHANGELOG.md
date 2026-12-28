@@ -128,6 +128,15 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A window on a hidden desktop keeps its zone there after a restart**, also when that desktop has another layout or mode
+  at that time. Before, the window got a float on the desktop in view, and lost the zone. The zone of a hidden desktop
+  also waits for its layout when a monitor comes back, and for its monitor when that goes away in the meantime.
+- **A window that floats on several scrolling desktops goes back to its own column on each one**. Before, the desktops
+  shared one remembered column.
+- **A script that ends the float of a window on the desktop in view keeps your float on another desktop**.
+- **A wrong value in `layout-settings.json` or `quicklayouts.json` keeps the value from before**, or the default when the
+  daemon starts. The entry stays in the file. Before, a hidden layout could come back, and a quick layout slot could
+  become empty.
 - **A window keeps its zone when KWin is slow at the start of the daemon** and you removed a desktop while PlasmaZones
   did not run. Before, the daemon could place the windows before it knew the desktops, and a window lost its zone or got
   it on another desktop. Now the daemon opens its sockets only when it knows them. When KWin does not tell them at all,
