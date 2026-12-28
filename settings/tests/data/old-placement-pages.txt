@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# The pages of settings/modules/placement.json before the settings app loaded
-# its pages from the control modules, one id on each line. test_settings_shell
-# checks that settingsAddress() maps each one to placement:<id>.
+# The pages of placement-module.json before the settings app loaded its pages
+# from control modules, one id on each line. test_plasmazones_module_prepare
+# checks that ModuleHost::resolvePageAlias() maps each one to placement:<id>.
 overview
 profiles
 general

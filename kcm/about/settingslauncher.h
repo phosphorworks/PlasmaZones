@@ -12,7 +12,7 @@
 namespace PlasmaZones {
 
 /**
- * @brief Resolves and launches Facet (or legacy plasmazones-settings) from the KCM.
+ * @brief Resolves and launches Facet from the KCM.
  *
  * Kept free of KCMUtils and plasmazones_core so unit tests run in both
  * KDE Frameworks and portable builds.
@@ -35,16 +35,12 @@ public:
     /// is empty, or `{"--page", page}` when non-empty.
     [[nodiscard]] static QStringList facetArguments(const QString& page);
 
-    /// Command-line arguments for legacy `plasmazones-settings`: `{}` when @p page
-    /// is empty, or `{"--page", page}` when non-empty.
-    [[nodiscard]] static QStringList legacyArguments(const QString& page);
-
     /// Builds the child environment, inserting `XDG_ACTIVATION_TOKEN` when
     /// @p activationToken is non-empty and preserving any inherited token otherwise.
     [[nodiscard]] static QProcessEnvironment buildEnvironment(const QString& activationToken = {});
 
-    /// Tries `facet` first and falls back to `plasmazones-settings` when `facet`
-    /// is missing or fails to start. Returns true when either binary starts.
+    /// Launches `facet` with `--module placement` (or `--page <page>`).
+    /// Returns true when `facet` starts.
     [[nodiscard]] bool launch(const QString& page = {}, const QString& activationToken = {});
 
 private:

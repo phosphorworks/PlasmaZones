@@ -147,5 +147,5 @@ To support the development, use [Ko-fi](https://ko-fi.com/fuddlesworth) or
 
 ## License
 
-PlasmaZones is GPL-3.0-or-later. Its configuration files and the AppStream metadata are CC0-1.0. The license texts
+PlasmaZones is GPL-3.0-or-later. Its configuration files are CC0-1.0. The license texts
 are in [LICENSES/](LICENSES/), and [REUSE.toml](REUSE.toml) licenses the files that cannot hold a header.

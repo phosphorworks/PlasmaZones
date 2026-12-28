@@ -4,7 +4,7 @@
 # Kirigami color rules
 
 This page tells developers which Kirigami theme role to use when they paint QML in
-`settings/qml`, `libs/phosphor-placement-settings/qml` of
+`settings/modules/plasmazones/qml`, `libs/phosphor-placement-settings/qml` of
 phosphor-engine-libs and `libs/phosphor-control` of phosphor-libs. The
 shell libraries (`phosphor-shell*`, `phosphor-popout`, `phosphor-theme`) have their own token system, and these
 rules do not apply to them. The rules apply to `phosphor-control`, because it paints the sidebar and footer of the
@@ -98,5 +98,5 @@ over a wallpaper, where a separator color of the scheme can disappear.
 
 ## Troubleshooting
 
-To debug the settings app beside a running instance, set a private socket path:
-`PLASMAZONES_SETTINGS_SOCKET=/tmp/pz-settings-debug.sock QT_QPA_PLATFORM=offscreen ./build/bin/plasmazones-settings`.
+To debug Facet beside a running instance, set a private socket path:
+`FACET_SOCKET=/tmp/facet-debug.sock QT_QPA_PLATFORM=offscreen facet --module placement`.

@@ -227,7 +227,7 @@ stdenv.mkDerivation (finalAttrs: {
     qt6.qtdeclarative     # Qml, Quick, QuickControls2 — QML engine + runtime
     qt6.qtshadertools     # ShaderTools + ShaderToolsPrivate (QShaderBaker)
                           # Required for GPU shader compilation in the daemon
-    qt6.qtsvg             # Svg module — used by the settings app
+    qt6.qtsvg             # Svg module — used by the daemon and control module
     qt6.qtwayland         # WaylandClient + WaylandClientPrivate
                           # Direct Wayland protocol access (layer-shell overlays)
 
@@ -245,15 +245,14 @@ stdenv.mkDerivation (finalAttrs: {
 
     # ── Kirigami (build-time AND runtime, both builds) ────────────────────────
     # Unconditional on purpose. settings/CMakeLists.txt opens with
-    # find_package(KF6Kirigami REQUIRED) and links KF6::Kirigami, and
-    # plasmazones/src/CMakeLists.txt adds the settings subdirectory unconditionally — it is
-    # not behind PLASMAZONES_USE_KDE_FRAMEWORKS. So this is a hard configure-time dependency
-    # of EVERY build, portable one included; gating it on withKdeFrameworks made
-    # `.override { withKdeFrameworks = false; }` fail at CMake configure.
-    # It is also a runtime QML dependency: this attribute is the wrapper
-    # derivation, so wrapQtAppsHook puts it on QML_IMPORT_PATH and it brings
-    # qqc2-desktop-style, Kirigami's own runtime style dependency. kcmutils
-    # propagates only qtdeclarative, so it does not arrive transitively.
+    # find_package(KF6Kirigami REQUIRED) for the plasmazones control module QML,
+    # and the root CMakeLists.txt adds the settings subdirectory unconditionally
+    # (not behind PLASMAZONES_USE_KDE_FRAMEWORKS). So this is a hard
+    # configure-time dependency of EVERY build, portable one included; gating it
+    # on withKdeFrameworks made `.override { withKdeFrameworks = false; }` fail
+    # at CMake configure. It is also a runtime QML dependency for the KCM and
+    # control module. kcmutils propagates only qtdeclarative, so it does not
+    # arrive transitively.
     kdePackages.kirigami
   ]
   ++ lib.optionals withKdeFrameworks [
@@ -363,6 +362,12 @@ stdenv.mkDerivation (finalAttrs: {
   # the new .desktop service file. This is a runtime step, not a build step.
   # Both modules do it: the NixOS module via system.userActivationScripts, the
   # Home Manager module via a home.activation entry.
+  postInstall = ''
+    # placement.so belongs to the standalone Facet package (phosphor-placement-settings).
+    # Remove the subproject copy built from phosphor-engine-libs so PlasmaZones does
+    # not conflict with Facet while keeping plasmazones.so and facet-abi.txt.
+    rm -f "$out/${qt6.qtbase.qtPluginPrefix}/phosphor-works/control/placement.so"
+  '';
 
   # ── Metadata ──────────────────────────────────────────────────────────────
   meta = with lib; {
@@ -382,19 +387,19 @@ stdenv.mkDerivation (finalAttrs: {
       scrolling templates.
 
       The daemon (plasmazonesd) runs as a systemd user service and communicates
-      over a local placement IPC socket. The settings app (plasmazones-settings)
-      and command-line tool (plasmazonesctl) are standalone Qt applications.
+      over a local placement IPC socket. The command-line tool (plasmazonesctl)
+      is a standalone Qt application. The standalone Facet app hosts the
+      PlasmaZones settings module.
     '';
     homepage = "https://github.com/phosphorworks/PlasmaZones";
-    # GPL-3.0-or-later for the app, daemon, settings and KCM;
+    # GPL-3.0-or-later for the app, daemon, control module and KCM;
     # LGPL-2.1-or-later for the bundled Phosphor component libraries.
     # MIT and BSL-1.0 for the bundled Luau runtime and jsoncons headers, which
     # are compiled into the shipped objects, BSD-3-Clause for the vibrancy block in
-    # the installed surface packs' shared/surface_color.glsl, CC0-1.0 for the
-    # AppStream metainfo file the package installs, and OFL-1.1 for the
-    # fonts Manrope and JetBrains Mono, which Phosphor.Design compiles in. Same
-    # set the RPM spec's License tag names, and for the same reason it records
-    # there.
+    # the installed surface packs' shared/surface_color.glsl, CC0-1.0 for
+    # configuration files, and OFL-1.1 for the fonts Manrope and JetBrains Mono,
+    # which Phosphor.Design compiles in. Same set the RPM spec's License tag
+    # names, and for the same reason it records there.
     license = with licenses; [ gpl3Plus lgpl21Plus mit boost bsd3 cc0 hpndSellVariant ofl ];
     maintainers = [ ];   # Add your nixpkgs handle here when submitting upstream
     platforms = [ "x86_64-linux" "aarch64-linux" ];

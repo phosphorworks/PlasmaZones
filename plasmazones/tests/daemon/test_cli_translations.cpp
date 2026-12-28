@@ -1,15 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// CLI translation loading regression tests for plasmazonesd and
-// plasmazones-settings:
+// CLI translation loading regression tests for plasmazonesd:
 //   - --help and --version produce no phosphorpaths.translations noise on
 //     stderr in English or German locales (and plasmazonesd produces no stderr
 //     at all).
 //   - Enabling phosphorpaths.translations.debug=true surfaces the trace on
 //     stderr (positive control confirming stderr logging is not suppressed).
-//   - Running with LANGUAGE=de loads the built catalogs and translates each
-//     program's help text.
+//   - Running with LANGUAGE=de loads the built catalog and translates help text.
 
 #include <QLatin1String>
 #include <QProcess>
@@ -103,34 +101,6 @@ private Q_SLOTS:
         QCOMPARE(debugHelp.exitCode, 0);
         QVERIFY2(debugHelp.stderrText.contains(QLatin1String("phosphorpaths.translations")),
                  qPrintable(debugHelp.stderrText));
-    }
-
-    void settingsHelpAndVersionHaveNoTranslationNoiseAndTranslate()
-    {
-        const QString bin = QStringLiteral(PLASMAZONES_SETTINGS_BIN);
-
-        const CliResult enHelp = runCli(bin, {QStringLiteral("--help")}, QStringLiteral("en_US"));
-        QCOMPARE(enHelp.exitStatus, QProcess::NormalExit);
-        QCOMPARE(enHelp.exitCode, 0);
-        QVERIFY2(!enHelp.stderrText.contains(QLatin1String("phosphorpaths.translations")),
-                 qPrintable(enHelp.stderrText));
-        QVERIFY2(enHelp.stdoutText.contains(QLatin1String("PlasmaZones Settings")), qPrintable(enHelp.stdoutText));
-
-        const CliResult enVersion = runCli(bin, {QStringLiteral("--version")}, QStringLiteral("en_US"));
-        QCOMPARE(enVersion.exitStatus, QProcess::NormalExit);
-        QCOMPARE(enVersion.exitCode, 0);
-        QVERIFY2(!enVersion.stderrText.contains(QLatin1String("phosphorpaths.translations")),
-                 qPrintable(enVersion.stderrText));
-        QVERIFY2(enVersion.stdoutText.contains(QLatin1String("plasmazones-settings")),
-                 qPrintable(enVersion.stdoutText));
-
-        const CliResult deHelp = runCli(bin, {QStringLiteral("--help")}, QStringLiteral("de"));
-        QCOMPARE(deHelp.exitStatus, QProcess::NormalExit);
-        QCOMPARE(deHelp.exitCode, 0);
-        QVERIFY2(!deHelp.stderrText.contains(QLatin1String("phosphorpaths.translations")),
-                 qPrintable(deHelp.stderrText));
-        QVERIFY2(deHelp.stdoutText.contains(QStringLiteral("PlasmaZones-Einstellungen")),
-                 qPrintable(deHelp.stdoutText));
     }
 };
 

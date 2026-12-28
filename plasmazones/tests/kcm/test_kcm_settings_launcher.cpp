@@ -44,21 +44,17 @@ class TestKcmSettingsLauncher : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
-    void prefersFacetWithPlacementModuleWhenPageEmpty()
+    void launchesFacetWithPlacementModuleWhenPageEmpty()
     {
         QString launchedProgram;
         QStringList launchedArgs;
+        QStringList resolvedNames;
         int launchCount = 0;
 
         KcmSettingsLauncher launcher(
-            [](const QString& name) {
-                if (name == QLatin1String("facet")) {
-                    return QStringLiteral("/usr/bin/facet");
-                }
-                if (name == QLatin1String("plasmazones-settings")) {
-                    return QStringLiteral("/usr/bin/plasmazones-settings");
-                }
-                return QString();
+            [&](const QString& name) {
+                resolvedNames << name;
+                return name == QLatin1String("facet") ? QStringLiteral("/usr/bin/facet") : QString();
             },
             [&](const QString& program, const QStringList& args, const QProcessEnvironment&) {
                 ++launchCount;
@@ -69,11 +65,12 @@ private Q_SLOTS:
 
         QVERIFY(launcher.launch());
         QCOMPARE(launchCount, 1);
+        QCOMPARE(resolvedNames, (QStringList{QStringLiteral("facet")}));
         QCOMPARE(launchedProgram, QStringLiteral("/usr/bin/facet"));
         QCOMPARE(launchedArgs, (QStringList{QStringLiteral("--module"), QStringLiteral("placement")}));
     }
 
-    void prefersFacetWithPageArgumentWhenPageSet()
+    void launchesFacetWithPageArgumentWhenPageSet()
     {
         QString launchedProgram;
         QStringList launchedArgs;
@@ -93,63 +90,25 @@ private Q_SLOTS:
         QCOMPARE(launchedArgs, (QStringList{QStringLiteral("--page"), QStringLiteral("snapping")}));
     }
 
-    void fallsBackToLegacySettingsWhenFacetMissing()
-    {
-        QString launchedProgram;
-        QStringList launchedArgs;
-
-        KcmSettingsLauncher launcher(
-            [](const QString& name) {
-                return name == QLatin1String("plasmazones-settings") ? QStringLiteral("/usr/bin/plasmazones-settings")
-                                                                     : QString();
-            },
-            [&](const QString& program, const QStringList& args, const QProcessEnvironment&) {
-                launchedProgram = program;
-                launchedArgs = args;
-                return true;
-            });
-
-        QVERIFY(launcher.launch());
-        QCOMPARE(launchedProgram, QStringLiteral("/usr/bin/plasmazones-settings"));
-        QVERIFY(launchedArgs.isEmpty());
-
-        QVERIFY(launcher.launch(QStringLiteral("tiling")));
-        QCOMPARE(launchedProgram, QStringLiteral("/usr/bin/plasmazones-settings"));
-        QCOMPARE(launchedArgs, (QStringList{QStringLiteral("--page"), QStringLiteral("tiling")}));
-    }
-
-    void fallsBackToLegacySettingsWhenFacetFailsToStart()
+    void returnsFalseWhenFacetFailsToStart()
     {
         QStringList attemptedPrograms;
-        QStringList legacyArgs;
 
         KcmSettingsLauncher launcher(
             [](const QString& name) {
-                if (name == QLatin1String("facet")) {
-                    return QStringLiteral("/usr/bin/facet");
-                }
-                if (name == QLatin1String("plasmazones-settings")) {
-                    return QStringLiteral("/usr/bin/plasmazones-settings");
-                }
-                return QString();
+                return name == QLatin1String("facet") ? QStringLiteral("/usr/bin/facet") : QString();
             },
-            [&](const QString& program, const QStringList& args, const QProcessEnvironment&) {
+            [&](const QString& program, const QStringList&, const QProcessEnvironment&) {
                 attemptedPrograms << program;
-                if (program == QLatin1String("/usr/bin/facet")) {
-                    return false;
-                }
-                legacyArgs = args;
-                return true;
+                return false;
             });
 
         QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("Cannot start settings application")));
-        QVERIFY(launcher.launch(QStringLiteral("shortcuts")));
-        QCOMPARE(attemptedPrograms,
-                 (QStringList{QStringLiteral("/usr/bin/facet"), QStringLiteral("/usr/bin/plasmazones-settings")}));
-        QCOMPARE(legacyArgs, (QStringList{QStringLiteral("--page"), QStringLiteral("shortcuts")}));
+        QVERIFY(!launcher.launch(QStringLiteral("shortcuts")));
+        QCOMPARE(attemptedPrograms, (QStringList{QStringLiteral("/usr/bin/facet")}));
     }
 
-    void returnsFalseWhenNeitherBinaryExistsAndResolvesDynamically()
+    void returnsFalseWhenFacetMissingAndResolvesDynamically()
     {
         QTemporaryDir pathDir;
         QTemporaryDir appDir;
@@ -166,6 +125,9 @@ private Q_SLOTS:
             }
         });
         qputenv("PATH", QFile::encodeName(pathDir.path()));
+
+        // A retired plasmazones-settings binary on PATH must not be launched.
+        QVERIFY(!createFakeExecutable(pathDir, QStringLiteral("plasmazones-settings"), true).isEmpty());
 
         QString launchedProgram;
         KcmSettingsLauncher launcher(

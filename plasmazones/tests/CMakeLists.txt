@@ -10,26 +10,20 @@ include(${PLASMAZONES_TEST_SUPPORT_DIR}/cmake/PlasmaZonesTestSupport.cmake)
 plasmazones_test_directory()
 
 # Include paths: this directory, for the helpers/ that only these tests use,
-# the daemon's plasmazones/src, and the sources of the settings app (with its
-# host tier and its build tree), which some contract tests compile or read.
-# Their relative paths do not collide. A target names only the extra roots that
+# and the daemon's plasmazones/src. A target names only the extra roots that
 # it needs (the effect tree, a library's tests directory).
 include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${PROJECT_SOURCE_DIR}/plasmazones/src
-    ${PROJECT_SOURCE_DIR}/settings/src
-    ${PROJECT_SOURCE_DIR}/settings/host/src
-    ${PROJECT_BINARY_DIR}/settings
 )
 
 # Sources several test executables compile, built ONCE as OBJECT libraries.
 #
-# Most of these live in an executable (plasmazones-settings, plasmazonesd) or a
-# test helper directory, so a test cannot link a library for them and used to
-# list the .cpp itself, which compiled it again in every test that did. Linking
-# an OBJECT library puts the same object files into the test, so what the test
-# runs is unchanged, but each is compiled once per build instead of once per
-# test.
+# Most of these live in an executable (plasmazonesd) or a test helper directory,
+# so a test cannot link a library for them and used to list the .cpp itself,
+# which compiled it again in every test that did. Linking an OBJECT library
+# puts the same object files into the test, so what the test runs is unchanged,
+# but each is compiled once per build instead of once per test.
 #
 # Two rules that differ from an ordinary library:
 #   * The objects go only into a target that names the OBJECT library in its
@@ -1036,19 +1030,16 @@ if(TARGET phosphor_engine_runtime_translations)
     add_dependencies(test_runtime_translations phosphor_engine_runtime_translations)
 endif()
 
-# Every program's --help/--version must stay free of phosphorpaths.translations
+# plasmazonesd --help/--version must stay free of phosphorpaths.translations
 # stderr noise and translate when LANGUAGE=de is set.
-if(TARGET plasmazones_translations AND TARGET plasmazones_settings_translations)
+if(TARGET plasmazones_translations)
     add_executable(test_cli_translations daemon/test_cli_translations.cpp)
     target_link_libraries(test_cli_translations PRIVATE Qt6::Test Qt6::Core)
     target_compile_definitions(test_cli_translations PRIVATE
-        PLASMAZONESD_BIN="$<TARGET_FILE:plasmazonesd>"
-        PLASMAZONES_SETTINGS_BIN="$<TARGET_FILE:plasmazones-settings>")
+        PLASMAZONESD_BIN="$<TARGET_FILE:plasmazonesd>")
     add_dependencies(test_cli_translations
         plasmazonesd
-        plasmazones-settings
-        plasmazones_translations
-        plasmazones_settings_translations)
+        plasmazones_translations)
     add_test(NAME test_cli_translations COMMAND test_cli_translations)
 endif()
 
@@ -2482,16 +2473,16 @@ if(PLASMAZONES_USE_KDE_FRAMEWORKS)
 endif()
 
 # PlasmaZonesApps::openEditor launches mullion with EditorCommandLine flags,
-# and openSettings launches facet (falling back to plasmazones-settings) with
-# dynamic PATH/applicationDir resolution and XDG_ACTIVATION_TOKEN propagation.
+# and openSettings launches facet with dynamic PATH/applicationDir resolution
+# and XDG_ACTIVATION_TOKEN propagation.
 add_executable(test_plasmazones_apps daemon/test_plasmazones_apps.cpp
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/plasmazonesapps.cpp)
 target_include_directories(test_plasmazones_apps PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
 target_link_libraries(test_plasmazones_apps PRIVATE Qt6::Test Qt6::Core plasmazones_core)
 add_test(NAME test_plasmazones_apps COMMAND test_plasmazones_apps)
 
-# KCM About settings launcher: facet preference, legacy plasmazones-settings
-# fallback, --module/--page arguments, and XDG_ACTIVATION_TOKEN propagation.
+# KCM About settings launcher: facet launch, --module/--page arguments,
+# dynamic binary resolution, and XDG_ACTIVATION_TOKEN propagation.
 add_executable(test_kcm_settings_launcher kcm/test_kcm_settings_launcher.cpp
     ${PROJECT_SOURCE_DIR}/kcm/about/settingslauncher.cpp)
 target_include_directories(test_kcm_settings_launcher PRIVATE ${PROJECT_SOURCE_DIR}/kcm/about)

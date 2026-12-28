@@ -343,9 +343,10 @@ set(PLASMAZONES_PHOSPHOR_PACKAGES
 # plugin directory of that installation, where the wrapper of the Nix package
 # points Qt.
 macro(plasmazones_add_phosphor_libs)
-    # The settings app loads the SHARED forms of these modules
-    # (settings/CMakeLists.txt). A plain variable, not a cache entry, so that
-    # an OFF that an older build cached cannot turn them off.
+    # Build the SHARED forms of these modules for the control module QML
+    # compiler and build-tree module tests (settings/CMakeLists.txt). A plain
+    # variable, not a cache entry, so that an OFF that an older build cached
+    # cannot turn them off.
     set(PHOSPHOR_ANIMATION_QML_INSTALL ON)
     set(PHOSPHOR_CONTROL_QML_INSTALL ON)
     set(PHOSPHOR_SURFACE_QUICK_QML_INSTALL ON)
@@ -393,18 +394,9 @@ macro(plasmazones_add_phosphor_engine_libs)
         message(FATAL_ERROR "plasmazones_add_phosphor_engine_libs() needs phosphor-libs added first "
                             "(plasmazones_add_phosphor_libs)")
     endif()
-    # The SHARED org.phosphor.zonerendering, for the settings app (see
+    # The SHARED org.phosphor.zonerendering, for build-tree module tests (see
     # plasmazones_add_phosphor_libs).
     set(PHOSPHOR_ZONE_RENDERING_QML_INSTALL ON)
-    # The catalogs that translate the names and the search entries of the
-    # metadata of the placement settings module, which PlasmaZones keeps
-    # (control-module-placement_<lang>.ts). The English catalog is the source
-    # template. They ship their unfinished translations, as every catalog of
-    # PlasmaZones does.
-    file(GLOB PHOSPHOR_PLACEMENT_SETTINGS_MODULE_TS_FILES CONFIGURE_DEPENDS
-         "${PROJECT_SOURCE_DIR}/plasmazones/data/translations/control-module-placement_*.ts")
-    list(FILTER PHOSPHOR_PLACEMENT_SETTINGS_MODULE_TS_FILES EXCLUDE REGEX "_en\\.ts$")
-    set(PHOSPHOR_PLACEMENT_SETTINGS_MODULE_TS_UNFINISHED ON)
     if(PHOSPHOR_DEPS_ARCHIVES)
         plasmazones_fetch_dependency(phosphor-engine-libs)
         set(phosphor-engine-libs_BINARY_DIR "${CMAKE_BINARY_DIR}/_deps/phosphor-engine-libs-build")
@@ -431,16 +423,15 @@ endmacro()
 # Adds the phosphor-components tree as a subproject, after phosphor-libs, which
 # it then builds on rather than fetching its own: its pin is not used here. A
 # macro, like plasmazones_add_phosphor_libs. The daemon links the static
-# module. The settings app loads the shared one (PHOSPHOR_COMPONENTS_QML_INSTALL),
-# which installs in PlasmaZones' own import directory. Its catalogs are
-# installed too.
+# module. The control module QML compiler and build-tree module tests use the
+# shared form (PHOSPHOR_COMPONENTS_QML_INSTALL). Its catalogs are installed too.
 macro(plasmazones_add_phosphor_components)
     if(NOT TARGET PhosphorAnimation::PhosphorAnimation)
         message(FATAL_ERROR "plasmazones_add_phosphor_components() needs phosphor-libs added first "
                             "(plasmazones_add_phosphor_libs)")
     endif()
-    # The SHARED Phosphor.Components, for the settings app (see
-    # plasmazones_add_phosphor_libs).
+    # The SHARED Phosphor.Components, for the control module and build-tree
+    # module tests (see plasmazones_add_phosphor_libs).
     set(PHOSPHOR_COMPONENTS_QML_INSTALL ON)
     if(PHOSPHOR_DEPS_ARCHIVES)
         plasmazones_fetch_dependency(phosphor-components)

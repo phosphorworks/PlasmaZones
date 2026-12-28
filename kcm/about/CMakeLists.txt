@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Minimal KCM: version info, update checks, settings launcher.
-# All settings live in the standalone Facet app, with plasmazones-settings as fallback.
+# All settings live in the standalone Facet app.
 
 set(kcm_about_SRCS
     kcmabout.cpp

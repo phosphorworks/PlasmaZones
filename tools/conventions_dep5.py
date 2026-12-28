@@ -311,6 +311,12 @@ def _git_ls_files(repo) -> list[str]:
 # and in a build-deb checkout that fetched them. git ignores the directory.
 DEP5_BUILD_TIME_PREFIXES = ("debian/", "packaging/deps/")
 
+# `packaging/plasmazones/debian/copyright` serves both `main` (4.0+) and the
+# `v3.6` / `v3.7` release branches. Those release branches still carry
+# `settings/data/org.phosphor_works.Facet.metainfo.xml` under `CC0-1.0`, while
+# 4.0 moved it to the `Facet` repository.
+DEP5_RELEASE_BRANCH_PATTERNS = ("*/data/org.phosphor_works.*.metainfo.xml",)
+
 
 def _dead_stanza_problems(stanzas: list[dict], dep5, repo, *,
                           list_paths=_git_ls_files) -> list[tuple[str, int, str]]:
@@ -336,7 +342,7 @@ def _dead_stanza_problems(stanzas: list[dict], dep5, repo, *,
     out = []
     for s in stanzas:
         for pat in s["files"]:
-            if pat == "*" or pat.startswith(DEP5_BUILD_TIME_PREFIXES):
+            if pat == "*" or pat.startswith(DEP5_BUILD_TIME_PREFIXES) or pat in DEP5_RELEASE_BRANCH_PATTERNS:
                 continue
             if not any(fnmatch.fnmatchcase(p, pat) for p in known):
                 out.append(

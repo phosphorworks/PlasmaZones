@@ -33,8 +33,10 @@ target_include_directories(plasmazones_placement_host PUBLIC ${CMAKE_CURRENT_SOU
 target_link_libraries(plasmazones_placement_host
     PUBLIC
         plasmazones_core
+        PhosphorConfig::PhosphorConfig
     PRIVATE
         plasmazones_mesh_sim
+        PhosphorIpc::PhosphorIpcCore
         PhosphorRules::PhosphorRules
         PhosphorZones::PhosphorZones
         Qt6::Core

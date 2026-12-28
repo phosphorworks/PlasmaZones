@@ -40,8 +40,7 @@ kcmutils
 kglobalaccel
 kcolorscheme
 kirigami
-# The Qt Quick Controls style the settings app runs (org.kde.desktop). The
-# page check of the settings app needs it (test_settings_page_check).
+# The Qt Quick Controls style for Kirigami QML tests.
 qqc2-desktop-style
 plasma-activities
 

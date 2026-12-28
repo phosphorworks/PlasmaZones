@@ -68,10 +68,9 @@ private Q_SLOTS:
         QCOMPARE(launchedArgs, (QStringList{QStringLiteral("--page"), QStringLiteral("snapping")}));
     }
 
-    void fallsBackToLegacySettingsWithoutError()
+    void setsLaunchErrorWhenFacetMissingEvenIfLegacyBinaryExists()
     {
         QString launchedProgram;
-        QStringList launchedArgs;
 
         KcmSettingsLauncher launcher(
             [](const QString& name) {
@@ -80,20 +79,20 @@ private Q_SLOTS:
                 }
                 return QString();
             },
-            [&](const QString& program, const QStringList& args, const QProcessEnvironment&) {
+            [&](const QString& program, const QStringList&, const QProcessEnvironment&) {
                 launchedProgram = program;
-                launchedArgs = args;
                 return true;
             });
 
         KCMAbout kcm(nullptr, KPluginMetaData{}, std::move(launcher));
         QSignalSpy errorSpy(&kcm, &KCMAbout::launchErrorChanged);
 
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("Install the facet package")));
         kcm.openSettings();
-        QCOMPARE(errorSpy.count(), 0);
-        QVERIFY(kcm.launchError().isEmpty());
-        QCOMPARE(launchedProgram, QStringLiteral("/usr/bin/plasmazones-settings"));
-        QVERIFY(launchedArgs.isEmpty());
+        QCOMPARE(errorSpy.count(), 1);
+        QVERIFY(!kcm.launchError().isEmpty());
+        QVERIFY(kcm.launchError().contains(QStringLiteral("facet")));
+        QVERIFY(launchedProgram.isEmpty());
     }
 
     void launchesQueuedWithResolvedActivationToken()

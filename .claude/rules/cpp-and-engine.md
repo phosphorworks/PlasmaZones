@@ -33,11 +33,7 @@ paths:
   service and the translation loader are in phosphor-libs (`PhosphorIpc::SingleInstanceSocket`,
   `PhosphorPaths::loadTranslations`).
   `common/translationcatalogs.h` installs their catalogs: plasmazones, then phosphor-components.
-- The settings host (`settings/host/`, namespace `Facet`) holds the navigation, the `ModuleHost`, the deep links, the
-  single-instance claim and the translations of the settings app. It links only phosphor-libs and Qt, and includes no
-  header of the app. Its firewall (`settings/host/cmake/SettingsHostFirewall.cmake`) fails the configure otherwise.
-  The app gives it what is its own at run time (the navigator, the catalogs, the version).
-- Include headers relative to each program's `src/` root (`"app/x.h"` in settings, `"host/x.h"` in daemon) and
+- Include headers relative to each program's `src/` root (`"host/x.h"` in daemon) and
   `"core/..."`, `"common/..."`, `"config/..."` for `plasmazones_core`.
 - Forward-declare in headers. Order includes: own header, project, KDE, Qt.
 - Put `PLASMAZONES_EXPORT` on public classes in `libs/plasmazones-core`. Libraries use `PHOSPHOR<LIB>_EXPORT`.

@@ -26,10 +26,10 @@ phosphor-engine-libs (see Other repositories).
 | App ID | Program |
 | --- | --- |
 | `org.phosphor_works.PlasmaZones` | `plasmazonesd`, the daemon |
-| `org.phosphor_works.Facet` | `plasmazones-settings`, the settings app |
 
 The daemon launches the standalone `mullion` app (`org.phosphor_works.Mullion`) to edit snapping layouts and scrolling
-templates.
+templates. The daemon and KCM launch the standalone `facet` app (`org.phosphor_works.Facet`) for settings, and
+PlasmaZones ships its `plasmazones` control module plugin for Facet.
 
 `plasmazonesd` exposes placement control, queries and events over local Unix sockets (`PhosphorPlacementIpc` and
 `plasmazonesctl`). User docs are at [phosphor-works.org/plasmazones](https://phosphor-works.org/plasmazones/), and
@@ -60,7 +60,7 @@ name. Code shared across programs lives in `libs/`.
 | --- | --- | --- |
 | `plasmazones/` | `plasmazonesd` | `src/` (hosts `PhosphorPlacementIpc::PlacementIpcHost` from `phosphor-engine-libs`), `data/` (systemd unit, desktop entries, `translations/`, What's New list), `tests/` |
 | `ctl/` | `plasmazonesctl` | Command-line client for placement IPC sockets (`PhosphorIpcCli`) |
-| `settings/` | `plasmazones-settings` | `host/` (the host tier behind its firewall), `src/` (the window shell), `qml/`, `modules/plasmazones/` (the `plasmazones` control module and its `PlacementSettingsHost` bridge), `data/`, `tests/` (self-contained for Facet) |
+| `settings/` | `plasmazones` control module | `modules/plasmazones/` (the `plasmazones` control module plugin and its `PlacementSettingsHost` bridge), `tests/` |
 | `kwin-effect/` | `kwin_effect_plasmazones` | KWin effect: overlays, decorations, tab indicators and transitions |
 | `kcm/` | `kcm_plasmazones_about` | System Settings module (`about/ui/` QML and `data/`) |
 | `libs/plasmazones-core/` | `plasmazones_core` | `src/` (`core/`, `common/`, `config/`) shared across all programs and tools, `tests/` |
@@ -83,7 +83,7 @@ python3 tools/check-conventions.py                                              
 ```
 
 - Run builds and test runs through `../workspace/tools/run-slot` for the slot lock and 15 GB memory cap.
-- Follow `phosphor-works:build`, then `plasmazones:build`, for job counts, warning checks, glslang and appstream test
+- Follow `phosphor-works:build`, then `plasmazones:build`, for job counts, warning checks, glslang test
   gates, and the non-unity build check.
 - [docs/BUILD.md](docs/BUILD.md) documents offline CPM archives, staging installs (`DESTDIR=/tmp/stage`), formatters
   and translation extraction (`cmake --build build --target update-ts`).
@@ -95,7 +95,7 @@ python3 tools/check-conventions.py                                              
 ## Rules
 
 - **Licenses.** Programs, `libs/` and `tools/` are `GPL-3.0-or-later` (`libs/` are internal to the app).
-  `cmake/PlasmaZonesDependencies.cmake` is `LGPL-2.1-or-later`. Config files and AppStream metadata are `CC0-1.0`.
+  `cmake/PlasmaZonesDependencies.cmake` is `LGPL-2.1-or-later`. Config files are `CC0-1.0`.
   Add headerless files (JSON) to `REUSE.toml`, keep `reuse lint` green, and keep `debian/copyright` in `packaging`
   in sync (`dep5` rule).
 - **User-facing text.** Controlled-English writing rules apply to all user-facing strings, JSON metadata,

@@ -15,7 +15,7 @@
 namespace PlasmaZones {
 
 /**
- * @brief IHostApps for plasmazonesd: facet (fallback plasmazones-settings) and mullion
+ * @brief IHostApps for plasmazonesd: facet and mullion
  *
  * Each starts with the environment the daemon inherited rather than the one it
  * runs with (childProcessEnvironment): the GPU-preference variables the daemon
@@ -39,11 +39,9 @@ public:
                              NamedExecutableResolver settingsExecutableResolver = {},
                              FailureNotifier onSettingsLaunchFailed = {});
 
-    /// Launches facet (`--module placement`), falling back to plasmazones-settings
-    /// while present, in its own systemd scope (systemd-run --user --scope) so
-    /// stopping the daemon's service does not take the settings app with it;
-    /// started directly when systemd-run is unavailable. Returns false when
-    /// neither settings binary can be started.
+    /// Launches facet (`--module placement`) in its own systemd scope so stopping
+    /// the daemon does not close Facet. Starts directly without systemd-run and
+    /// returns false on failure.
     bool openSettings() override;
     /// The Desktop Effects page of System Settings, started in the same way.
     static bool openDesktopEffects();

@@ -300,7 +300,7 @@ GPL3 = "GPL-3.0-or-later"
 # Anchored to the real data tree. An unanchored "(^|/)data/" also
 # swallowed plasmazones/tests/**/data/, quietly un-governing real GPL-3
 # sources that happened to sit in a directory called data.
-LICENSE_UNGOVERNED = re.compile(r"^(?:plasmazones|settings|kcm)/data/")
+LICENSE_UNGOVERNED = re.compile(r"^(?:plasmazones|kcm)/data/")
 
 
 def expected_license(path: str) -> str | None:
@@ -358,9 +358,6 @@ I18N_BRIDGE_ALLOW = {
     # The QML singleton of the control module plugin, in its own context.
     "settings/modules/plasmazones/plasmazonesqmli18n.h",
     "settings/modules/plasmazones/plasmazonesqmli18n.cpp",
-    # The QML translation context of the app-neutral settings shell.
-    "settings/src/app/shellqmli18n.h",
-    "settings/src/app/shellqmli18n.cpp",
 }
 
 I18N_CALL = re.compile(r"(?<![\w:.])(i18n|i18nc|i18np|i18ncp)\s*\(")

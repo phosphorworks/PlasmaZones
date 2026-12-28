@@ -29,8 +29,8 @@ install(DIRECTORY data/placement-hosts/
 
 # Installed for PhosphorControl::ModuleReleaseNotes (which reads
 # share/phosphor-works/plasmazones/whatsnew.json across the suite) and for
-# downstream packaging. Settings also embeds whatsnew.json as a Qt resource so
-# standalone and build-tree runs always have it.
+# downstream packaging. The plasmazones control module also embeds whatsnew.json
+# as a Qt resource so standalone and build-tree runs always have it.
 install(FILES data/whatsnew.json
     DESTINATION ${KDE_INSTALL_DATADIR}/${PHOSPHOR_SUITE_DIRECTORY_NAME}/${PLASMAZONES_APP_DIRECTORY_NAME}
 )
@@ -62,6 +62,5 @@ plasmazones_fetch_dependency(branding)
 include(${branding_SOURCE_DIR}/cmake/PhosphorBranding.cmake)
 phosphor_install_brand_icons(
     org.phosphor_works.PlasmaZones plasmazones
-    org.phosphor_works.Facet plasmazones-settings
 )
 

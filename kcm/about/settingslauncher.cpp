@@ -60,14 +60,6 @@ QStringList KcmSettingsLauncher::facetArguments(const QString& page)
     return {QStringLiteral("--page"), page};
 }
 
-QStringList KcmSettingsLauncher::legacyArguments(const QString& page)
-{
-    if (page.isEmpty()) {
-        return {};
-    }
-    return {QStringLiteral("--page"), page};
-}
-
 QProcessEnvironment KcmSettingsLauncher::buildEnvironment(const QString& activationToken)
 {
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
@@ -88,25 +80,15 @@ bool KcmSettingsLauncher::launch(const QString& page, const QString& activationT
     };
 
     const QString facet = resolve(QStringLiteral("facet"));
-    if (!facet.isEmpty()) {
-        const QStringList args = facetArguments(page);
-        if (start(facet, args)) {
-            return true;
-        }
-        qWarning() << "Cannot start settings application" << facet << args << "Falling back to plasmazones-settings.";
+    if (facet.isEmpty()) {
+        qWarning() << "Cannot open settings because the facet executable is missing. Install the facet package.";
+        return false;
     }
-
-    const QString legacy = resolve(QStringLiteral("plasmazones-settings"));
-    if (!legacy.isEmpty()) {
-        const QStringList args = legacyArguments(page);
-        if (start(legacy, args)) {
-            return true;
-        }
-        qWarning() << "Cannot start legacy settings application" << legacy << args;
+    const QStringList args = facetArguments(page);
+    if (start(facet, args)) {
+        return true;
     }
-
-    qWarning() << "Cannot open settings because neither facet nor plasmazones-settings starts. Install the facet "
-                  "package.";
+    qWarning() << "Cannot start settings application" << facet << args;
     return false;
 }
 

@@ -13,8 +13,8 @@ namespace PlasmaZones {
 /// Installs the translation catalogs of a PlasmaZones program on @p app: the
 /// plasmazones catalog, then the shared Phosphor.Components catalog. Call it
 /// once for each application object, after it is created. It calls
-/// PhosphorPaths::loadTranslations(). The settings app loads its catalogs
-/// through its host (settings/host/src/settingshost.h).
+/// PhosphorPaths::loadTranslations(). PlasmaZonesModule::prepare() loads the
+/// `control-module-plasmazones` catalog for the control module plugin.
 inline void loadTranslations(QCoreApplication* app)
 {
     PhosphorPaths::loadTranslations(app, {QStringLiteral("plasmazones")}, {QStringLiteral("phosphor-components")});

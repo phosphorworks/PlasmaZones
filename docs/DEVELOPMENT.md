@@ -75,9 +75,10 @@ PlasmaZones installs its embedded library copy under `lib/phosphor-works/plasmaz
   `phosphor-engine-libs` and `phosphor-components` still build in-tree. Add any new `phosphor-libs` package that
   PlasmaZones links to `PLASMAZONES_PHOSPHOR_PACKAGES` in `cmake/PlasmaZonesDependencies.cmake`.
 - `PLASMAZONES_USE_KDE_FRAMEWORKS=OFF` is the portable build. It disables the KWin effect, the KCM and dynamic
-  workspaces while keeping KF6 `Kirigami` for the settings app. With `ON`, the build also needs `KCMUtils`,
-  `GlobalAccel`, `ColorScheme` and `Config`. `Activities` is optional in both builds (`phosphor-workspaces` looks it
-  up). Replaceable backends are `PhosphorConfig::IBackend`, `PhosphorShortcuts::IBackend` and `IWallpaperProvider`.
+  workspaces while keeping KF6 `Kirigami` for the `plasmazones` control module. With `ON`, the build also needs
+  `KCMUtils`, `GlobalAccel`, `ColorScheme` and `Config`. `Activities` is optional in both builds (`phosphor-workspaces`
+  looks it up). Replaceable backends are `PhosphorConfig::IBackend`, `PhosphorShortcuts::IBackend` and
+  `IWallpaperProvider`.
 
 ## Releases and packaging
 
@@ -92,104 +93,46 @@ PlasmaZones installs its embedded library copy under `lib/phosphor-works/plasmaz
 - A change that touches both PlasmaZones and `packaging` uses one branch name in both repositories. Each repository's
   CI checks out the matching branch of the other when one exists.
 
-## Shared QML modules in the settings app
-
-The settings app gets the shared QML modules from the libraries, never from a copy of its own. An earlier copy with a
-hand-written file list and qmldir changed differently from the source and broke LayoutThumbnail→LayoutCard. The error
-"X is not a type" occurred only in the settings app.
-
-The settings app links no QML module, so that the process has one copy of each, which a control module loaded as a
-plugin can import too. It loads the SHARED form of `Phosphor.Components`, `Phosphor.Design`,
-`org.phosphor.zonerendering`, `org.phosphor.control`, `org.phosphor.animation` and `org.phosphor.surface` from
-`<libdir>/phosphor-works/plasmazones/qml`, which the settings host adds to its import path. When PlasmaZones links an installed
-phosphor-libs, the modules of phosphor-libs come from Qt's QML path. The daemon links the static modules with
-`Q_IMPORT_QML_PLUGIN`.
-
-| Build rule | Reason |
-| --- | --- |
-| Name a new shared module in `QML_MODULES` of `phosphor_install_embedded` in `settings/CMakeLists.txt`, and its `*QmlShared` target in the `add_dependencies` list above it. | Otherwise it is not installed, and an installed settings app cannot import it. The dependency builds it before the app, for the compiler of the app's QML and for a run from the build tree. |
-| Do not link a QML module or its plugin into the settings app. The backing library of a SHARED module is correct when the app needs its C++ API, as for `org.phosphor.animation`. | A linked module is a second copy of the module's types. |
-| Put `Q_IMPORT_QML_PLUGIN` (the daemon) at FILE scope. | In an anonymous namespace, the extern symbol binds internally, and the link gives an undefined reference. |
-
-## The host tier of the settings app
-
-The settings app has two tiers. The host tier in `settings/host/` (namespace `Facet`) is what the app needs for any
-module that it shows. The shell of the PlasmaZones window in `settings/src/` and `settings/qml/` is the other tier.
-It has these parts:
-
-- the global search
-- the shortcut overlay and What's New
-- the simple or advanced mode and the window geometry
-- the Reset and Discard of a page
-
-The host links only phosphor-libs and Qt, and loads the shared QML modules from the import directory.
-
-| Part of the host | What it does |
-| --- | --- |
-| `SettingsHost` | Holds the navigation through the `ApplicationController` of phosphor-control, the `ModuleHost` over it, and the deep links. It also loads the catalogs, names the app, picks the Qt Quick Controls style and adds the import directory. |
-| `HostCommandLine` | Reads `--page`, `--setting` and `--section` into one address (`page#anchor`). The app adds its own options, such as `--check-pages`. |
-| `HostLaunchController` | Acquires the per-display single-instance socket (`SingleInstanceSocket`). A second launch forwards its CLI arguments and XDG activation token and exits. |
-
-The pages come from two control modules, which the `ModuleHost` loads as plugins:
-
-| Module | Where | What |
-| --- | --- | --- |
-| `placement` | `libs/phosphor-placement-settings` of phosphor-engine-libs | The pages of the placement modes. It is the primary module, so its pages are at the top level of the sidebar. |
-| `plasmazones` | `settings/modules/plasmazones/` | The About page, the notice of a stopped daemon, the Focused animation choice, and the sections that only KWin and Plasma have. Each section shows on a page of `placement` with the caption "From PlasmaZones". |
-
-`main.cpp` makes the `ApplicationController` and the `SearchController`, and gives them to the host. The host sets up
-the `ModuleHost` and starts it. During `ModuleHost::start()`, `PlasmaZonesModule::prepare()` runs config migration and
-installs `PlacementSettingsHost`. It also registers the daemon header switch, the stopped-daemon notice, the 3.x page
-aliases, the shortcut references, and the release notes. The `placement` module loads with its first page.
-When the app ends, the host discards the staged edits before the `ApplicationController` goes. As a result, the config
-backends of the modules do not save them. The window asks the user first when the user closes it.
-
-The host resolves each address of an earlier version (`snapping-layouts`, `about`, `general#gpuDevice`) through
-`ModuleHost::resolvePageAlias()`, using the aliases that `settings/modules/plasmazones/settingsaddress.cpp` registers.
-The command line and the deep link of a second launch use this map.
-
-### Run the settings app from the build tree
-
-An installed app finds the installed modules. The build copies the modules of the build tree to
-`<build>/plugins/control/`, and `PHOSPHOR_WORKS_PLUGIN_PATH` makes the app search there first:
-
-```bash
-PHOSPHOR_WORKS_PLUGIN_PATH=$PWD/build/plugins ./build/bin/plasmazones-settings
-```
-
-The plugin catalog refuses a module file that is a symbolic link, or a file or a directory that the group or others
-can write. The page check (`test_settings_page_check`) runs the app in the same way.
-
-The host firewall (`settings/host/cmake/SettingsHostFirewall.cmake`) runs at the end of each configure. The configure
-fails in these cases. The error names the link or the include directory, and for a link the chain of links.
-
-- The host links a target of the app, such as `plasmazones_core` or a page library.
-- The host links a library other than phosphor-libs or Qt. This includes a shared QML module, which the host loads
-  from the import directory.
-- The host compiles with an include directory of the app.
-
-| Build rule | Reason |
-| --- | --- |
-| Give the host what is the app's own at run time: the catalogs, the version, the navigator. | A link or an include of the app fails the firewall. |
-| Keep `project()` and the empty `INCLUDE_DIRECTORIES` at the top of `settings/host/CMakeLists.txt`. | The firewall finds the app as every directory outside the project of the host. The root `CMakeLists.txt` gives every directory the include directory of the generated headers, which is the app's. |
-| Before the host links a new library of phosphor-libs, add its package to `PLASMAZONES_PHOSPHOR_PACKAGES` in `cmake/PlasmaZonesDependencies.cmake`. | With `PHOSPHOR_LIBS_INSTALLED` (the Nix package), the firewall allows only the packages of that list. |
-| Add a case to `test_settings_host_firewall_*` (`settings/tests/CMakeLists.txt`) when you change the rule. | Each case configures a fixture with the shape of the app, and a case that breaks the rule must fail with the firewall's message. |
-
 ## The plasmazones control module
 
-`settings/modules/plasmazones/` builds the plugin `plasmazones` of the `control` seam of phosphor-control. It holds
-what only PlasmaZones has: the About page, and the sections that it adds to pages of the `placement` module of
-phosphor-engine-libs. These are the rendering device, the consent for KWin's per-output virtual desktops and the
-replacement of the KWin desktop shortcuts. Each section has a staging domain over its keys in the config file that the
-two modules share. `settings/modules/plasmazones/plasmazonesplacementhost.cpp` holds what PlasmaZones gives the
-placement module through `PlacementSettingsHost`, and `settings/tests/module/` tests both.
+`settings/modules/plasmazones/` builds the `plasmazones` plugin of the `control` seam of phosphor-control. The
+standalone Facet app (`facet`) hosts the settings window and the `placement` module from phosphor-engine-libs, and
+loads `plasmazones.so` as a plugin.
+
+The module holds what only PlasmaZones has:
+
+- The About page, daemon header switch, and stopped-daemon notice.
+- The Focused animation choice, 3.x page aliases, shortcut reference provider, and release notes.
+- KWin and Plasma sections: the rendering device, KWin per-output virtual desktop consent, and KWin desktop shortcut
+  replacement.
+
+Each section has a staging domain over its keys in the config file that the two modules share.
+`settings/modules/plasmazones/plasmazonesplacementhost.cpp` holds what PlasmaZones gives the placement module through
+`PlacementSettingsHost`, and `settings/tests/module/` tests both.
+
+During `ModuleHost::start()`, `PlasmaZonesModule::prepare()` loads the `control-module-plasmazones` catalog and runs
+config migration. It installs `PlacementSettingsHost` only when no host is installed and `HostDirectory("placement")`
+resolves `plasmazones` (or no host descriptors exist).
+
+### Run the module from the build tree
+
+An installed Facet finds installed modules. The build copies `plasmazones.so` to `<build>/plugins/control/`, and
+`PHOSPHOR_WORKS_PLUGIN_PATH` makes Facet search there first:
+
+```bash
+PHOSPHOR_WORKS_PLUGIN_PATH=$PWD/build/plugins facet --module placement
+```
+
+The plugin catalog refuses a module file that is a symbolic link, or a file or a directory that the group or others can
+write.
 
 | Build rule | Reason |
 | --- | --- |
 | Do not link `PhosphorPlacementSettings` into the plugin. A firewall (`phosphor_link_firewall`) at the end of `settings/modules/plasmazones/CMakeLists.txt` fails the configure when it does. | The two modules meet only through extension slots and the config file. |
-| Translate the QML of the plugin with the `PlasmaZonesI18n` singleton, in the context `plasmazones`. | The strings go to `control-module-plasmazones_*.ts`. The module loads no catalog. Its host loads it, as the settings app does in `settings/src/main.cpp`. |
+| Translate the QML of the plugin with the `PlasmaZonesI18n` singleton, in the context `plasmazones`. | The strings go to `control-module-plasmazones_*.ts`. `PlasmaZonesModule::prepare()` loads the catalog on the host application. |
 | Give the metadata (`plasmazones-module.json`) its translations through `TS_FILES` of `phosphor_add_control_module_metadata`. | The names of pages and search entries are translated at build time. |
 | Keep the keys of a section in the HostSettings schema (`libs/plasmazones-core/src/common/hostsettings.cpp`). | Each domain takes the default and the validator of its keys from the schema. |
+| Put `Q_IMPORT_QML_PLUGIN` (the daemon) at FILE scope. | In an anonymous namespace, the extern symbol binds internally, and the link gives an undefined reference. |
 
 ## See also
 

@@ -183,10 +183,10 @@ add_compile_definitions(QT_NO_CAST_FROM_ASCII)
 # OFF: portable build without the KWin effect, the KCM, KGlobalAccel or
 #      dynamic workspaces, which compile out under the PLASMAZONES_USE_KDE_FRAMEWORKS
 #      define below. It is not free of KDE dependencies: ECM is required
-#      in both modes (find_package(ECM) above), the settings app is built in
-#      both and requires KF6 Kirigami (settings/CMakeLists.txt),
-#      and the settings app's QML imports org.kde.kirigami at run
-#      time. Shortcuts use XDG Portal or D-Bus trigger fallback.
+#      in both modes (find_package(ECM) above), the plasmazones control module
+#      is built in both and requires KF6 Kirigami (settings/CMakeLists.txt),
+#      and its QML imports org.kde.kirigami at run time. Shortcuts use XDG
+#      Portal or D-Bus trigger fallback.
 # Activity support is not part of this switch: PhosphorWorkspaces looks for
 # PlasmaActivities itself (libs/phosphor-workspaces/CMakeLists.txt in
 # phosphor-libs) and links it in either mode when it is installed.
@@ -304,11 +304,6 @@ file(GLOB_RECURSE ALL_CLANG_FORMAT_SOURCE_FILES
     ${PROJECT_SOURCE_DIR}/ctl/src/*.hpp
     ${PROJECT_SOURCE_DIR}/ctl/tests/*.cpp
     ${PROJECT_SOURCE_DIR}/ctl/tests/*.h
-    ${PROJECT_SOURCE_DIR}/settings/src/*.cpp
-    ${PROJECT_SOURCE_DIR}/settings/src/*.h
-    ${PROJECT_SOURCE_DIR}/settings/src/*.hpp
-    ${PROJECT_SOURCE_DIR}/settings/host/*.cpp
-    ${PROJECT_SOURCE_DIR}/settings/host/*.h
     ${PROJECT_SOURCE_DIR}/settings/modules/*.cpp
     ${PROJECT_SOURCE_DIR}/settings/modules/*.h
     ${PROJECT_SOURCE_DIR}/settings/tests/*.cpp
@@ -341,7 +336,6 @@ kde_clang_format(${ALL_CLANG_FORMAT_SOURCE_FILES})
 # and two targets of one name stop its configure.
 find_program(QMLFORMAT qmlformat)
 file(GLOB_RECURSE ALL_QML_FILES
-    ${PROJECT_SOURCE_DIR}/settings/qml/*.qml
     ${PROJECT_SOURCE_DIR}/settings/modules/*.qml
     ${PROJECT_SOURCE_DIR}/kcm/*.qml
 )
@@ -384,10 +378,11 @@ include_directories("${PROJECT_BINARY_DIR}/generated")
 # ═══════════════════════════════════════════════════════════════════════════════
 # Each program has a folder of its own, as Afterglow has afterglow/ and mux/:
 # plasmazones/ (plasmazonesd, the daemon, with the test suite), ctl/
-# (plasmazonesctl), settings/ (plasmazones-settings), and, with KDE Frameworks,
-# kwin-effect/ (the KWin effect) and kcm/ (the System Settings module). The code
-# that more than one of them links is a library in libs/. They build on
-# phosphor-libs and phosphor-engine-libs, added above.
+# (plasmazonesctl), settings/ (the `plasmazones` control module plugin for
+# Facet), and, with KDE Frameworks, kwin-effect/ (the KWin effect) and kcm/
+# (the System Settings module). The code that more than one of them links is a
+# library in libs/. They build on phosphor-libs and phosphor-engine-libs, added
+# above.
 
 # The shader packs, fetched above: every PlasmaZones target gets the surface
 # install subdir as PHOSPHOR_SURFACE_PACKS_DATA_SUBDIR, which each process hands
@@ -406,9 +401,20 @@ add_subdirectory(libs/plasmazones-core)
 add_subdirectory(libs/plasmazones-mesh-sim)
 add_subdirectory(plasmazones)
 add_subdirectory(ctl)
-# The settings app runs outside a Plasma session, but it is not free of KDE
-# Frameworks: it needs Kirigami, in the PLASMAZONES_USE_KDE_FRAMEWORKS=OFF build too.
+# The `plasmazones` control module runs in Facet outside a Plasma session, but
+# its QML imports Kirigami, in the PLASMAZONES_USE_KDE_FRAMEWORKS=OFF build too.
 add_subdirectory(settings)
+
+if(PROJECT_IS_TOP_LEVEL)
+    # ABI capability manifest for packaging recipes: records the exact
+    # phosphor-libs and phosphor-engine-libs ABI digests that plasmazones.so
+    # is stamped with.
+    phosphor_install_abi_manifest(
+        DESTINATION "${KDE_INSTALL_DATADIR}/${PHOSPHOR_SUITE_DIRECTORY_NAME}/${PLASMAZONES_APP_DIRECTORY_NAME}"
+        FOR plasmazones_control_module
+        FILENAME facet-abi.txt
+    )
+endif()
 
 option(PLASMAZONES_BUILD_KWIN_EFFECT "Build KWin C++ effect plugin (needs KWin 6.7+; 6.7 and 6.8 both supported)" ON)
 if(PLASMAZONES_USE_KDE_FRAMEWORKS)

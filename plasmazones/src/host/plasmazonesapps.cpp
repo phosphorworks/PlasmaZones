@@ -68,25 +68,17 @@ bool PlasmaZonesApps::openSettings()
     };
 
     const QString facet = resolve(QStringLiteral("facet"));
-    if (!facet.isEmpty()) {
+    if (facet.isEmpty()) {
+        qCWarning(lcDaemon) << "Cannot open settings because the facet executable is missing. "
+                               "Install the facet package.";
+    } else {
         const QStringList args{QStringLiteral("--module"), QStringLiteral("placement")};
         if (launch(facet, args)) {
             return true;
         }
-        qCWarning(lcDaemon) << "Cannot start settings application" << facet << args
-                            << "; falling back to plasmazones-settings";
+        qCWarning(lcDaemon) << "Cannot start settings application" << facet << args;
     }
 
-    const QString legacy = resolve(QStringLiteral("plasmazones-settings"));
-    if (!legacy.isEmpty()) {
-        if (launch(legacy, {})) {
-            return true;
-        }
-        qCWarning(lcDaemon) << "Cannot start legacy settings application" << legacy;
-    }
-
-    qCWarning(lcDaemon) << "Cannot open settings because neither facet nor plasmazones-settings could be started; "
-                           "install the facet package";
     if (m_onSettingsLaunchFailed) {
         m_onSettingsLaunchFailed();
     }

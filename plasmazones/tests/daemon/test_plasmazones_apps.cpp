@@ -265,10 +265,11 @@ private Q_SLOTS:
         QVERIFY(!QFileInfo::exists(systemdSentinel));
     }
 
-    void openSettingsPrefersFacetWithPlacementModule()
+    void openSettingsLaunchesFacetWithPlacementModule()
     {
         QString launchedProgram;
         QStringList launchedArgs;
+        QStringList resolvedNames;
         int launchCount = 0;
         int failureCount = 0;
 
@@ -280,14 +281,9 @@ private Q_SLOTS:
                 return true;
             },
             {},
-            [](const QString& name) {
-                if (name == QLatin1String("facet")) {
-                    return QStringLiteral("/usr/bin/facet");
-                }
-                if (name == QLatin1String("plasmazones-settings")) {
-                    return QStringLiteral("/usr/bin/plasmazones-settings");
-                }
-                return QString();
+            [&](const QString& name) {
+                resolvedNames << name;
+                return name == QLatin1String("facet") ? QStringLiteral("/usr/bin/facet") : QString();
             },
             [&]() {
                 ++failureCount;
@@ -296,80 +292,12 @@ private Q_SLOTS:
         QVERIFY(apps.openSettings());
         QCOMPARE(launchCount, 1);
         QCOMPARE(failureCount, 0);
+        QCOMPARE(resolvedNames, (QStringList{QStringLiteral("facet")}));
         QCOMPARE(launchedProgram, QStringLiteral("/usr/bin/facet"));
         QCOMPARE(launchedArgs, (QStringList{QStringLiteral("--module"), QStringLiteral("placement")}));
     }
 
-    void openSettingsFallsBackToLegacyWhenFacetMissing()
-    {
-        QString launchedProgram;
-        QStringList launchedArgs;
-        int launchCount = 0;
-        int failureCount = 0;
-
-        PlasmaZonesApps apps(
-            [&](const QString& program, const QStringList& args, const QProcessEnvironment&) {
-                ++launchCount;
-                launchedProgram = program;
-                launchedArgs = args;
-                return true;
-            },
-            {},
-            [](const QString& name) {
-                if (name == QLatin1String("plasmazones-settings")) {
-                    return QStringLiteral("/usr/bin/plasmazones-settings");
-                }
-                return QString();
-            },
-            [&]() {
-                ++failureCount;
-            });
-
-        QVERIFY(apps.openSettings());
-        QCOMPARE(launchCount, 1);
-        QCOMPARE(failureCount, 0);
-        QCOMPARE(launchedProgram, QStringLiteral("/usr/bin/plasmazones-settings"));
-        QVERIFY(launchedArgs.isEmpty());
-    }
-
-    void openSettingsFallsBackToLegacyWhenFacetFailsToStart()
-    {
-        QStringList attemptedPrograms;
-        QStringList legacyArgs;
-        int failureCount = 0;
-
-        PlasmaZonesApps apps(
-            [&](const QString& program, const QStringList& args, const QProcessEnvironment&) {
-                attemptedPrograms << program;
-                if (program == QLatin1String("/usr/bin/facet")) {
-                    return false;
-                }
-                legacyArgs = args;
-                return true;
-            },
-            {},
-            [](const QString& name) {
-                if (name == QLatin1String("facet")) {
-                    return QStringLiteral("/usr/bin/facet");
-                }
-                if (name == QLatin1String("plasmazones-settings")) {
-                    return QStringLiteral("/usr/bin/plasmazones-settings");
-                }
-                return QString();
-            },
-            [&]() {
-                ++failureCount;
-            });
-
-        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("Cannot start settings application")));
-        QVERIFY(apps.openSettings());
-        QCOMPARE(failureCount, 0);
-        QCOMPARE(attemptedPrograms,
-                 (QStringList{QStringLiteral("/usr/bin/facet"), QStringLiteral("/usr/bin/plasmazones-settings")}));
-        QVERIFY(legacyArgs.isEmpty());
-    }
-
-    void openSettingsMissingBothReturnsFalseWithoutCachingAndNotifies()
+    void openSettingsMissingFacetReturnsFalseWithoutCachingAndNotifies()
     {
         QTemporaryDir pathDir;
         QTemporaryDir appDir;
@@ -386,6 +314,9 @@ private Q_SLOTS:
             }
         });
         qputenv("PATH", QFile::encodeName(pathDir.path()));
+
+        // A retired plasmazones-settings binary on PATH must not be launched.
+        QVERIFY(!createFakeExecutable(pathDir, QStringLiteral("plasmazones-settings")).isEmpty());
 
         QString launchedProgram;
         QStringList launchedArgs;
@@ -406,7 +337,7 @@ private Q_SLOTS:
                 ++failureCount;
             });
 
-        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("install the facet package")));
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("Install the facet package")));
         QVERIFY(!apps.openSettings());
         QCOMPARE(launchCount, 0);
         QCOMPARE(failureCount, 1);
@@ -423,32 +354,26 @@ private Q_SLOTS:
         QCOMPARE(launchedArgs, (QStringList{QStringLiteral("--module"), QStringLiteral("placement")}));
     }
 
-    void openSettingsReturnsFalseAndNotifiesWhenBothLaunchersFail()
+    void openSettingsReturnsFalseAndNotifiesWhenLauncherFails()
     {
+        QStringList attemptedPrograms;
         int failureCount = 0;
         PlasmaZonesApps apps(
-            [](const QString&, const QStringList&, const QProcessEnvironment&) {
+            [&](const QString& program, const QStringList&, const QProcessEnvironment&) {
+                attemptedPrograms << program;
                 return false;
             },
             {},
             [](const QString& name) {
-                if (name == QLatin1String("facet")) {
-                    return QStringLiteral("/usr/bin/facet");
-                }
-                if (name == QLatin1String("plasmazones-settings")) {
-                    return QStringLiteral("/usr/bin/plasmazones-settings");
-                }
-                return QString();
+                return name == QLatin1String("facet") ? QStringLiteral("/usr/bin/facet") : QString();
             },
             [&]() {
                 ++failureCount;
             });
 
         QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("Cannot start settings application")));
-        QTest::ignoreMessage(QtWarningMsg,
-                             QRegularExpression(QStringLiteral("Cannot start legacy settings application")));
-        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("install the facet package")));
         QVERIFY(!apps.openSettings());
+        QCOMPARE(attemptedPrograms, (QStringList{QStringLiteral("/usr/bin/facet")}));
         QCOMPARE(failureCount, 1);
     }
 

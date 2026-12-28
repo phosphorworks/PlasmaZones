@@ -10,7 +10,7 @@ keeps its settings. For the full first-run tour, see
 ## Start
 
 1. Enable the daemon: `systemctl --user enable --now plasmazones.service`
-2. Open the settings app: `plasmazones-settings`. On KDE, you can also open **System Settings → Apps → PlasmaZones**.
+2. Open the settings app: `facet --module placement`. On KDE, you can also open **System Settings → Apps → PlasmaZones**.
 3. Make sure that **System Settings → Window Management → Desktop Effects → PlasmaZones** is selected.
 4. Hold **Alt** and drag a window.
 5. Drop the window into a zone.
@@ -48,8 +48,8 @@ a window in a column's inner side band to link it. Turn side-drop linking off in
 columns on side drop**. The five linked-column actions ship unbound by default. Bind them in **System Settings →
 Shortcuts → PlasmaZones**.
 
-On KDE, you can change all bindings in **System Settings → Shortcuts → PlasmaZones**. The PlasmaZones settings app
-changes only the shortcuts of the layout editor.
+On KDE, you can change all bindings in **System Settings → Shortcuts → PlasmaZones**. Facet changes only the shortcuts
+of the layout editor.
 
 A layout that you select with a shortcut, the layout picker or the zone selector is saved as the assignment of that
 screen. A mode change with the mode toggle is saved too. To keep these changes for the current session only, set
@@ -65,15 +65,15 @@ PlasmaZones keeps its data in these locations:
 | Settings | `~/.config/phosphor-works/plasmazones/config.json` |
 | Layouts | `~/.local/share/phosphor-works/layouts/` |
 
-You change all settings in the settings app:
+You change all settings in Facet:
 
 ```bash
-plasmazones-settings                                      # overview
-plasmazones-settings -p placement:snapping-layouts        # the snapping layout library
-plasmazones-settings --page placement:tiling-behavior
-plasmazones-settings --page placement:scrolling-templates
-plasmazones-settings --page plasmazones:about
-plasmazones-settings --page placement:general --setting plasmazones:gpuDevice
+facet --module placement                                  # overview
+facet -p placement:snapping-layouts                       # the snapping layout library
+facet --page placement:tiling-behavior
+facet --page placement:scrolling-templates
+facet --page plasmazones:about
+facet --page placement:general --setting plasmazones:gpuDevice
 ```
 
 A page address is `<module>:<page>`. The `placement` module holds the pages of the placement modes. The
