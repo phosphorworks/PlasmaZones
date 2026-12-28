@@ -4,7 +4,9 @@
 #include "kzonesimporter.h"
 #include "dbusutils.h"
 #include "phosphor_i18n.h"
+#include "config/configmigration.h"
 
+#include <PhosphorEngineRuntime/ConfigBackends.h>
 #include <PhosphorRules/MatchExpression.h>
 #include <PhosphorRules/MatchTypes.h>
 #include <PhosphorRules/RuleAction.h>
@@ -131,6 +133,14 @@ ImportResult importFromFile(const QString& filePath)
 ImportResult importLayouts(const QJsonArray& kzonesArray)
 {
     ImportResult result;
+    // The daemon refuses the layouts and the rules until the conversion.
+    const auto config = PhosphorEngineRuntime::createDefaultConfigBackend();
+    const auto* const json = dynamic_cast<const PhosphorConfig::JsonBackend*>(config.get());
+    if ((json != nullptr && json->waitsForConversion()) || ConfigMigration::conversionIsDue({})) {
+        result.message =
+            PhosphorI18n::tr("Your old settings could not be converted yet. Log out and log in again to try again.");
+        return result;
+    }
 
     for (const QJsonValue& layoutVal : kzonesArray) {
         if (!layoutVal.isObject()) {
