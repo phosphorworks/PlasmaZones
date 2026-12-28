@@ -162,6 +162,153 @@ private Q_SLOTS:
         QVERIFY(PhosphorEngineRuntime::Settings().showZonesOnAllMonitors());
     }
 
+    /// An old file is there, but it cannot be opened. The conversion waits for it, and the next start that can read it
+    /// converts it.
+    void testAnUnreadableOldFileWaits_data()
+    {
+        QTest::addColumn<bool>("isIni");
+        QTest::newRow("the INI file") << true;
+        QTest::newRow("assignments.json") << false;
+    }
+    void testAnUnreadableOldFileWaits()
+    {
+        if (::geteuid() == 0) {
+            QSKIP("Root can read each file.");
+        }
+        QFETCH(const bool, isIni);
+        IsolatedConfigGuard guard;
+        const QString path = ConfigDefaults::configFilePath();
+        const QString old = isIni ? ConfigMigration::legacyConfigFilePath()
+                                  : QFileInfo(path).absolutePath() + QStringLiteral("/assignments.json");
+        QVERIFY(QDir().mkpath(QFileInfo(old).absolutePath()));
+        QFile file(old);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QVERIFY(file.write(isIni ? "[Display]\nShowOnAllMonitors=true\n"
+                                 : R"({"Assignment:DP-2": {"Mode": 1, "TilingAlgorithm": "bsp"}})")
+                > 0);
+        file.close();
+        QVERIFY(file.setPermissions(QFile::WriteOwner));
+
+        QVERIFY(!ConfigMigration::ensureJsonConfig());
+        QVERIFY(ConfigMigration::conversionIsDue({}));
+        QVERIFY(QFile::exists(old));
+        QVERIFY(!QFile::exists(path) && !QFile::exists(ConfigDefaults::rulesFilePath()));
+
+        QVERIFY(file.setPermissions(QFile::ReadOwner | QFile::WriteOwner));
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QVERIFY(!QFile::exists(old));
+        if (isIni) {
+            QVERIFY(PhosphorEngineRuntime::Settings().showZonesOnAllMonitors());
+        } else {
+            QFile rules(ConfigDefaults::rulesFilePath());
+            QVERIFY(rules.open(QIODevice::ReadOnly));
+            QVERIFY(rules.readAll().contains("DP-2"));
+        }
+    }
+
+    /// An old INI file has assignments of its own. A faulty assignments.json leaves a copy.
+    void testAnIniKeepsAFaultyAssignmentsFile()
+    {
+        IsolatedConfigGuard guard;
+        const QString assignments =
+            QFileInfo(ConfigDefaults::configFilePath()).absolutePath() + QStringLiteral("/assignments.json");
+        QVERIFY(QDir().mkpath(QFileInfo(assignments).absolutePath()));
+        QFile file(assignments);
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write("{\"a\": ") == 6);
+        file.close();
+        writeIniFile(ConfigMigration::legacyConfigFilePath(), QStringLiteral("[Assignment:DP-3]\nMode=0\n"));
+
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QFile copy(assignments + QStringLiteral(".corrupt.bak"));
+        QVERIFY(copy.open(QIODevice::ReadOnly));
+        QCOMPARE(copy.readAll(), QByteArray("{\"a\": "));
+    }
+
+    /// The rules are converted already, so an assignments.json that cannot be opened does not stop the conversion.
+    void testUnreadableAssignmentsBesideConvertedRules()
+    {
+        if (::geteuid() == 0) {
+            QSKIP("Root can read each file.");
+        }
+        IsolatedConfigGuard guard;
+        const QString path = ConfigDefaults::configFilePath();
+        const auto write = [](const QString& name, const QByteArray& text) {
+            QFile file(name);
+            return QDir().mkpath(QFileInfo(name).absolutePath()) && file.open(QIODevice::WriteOnly)
+                && file.write(text) == text.size();
+        };
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QVERIFY(QFile::exists(ConfigDefaults::rulesFilePath()));
+        QVERIFY(write(path, R"({"_version": 10, "Shaders": {"FrameRate": 47}})"));
+        const QString assignments = QFileInfo(path).absolutePath() + QStringLiteral("/assignments.json");
+        QVERIFY(write(assignments, "{}"));
+        QVERIFY(QFile::setPermissions(assignments, QFile::WriteOwner));
+
+        ConfigMigration::resetMigrationGuardForTesting();
+        QVERIFY(ConfigMigration::ensureJsonConfig());
+        QCOMPARE(readJsonConfig(path).value(QStringLiteral("_version")).toInt(), PlasmaZones::ConfigSchemaVersion);
+    }
+
+    /// The assignments of a failed import do not replace the ones that still wait.
+    void testAFailedImportKeepsTheAssignments_data()
+    {
+        QTest::addColumn<QByteArray>("before");
+        QTest::newRow("readable") << QByteArray("{\"Assignment:DP-1\": {\"Mode\": 1}}");
+        QTest::newRow("faulty") << QByteArray("{\"a\": ");
+        QTest::newRow("no file") << QByteArray();
+    }
+    void testAFailedImportKeepsTheAssignments()
+    {
+        QFETCH(const QByteArray, before);
+        IsolatedConfigGuard guard;
+        const QString path = ConfigDefaults::configFilePath();
+        const QString folder = QFileInfo(path).absolutePath();
+        QVERIFY(QDir().mkpath(folder));
+        QFile file(folder + QStringLiteral("/assignments.json"));
+        if (!before.isEmpty()) {
+            QVERIFY(file.open(QIODevice::WriteOnly) && file.write(before) == before.size());
+            file.close();
+        }
+        // The import writes its assignments, but it cannot write the session.
+        QVERIFY(QDir().mkpath(ConfigDefaults::sessionFilePath()));
+        const QString ini = folder + QStringLiteral("/other.ini");
+        writeIniFile(ini, QStringLiteral("[WindowTracking]\nLast=one\n[Assignment:DP-3]\nMode=0\n"));
+
+        QVERIFY(!ConfigMigration::convertLegacyConfig(ini, path));
+        QCOMPARE(file.exists(), !before.isEmpty());
+        if (file.exists()) {
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            QCOMPARE(file.readAll(), before);
+        }
+    }
+
+    /// An import replaces the settings. It works beside a faulty assignments.json, and keeps a copy of that file.
+    void testAnImportKeepsAFaultyAssignmentsFile()
+    {
+        IsolatedConfigGuard guard;
+        const auto restoreHandling = qScopeGuard([] {
+            ConfigMigration::setCorruptConfigHandling(ConfigMigration::CorruptConfigHandling::Quarantine);
+        });
+        ConfigMigration::setCorruptConfigHandling(ConfigMigration::CorruptConfigHandling::LeaveInPlace);
+        const QString path = ConfigDefaults::configFilePath();
+        const QString assignments = QFileInfo(path).absolutePath() + QStringLiteral("/assignments.json");
+        QVERIFY(QDir().mkpath(QFileInfo(path).absolutePath()));
+        QFile file(assignments);
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write("{\"a\": ") == 6);
+        file.close();
+        const QString ini = QFileInfo(path).absolutePath() + QStringLiteral("/other.ini");
+        writeIniFile(ini, QStringLiteral("[Display]\nShowOnAllMonitors=true\n[Assignment:DP-3]\nMode=0\n"));
+
+        // The file waits again when the import fails.
+        QVERIFY(!ConfigMigration::convertLegacyConfig(ini + QStringLiteral(".missing"), path));
+        QVERIFY(QFile::exists(assignments));
+
+        QVERIFY(ConfigMigration::convertLegacyConfig(ini, path));
+        QFile copy(assignments + QStringLiteral(".corrupt.bak"));
+        QVERIFY(copy.open(QIODevice::ReadOnly));
+        QCOMPARE(copy.readAll(), QByteArray("{\"a\": "));
+    }
+
     /// config.json is a link to a file that no program can write, as a package manager makes it. Its known keys apply,
     /// the rules can be saved, and the start does not wait.
     void testAReadOnlyConfigDoesNotWait_data()

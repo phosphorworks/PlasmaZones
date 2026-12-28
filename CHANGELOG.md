@@ -26,6 +26,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A `config.json` that you write by hand without a `_version` line keeps all its settings at the next start**. Before,
   PlasmaZones took it for an old file, and settings of animations, shaders and the editor were lost. A file with a name
   that this version does not know still counts as an old one.
+- **An upgrade waits for an old settings file that it cannot open**, for example because the file belongs to root.
+  Before, the upgrade went on without the settings of the file and did not read them again.
 - **A window keeps its zone while placement is off**.
 - **A window goes to the zones of its new layout** when a program saves the layout and the rules together, or when one
   change gives a split monitor another layout. Before, the window lost its zone.

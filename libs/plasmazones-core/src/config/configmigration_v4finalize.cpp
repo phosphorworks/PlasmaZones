@@ -770,17 +770,10 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
                 return false;
             }
         } else {
-            // Prevalidate just passed for this path (top of finalizeV4Conversion),
-            // so an open-failure here is a TOCTOU (permissions / lock flipped
-            // between the prevalidate and this read). Treat it as
-            // "no assignments to migrate" so the disable-only rule set still
-            // gets written — but surface a warning so the user has a paper
-            // trail when the migration silently produces an empty assignments
-            // section.
-            qWarning(
-                "ConfigMigration: %s opened during prevalidation but failed to reopen here (%s) — "
-                "continuing with an empty assignments set.",
-                qPrintable(assignmentsPath), qPrintable(af.errorString()));
+            // It opened a moment ago, at the check above.
+            qWarning("ConfigMigration: cannot read %s: %s. The conversion waits.", qPrintable(assignmentsPath),
+                     qPrintable(af.errorString()));
+            return false;
         }
     }
 
