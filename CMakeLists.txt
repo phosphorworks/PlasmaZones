@@ -117,6 +117,15 @@ option(BUILD_TESTING "Build the test suite" OFF)
 option(PLASMAZONES_BUILD_TOOLS "Build developer tools (shader-render, etc.)" OFF)
 
 include(KDEInstallDirs)
+# With the prefix /usr, Debian and Ubuntu read share/zsh/vendor-completions,
+# not share/zsh/site-functions. The default is empty so that it follows
+# KDE_INSTALL_DATADIR at each configure.
+set(PLASMAZONES_ZSH_COMPLETION_DIR "" CACHE STRING
+    "Directory for the zsh completions, relative to the prefix or absolute (empty: DATADIR/zsh/site-functions)")
+set(PLASMAZONES_ZSH_COMPLETION_INSTALL_DIR "${PLASMAZONES_ZSH_COMPLETION_DIR}")
+if(PLASMAZONES_ZSH_COMPLETION_INSTALL_DIR STREQUAL "")
+    set(PLASMAZONES_ZSH_COMPLETION_INSTALL_DIR "${KDE_INSTALL_DATADIR}/zsh/site-functions")
+endif()
 set(KDE_SKIP_UNINSTALL_TARGET ON)  # We provide our own uninstall target
 include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
@@ -443,7 +452,7 @@ endif()
 if(PROJECT_IS_TOP_LEVEL)
     # The uninstall script needs absolute paths, as install() resolves relative
     # DESTINATIONs against the prefix.
-    foreach(_pz_dir PRIVATE_LIBDIR LICENSEDIR)
+    foreach(_pz_dir PRIVATE_LIBDIR LICENSEDIR ZSH_COMPLETION_INSTALL_DIR)
         if(IS_ABSOLUTE "${PLASMAZONES_${_pz_dir}}")
             set(PZ_UNINSTALL_${_pz_dir} "${PLASMAZONES_${_pz_dir}}")
         else()

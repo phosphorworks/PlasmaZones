@@ -27,6 +27,8 @@ path = [
     "plasmazones/tests/config/rules-golden/*.json",
     "plasmazones/tests/config/migrations/golden/**",
     "docs/media/**",
+    "docs/plasmazonesctl.schemas.json",
+    "ctl/plasmazonesctl.program.json",
 ]
 SPDX-FileCopyrightText = "2026 Phosphor Works Team"
 SPDX-License-Identifier = "GPL-3.0-or-later"

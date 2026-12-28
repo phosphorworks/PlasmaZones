@@ -2545,6 +2545,32 @@ target_link_libraries(test_daemon_ipc_server PRIVATE
 add_dependencies(test_daemon_ipc_server plasmazonesctl)
 add_test(NAME test_daemon_ipc_server COMMAND test_daemon_ipc_server)
 
+# The tables of the targets of the daemon, the schemas of docs/plasmazonesctl.md, and plasmazonesctl with its
+# completion scripts on a socket of the daemon.
+add_executable(test_plasmazonesctl_reference daemon/test_plasmazonesctl_reference.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.h)
+target_include_directories(test_plasmazonesctl_reference PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
+target_compile_definitions(test_plasmazonesctl_reference PRIVATE
+    PLASMAZONESCTL_EXECUTABLE="$<TARGET_FILE:plasmazonesctl>"
+    PLASMAZONESCTL_COMPLETIONS_DIR="$<TARGET_PROPERTY:plasmazonesctl,BINARY_DIR>"
+    PLASMAZONESCTL_SCHEMAS_FILE="${PROJECT_SOURCE_DIR}/docs/plasmazonesctl.schemas.json")
+target_link_libraries(test_plasmazonesctl_reference PRIVATE
+    pz_test_fake_screens
+    Qt6::Test
+    Qt6::Core
+    Qt6::Gui
+    plasmazones_core
+    PhosphorEngineRules::PhosphorEngineRules
+    PhosphorEngineRuntime::PhosphorEngineRuntime
+    PhosphorIpc::PhosphorIpcCore
+    PhosphorLayer::PhosphorLayer
+    PhosphorPlacementIpc::PhosphorPlacementIpc
+    PhosphorPlacementIpcHost::PhosphorPlacementIpcHost
+    PhosphorRules::PhosphorRules)
+add_dependencies(test_plasmazonesctl_reference plasmazonesctl plasmazonesctl_completions)
+add_test(NAME test_plasmazonesctl_reference COMMAND test_plasmazonesctl_reference)
+
 # A mistake in config.json, while the engine of the daemon runs and at its start.
 add_executable(test_daemon_settings_file daemon/test_daemon_settings_file.cpp
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/desktopnotification.cpp

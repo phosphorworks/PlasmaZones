@@ -70,7 +70,7 @@
         else
           throw "plasmazones: could not parse VERSION from CMakeLists.txt";
 
-      # Scope the build source so edits to docs / CI / flake files don't
+      # Scope the build source so edits to most docs / CI / flake files don't
       # invalidate the build. `self` is git-clean, so build/ is already out, but
       # NOT .claude/: .gitignore deliberately un-ignores 22 tracked files under
       # it. Everything below is subtracted explicitly.
@@ -79,7 +79,14 @@
         fileset = lib.fileset.difference ./. (
           lib.fileset.unions [
             ./.github
-            ./docs
+            # The build makes the man page from the schemas, and the test of the
+            # reference page reads the page.
+            (lib.fileset.difference ./docs (
+              lib.fileset.unions [
+                ./docs/plasmazonesctl.md
+                ./docs/plasmazonesctl.schemas.json
+              ]
+            ))
             ./README.md
             ./CHANGELOG.md
             ./CLAUDE.md

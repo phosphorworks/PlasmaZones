@@ -44,7 +44,7 @@ endif()
 # the AUTHORITATIVE uninstall; this list is a best-effort backstop for
 # manifest-less installs and does not cover every artifact (QML plugin dirs
 # under org/phosphor and header/CMake package files stay manifest-covered).
-# Covers: bin, lib, share/applications, share/autostart, share/dbus-1/interfaces,
+# Covers: bin, lib, share/man, the shell completions, share/applications, share/autostart, share/dbus-1/interfaces,
 # share/icons, share/kglobalaccel, the control modules under <plugins>/phosphor-works/control, share/phosphor-works/placement-hosts,
 # the shader pack and curve directories under share/phosphor-works (their empty
 # directories only, in step 3),
@@ -62,6 +62,10 @@ message(STATUS "[2/5] Removing all known PlasmaZones files and directories...")
 set(KNOWN_FILES
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazonesd"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazonesctl"
+    "$ENV{DESTDIR}@KDE_INSTALL_FULL_MANDIR@/man1/plasmazonesctl.1"
+    "$ENV{DESTDIR}@KDE_INSTALL_FULL_DATADIR@/bash-completion/completions/plasmazonesctl"
+    "$ENV{DESTDIR}@PZ_UNINSTALL_ZSH_COMPLETION_INSTALL_DIR@/_plasmazonesctl"
+    "$ENV{DESTDIR}@KDE_INSTALL_FULL_DATADIR@/fish/vendor_completions.d/plasmazonesctl.fish"
     # legacy 3.x/4.0 cleanup: in-tree editor retired in favor of standalone mullion
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazones-editor"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazones-report"

@@ -65,6 +65,10 @@ mesa
 vulkan-swrast
 vulkan-validation-layers
 ffmpeg
+# test_plasmazonesctl_reference loads the completion scripts of plasmazonesctl
+# in these shells.
+zsh
+fish
 
 # Lint: clang ships clang-format; qmlformat comes with qt6-declarative.
 clang
