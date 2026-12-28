@@ -2482,12 +2482,38 @@ if(PLASMAZONES_USE_KDE_FRAMEWORKS)
 endif()
 
 # PlasmaZonesApps::openEditor launches mullion with EditorCommandLine flags,
-# resolves PATH and applicationDir dynamically without caching missing binaries.
+# and openSettings launches facet (falling back to plasmazones-settings) with
+# dynamic PATH/applicationDir resolution and XDG_ACTIVATION_TOKEN propagation.
 add_executable(test_plasmazones_apps daemon/test_plasmazones_apps.cpp
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/plasmazonesapps.cpp)
 target_include_directories(test_plasmazones_apps PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
 target_link_libraries(test_plasmazones_apps PRIVATE Qt6::Test Qt6::Core plasmazones_core)
 add_test(NAME test_plasmazones_apps COMMAND test_plasmazones_apps)
+
+# KCM About settings launcher: facet preference, legacy plasmazones-settings
+# fallback, --module/--page arguments, and XDG_ACTIVATION_TOKEN propagation.
+add_executable(test_kcm_settings_launcher kcm/test_kcm_settings_launcher.cpp
+    ${PROJECT_SOURCE_DIR}/kcm/about/settingslauncher.cpp)
+target_include_directories(test_kcm_settings_launcher PRIVATE ${PROJECT_SOURCE_DIR}/kcm/about)
+target_link_libraries(test_kcm_settings_launcher PRIVATE Qt6::Test Qt6::Core)
+add_test(NAME test_kcm_settings_launcher COMMAND test_kcm_settings_launcher)
+
+if(PLASMAZONES_USE_KDE_FRAMEWORKS)
+    add_executable(test_kcm_about kcm/test_kcm_about.cpp
+        ${PROJECT_SOURCE_DIR}/kcm/about/kcmabout.cpp
+        ${PROJECT_SOURCE_DIR}/kcm/about/kcmabout.h
+        ${PROJECT_SOURCE_DIR}/kcm/about/settingslauncher.cpp)
+    target_include_directories(test_kcm_about PRIVATE ${PROJECT_SOURCE_DIR}/kcm/about)
+    target_compile_definitions(test_kcm_about PRIVATE PLASMAZONES_VERSION="${PROJECT_VERSION}")
+    target_link_libraries(test_kcm_about PRIVATE
+        Qt6::Test
+        Qt6::Core
+        Qt6::Gui
+        KF6::KCMUtils
+        PhosphorPaths::PhosphorPaths
+        PhosphorWayland::PhosphorWayland)
+    add_test(NAME test_kcm_about COMMAND test_kcm_about)
+endif()
 
 # The notification that the KWin effect does not run: its button opens the
 # Desktop Effects page. The test plays the notification server on its private bus.

@@ -598,6 +598,16 @@
         <source>You see the defaults, and changes are not saved. Your old settings are safe. Log out and log in again to try again.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../src/host/desktopnotification.cpp" line="39"/>
+        <source>Cannot open settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/host/desktopnotification.cpp" line="40"/>
+        <source>Install the facet package to open PlasmaZones settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PhosphorFsLoader::SettingsFile</name>
@@ -931,6 +941,14 @@
         <location filename="phosphor-libs/libs/phosphor-rules/src/matchexpression.cpp" line="546"/>
         <location filename="phosphor-libs/libs/phosphor-rules/src/rule.cpp" line="333"/>
         <source>%1 must be text</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>PlasmaZones::KCMAbout</name>
+    <message>
+        <location filename="../../../kcm/about/kcmabout.cpp" line="179"/>
+        <source>Cannot open settings. Install the facet package.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

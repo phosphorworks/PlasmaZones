@@ -15,6 +15,7 @@
 #include <PhosphorEngineRuntime/EngineRuntime.h>
 #include "core/platform/supportreport.h"
 #include "host/daemonipcserver.h"
+#include "host/desktopnotification.h"
 #include "host/kwinsurfacepresentation.h"
 #include "host/kwinworkspacehost.h"
 #include "host/plasmazonesapps.h"
@@ -32,6 +33,7 @@
 
 #include <QCoreApplication>
 #include <QDBusConnection>
+#include <QDBusPendingCall>
 #include <QGuiApplication>
 #include <QtConcurrent>
 
@@ -74,7 +76,14 @@ Daemon::Daemon(QObject* parent)
     , m_hostSettings(std::make_unique<HostSettings>(m_runtime->settings()))
     , m_workspaceHost(std::make_unique<KWinWorkspaceHost>(m_runtime->shortcutManager(), m_runtime->settings(),
                                                           m_hostSettings.get()))
-    , m_apps(std::make_unique<PlasmaZonesApps>())
+    , m_apps(
+          std::make_unique<PlasmaZonesApps>(PlasmaZonesApps::ProcessLauncher{}, PlasmaZonesApps::ExecutableResolver{},
+                                            PlasmaZonesApps::NamedExecutableResolver{},
+                                            [this]() {
+                                                if (!isSessionLocked()) {
+                                                    QDBusConnection::sessionBus().asyncCall(missingFacetNotification());
+                                                }
+                                            }))
     , m_ipcServer(std::make_unique<DaemonIpcServer>(DaemonIpcServerOptions{
           .quit =
               [this]() {

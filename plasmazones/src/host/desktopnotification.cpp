@@ -34,4 +34,10 @@ QDBusMessage failedConversionNotification()
                          "in again to try again."));
 }
 
+QDBusMessage missingFacetNotification()
+{
+    return desktopNotification(PhosphorI18n::tr("Cannot open settings"),
+                               PhosphorI18n::tr("Install the facet package to open PlasmaZones settings."));
+}
+
 } // namespace PlasmaZones
