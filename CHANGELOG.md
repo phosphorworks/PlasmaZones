@@ -183,6 +183,11 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   place of the window on another desktop.
 - **A new window of an app gets the zones that the closed one had on its own desktops and in its own activities**. Before,
   it could also get a zone of a desktop that the closed window had left.
+- **A window keeps the zone that you give it on a monitor that came back**. Before, an older zone could replace the new
+  one after a restart, or after the monitor went away again. The window also gets its zones and floats of its other
+  desktops back at once.
+- **A tile or a column goes on waiting for its monitor when that goes away a second time**. Before, it was lost when
+  another window had gone back to the monitor.
 - **A window keeps its place on a monitor that goes away a second time**. Before, it lost the place when the monitor
   had come back without the window, and you had put the window there again.
 - **A window that waits for a monitor that is away keeps its place there** when the other monitor goes from tiling or
