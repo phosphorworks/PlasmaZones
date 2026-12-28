@@ -262,6 +262,8 @@ private Q_SLOTS:
         Fixture f;
         f.open(1, {kOther, kWindow});
         f.engine.setWindowFloat(kWindow, true, kScreen);
+        // The daemon marks the float of a minimize so. Without the mark it is a float of the user.
+        f.engine.markEngineFloat(kWindow);
         QVERIFY(f.stateOn(1)->isFloating(kWindow));
 
         f.engine.setCurrentDesktopForScreen(kScreen, 2);
@@ -294,6 +296,8 @@ private Q_SLOTS:
         f.open(1, {kOther, kWindow}); // TreatAsNormal: tiled like any other
         QVERIFY(f.stateOn(1)->containsWindow(kWindow));
         f.engine.setWindowFloat(kWindow, true, kScreen);
+        // The daemon marks the float of a minimize so. Without the mark it is a float of the user.
+        f.engine.markEngineFloat(kWindow);
         QVERIFY(f.stateOn(1)->isFloating(kWindow));
 
         settings.stickyHandling = PhosphorEngine::StickyWindowHandling::RestoreOnly;
