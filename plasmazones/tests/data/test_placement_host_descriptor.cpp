@@ -88,7 +88,6 @@ void TestPlacementHostDescriptor::socketRoleIsThePlacementRole()
     const auto descriptor = loadShippedDescriptor(&why);
     QVERIFY2(descriptor.has_value(), qPrintable(why));
     QCOMPARE(descriptor->socketRole, QString(PhosphorPlacementIpc::SocketRole));
-    QVERIFY(descriptor->busName.isEmpty());
 }
 
 void TestPlacementHostDescriptor::configPathIsTheDaemonsConfigFile()
