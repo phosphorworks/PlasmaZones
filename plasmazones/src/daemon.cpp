@@ -19,7 +19,6 @@
 #include "host/kwinworkspacehost.h"
 #include "host/plasmazonesapps.h"
 #include "host/sessionlockmonitor.h"
-#include "host/shellcheatsheetbridge.h"
 #include "host/waylandidlesource.h"
 
 #include <PhosphorEngineRuntime/Logging.h>
@@ -76,7 +75,6 @@ Daemon::Daemon(QObject* parent)
     , m_workspaceHost(std::make_unique<KWinWorkspaceHost>(m_runtime->shortcutManager(), m_runtime->settings(),
                                                           m_hostSettings.get()))
     , m_apps(std::make_unique<PlasmaZonesApps>())
-    , m_shellCheatsheet(std::make_unique<ShellCheatsheetBridge>())
     , m_ipcServer(std::make_unique<DaemonIpcServer>(DaemonIpcServerOptions{
           .quit =
               [this]() {
@@ -120,7 +118,6 @@ Daemon::Daemon(QObject* parent)
         connect(m_hostSettings.get(), changed, m_runtime.get(), &EngineRuntime::workspaceHostPreferencesChanged);
     }
     m_runtime->setHostApps(m_apps.get());
-    m_runtime->setShellCheatsheet(m_shellCheatsheet.get());
 
     // Direct: the runtime's stop() emits this mid-teardown and relies on the
     // withdrawal having happened by the time the emit returns.
@@ -155,7 +152,6 @@ Daemon::~Daemon()
     // hosts first, which are destroyed before it.
     m_runtime->setWorkspaceHost(nullptr);
     m_runtime->setHostApps(nullptr);
-    m_runtime->setShellCheatsheet(nullptr);
     PhosphorAnimation::QtQuickClockManager::setDefaultManager(nullptr);
 }
 

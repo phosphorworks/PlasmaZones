@@ -34,7 +34,6 @@ class HostSettings;
 class KWinWorkspaceHost;
 class PlasmaZonesApps;
 class SessionLockMonitor;
-class ShellCheatsheetBridge;
 
 /**
  * @brief plasmazonesd: an EngineRuntime hosted beside KWin over placement IPC.
@@ -130,8 +129,6 @@ private:
     // released them from by then.
     std::unique_ptr<KWinWorkspaceHost> m_workspaceHost;
     std::unique_ptr<PlasmaZonesApps> m_apps;
-    // The Phosphor shell's cheatsheet, over its local socket.
-    std::unique_ptr<ShellCheatsheetBridge> m_shellCheatsheet;
 
     // Dual-socket placement IPC server (phosphor-placement and plasmazones).
     // Stopped before the runtime tears down and before every re-init(), while

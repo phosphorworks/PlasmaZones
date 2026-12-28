@@ -27,8 +27,6 @@ set(plasmazones_daemon_SRCS
     rendering/dmabuftextureprovider.h
     rendering/dmabuffencewaiter.cpp
     rendering/dmabuffencewaiter.h
-    host/shellcheatsheetbridge.cpp
-    host/shellcheatsheetbridge.h
     host/waylandidlesource.cpp
     host/waylandidlesource.h
     # Dynamic per-monitor workspaces: KWin's side
@@ -120,7 +118,6 @@ target_link_libraries(plasmazonesd
         Qt6::Quick
         Qt6::QuickControls2
         Qt6::Concurrent  # Pre-load shader bake cache on registry refresh
-        Qt6::Network  # Optional shell shortcut IPC, also available in shell-OFF builds
         Qt6::ShaderTools  # QShaderBaker for ZoneShaderNodeRhi (runtime GLSL bake)
 )
 

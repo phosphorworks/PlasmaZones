@@ -931,13 +931,6 @@ target_link_libraries(test_cheatsheet_compression
     PRIVATE Qt6::Test Qt6::Core Qt6::Gui plasmazones_core PhosphorShortcuts::PhosphorShortcuts)
 add_test(NAME test_cheatsheet_compression COMMAND test_cheatsheet_compression)
 
-qt_add_executable(test_shell_cheatsheet_bridge
-    daemon/test_shell_cheatsheet_bridge.cpp
-    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/shellcheatsheetbridge.cpp
-)
-target_link_libraries(test_shell_cheatsheet_bridge PRIVATE Qt6::Test Qt6::Core Qt6::Network plasmazones_core)
-add_test(NAME test_shell_cheatsheet_bridge COMMAND test_shell_cheatsheet_bridge)
-
 # The layout picker shortcut toggles the picker (workspace#181): the close half
 # of the handler (closeLayoutPickerOnPress), a second press, ten presses, and a
 # press after Escape through DragResolver::cancelSnap.
