@@ -117,6 +117,31 @@
         <source>Load</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-control/qml/ModulePage.qml" line="80"/>
+        <source>%1 is not compatible</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-control/qml/ModulePage.qml" line="90"/>
+        <source>The %1 settings do not fit this version of %2. Update both packages.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-control/qml/ModulePage.qml" line="91"/>
+        <source>The %1 settings do not fit this version of the settings host. Update both packages.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-control/qml/ModulePage.qml" line="96"/>
+        <source>The settings host closed unexpectedly the last time it loaded this module, so it stays off until you load it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-libs/libs/phosphor-control/qml/ModulePage.qml" line="123"/>
+        <source>Technical details</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PageHost</name>
@@ -351,16 +376,6 @@
 <context>
     <name>plasmazones</name>
     <message>
-        <location filename=".qml-stubs/settings/qml/dialogs/KeyboardShortcutOverlay.qml.cpp" line="59"/>
-        <source>Open Zone Editor</source>
-        <translation>Zonen-Editor öffnen</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/dialogs/KeyboardShortcutOverlay.qml.cpp" line="63"/>
-        <source>Open Shortcut Cheatsheet</source>
-        <translation>Tastenkürzel-Übersicht öffnen</translation>
-    </message>
-    <message>
         <location filename="../../../settings/src/main.cpp" line="137"/>
         <location filename=".qml-stubs/settings/qml/Main.qml.cpp" line="261"/>
         <source>PlasmaZones Settings</source>
@@ -431,26 +446,6 @@
         <location filename="../../../settings/src/search/searchcatalog.cpp" line="51"/>
         <source>help</source>
         <translation>Hilfe</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/dialogs/KeyboardShortcutOverlay.qml.cpp" line="55"/>
-        <source>Open PlasmaZones Settings</source>
-        <translation>PlasmaZones-Einstellungen öffnen</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/Main.qml.cpp" line="383"/>
-        <source>Running</source>
-        <translation>Läuft</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/Main.qml.cpp" line="383"/>
-        <source>Stopped</source>
-        <translation>Gestoppt</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/Main.qml.cpp" line="392"/>
-        <source>Toggle daemon</source>
-        <translation>Dienst ein-/ausschalten</translation>
     </message>
     <message>
         <location filename=".qml-stubs/settings/qml/Main.qml.cpp" line="429"/>
@@ -608,27 +603,6 @@
         <location filename=".qml-stubs/settings/qml/dialogs/ConfirmDialogs.qml.cpp" line="116"/>
         <source>Discard</source>
         <translation>Verwerfen</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/dialogs/ConfirmDialogs.qml.cpp" line="197"/>
-        <source>Stop daemon?</source>
-        <translation>Dienst stoppen?</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/dialogs/ConfirmDialogs.qml.cpp" line="200"/>
-        <source>Stopping the PlasmaZones daemon disables window snapping, tiling and scrolling until you start it again.</source>
-        <oldsource>Stopping the PlasmaZones daemon disables window tiling and snapping until you start it again.</oldsource>
-        <translation>Wenn Sie den PlasmaZones-Dienst anhalten, sind Einrasten, Kachelung und Bildlauf von Fenstern deaktiviert, bis Sie ihn wieder starten.</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/dialogs/ConfirmDialogs.qml.cpp" line="200"/>
-        <source>Stopping the PlasmaZones daemon disables window snapping, tiling, scrolling and dynamic workspaces until you start it again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/dialogs/ConfirmDialogs.qml.cpp" line="204"/>
-        <source>Stop daemon</source>
-        <translation>Dienst stoppen</translation>
     </message>
     <message>
         <location filename=".qml-stubs/settings/qml/dialogs/KeyboardShortcutOverlay.qml.cpp" line="67"/>

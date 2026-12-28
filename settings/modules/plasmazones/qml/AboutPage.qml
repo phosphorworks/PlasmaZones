@@ -26,7 +26,7 @@ AboutPageShell {
     // The application, which PageHost gives every page that it loads.
     required property ApplicationController settingsApp
     readonly property string _version: root.controller ? root.controller.version : ""
-    readonly property bool _hasUnseen: root.hostWindow !== null && root.hostWindow.whatsNew !== undefined && root.hostWindow.whatsNew !== null && root.hostWindow.whatsNew.hasUnseen
+    readonly property bool _hasUnseen: root.hostWindow !== null && root.hostWindow.whatsNew !== undefined && root.hostWindow.whatsNew !== null && root.hostWindow.whatsNew.hasUnseen && (typeof root.hostWindow.whatsNew.isModuleUnseen !== "function" || root.hostWindow.whatsNew.isModuleUnseen("plasmazones"))
 
     appName: PlasmaZonesI18n.i18n("PlasmaZones")
     appIcon: "org.phosphor_works.PlasmaZones"

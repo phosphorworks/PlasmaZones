@@ -69,11 +69,14 @@ function(plasmazones_finish_test_directory)
         phosphor_append_test_environment(${_pz_test} "PHOSPHOR_DISABLE_SHADER_DISK_CACHE=1")
     endforeach()
     # The app directory name, in every test executable of the folder, also in
-    # a test that reaches plasmazones_core only through another library.
+    # a test that reaches plasmazones_core only through another library. A test
+    # that verifies neutral-host module loading sets PLASMAZONES_NEUTRAL_HOST_TEST
+    # to opt out so it starts with no pre-registered PlasmaZones host hooks.
     get_property(_pz_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
     foreach(_pz_target IN LISTS _pz_targets)
         get_target_property(_pz_type ${_pz_target} TYPE)
-        if(_pz_type STREQUAL "EXECUTABLE")
+        get_target_property(_pz_neutral ${_pz_target} PLASMAZONES_NEUTRAL_HOST_TEST)
+        if(_pz_type STREQUAL "EXECUTABLE" AND NOT _pz_neutral)
             target_link_libraries(${_pz_target} PRIVATE pz_test_app_directory_name)
         endif()
     endforeach()

@@ -588,6 +588,16 @@
         <source>the file is too large</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../src/host/desktopnotification.cpp" line="32"/>
+        <source>Your old settings could not be converted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/host/desktopnotification.cpp" line="33"/>
+        <source>You see the defaults, and changes are not saved. Your old settings are safe. Log out and log in again to try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PhosphorFsLoader::SettingsFile</name>

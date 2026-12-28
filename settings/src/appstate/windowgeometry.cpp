@@ -3,10 +3,6 @@
 
 #include "windowgeometry.h"
 
-#include <PhosphorEngineRuntime/ConfigDefaults.h>
-
-#include "common/engineruntimenamespace.h"
-
 #include <QGuiApplication>
 #include <QPoint>
 #include <QRect>
@@ -14,6 +10,35 @@
 #include <QSettings>
 
 namespace PlasmaZones {
+
+namespace {
+
+QString windowGroup()
+{
+    return QStringLiteral("Window");
+}
+
+QString xKey()
+{
+    return QStringLiteral("x");
+}
+
+QString yKey()
+{
+    return QStringLiteral("y");
+}
+
+QString widthKey()
+{
+    return QStringLiteral("width");
+}
+
+QString heightKey()
+{
+    return QStringLiteral("height");
+}
+
+} // namespace
 
 WindowGeometry::WindowGeometry(QObject* parent)
     : QObject(parent)
@@ -23,16 +48,15 @@ WindowGeometry::WindowGeometry(QObject* parent)
 QVariantMap WindowGeometry::load()
 {
     QSettings settings;
-    settings.beginGroup(ConfigDefaults::settingsAppWindowGroup());
+    settings.beginGroup(windowGroup());
     QVariantMap geo;
-    int w = settings.value(ConfigDefaults::settingsAppWindowWidthKey(), 0).toInt();
-    int h = settings.value(ConfigDefaults::settingsAppWindowHeightKey(), 0).toInt();
-    int x = settings.value(ConfigDefaults::settingsAppWindowXKey()).toInt();
-    int y = settings.value(ConfigDefaults::settingsAppWindowYKey()).toInt();
+    int w = settings.value(widthKey(), 0).toInt();
+    int h = settings.value(heightKey(), 0).toInt();
+    int x = settings.value(xKey()).toInt();
+    int y = settings.value(yKey()).toInt();
     // Both coordinates or neither. A file carrying only X restores that X and a
     // silent y=0, putting the window somewhere the user never left it.
-    bool hasPosition = settings.contains(ConfigDefaults::settingsAppWindowXKey())
-        && settings.contains(ConfigDefaults::settingsAppWindowYKey());
+    bool hasPosition = settings.contains(xKey()) && settings.contains(yKey());
 
     // Floor for a remembered size. save() is the only writer, but a
     // hand-edited or truncated file can carry something like 12x8, and QML
@@ -73,15 +97,13 @@ QVariantMap WindowGeometry::load()
         hasPosition = false; // off-screen, let WM place it
     }
 
-    geo[ConfigDefaults::settingsAppWindowWidthKey()] = w;
-    geo[ConfigDefaults::settingsAppWindowHeightKey()] = h;
-    geo[ConfigDefaults::settingsAppWindowXKey()] = x;
-    geo[ConfigDefaults::settingsAppWindowYKey()] = y;
+    geo[widthKey()] = w;
+    geo[heightKey()] = h;
+    geo[xKey()] = x;
+    geo[yKey()] = y;
     // Derived, not persisted: the four keys above are QSettings entries this
     // function reads back, but "hasPosition" is this function's own verdict on
-    // them (both coordinates present AND the center still on a screen). It is a
-    // plain map key for QML, deliberately not a ConfigDefaults accessor —
-    // nothing ever writes it to a config file.
+    // them (both coordinates present AND the center still on a screen).
     geo[QStringLiteral("hasPosition")] = hasPosition;
     settings.endGroup();
     return geo;
@@ -90,11 +112,11 @@ QVariantMap WindowGeometry::load()
 void WindowGeometry::save(int x, int y, int width, int height)
 {
     QSettings settings;
-    settings.beginGroup(ConfigDefaults::settingsAppWindowGroup());
-    settings.setValue(ConfigDefaults::settingsAppWindowXKey(), x);
-    settings.setValue(ConfigDefaults::settingsAppWindowYKey(), y);
-    settings.setValue(ConfigDefaults::settingsAppWindowWidthKey(), width);
-    settings.setValue(ConfigDefaults::settingsAppWindowHeightKey(), height);
+    settings.beginGroup(windowGroup());
+    settings.setValue(xKey(), x);
+    settings.setValue(yKey(), y);
+    settings.setValue(widthKey(), width);
+    settings.setValue(heightKey(), height);
     settings.endGroup();
 }
 

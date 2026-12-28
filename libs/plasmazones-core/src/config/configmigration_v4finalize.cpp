@@ -484,7 +484,7 @@ bool ConfigMigration::commitConvertedRules(const QString& rulesPath, const QList
 
 bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
 {
-    const QString rulesPath = ConfigDefaults::rulesFilePath();
+    const QString rulesPath = plasmaZonesRulesFilePath();
     const QString assignmentsPath = legacyAssignmentsFilePath();
 
     // ── Adopt the pre-v5 rule store filename ───────────────────────────────
@@ -527,7 +527,7 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
     // no-op-or-progress, never a regression.
     {
         const QString layoutsDir = ConfigDefaults::layoutsDirPath();
-        if (!relocateLayoutSettings(layoutsDir, ConfigDefaults::layoutSettingsFilePath())) {
+        if (!relocateLayoutSettings(layoutsDir, plasmaZonesLayoutSettingsFilePath())) {
             qWarning(
                 "ConfigMigration: per-layout settings relocation reported a failure — "
                 "affected layouts keep their embedded settings until next save");
@@ -986,7 +986,7 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
     // failure aborts the whole conversion with assignments.json still in
     // place, leaving every datum recoverable on the next run.
     if (!quickLayoutsToRelocate.isEmpty()) {
-        const QString quickLayoutsPath = ConfigDefaults::quickLayoutsFilePath();
+        const QString quickLayoutsPath = plasmaZonesQuickLayoutsFilePath();
         QDir().mkpath(QFileInfo(quickLayoutsPath).absolutePath());
         const auto lock = PhosphorFsLoader::FileLock::acquire(quickLayoutsPath);
         if (!lock.isLocked()) {
@@ -1463,7 +1463,7 @@ bool splitTimingCurvesInFile(const QString& rulesPath, bool isLocked)
 bool ConfigMigration::splitTimingActionCurves(const QString& jsonPath)
 {
     // Same gate as withRuleSet: only a converted store is ours to touch.
-    return !QFile::exists(jsonPath) || splitTimingCurvesInFile(ConfigDefaults::rulesFilePath(), /*isLocked=*/false);
+    return !QFile::exists(jsonPath) || splitTimingCurvesInFile(plasmaZonesRulesFilePath(), /*isLocked=*/false);
 }
 
 } // namespace PlasmaZones

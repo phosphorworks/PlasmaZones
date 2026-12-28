@@ -3,10 +3,9 @@
 
 #include "shellsearch.h"
 
-#include "phosphor_i18n.h"
-
 #include <PhosphorControl/SearchController.h>
 #include <PhosphorControl/SearchEntry.h>
+#include <hosti18n.h>
 
 namespace PlasmaZones {
 
@@ -17,12 +16,13 @@ void addShellSearchEntries(PhosphorControl::SearchController& search)
     PhosphorControl::SearchEntry entry;
     entry.kind = PhosphorControl::SearchEntry::Kind::Action;
     entry.actionId = QStringLiteral("show-shortcut-overlay");
-    entry.title = PhosphorI18n::tr("Keyboard Shortcuts");
-    entry.subtitle = PhosphorI18n::tr("Show the shortcut reference for this window");
+    entry.title = Facet::HostI18n::tr("Keyboard Shortcuts");
+    entry.subtitle = Facet::HostI18n::tr("Show the shortcut reference for this window");
     entry.icon = QStringLiteral("input-keyboard");
-    entry.keywords = {PhosphorI18n::tr("shortcut"),   PhosphorI18n::tr("shortcuts"), PhosphorI18n::tr("hotkey"),
-                      PhosphorI18n::tr("keybinding"), PhosphorI18n::tr("keys"),      PhosphorI18n::tr("cheatsheet"),
-                      PhosphorI18n::tr("help")};
+    entry.keywords = {Facet::HostI18n::tr("shortcut"), Facet::HostI18n::tr("shortcuts"),
+                      Facet::HostI18n::tr("hotkey"),   Facet::HostI18n::tr("keybinding"),
+                      Facet::HostI18n::tr("keys"),     Facet::HostI18n::tr("cheatsheet"),
+                      Facet::HostI18n::tr("help")};
     search.addEntry(entry);
 }
 

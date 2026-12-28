@@ -25,62 +25,47 @@ Rectangle {
     /// Drives visibility + animation direction. Consumers bind this to
     /// their window-scope toggle.
     property bool shown: false
-    /// The chords of the global shortcuts (ShortcutReference):
-    /// `openSettingsShortcut`, `openEditorShortcut` and
-    /// `toggleCheatsheetShortcut`. It only reads them.
-    required property QtObject shortcuts
+    /// The ModuleHost supplying module-contributed keyboard shortcut reference
+    /// entries (`shortcutReferences`).
+    required property QtObject modules
     // The scrim is plain black so it darkens on every theme — 0.4 alpha,
     // matching InputCapture's capture scrim.
     readonly property color overlayBg: Qt.rgba(0, 0, 0, 0.4)
 
-    /// Hoisted shortcuts model — the previous shape declared the array
-    /// inline as the Repeater's `model:` binding, so every binding
-    /// re-evaluation of any nested expression rebuilt the entire
-    /// model array. Moving it to a `readonly property` keeps the
-    /// array stable across binding re-evals and only rebuilds it
-    /// when the dependent inputs (the openSettings / openEditor
-    /// shortcut strings, language change re-running i18n()) actually
-    /// change.
-    ///
-    /// The `shortcuts` reads use optional chaining: during creation the
-    /// binding can evaluate before the required property is assigned, and a
-    /// plain member read threw a TypeError on that first pass. The defaults
-    /// come from ShortcutReference, so an empty chord is one that the user
-    /// cleared, and the overlay says that it is unassigned.
-    readonly property var shortcutsModel: [
-        {
-            "key": root.shortcuts?.openSettingsShortcut || i18nc("@info:shortcut no key is assigned", "Unassigned"),
-            "action": i18n("Open PlasmaZones Settings")
-        },
-        {
-            "key": root.shortcuts?.openEditorShortcut || i18nc("@info:shortcut no key is assigned", "Unassigned"),
-            "action": i18n("Open Zone Editor")
-        },
-        {
-            "key": root.shortcuts?.toggleCheatsheetShortcut || i18nc("@info:shortcut no key is assigned", "Unassigned"),
-            "action": i18n("Open Shortcut Cheatsheet")
-        },
-        {
+    /// Hoisted shortcuts model combining module-contributed entries with the
+    /// built-in window navigation shortcuts. Rebuilds only when
+    /// `modules.shortcutReferences` or language bindings change.
+    readonly property var shortcutsModel: {
+        const unassigned = i18nc("@info:shortcut no key is assigned", "Unassigned");
+        const moduleEntries = (root.modules && root.modules.shortcutReferences) ? root.modules.shortcutReferences : [];
+        const entries = [];
+        for (let i = 0; i < moduleEntries.length; ++i) {
+            const entry = moduleEntries[i];
+            if (!entry || !entry.action)
+                continue;
+            entries.push({
+                "key": entry.key ? entry.key : unassigned,
+                "action": entry.action
+            });
+        }
+        entries.push({
             "key": "Ctrl+PgUp",
             "action": i18n("Previous page")
-        },
-        {
+        }, {
             "key": "Ctrl+PgDown",
             "action": i18n("Next page")
-        },
-        {
+        }, {
             "key": "Alt+Left",
             "action": i18n("Back")
-        },
-        {
+        }, {
             "key": "Alt+Right",
             "action": i18n("Forward")
-        },
-        {
+        }, {
             "key": "?",
             "action": i18n("Toggle this overlay")
-        }
-    ]
+        });
+        return entries;
+    }
 
     /// Fired when the user dismisses the overlay (Esc key, background
     /// click). Consumers flip their toggle false.
@@ -147,17 +132,13 @@ Rectangle {
             }
 
             Repeater {
-                // The two global shortcuts (Open Settings, Open Editor)
-                // are user-rebindable in Settings. Read
-                // the live values so the overlay stays truthful after
-                // the user remaps them. Ctrl+PgUp/Down and "?" are
-                // local to this window (not user-configurable), so
-                // their literals stay inline. Falls back to the
-                // legacy default only if the setting is empty.
+                // Module-provided global shortcuts come from
+                // `modules.shortcutReferences` so the overlay stays truthful
+                // after the user remaps them. Window-local shortcuts (Back,
+                // Forward, Ctrl+PgUp/Down, and "?") stay inline here.
                 //
                 // Backing array hoisted to `root.shortcutsModel` so a
-                // language change rebuilds the model exactly once
-                // (vs. once per binding re-eval previously).
+                // language or reference change rebuilds the model once.
                 model: root.shortcutsModel
 
                 delegate: RowLayout {
@@ -171,6 +152,7 @@ Rectangle {
 
                     Label {
                         text: modelData.action
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         opacity: 0.7
                     }
@@ -188,6 +170,7 @@ Rectangle {
 
                             anchors.centerIn: parent
                             text: modelData.key
+                            textFormat: Text.PlainText
                             font.pointSize: Kirigami.Theme.smallFont.pointSize
                         }
                     }

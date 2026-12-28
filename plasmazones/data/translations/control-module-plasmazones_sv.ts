@@ -483,5 +483,61 @@
         <source>Unseen release notes</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../../settings/modules/plasmazones/hostkeydomain.cpp" line="164"/>
+        <location filename="../../../settings/modules/plasmazones/kzonesimporter.cpp" line="156"/>
+        <source>Your old settings could not be converted yet. Log out and log in again to try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../../settings/modules/plasmazones/shortcutreference.cpp" line="84"/>
+        <source>Open PlasmaZones Settings</source>
+        <translation>Öppna PlasmaZones-inställningar</translation>
+    </message>
+    <message>
+        <location filename="../../../settings/modules/plasmazones/shortcutreference.cpp" line="85"/>
+        <source>Open Zone Editor</source>
+        <translation>Öppna zonredigeraren</translation>
+    </message>
+    <message>
+        <location filename="../../../settings/modules/plasmazones/shortcutreference.cpp" line="86"/>
+        <source>Open Shortcut Cheatsheet</source>
+        <translation>Öppna genvägsöversikten</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/DaemonHeaderControl.qml.cpp" line="67"/>
+        <source>Running</source>
+        <translation>Körs</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/DaemonHeaderControl.qml.cpp" line="67"/>
+        <source>Stopped</source>
+        <translation>Stoppad</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/DaemonHeaderControl.qml.cpp" line="76"/>
+        <source>Toggle daemon</source>
+        <translation>Växla bakgrundstjänst</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/DaemonHeaderControl.qml.cpp" line="94"/>
+        <source>Stop daemon?</source>
+        <translation>Stoppa bakgrundstjänsten?</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/DaemonHeaderControl.qml.cpp" line="96"/>
+        <source>Stopping the PlasmaZones daemon disables window snapping, tiling, scrolling and dynamic workspaces until you start it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/DaemonHeaderControl.qml.cpp" line="96"/>
+        <source>Stopping the PlasmaZones daemon disables window snapping, tiling and scrolling until you start it again.</source>
+        <translation>Om du stoppar PlasmaZones-tjänsten inaktiveras fönsterfästning, panelindelning och rullning tills du startar den igen.</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/DaemonHeaderControl.qml.cpp" line="100"/>
+        <source>Stop daemon</source>
+        <translation>Stoppa bakgrundstjänsten</translation>
+    </message>
 </context>
 </TS>

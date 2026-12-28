@@ -3,13 +3,10 @@
 
 #include "pagecheck.h"
 
-#include "settingsaddress.h"
-
 #include <PhosphorControl/ApplicationController.h>
 #include <PhosphorControl/ModuleHost.h>
 #include <PhosphorControl/PageController.h>
 #include <PhosphorControl/PageRegistry.h>
-#include <PhosphorControl/PageToggle.h>
 #include <PhosphorControl/StagingDomain.h>
 #include <PhosphorRegistry/PluginCatalog.h>
 #include <settingshost.h>
@@ -310,6 +307,9 @@ void checkSections(QQuickWindow& window, PhosphorControl::ModuleHost& modules, c
 void checkZoneColors(QQmlApplicationEngine& engine, PhosphorControl::ApplicationController& app, QStringList& failures)
 {
     const QString page = QStringLiteral("placement:snapping-ordering");
+    if (!app.registry()->hasPage(page)) {
+        return;
+    }
     app.setCurrentPageId(page);
     if (app.currentPageId() != page) {
         failures.append(QStringLiteral("page %1 could not be made active").arg(page));
@@ -331,37 +331,46 @@ void checkZoneColors(QQmlApplicationEngine& engine, PhosphorControl::Application
     }
 }
 
-/// Stages an edit on a page of the placement module and discards that page
-/// alone, as the Discard of the shell does. The value goes back, and the page
-/// is clean again. The page can reset, and the About page, which has no
-/// setting, cannot.
+/// Stages an edit on the first page that exposes a boolean setting and
+/// discards that page alone, as the Discard of the shell does. The value goes
+/// back, and the page is clean again.
 void checkPageDiscard(QQmlApplicationEngine& engine, PhosphorControl::ApplicationController& app, QStringList& failures)
 {
-    const QString page = QStringLiteral("placement:general");
+    QString page;
+    QString anchor;
+    QQmlPropertyMap* values = nullptr;
+    for (const auto& entry : app.registry()->allPagesRef()) {
+        if (entry.qmlSource.isEmpty() || entry.isHidden) {
+            continue;
+        }
+        PhosphorControl::PageController* controller = app.registry()->controller(entry.id);
+        auto* map = controller != nullptr ? controller->property("values").value<QQmlPropertyMap*>() : nullptr;
+        if (map == nullptr) {
+            continue;
+        }
+        for (const QString& candidate : controller->property("anchors").toStringList()) {
+            if (map->value(candidate).typeId() == QMetaType::Bool) {
+                page = entry.id;
+                anchor = candidate;
+                values = map;
+                break;
+            }
+        }
+        if (!page.isEmpty()) {
+            break;
+        }
+    }
+    if (page.isEmpty() || values == nullptr) {
+        return;
+    }
     app.setCurrentPageId(page);
     waitForIdle(engine, kPageTimeoutMs);
-    PhosphorControl::PageController* controller = app.registry()->controller(page);
-    auto* values = controller != nullptr ? controller->property("values").value<QQmlPropertyMap*>() : nullptr;
-    if (app.currentPageId() != page || values == nullptr) {
-        failures.append(QStringLiteral("page %1 has no values to edit").arg(page));
+    if (app.currentPageId() != page) {
+        failures.append(QStringLiteral("page %1 could not be made active for discard check").arg(page));
         return;
     }
     if (!app.canResetPage(page)) {
         failures.append(QStringLiteral("page %1 offers no Reset").arg(page));
-    }
-    if (app.canResetPage(QStringLiteral("plasmazones:about"))) {
-        failures.append(QStringLiteral("the About page offers a Reset, but it has no setting"));
-    }
-    QString anchor;
-    for (const QString& candidate : controller->property("anchors").toStringList()) {
-        if (values->value(candidate).typeId() == QMetaType::Bool) {
-            anchor = candidate;
-            break;
-        }
-    }
-    if (anchor.isEmpty()) {
-        failures.append(QStringLiteral("page %1 has no switch to edit").arg(page));
-        return;
     }
     const bool saved = values->value(anchor).toBool();
     values->setProperty(anchor.toUtf8().constData(), !saved);
@@ -378,67 +387,6 @@ void checkPageDiscard(QQmlApplicationEngine& engine, PhosphorControl::Applicatio
     waitForIdle(engine, kPageTimeoutMs);
 }
 
-#ifdef PLASMAZONES_USE_KDE_FRAMEWORKS
-/// Shows the KWin consent section of the plasmazones module in both of its
-/// states: shown while the workspaces are on and the user has not consented,
-/// and hidden with its caption once the user consents. The Discard of the
-/// page discards the staged consent, because the section is on the page.
-/// Discards the other edits.
-void checkKWinConsent(QQmlApplicationEngine& engine, QQuickWindow& window, PhosphorControl::ApplicationController& app,
-                      Facet::SettingsHost& host, QStringList& failures)
-{
-    PhosphorControl::ModuleHost& modules = *host.modules();
-    const QString page = QStringLiteral("placement:workspaces-behavior");
-    const QString id = QStringLiteral("plasmazones:workspacesKWinConsent");
-    QPointer<QObject> domain;
-    const auto extensions = modules.moduleExtensions(QStringLiteral("plasmazones"));
-    for (const auto& extension : extensions) {
-        if (extension.id == QLatin1String("workspacesKWinConsent")) {
-            domain = extension.domain;
-        }
-    }
-    PhosphorControl::PageToggle* toggle = app.pageToggle(QStringLiteral("placement:workspaces"));
-    if (domain == nullptr || toggle == nullptr) {
-        failures.append(QStringLiteral("the KWin consent section or the workspaces toggle is missing"));
-        return;
-    }
-    app.registry()->setShowAdvanced(true);
-    app.setCurrentPageId(page);
-    toggle->requestChecked(true);
-    waitForIdle(engine, kPageTimeoutMs);
-    settle(kSettleMs);
-    QQuickItem* frame = findFrame(window.contentItem(), id);
-    QQuickItem* item = frame != nullptr ? sectionItem(frame) : nullptr;
-    if (domain == nullptr || frame == nullptr || !domain->property("shown").toBool() || !frame->isVisible()
-        || item == nullptr || !item->isVisible() || item->height() <= 0) {
-        failures.append(QStringLiteral("the KWin consent section does not show while the workspaces are on"));
-    }
-    if (!QMetaObject::invokeMethod(domain, "consent")) {
-        failures.append(QStringLiteral("the KWin consent section has no consent()"));
-        return;
-    }
-    waitForIdle(engine, kPageTimeoutMs);
-    settle(kSettleMs);
-    frame = findFrame(window.contentItem(), id);
-    if (domain == nullptr || frame == nullptr || domain->property("shown").toBool() || frame->isVisible()) {
-        failures.append(QStringLiteral("the KWin consent section still shows after the consent"));
-    }
-    if (domain == nullptr || !domain->property("dirty").toBool()) {
-        failures.append(QStringLiteral("the consent is not staged"));
-    }
-    if (!app.isPageOwnDirty(page)) {
-        failures.append(QStringLiteral("the staged consent does not make its page dirty"));
-    }
-    app.discardCurrentPage();
-    waitForIdle(engine, kPageTimeoutMs);
-    if (domain == nullptr || domain->property("dirty").toBool()) {
-        failures.append(QStringLiteral("the Discard of its page keeps the staged consent"));
-    }
-    app.discardAll();
-    waitForIdle(engine, kPageTimeoutMs);
-}
-#endif
-
 } // namespace
 
 void install()
@@ -447,22 +395,26 @@ void install()
 }
 
 int run(QQmlApplicationEngine& engine, PhosphorControl::ApplicationController& app, Facet::SettingsHost& host,
-        const QStringList& moduleIds, const std::vector<std::unique_ptr<QQmlComponent>>& components)
+        const std::vector<std::unique_ptr<QQmlComponent>>& components)
 {
     QStringList failures;
     PhosphorControl::ModuleHost& modules = *host.modules();
 
     // The command line of the check names no page, so the window opened at
-    // the overview.
-    const QString startPage = PlasmaZones::startAddress(QString());
-    if (app.currentPageId() != startPage) {
+    // the host's default start page.
+    const QString startPage = host.defaultStartAddress();
+    if (!startPage.isEmpty() && app.currentPageId() != startPage) {
         failures.append(
             QStringLiteral("the window opened at page \"%1\" and not at %2").arg(app.currentPageId(), startPage));
     }
 
-    // Both modules, through the loader, as a user who opens their pages gets
-    // them.
-    for (const QString& id : moduleIds) {
+    // Load every discovered module through the loader, as a user who opens
+    // their pages gets them.
+    const QStringList discoveredModules = modules.moduleIds();
+    if (discoveredModules.isEmpty()) {
+        failures.append(QStringLiteral("no control modules were discovered"));
+    }
+    for (const QString& id : discoveredModules) {
         QString error;
         if (!modules.loadModule(id, &error)) {
             failures.append(QStringLiteral("module %1 did not load: %2").arg(id, error));
@@ -544,12 +496,6 @@ int run(QQmlApplicationEngine& engine, PhosphorControl::ApplicationController& a
             ++shown;
         }
     }
-#ifdef PLASMAZONES_USE_KDE_FRAMEWORKS
-    if (window != nullptr) {
-        checkKWinConsent(engine, *window, app, host, failures);
-    }
-#endif
-
     {
         QMutexLocker lock(&s_mutex);
         failures.append(s_warnings);

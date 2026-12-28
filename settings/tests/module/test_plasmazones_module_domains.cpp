@@ -248,9 +248,10 @@ private:
 private Q_SLOTS:
     void initTestCase()
     {
-        // The rows and the skips read the settings host before a harness
-        // sets it up.
-        TestHelpers::setUpPlasmaZonesHost();
+        // Run PlasmaZonesModule::prepare() once so PlacementSettingsHost is
+        // installed before any test reads hasDynamicWorkspaces().
+        PlasmaZonesModuleHarness warmup;
+        QVERIFY2(warmup.loaded, qPrintable(warmup.error));
     }
 
     void eachDomain_applyWritesTheFile_data()

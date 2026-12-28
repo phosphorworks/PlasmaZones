@@ -47,7 +47,6 @@
 #include <QJsonObject>
 #include <QLatin1String>
 #include <QLockFile>
-#include <QStandardPaths>
 #include <QSet>
 #include <QStandardPaths>
 #include <QThread>
@@ -257,7 +256,7 @@ QStringList ConfigMigration::takeFileMessages()
 {
     QStringList messages = std::exchange(s_fileMessages, {});
     if (const auto mistake = std::exchange(s_configReplacedByIni, std::nullopt)) {
-        messages.append(PhosphorFsLoader::settingsFileMessage(ConfigDefaults::configFilePath(), *mistake,
+        messages.append(PhosphorFsLoader::settingsFileMessage(plasmaZonesConfigFilePath(), *mistake,
                                                               s_isConversionWaiting
                                                                   ? PhosphorFsLoader::SettingsFallback::Defaults
                                                                   : PhosphorFsLoader::SettingsFallback::Current));
@@ -279,14 +278,14 @@ namespace {
 QString previousConfigDir()
 {
     const QString root = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
-    return root.isEmpty() ? QString() : root + QLatin1Char('/') + PhosphorPaths::appDirectoryName();
+    return root.isEmpty() ? QString() : root + QLatin1Char('/') + QString(AppDirectoryName);
 }
 
 /// Whether the config.json of 3.x waits for its move. It can be a link to a file that moved already, before the move
 /// stopped. A link in the new place counts as moved, also when its target is away.
 bool hasPreviousConfig()
 {
-    if (QFileInfo(ConfigDefaults::configFilePath()).isSymLink()) {
+    if (QFileInfo(plasmaZonesConfigFilePath()).isSymLink()) {
         return false;
     }
     const QFileInfo config(previousConfigDir() + QStringLiteral("/config.json"));
@@ -313,11 +312,11 @@ QString settingsWithoutConfig()
 void adoptPreviousLocations()
 {
     s_isMoveIncomplete = false;
-    if (QFileInfo::exists(ConfigDefaults::configFilePath())) {
+    if (QFileInfo::exists(plasmaZonesConfigFilePath())) {
         return;
     }
     const QString dataRoot = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
-    const QString oldData = dataRoot + QLatin1Char('/') + PhosphorPaths::appDirectoryName();
+    const QString oldData = dataRoot + QLatin1Char('/') + QString(AppDirectoryName);
     // 3.x's tree name under <data root>/<app>, and where it lives now.
     const QList<std::pair<QString, QString>> trees = {
         {QStringLiteral("layouts"), ConfigKeys::layoutsSubdir()},
@@ -343,8 +342,9 @@ void adoptPreviousLocations()
         }
     }
     const auto dataMoves = moves;
+    const QString targetConfigDir = plasmaZonesConfigDir();
     if (!oldConfig.isEmpty()) {
-        moves.append({oldConfig, PhosphorPaths::appConfigDir()});
+        moves.append({oldConfig, targetConfigDir});
     }
     bool isComplete = true;
     for (const auto& [from, to] : dataMoves) {
@@ -357,11 +357,10 @@ void adoptPreviousLocations()
     const QString config = QStringLiteral("config.json");
     if (isComplete && hasPreviousConfig() && QFile::exists(oldConfig + QStringLiteral("/session.json"))) {
         // From a run with the defaults, while the old settings could not move.
-        QFile::remove(ConfigDefaults::sessionFilePath());
+        QFile::remove(plasmaZonesSessionFilePath());
     }
     if (!oldConfig.isEmpty() && (isComplete || !hasPreviousConfig())) {
-        isComplete =
-            PhosphorPaths::moveTreeContents(oldConfig, PhosphorPaths::appConfigDir(), config, moves) && isComplete;
+        isComplete = PhosphorPaths::moveTreeContents(oldConfig, targetConfigDir, config, moves) && isComplete;
     }
     s_isMoveIncomplete = !isComplete;
     if (!isComplete) {
@@ -378,7 +377,7 @@ void adoptPreviousLocations()
 /// rules.json (the same app config directory).
 QString legacyAssignmentsFilePath()
 {
-    return QFileInfo(ConfigDefaults::rulesFilePath()).absolutePath() + QStringLiteral("/assignments.json");
+    return plasmaZonesConfigDir() + QStringLiteral("/assignments.json");
 }
 
 /// Pre-flight check for the legacy assignments.json sidecar: if the file
@@ -673,7 +672,7 @@ void stampCurrentVersion(const QString& jsonPath)
 /// Whether settings still wait for their conversion after a try that failed. Not for a config.json that cannot be read.
 bool isConversionWaiting()
 {
-    const QString jsonPath = ConfigDefaults::configFilePath();
+    const QString jsonPath = plasmaZonesConfigFilePath();
     const bool exists = QFile::exists(jsonPath);
     const auto root = PhosphorFsLoader::readSettingsFile(jsonPath);
     if ((exists && !root) || PhosphorEngineRuntime::isConfigReadOnly(jsonPath)) {
@@ -716,7 +715,7 @@ bool ConfigMigration::ensureJsonConfig()
     // ensureJsonConfigImpl below also needs the directory for any write it
     // performs, so create it up front. Silently fail the mkpath and let
     // tryLock report the lock-creation failure as the primary error.
-    const QString jsonPath = ConfigDefaults::configFilePath();
+    const QString jsonPath = plasmaZonesConfigFilePath();
     QDir().mkpath(QFileInfo(jsonPath).absolutePath());
     QLockFile lock(jsonPath + QStringLiteral(".migrate.lock"));
     lock.setStaleLockTime(5000);
@@ -772,7 +771,7 @@ bool ConfigMigration::ensureJsonConfigWithRetries(std::chrono::milliseconds paus
 
 bool ConfigMigration::ensureJsonConfigImpl()
 {
-    const QString jsonPath = ConfigDefaults::configFilePath();
+    const QString jsonPath = plasmaZonesConfigFilePath();
     if (QFile::exists(jsonPath)) {
         QFile f(jsonPath);
         if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
@@ -810,7 +809,7 @@ bool ConfigMigration::ensureJsonConfigImpl()
                 // input after they repair it. (B5 data-loss fix.)
                 // Rules that are converted already need nothing from it, and
                 // the finalizer retires it.
-                const QString rulesPath = ConfigDefaults::rulesFilePath();
+                const QString rulesPath = plasmaZonesRulesFilePath();
                 const bool hasRules = rulesFileLoads(rulesPath)
                     || (!QFile::exists(rulesPath)
                         && rulesFileLoads(QFileInfo(rulesPath).absolutePath() + QStringLiteral("/windowrules.json")));
@@ -957,26 +956,26 @@ QString ConfigMigration::legacyConfigFilePath()
     if (dir.isEmpty()) {
         dir = QDir::homePath() + QStringLiteral("/.config");
     }
-    return dir + QLatin1Char('/') + PhosphorPaths::appDirectoryName() + QStringLiteral("rc");
+    return dir + QLatin1Char('/') + QString(AppDirectoryName) + QStringLiteral("rc");
 }
 
 bool ConfigMigration::conversionIsDue(const QJsonObject& config)
 {
     // Nothing can convert a file that is read-only, and no save can hide it. Its known keys apply.
-    if (PhosphorEngineRuntime::isConfigReadOnly(ConfigDefaults::configFilePath())) {
+    const QString jsonPath = plasmaZonesConfigFilePath();
+    if (PhosphorEngineRuntime::isConfigReadOnly(jsonPath)) {
         return false;
     }
     if (s_isUnversionedConfigOld && !config.isEmpty() && !config.contains(ConfigKeys::versionKey())
         && !isCurrentWithoutVersion(config)) {
         return true;
     }
-    if (config.isEmpty() && !QFile::exists(ConfigDefaults::configFilePath())
-        && (s_isMoveIncomplete || !settingsWithoutConfig().isEmpty())) {
+    if (config.isEmpty() && !QFile::exists(jsonPath) && (s_isMoveIncomplete || !settingsWithoutConfig().isEmpty())) {
         return true;
     }
     // finalizeV4Conversion makes rules.json of these, and removes them after it. A rules.json that does not load is not
     // asked for here: the store does not write over it.
-    if (QFile::exists(ConfigDefaults::rulesFilePath())) {
+    if (QFile::exists(plasmaZonesRulesFilePath())) {
         return false;
     }
     const QString assignments = legacyAssignmentsFilePath();

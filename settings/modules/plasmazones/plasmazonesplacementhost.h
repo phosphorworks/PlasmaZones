@@ -14,9 +14,9 @@ namespace PlasmaZones {
 ///  - The layout import from KZones.
 PhosphorEngineRuntime::PlacementSettingsHost plasmaZonesPlacementSettingsHost();
 
-/// Install plasmaZonesPlacementSettingsHost() in this process. The settings
-/// app and the tests of the module call it once. They call it after
-/// initPlasmaZonesHost() and before a module loads.
+/// Install plasmaZonesPlacementSettingsHost() in this process.
+/// PlasmaZonesModule::prepare() and module tests call it after
+/// initPlasmaZonesEngineEnvironment() and before the placement module loads.
 void installPlasmaZonesPlacementSettingsHost();
 
 } // namespace PlasmaZones

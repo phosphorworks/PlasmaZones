@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "kzonesimporter.h"
-#include "phosphor_i18n.h"
+#include "common/hostsettings.h"
 #include "config/configmigration.h"
+#include "phosphor_i18n.h"
 
 #include <PhosphorEngineRules/ActionParams.h>
 #include <PhosphorEngineRules/ActionTypes.h>
@@ -147,7 +148,8 @@ ImportResult importLayouts(const QJsonArray& kzonesArray)
 
     // This store has no Settings that would hold its rules. A rules.json made here would look like the result of the
     // conversion.
-    const auto config = PhosphorEngineRuntime::createDefaultConfigBackend();
+    const QString configPath = plasmaZonesConfigFilePath();
+    const auto config = PhosphorEngineRuntime::createConfigBackend(configPath);
     const auto* const json = dynamic_cast<const PhosphorConfig::JsonBackend*>(config.get());
     if ((json != nullptr && json->waitsForConversion()) || ConfigMigration::conversionIsDue({})) {
         result.message =
@@ -159,7 +161,7 @@ ImportResult importLayouts(const QJsonArray& kzonesArray)
     // LayoutRegistry and RuleStore (advisory-locked atomic saves). The running
     // daemon watches both the layouts directory and rules.json, and offline
     // imports work with no daemon running and zero blocking wire calls.
-    PhosphorRules::RuleStore ruleStore(PhosphorEngineRuntime::ConfigDefaults::rulesFilePath());
+    PhosphorRules::RuleStore ruleStore(PhosphorEngineRuntime::ConfigDefaults::rulesFilePathBeside(configPath));
     PhosphorZones::LayoutRegistry layoutRegistry(&ruleStore, PhosphorEngineRuntime::ConfigDefaults::layoutsSubdir());
     layoutRegistry.setLiveReload(false);
     layoutRegistry.loadLayouts();

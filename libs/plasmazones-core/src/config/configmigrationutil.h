@@ -13,6 +13,7 @@
 #pragma once
 
 #include "common/engineruntimenamespace.h"
+#include "common/hostsettings.h"
 
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 
@@ -185,6 +186,29 @@ inline bool removeConfigKeys(const QString& jsonPath, const QStringList& keys)
     return root == document.object() || PhosphorConfig::JsonBackend::writeJsonAtomically(jsonPath, root);
 }
 
+/// PlasmaZones' own config-directory sidecars, derived from
+/// plasmaZonesConfigDir() so migrations never depend on the host process's
+/// PhosphorPaths::appDirectoryName().
+inline QString plasmaZonesRulesFilePath()
+{
+    return plasmaZonesConfigDir() + QStringLiteral("/rules.json");
+}
+
+inline QString plasmaZonesSessionFilePath()
+{
+    return plasmaZonesConfigDir() + QStringLiteral("/session.json");
+}
+
+inline QString plasmaZonesQuickLayoutsFilePath()
+{
+    return plasmaZonesConfigDir() + QStringLiteral("/quicklayouts.json");
+}
+
+inline QString plasmaZonesLayoutSettingsFilePath()
+{
+    return plasmaZonesConfigDir() + QStringLiteral("/layout-settings.json");
+}
+
 /// Load rules.json, hand the mutable set to @p mutate, and save only when it
 /// reports a change. A wrong rule is not in the set, and it stays in the file
 /// for the user to correct.
@@ -209,7 +233,7 @@ inline bool withRuleSet(const QString& jsonPath, const char* what,
     if (!QFile::exists(jsonPath)) {
         return true;
     }
-    const QString rulesPath = ConfigDefaults::rulesFilePath();
+    const QString rulesPath = plasmaZonesRulesFilePath();
     PhosphorRules::RuleStore store(rulesPath);
     if (!QFile::exists(rulesPath) || store.loadFailed() || store.blankFile()) {
         // No rules.json yet (conversion not established), or a store this

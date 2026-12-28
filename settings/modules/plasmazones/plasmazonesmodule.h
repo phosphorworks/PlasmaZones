@@ -11,16 +11,24 @@
 #include <memory>
 #include <vector>
 
+namespace PhosphorEngineRuntime {
+class AnimationBootstrap;
+} // namespace PhosphorEngineRuntime
+
 namespace PlasmaZones {
 
 class PlasmaZonesComposition;
 
 /// The `plasmazones` control module, the plugin that a ModuleHost loads from
-/// the `control` seam. It holds what only PlasmaZones has. That is its About
-/// page and the sections that it adds to pages of the `placement` module.
-/// The sections are the GPU of the daemon, the consent to turn on KWin's
-/// per-output desktops and the takeover of KWin's desktop shortcuts. The two
-/// modules meet only through those extension slots and their config file.
+/// the `control` seam. It holds what only PlasmaZones has:
+///  - Pre-load preparation (IControlModulePrepare::prepare): registers
+///    PlasmaZones' engine extensions and PlacementSettingsHost, runs
+///    ConfigMigration without mutating PhosphorPaths::appDirectoryName(),
+///    contributes the daemon header switch, stopped-daemon notice, 3.x page
+///    aliases, shortcut reference provider, and release notes.
+///  - Lazy page and section registration (IControlModule::registerInto): its
+///    About page and the sections that it adds to pages of the `placement`
+///    module.
 ///
 /// Each registerInto() builds a PlasmaZonesComposition for the application of
 /// the context. The plugin object owns each composition. A composition goes
@@ -28,16 +36,19 @@ class PlasmaZonesComposition;
 /// domains goes with the application. A composition whose registration the
 /// host refused goes on the next turn of the event loop, or at the next
 /// registerInto().
-class PlasmaZonesModule : public QObject, public PhosphorControl::IControlModule
+class PlasmaZonesModule : public QObject,
+                          public PhosphorControl::IControlModule,
+                          public PhosphorControl::IControlModulePrepare
 {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID PhosphorControlModule_iid FILE "module_metadata.json")
-    Q_INTERFACES(PhosphorControl::IControlModule)
+    Q_INTERFACES(PhosphorControl::IControlModule PhosphorControl::IControlModulePrepare)
 
 public:
     explicit PlasmaZonesModule(QObject* parent = nullptr);
     ~PlasmaZonesModule() override;
 
+    void prepare(PhosphorControl::ModulePrepareContext& context) override;
     void registerInto(PhosphorControl::ModuleContext& context) override;
 
 private:
@@ -53,6 +64,9 @@ private:
     /// Remove @p composition, whose @p application is being destroyed.
     void dropApplication(const PlasmaZonesComposition* composition, QObject* application);
 
+    /// Declared before m_compositions so it outlives any composition's Settings bindings.
+    std::unique_ptr<PhosphorEngineRuntime::AnimationBootstrap> m_animationBootstrap;
+    bool m_placementHostInstalled = false;
     std::vector<Entry> m_compositions;
 };
 

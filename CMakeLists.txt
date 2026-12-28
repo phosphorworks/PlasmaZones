@@ -300,6 +300,10 @@ file(GLOB_RECURSE ALL_CLANG_FORMAT_SOURCE_FILES
     ${PROJECT_SOURCE_DIR}/settings/src/*.hpp
     ${PROJECT_SOURCE_DIR}/settings/host/*.cpp
     ${PROJECT_SOURCE_DIR}/settings/host/*.h
+    ${PROJECT_SOURCE_DIR}/settings/modules/*.cpp
+    ${PROJECT_SOURCE_DIR}/settings/modules/*.h
+    ${PROJECT_SOURCE_DIR}/settings/tests/*.cpp
+    ${PROJECT_SOURCE_DIR}/settings/tests/*.h
     ${PROJECT_SOURCE_DIR}/libs/*.cpp
     ${PROJECT_SOURCE_DIR}/libs/*.h
     ${PROJECT_SOURCE_DIR}/libs/*.hpp
@@ -329,6 +333,7 @@ kde_clang_format(${ALL_CLANG_FORMAT_SOURCE_FILES})
 find_program(QMLFORMAT qmlformat)
 file(GLOB_RECURSE ALL_QML_FILES
     ${PROJECT_SOURCE_DIR}/settings/qml/*.qml
+    ${PROJECT_SOURCE_DIR}/settings/modules/*.qml
     ${PROJECT_SOURCE_DIR}/kcm/*.qml
 )
 if(PROJECT_IS_TOP_LEVEL AND QMLFORMAT AND ALL_QML_FILES)

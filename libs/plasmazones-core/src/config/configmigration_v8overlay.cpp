@@ -404,7 +404,7 @@ bool ConfigMigration::relocateOverlayShaderAssignments(const QString& jsonPath)
     // result, never allowed to block the lift.
     const bool rulesOk = relocateOverlayShaderRulesToNodes(jsonPath);
 
-    const bool liftOk = liftOverlayShaders(jsonPath, ConfigDefaults::layoutSettingsFilePath(), /*isLocked=*/false);
+    const bool liftOk = liftOverlayShaders(jsonPath, plasmaZonesLayoutSettingsFilePath(), /*isLocked=*/false);
     return rulesOk && liftOk;
 }
 

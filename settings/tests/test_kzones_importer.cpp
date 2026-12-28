@@ -10,7 +10,7 @@
 
 #include "common/hostsettings.h"
 #include "helpers/IsolatedConfigGuard.h"
-#include "utils/kzonesimporter.h"
+#include "kzonesimporter.h"
 
 #include <PhosphorEngineRules/ActionParams.h>
 #include <PhosphorEngineRules/ActionTypes.h>

@@ -10,7 +10,6 @@
 namespace PhosphorControl {
 class ApplicationController;
 class ModuleContext;
-class Notice;
 } // namespace PhosphorControl
 
 namespace PlasmaZones {
@@ -25,9 +24,11 @@ class RenderingDomain;
 /// The objects of the plasmazones settings module for one application,
 /// registered with the host:
 ///  - The About page.
-///  - The domains of the three sections that the module adds to pages of the
+///  - The domains of the sections that the module adds to pages of the
 ///    placement module.
-///  - The notice that plasmazonesd is not running.
+///
+/// The stopped-daemon notice, header switch, page aliases, shortcut reference
+/// and release notes are registered during PlasmaZonesModule::prepare().
 ///
 /// PlasmaZonesModule makes one in each registerInto() call.
 ///
@@ -57,12 +58,9 @@ public:
     static QString aboutPageId();
 
 private:
-    void refreshDaemonNotice();
-
     QPointer<PhosphorControl::ApplicationController> m_app;
     QString m_aboutScopedId;
     DaemonWatcher* m_daemon = nullptr;
-    PhosphorControl::Notice* m_daemonNotice = nullptr;
     AboutPageController* m_about = nullptr;
     RenderingDomain* m_rendering = nullptr;
     KWinConsentDomain* m_consent = nullptr;

@@ -10,7 +10,7 @@
 #include "daemonwatcher.h"
 #include "phosphor_i18n.h"
 #include "plasmazonesmodulelogging.h"
-#include "utils/gpudevicelist.h"
+#include "gpudevicelist.h"
 
 #include <PhosphorControl/ApplicationController.h>
 #include <PhosphorControl/PageToggle.h>
@@ -26,15 +26,17 @@ namespace PlasmaZones {
 namespace {
 
 /// The key @p key of @p group, with the default and the validator that the
-/// settings schema declares. It has the local name @p name. initPlasmaZonesHost()
-/// adds the HostSettings keys to the schema, before any module loads.
+/// settings schema declares. It has the local name @p name.
+/// initPlasmaZonesEngineEnvironment() (called by PlasmaZonesModule::prepare()
+/// or initPlasmaZonesHost()) adds the HostSettings keys to the schema before
+/// any module loads.
 HostKeyDomain::Key schemaKey(const QString& name, const QString& group, const QString& key)
 {
     const QVector<PhosphorConfig::KeyDef> defs = cachedSettingsSchema().groups.value(group);
     const auto def = std::find_if(defs.cbegin(), defs.cend(), [&key](const PhosphorConfig::KeyDef& d) {
         return d.key == key;
     });
-    Q_ASSERT_X(def != defs.cend(), "schemaKey", "initPlasmaZonesHost() did not run");
+    Q_ASSERT_X(def != defs.cend(), "schemaKey", "initPlasmaZonesEngineEnvironment() did not run");
     if (def == defs.cend()) {
         qCWarning(lcPlasmaZonesModule).noquote()
             << QStringLiteral(

@@ -8,7 +8,7 @@
 #include "common/workspacesprerequisite.h"
 #include "mesh_sim.h"
 #include "phosphor_i18n.h"
-#include "utils/kzonesimporter.h"
+#include "kzonesimporter.h"
 
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include <PhosphorEngineRuntime/Settings.h>

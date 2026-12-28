@@ -5,18 +5,16 @@
 
 #include "aboutpagecontroller.h"
 #include "common/engineruntimenamespace.h"
+#include "common/hostsettings.h"
 #include "daemonwatcher.h"
-#include "phosphor_i18n.h"
 #include "plasmazonesmodulelogging.h"
 #include "sectiondomains.h"
 
 #include <PhosphorConfig/JsonBackend.h>
 #include <PhosphorControl/ApplicationController.h>
 #include <PhosphorControl/ModuleContext.h>
-#include <PhosphorControl/Notice.h>
 #include <PhosphorControl/PageRegistry.h>
 #include <PhosphorEngineRuntime/ConfigBackends.h>
-#include <PhosphorEngineRuntime/ConfigDefaults.h>
 
 #include <QUrl>
 
@@ -43,12 +41,12 @@ PlasmaZonesComposition::PlasmaZonesComposition(PhosphorControl::ModuleContext& c
     , m_aboutScopedId(context.pageId(aboutPageId()))
 {
     // The config file that the module shares with the placement module, so
-    // one Apply writes the keys of both. The host runs the config migration
-    // before it loads a module.
-    PhosphorConfig::IBackend* backend =
-        context.configBackend(ConfigDefaults::configFilePath(), [](const QString& path) {
-            return createConfigBackend(path);
-        });
+    // one Apply writes the keys of both. PlasmaZonesModule::prepare() runs the
+    // config migration before any module loads. Uses plasmaZonesConfigFilePath()
+    // so the path stays PlasmaZones' config even in a neutral host process.
+    PhosphorConfig::IBackend* backend = context.configBackend(plasmaZonesConfigFilePath(), [](const QString& path) {
+        return createConfigBackend(path);
+    });
     const auto* json = dynamic_cast<const PhosphorConfig::JsonBackend*>(backend);
     if (json == nullptr) {
         qCWarning(lcPlasmaZonesModule)
@@ -58,15 +56,11 @@ PlasmaZonesComposition::PlasmaZonesComposition(PhosphorControl::ModuleContext& c
     const QString configFile = json->filePath();
 
     m_daemon = new DaemonWatcher(this);
-    m_daemonNotice = new PhosphorControl::Notice(this);
     m_about = new AboutPageController(m_aboutScopedId, this);
     m_rendering = new RenderingDomain(*backend, configFile, *m_daemon, m_app, this);
     m_consent = new KWinConsentDomain(*backend, configFile, m_app, this);
     m_rebind = createRebindShortcutsDomain(*backend, configFile, m_app, this);
     m_focusedMode = new FocusedModeDomain(*backend, configFile, m_app, this);
-
-    connect(m_daemon, &DaemonWatcher::runningChanged, this, &PlasmaZonesComposition::refreshDaemonNotice);
-    refreshDaemonNotice();
 
     context.registerPage(aboutPageId(), m_about, qmlSource("AboutPage.qml"));
     context.registerExtension(QStringLiteral("rendering"), m_rendering, qmlSource("RenderingSection.qml"));
@@ -74,7 +68,6 @@ PlasmaZonesComposition::PlasmaZonesComposition(PhosphorControl::ModuleContext& c
     context.registerExtension(QStringLiteral("workspacesRebindKWinShortcuts"), m_rebind,
                               qmlSource("KWinDesktopShortcutsSection.qml"));
     context.registerExtension(QStringLiteral("focusedMode"), m_focusedMode, qmlSource("FocusedModeSection.qml"));
-    context.registerNotice(m_daemonNotice);
 }
 
 PlasmaZonesComposition::~PlasmaZonesComposition() = default;
@@ -91,17 +84,6 @@ void PlasmaZonesComposition::detachFrom(QObject* application)
     for (QObject* child : children) {
         QObject::disconnect(child, nullptr, application, nullptr);
     }
-}
-
-void PlasmaZonesComposition::refreshDaemonNotice()
-{
-    if (m_daemon->isRunning()) {
-        m_daemonNotice->setText(QString());
-        m_daemonNotice->setDetail(QString());
-        return;
-    }
-    m_daemonNotice->setText(PhosphorI18n::tr("PlasmaZones is not running."));
-    m_daemonNotice->setDetail(PhosphorI18n::tr("Saved settings apply when it starts."));
 }
 
 } // namespace PlasmaZones

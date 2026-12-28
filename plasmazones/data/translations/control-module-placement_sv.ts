@@ -20308,5 +20308,23 @@
         <source>the file cannot be read</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/module/placementchrome.cpp" line="241"/>
+        <source>Your old settings could not be converted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/module/placementchrome.cpp" line="243"/>
+        <source>You see the defaults, and changes are not saved. Your old settings are safe. Log out and log in again to try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/module/placementchrome.cpp" line="313"/>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/module/placementchrome.cpp" line="341"/>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/appstate/settingstransfer.cpp" line="357"/>
+        <location filename="phosphor-engine-libs/libs/phosphor-placement-settings/src/rules/rulecontroller.cpp" line="613"/>
+        <source>Your old settings could not be converted yet. Log out and log in again to try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 </TS>

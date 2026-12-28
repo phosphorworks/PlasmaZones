@@ -295,9 +295,11 @@ private Q_SLOTS:
         }
         QVERIFY2(ConfigDefaults::layoutsDirPath().endsWith(QStringLiteral("/phosphor-works/layouts")),
                  qPrintable(ConfigDefaults::layoutsDirPath()));
-        // 3.x's single-file INI, read once by the migration chain from where
-        // 3.x left it.
-        QVERIFY(ConfigMigration::legacyConfigFilePath().endsWith(QStringLiteral("/enginehostrc")));
+        // 3.x's single-file INI belongs to PlasmaZones itself, so
+        // ConfigMigration always resolves plasmazonesrc even when hosted
+        // inside a process with a different PhosphorPaths::appDirectoryName().
+        QVERIFY2(ConfigMigration::legacyConfigFilePath().endsWith(QStringLiteral("/plasmazonesrc")),
+                 qPrintable(ConfigMigration::legacyConfigFilePath()));
         const QStringList dataSubdirs{ConfigKeys::layoutsSubdir(),       ConfigKeys::animationsSubdir(),
                                       ConfigKeys::overlaysSubdir(),      ConfigKeys::profilesSubdir(),
                                       ConfigKeys::pointerSubdir(),       ConfigKeys::curvesSubdir(),

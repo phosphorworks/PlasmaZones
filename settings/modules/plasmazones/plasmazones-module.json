@@ -6,6 +6,8 @@
     "AppDirectory": "plasmazones",
     "ReleaseNotes": "phosphor-works/plasmazones/whatsnew.json",
     "IssuesUrl": "https://github.com/phosphorworks/PlasmaZones/issues",
+    "Prepare": true,
+    "PrepareOrder": 0,
     "Pages": [
         {"Id": "about", "Name": "About", "Icon": "help-about", "Keywords": ["about", "version", "license", "credits"]}
     ],

@@ -5,10 +5,9 @@ import QtQuick
 import org.phosphor.control as PhosphorUi
 import org.kde.kirigami as Kirigami
 
-// The confirmation prompts of the window: the page Reset and Discard, and the
-// stop of the daemon. Each one is a two-choice "are you sure" over a
-// destructive action, declared at the window root so the page-nav shortcut
-// guard can see whether any is open.
+// The confirmation prompts of the window: the page Reset and Discard. Each one
+// is a two-choice "are you sure" over a destructive action, declared at the
+// window root so the page-nav shortcut guard can see whether any is open.
 //
 // Hosted as a non-visual holder. Kirigami.PromptDialog is a Popup, which
 // resolves the window overlay for itself, so parking the set inside this Item
@@ -19,16 +18,11 @@ Item {
     /// The ApplicationController of the window: the current page, and its
     /// Reset and Discard (resetCurrentPage, discardCurrentPage).
     required property PhosphorUi.ApplicationController controller
-    /// The daemon switch (DaemonController).
-    required property QtObject daemon
-    /// Whether the build has dynamic workspaces, which the stop prompt names.
-    required property bool workspacesAvailable
 
     property alias resetPage: resetPageConfirmDialog
     property alias discardPage: discardPageConfirmDialog
-    property alias daemonStop: daemonStopConfirm
 
-    readonly property bool anyOpen: resetPageConfirmDialog.visible || discardPageConfirmDialog.visible || daemonStopConfirm.visible
+    readonly property bool anyOpen: resetPageConfirmDialog.visible || discardPageConfirmDialog.visible
 
     // True when the current page stands in for its whole feature area, as a
     // condensed simple page does. Its Reset and Discard then also reach the
@@ -103,29 +97,6 @@ Item {
                 text: i18n("Cancel")
                 icon.name: "dialog-cancel"
                 onTriggered: discardPageConfirmDialog.close()
-            }
-        ]
-    }
-
-    // Confirm before stopping the daemon from the header toggle. Declared at the
-    // window root (not in the headerTrailing Component) so the page-nav shortcut
-    // guard `_navShortcutsEnabled` can read its `visible` state; the header
-    // SettingsSwitch opens it via outer-scope reference.
-    Kirigami.PromptDialog {
-        id: daemonStopConfirm
-
-        title: i18n("Stop daemon?")
-        // Names dynamic workspaces only where the build has them.
-        subtitle: root.workspacesAvailable ? i18n("Stopping the PlasmaZones daemon disables window snapping, tiling, scrolling and dynamic workspaces until you start it again.") : i18n("Stopping the PlasmaZones daemon disables window snapping, tiling and scrolling until you start it again.")
-        standardButtons: Kirigami.Dialog.Cancel
-        customFooterActions: [
-            Kirigami.Action {
-                text: i18n("Stop daemon")
-                icon.name: "system-shutdown"
-                onTriggered: {
-                    root.daemon.setEnabled(false);
-                    daemonStopConfirm.close();
-                }
             }
         ]
     }

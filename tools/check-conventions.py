@@ -358,6 +358,9 @@ I18N_BRIDGE_ALLOW = {
     # The QML singleton of the control module plugin, in its own context.
     "settings/modules/plasmazones/plasmazonesqmli18n.h",
     "settings/modules/plasmazones/plasmazonesqmli18n.cpp",
+    # The QML translation context of the app-neutral settings shell.
+    "settings/src/app/shellqmli18n.h",
+    "settings/src/app/shellqmli18n.cpp",
 }
 
 I18N_CALL = re.compile(r"(?<![\w:.])(i18n|i18nc|i18np|i18ncp)\s*\(")

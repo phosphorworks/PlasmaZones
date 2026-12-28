@@ -33,6 +33,21 @@ namespace PlasmaZones {
  */
 inline constexpr QLatin1String PlacementHostId{"plasmazones"};
 
+/// PlasmaZones' own writable config directory (`<XDG_CONFIG_HOME>/phosphor-works/plasmazones`),
+/// independent of the host process's PhosphorPaths::appDirectoryName().
+PLASMAZONES_EXPORT QString plasmaZonesConfigDir();
+
+/// PlasmaZones' own config.json path (`<plasmaZonesConfigDir>/config.json`),
+/// independent of the host process's PhosphorPaths::appDirectoryName().
+PLASMAZONES_EXPORT QString plasmaZonesConfigFilePath();
+
+/// Register PlasmaZones' engine runtime extensions without modifying the host
+/// process's PhosphorPaths::appDirectoryName(): the surface and overlay pack
+/// data subdirectories, decoration surfaces, HostSettingsExtension,
+/// ConfigMigrationHost, and rule vocabulary. Used by control modules running
+/// inside a neutral host process (such as Facet).
+PLASMAZONES_EXPORT void initPlasmaZonesEngineEnvironment();
+
 /// Ready this process as a PlasmaZones host: its app directory name, the surface
 /// packs' data subdirectory, the decoration surfaces of the engine, the settings PlasmaZones adds to the engine's
 /// (HostSettings, installed as the HostSettingsExtension), the config migration (ConfigMigrationHost) and the rule

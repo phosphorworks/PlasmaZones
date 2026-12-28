@@ -8,6 +8,7 @@
 
 #include <PhosphorControl/ApplicationController.h>
 #include <PhosphorControl/ModuleHost.h>
+#include <PhosphorControl/PageRegistry.h>
 #include <PhosphorPaths/Translations.h>
 
 #include <QCoreApplication>
@@ -114,12 +115,37 @@ void SettingsHost::navigateTo(const QString& address)
     if (address.isEmpty()) {
         return;
     }
-    const QString target = m_addressMap ? m_addressMap(address) : address;
+    QString target = m_modules ? m_modules->resolvePageAlias(address) : address;
+    if (m_addressMap) {
+        target = m_addressMap(target);
+    }
     if (m_navigator) {
         m_navigator(target);
     } else {
         navigateController(target);
     }
+}
+
+QString SettingsHost::defaultStartAddress() const
+{
+    if (!m_controller || !m_controller->registry()) {
+        return {};
+    }
+    const PhosphorControl::PageRegistry* registry = m_controller->registry();
+    const bool advanced = registry->showAdvanced();
+    QString fallback;
+    for (const PhosphorControl::PageRegistry::Entry* entry : registry->pagesInTreeOrder()) {
+        if (!entry || entry->qmlSource.isEmpty() || entry->isHidden) {
+            continue;
+        }
+        if (registry->allowedInMode(entry->id, advanced)) {
+            return entry->id;
+        }
+        if (fallback.isEmpty() && registry->allowedInMode(entry->id, !advanced)) {
+            fallback = entry->id;
+        }
+    }
+    return fallback;
 }
 
 void SettingsHost::navigateController(const QString& address)

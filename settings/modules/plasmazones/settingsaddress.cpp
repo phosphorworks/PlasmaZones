@@ -3,7 +3,8 @@
 
 #include "settingsaddress.h"
 
-#include <QLatin1Char>
+#include <QList>
+#include <QPair>
 #include <QStringList>
 
 namespace PlasmaZones {
@@ -96,50 +97,41 @@ const QStringList& placementPages()
     return pages;
 }
 
-/// The sections that the plasmazones module adds to the pages of the
-/// placement module, and the anchors in them. Their anchors carry the module.
-const QStringList& plasmaZonesAnchors()
+/// Exact `page#anchor` aliases for sections and anchors that the plasmazones
+/// module adds to pages of the placement module.
+const QList<QPair<QString, QString>>& plasmaZonesExtensionAnchors()
 {
-    static const QStringList anchors{
-        QStringLiteral("rendering"),
-        QStringLiteral("gpuDevice"),
-        QStringLiteral("workspacesKWinConsent"),
-        QStringLiteral("workspacesRebindKWinShortcuts"),
-        QStringLiteral("focusedMode"),
-        QStringLiteral("animationFocusedMode"),
+    static const QList<QPair<QString, QString>> anchors{
+        {QStringLiteral("general#rendering"), QStringLiteral("placement:general#plasmazones:rendering")},
+        {QStringLiteral("general#gpuDevice"), QStringLiteral("placement:general#plasmazones:gpuDevice")},
+        {QStringLiteral("workspaces-behavior#workspacesKWinConsent"),
+         QStringLiteral("placement:workspaces-behavior#plasmazones:workspacesKWinConsent")},
+        {QStringLiteral("workspaces-behavior#workspacesRebindKWinShortcuts"),
+         QStringLiteral("placement:workspaces-behavior#plasmazones:workspacesRebindKWinShortcuts")},
+        {QStringLiteral("animations-windows#focusedMode"),
+         QStringLiteral("placement:animations-windows#plasmazones:focusedMode")},
+        {QStringLiteral("animations-windows#animationFocusedMode"),
+         QStringLiteral("placement:animations-windows#plasmazones:animationFocusedMode")},
     };
     return anchors;
 }
 
 } // namespace
 
-QString settingsAddress(const QString& address)
+QHash<QString, QString> plasmaZonesPageAliases()
 {
-    const qsizetype hash = address.indexOf(QLatin1Char('#'));
-    const QString page = hash < 0 ? address : address.left(hash);
-    const QString anchor = hash < 0 ? QString() : address.mid(hash + 1);
-    if (page.isEmpty() || page.contains(QLatin1Char(':')) || page.startsWith(QLatin1Char('@'))) {
-        return address;
+    QHash<QString, QString> aliases;
+    const QStringList& pages = placementPages();
+    const QList<QPair<QString, QString>>& extAnchors = plasmaZonesExtensionAnchors();
+    aliases.reserve(pages.size() + extAnchors.size() + 1);
+    for (const QString& page : pages) {
+        aliases.insert(page, QStringLiteral("placement:") + page);
     }
-    QString module;
-    if (page == QLatin1String("about")) {
-        module = QStringLiteral("plasmazones");
-    } else if (placementPages().contains(page)) {
-        module = QStringLiteral("placement");
-    } else {
-        return address;
+    aliases.insert(QStringLiteral("about"), QStringLiteral("plasmazones:about"));
+    for (const auto& [alias, target] : extAnchors) {
+        aliases.insert(alias, target);
     }
-    QString target = module + QLatin1Char(':') + page;
-    if (!anchor.isEmpty()) {
-        const bool plasmaZonesAnchor = module == QLatin1String("placement") && plasmaZonesAnchors().contains(anchor);
-        target += QLatin1Char('#') + (plasmaZonesAnchor ? QStringLiteral("plasmazones:") + anchor : anchor);
-    }
-    return target;
-}
-
-QString startAddress(const QString& requested)
-{
-    return requested.isEmpty() ? QStringLiteral("placement:overview") : requested;
+    return aliases;
 }
 
 } // namespace PlasmaZones

@@ -33,8 +33,8 @@ QString placementModulePath();
 /// A directory under the build tree for the staged plugins, which allows the
 /// loading of a library where /tmp may not.
 QString moduleStagingDirectory();
-/// What the settings app sets up before a module loads: initPlasmaZonesHost()
-/// and the PlacementSettingsHost of PlasmaZones. Once for the process.
+/// Initialize the PlasmaZones app directory name once for tests that read
+/// PlasmaZones paths before loading the module.
 void setUpPlasmaZonesHost();
 
 /// The value of @p key in the group @p group (a dot path) of the config file

@@ -4,8 +4,9 @@
 // PlasmaZones' config migration: the versioned chain of its settings format.
 // Handles INI→JSON conversion and sequential schema upgrades (v1→v2→v3→...).
 // Each version bump adds one migration function; the chain runs automatically.
-// initPlasmaZonesHost() gives the engine runtime ConfigSchemaVersion and
-// ensureJsonConfig through PhosphorEngineRuntime::setConfigMigrationHost.
+// initPlasmaZonesEngineEnvironment() (called by initPlasmaZonesHost() and
+// PlasmaZonesModule::prepare()) gives the engine runtime ConfigSchemaVersion
+// and ensureJsonConfig through PhosphorEngineRuntime::setConfigMigrationHost.
 
 #pragma once
 
@@ -221,8 +222,8 @@ public:
     /// strictly one-way and this should never be called.
     static void resetMigrationGuardForTesting();
 
-    /// The absolute path of the legacy <app>rc file (INI format) that the v1
-    /// config lived in, where <app> is PhosphorPaths::appDirectoryName().
+    /// The absolute path of the legacy plasmazonesrc file (INI format) that the v1
+    /// config lived in, derived from PlasmaZones' AppDirectoryName.
     static QString legacyConfigFilePath();
 
     /// Whether settings of the user still wait for their conversion. @p config is
@@ -324,9 +325,9 @@ public:
     /// the file cannot be read or the result cannot be written.
     ///
     /// Both functions write the side files of the chain (rules.json,
-    /// quicklayouts.json, the legacy assignments) at the paths of
-    /// ConfigDefaults, not beside @p configPath. A host that redirects its
-    /// config file gets its imported rules in the default folder.
+    /// quicklayouts.json, the legacy assignments) under plasmaZonesConfigDir(),
+    /// not beside @p configPath. A host that redirects its config file gets its
+    /// imported rules in the PlasmaZones config folder.
     static bool convertLegacyConfig(const QString& sourcePath, const QString& configPath);
     /// Bring the sparse config delta of one settings profile up to
     /// ConfigSchemaVersion in memory, with ExternalImports::Disabled. The
@@ -427,7 +428,7 @@ public:
     /// intentionally not treated as a failure.
     ///
     /// @param jsonPath Path to config.json (assignments.json / rules.json
-    ///                 are derived as siblings via ConfigDefaults).
+    ///                 are derived under plasmaZonesConfigDir()).
     /// @return true on success or a clean no-op; false on an I/O failure.
     static bool finalizeV4Conversion(const QString& jsonPath);
 
@@ -583,8 +584,8 @@ public:
     /// priorities verbatim. Idempotent: once the rule is gone this is a clean
     /// no-op (the id is stable, so a re-run finds nothing to remove).
     ///
-    /// @param jsonPath Path to config.json (rules.json is derived as a sibling
-    ///                 via ConfigDefaults).
+    /// @param jsonPath Path to config.json (rules.json is derived under
+    ///                 plasmaZonesConfigDir()).
     /// @return true on success or a clean no-op; false on an I/O failure.
     static bool pruneRetiredProviderDefaultRule(const QString& jsonPath);
 
@@ -611,8 +612,8 @@ public:
     /// carried across. Idempotent: after the rewrite the shape check no longer
     /// fires.
     ///
-    /// @param jsonPath Path to config.json (rules.json is derived as a sibling
-    ///                 via ConfigDefaults).
+    /// @param jsonPath Path to config.json (rules.json is derived under
+    ///                 plasmaZonesConfigDir()).
     /// @return true on success or a clean no-op; false on an I/O failure.
     static bool repairSeededSteamRule(const QString& jsonPath);
 
@@ -625,8 +626,8 @@ public:
     /// event would silently never match again. Idempotent: once renamed there
     /// is nothing left to match.
     ///
-    /// @param jsonPath Path to config.json (rules.json is derived as a sibling
-    ///                 via ConfigDefaults).
+    /// @param jsonPath Path to config.json (rules.json is derived under
+    ///                 plasmaZonesConfigDir()).
     /// @return true on success or a clean no-op; false on an I/O failure.
     static bool renameRetiredAnimationEventPaths(const QString& jsonPath);
 
@@ -640,8 +641,8 @@ public:
     /// this code seeded into the sidecar. Idempotent: once the rules are gone
     /// there is nothing left to match.
     ///
-    /// @param jsonPath Path to config.json (rules.json is derived as a sibling
-    ///                 via ConfigDefaults).
+    /// @param jsonPath Path to config.json (rules.json is derived under
+    ///                 plasmaZonesConfigDir()).
     /// @return true on success or a clean no-op; false on an I/O failure.
     static bool stripManagedAppearanceBaselineRules(const QString& jsonPath);
 
@@ -681,8 +682,8 @@ public:
     /// a rule with an un-migrated action. Idempotent: once split,
     /// no timing action carries a curve and nothing is written.
     ///
-    /// @param jsonPath Path to config.json (rules.json is derived as a sibling
-    ///                 via ConfigDefaults).
+    /// @param jsonPath Path to config.json (rules.json is derived under
+    ///                 plasmaZonesConfigDir()).
     /// @return true on success or a clean no-op; false on an I/O failure.
     static bool splitTimingActionCurves(const QString& jsonPath);
 

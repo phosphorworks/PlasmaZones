@@ -84,7 +84,7 @@ Popup {
                 clip: true
                 releases: root.whatsNew.releases
                 failed: root.whatsNew.failed
-                onIssueActivated: number => root.whatsNew.openIssue(number)
+                onIssueActivated: (number, name) => root.whatsNew.openIssue(number, name)
                 // Keep Return/Enter inside SearchField from closing the dialog.
                 // Issue links handle Return/Enter on themselves before propagation.
                 Keys.onReturnPressed: event => {

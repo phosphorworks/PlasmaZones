@@ -1,12 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# plasmazones-settings, the settings app: the shell of the window in src/ and
-# qml/, the host tier in host/, the plasmazones module in modules/plasmazones/,
-# and its desktop entry and AppStream metadata in data/. The pages come from
-# the control modules, which the app loads as plugins: placement from
-# phosphor-engine-libs, and plasmazones. Kirigami, no KDE System Settings
-# dependency.
+# plasmazones-settings, the settings app: the app-neutral window shell in src/
+# and qml/, the host tier in host/, the plasmazones module in
+# modules/plasmazones/, and its desktop entry and AppStream metadata in data/.
+# The pages, daemon switch, page aliases, shortcut reference and release notes
+# come from the control modules loaded as plugins. Kirigami, no KDE System
+# Settings dependency.
 
 find_package(KF6Kirigami REQUIRED)
 
@@ -34,54 +34,27 @@ add_subdirectory(host)
 
 set(plasmazones_settings_SRCS
     src/main.cpp
-    src/daemoncontroller.h
-    src/daemoncontroller.cpp
+    # Shell-local interface font synchronization with Phosphor.Design.
+    src/app/interfacefont.h
+    src/app/interfacefont.cpp
     # The page check of the test suite (--check-pages).
     src/app/pagecheck.h
     src/app/pagecheck.cpp
-    # The addresses of the deep links of older versions.
-    src/app/settingsaddress.h
-    src/app/settingsaddress.cpp
+    # Shell QML i18n context.
+    src/app/shellqmli18n.h
+    src/app/shellqmli18n.cpp
     # The commands of the window in the global search.
     src/app/shellsearch.h
     src/app/shellsearch.cpp
-    # The chords that the shortcut overlay lists.
-    src/app/shortcutreference.h
-    src/app/shortcutreference.cpp
     # The simple or advanced mode, kept between runs.
     src/appstate/uimode.h
     src/appstate/uimode.cpp
+    # Aggregated module release notes wrapper for WhatsNewDialog.
     src/appstate/whatsnewhistory.h
     src/appstate/whatsnewhistory.cpp
 )
 
 add_executable(plasmazones-settings ${plasmazones_settings_SRCS})
-
-# plasmazones_placement_host holds what PlasmaZones gives the placement
-# settings module (PhosphorEngineRuntime::PlacementSettingsHost):
-#  - The wobble lattice of the move preview.
-#  - The prerequisite of dynamic workspaces.
-#  - The layout import from KZones.
-# The settings app and the tests of the modules link it.
-# Not in the host tier (host/), which links only phosphor-libs and Qt.
-add_library(plasmazones_placement_host STATIC
-    placementhost/plasmazonesplacementhost.cpp
-    placementhost/plasmazonesplacementhost.h
-    src/utils/kzonesimporter.cpp
-    src/utils/kzonesimporter.h
-)
-target_include_directories(plasmazones_placement_host
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/placementhost
-    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(plasmazones_placement_host
-    PUBLIC
-        plasmazones_core
-    PRIVATE
-        plasmazones_mesh_sim
-        PhosphorRules::PhosphorRules
-        PhosphorZones::PhosphorZones
-        Qt6::Core
-)
 
 # The QML compiler of the app and of the plugin reads the types of each
 # shared module that it imports. It reads them from where they are built
@@ -182,6 +155,7 @@ if(Qt6LinguistTools_FOUND AND Python3_Interpreter_FOUND AND TARGET update-ts)
                 -I ${PROJECT_SOURCE_DIR}/libs/plasmazones-core/src
                 -I ${CMAKE_CURRENT_SOURCE_DIR}/src
                 -I ${CMAKE_CURRENT_SOURCE_DIR}/host/src
+                -I ${CMAKE_CURRENT_SOURCE_DIR}/modules/plasmazones
                 -I ${phosphor-libs_SOURCE_DIR}/libs/phosphor-control/include
                 -I ${_pz_placement_dir}/src
                 ${_pz_part_cpp} ${_pz_part_extra} "@${_pz_list}"
@@ -199,7 +173,6 @@ if(Qt6LinguistTools_FOUND AND Python3_Interpreter_FOUND AND TARGET update-ts)
 endif()
 
 target_include_directories(plasmazones-settings PRIVATE
-    ${PROJECT_BINARY_DIR}/generated
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     # qt_add_qml_module's generated type registration includes QML_ELEMENT
     # headers by bare basename (__has_include(<windowgeometry.h>)), so the
@@ -236,38 +209,48 @@ qt_add_qml_module(plasmazones-settings
     NO_PLUGIN
 )
 
-# Embed What is new data at :/whatsnew.json for standalone and build-tree runs.
-# PhosphorFsLoader::ReleaseNotesStore validates it on load against the
-# canonical schema embedded in phosphor-fsloader.
-qt_add_resources(plasmazones-settings "whatsnew_data"
-    PREFIX "/"
-    BASE "${PROJECT_SOURCE_DIR}/plasmazones/data"
-    FILES
-        ${PROJECT_SOURCE_DIR}/plasmazones/data/whatsnew.json
-)
-
 target_link_libraries(plasmazones-settings
     PRIVATE
         plasmazones_settings_host  # the host tier (host/)
-        plasmazones_placement_host  # what PlasmaZones gives the placement module, and KZones
-        plasmazones_core
         PhosphorShortcuts::PhosphorShortcuts  # releaseStrandedGlobalShortcutBlock
-        PhosphorFsLoader::PhosphorFsLoader  # ReleaseNotesStore — loads and tracks whatsnew.json
-        PhosphorPaths::PhosphorPaths  # appStateDir for shared release notes state
-        PhosphorAnimation::PhosphorAnimation  # motion runtime
+        PhosphorPaths::PhosphorPaths  # setAppDirectoryName, appStateDir, applyQmlRuntimeFixes
+        PhosphorAnimation::PhosphorAnimation  # CurveRegistry, CurveLoader, ProfileLoader
         # The backing library of the shared org.phosphor.animation module:
         # main.cpp sets the default curve registry and clock manager in it,
         # and the module that the QML engine loads reads the same copy.
         PhosphorAnimation::PhosphorAnimationQmlShared
-        # The same for Phosphor.Design: main.cpp uses its rule for a font.
+        # The same for Phosphor.Design: interfacefont.cpp uses its font helper.
         PhosphorDesignQmlShared
-        PhosphorControl::PhosphorControl  # ApplicationController, ModuleHost, SearchController
-        PhosphorIpc::PhosphorIpcCore  # DaemonController IPC presence
-        PhosphorPlacementIpc::PhosphorPlacementIpc  # roleSocketPath, placement/daemon targets
+        PhosphorControl::PhosphorControl  # ApplicationController, ModuleHost, ModuleReleaseNotes, SearchController
         Qt6::Quick
         Qt6::QuickControls2
         Qt6::Widgets
         KF6::Kirigami
+)
+
+# Link firewall: prove the window shell links ZERO app or engine libraries,
+# linking only the host tier, phosphor-libs, PhosphorDesignQmlShared, Qt and
+# Kirigami (ready to move verbatim into the Facet repository in Step 4).
+include("${PHOSPHOR_LIBS_CMAKE_DIR}/PhosphorLinkFirewall.cmake")
+phosphor_link_firewall(plasmazones_settings_shell
+    TARGETS plasmazones-settings
+    FORBID
+        "^plasmazones_core$"
+        "^plasmazones_mesh_sim$"
+        "^plasmazones_placement_host$"
+        "^plasmazones_control_module"
+        "^PhosphorEngine"
+        "^PhosphorPlacement"
+        "^PhosphorSnapEngine"
+        "^PhosphorTileEngine"
+        "^PhosphorScrollEngine"
+        "^PhosphorTiles"
+        "^PhosphorZones"
+        "^PhosphorZoneRendering"
+        "^PhosphorWorkspaces"
+        "^PhosphorContextResolver"
+        "^PhosphorRules"
+    REASON "The settings shell links only plasmazones_settings_host, phosphor-libs, PhosphorDesignQmlShared, Qt and Kirigami, with zero app or engine libraries."
 )
 
 # The shared QML modules of the settings app. The app links none of them: the
@@ -303,7 +286,9 @@ foreach(_pz_dir_var IN ITEMS KDE_INSTALL_BINDIR _pz_settings_qmldir)
 endforeach()
 file(RELATIVE_PATH _pz_settings_qmldir_relative "${KDE_INSTALL_BINDIR_full}" "${_pz_settings_qmldir_full}")
 target_compile_definitions(plasmazones-settings PRIVATE
-    PLASMAZONES_SETTINGS_QML_IMPORT_DIR="${_pz_settings_qmldir_relative}")
+    PLASMAZONES_SETTINGS_QML_IMPORT_DIR="${_pz_settings_qmldir_relative}"
+    PLASMAZONES_SETTINGS_APP_DIR="${PLASMAZONES_APP_DIRECTORY_NAME}"
+    PLASMAZONES_SETTINGS_VERSION="${PROJECT_VERSION}")
 # The same place in the build tree links to the directory where the shared
 # modules are built, so the program also runs from the build tree. The link is
 # made only inside the build tree.

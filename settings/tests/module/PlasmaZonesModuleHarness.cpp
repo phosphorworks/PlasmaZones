@@ -4,10 +4,8 @@
 #include "PlasmaZonesModuleHarness.h"
 
 #include "common/hostsettings.h"
-#include "plasmazonesplacementhost.h"
 
 #include <PhosphorControl/StagingDomain.h>
-#include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include <PhosphorRegistry/PluginCatalog.h>
 
 #include <QCoreApplication>
@@ -57,7 +55,6 @@ void setUpPlasmaZonesHost()
     static std::once_flag s_host;
     std::call_once(s_host, [] {
         initPlasmaZonesHost();
-        installPlasmaZonesPlacementSettingsHost();
     });
 }
 
@@ -151,7 +148,7 @@ PlasmaZonesModuleHarness::PlasmaZonesModuleHarness(const QByteArray& initialConf
     qputenv("PHOSPHOR_PLACEMENT_SOCKET", placementSocketPath.toLocal8Bit());
     m_changedPlacementSocketEnv = true;
     // The host hands each module <redirect>/<absolute path of the file>.
-    configPath = redirect + QFileInfo(PhosphorEngineRuntime::ConfigDefaults::configFilePath()).absoluteFilePath();
+    configPath = redirect + QFileInfo(plasmaZonesConfigFilePath()).absoluteFilePath();
     QDir().mkpath(QFileInfo(configPath).absolutePath());
     if (!initialConfig.isEmpty() && !writeRaw(initialConfig)) {
         error = QStringLiteral("cannot write %1").arg(configPath);

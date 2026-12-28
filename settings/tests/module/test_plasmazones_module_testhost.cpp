@@ -22,13 +22,17 @@ class TestPlasmaZonesModuleTestHost : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
-        setUpPlasmaZonesHost();
+        // Isolate the placement IPC socket so DaemonController in prepare()
+        // never touches an ambient desktop daemon.
+        qputenv("PHOSPHOR_PLACEMENT_SOCKET", "/nonexistent/phosphor-placement-testhost.sock");
     }
 
-    /// The checks of phosphor-control pass:
+    /// The checks of phosphor-control pass without calling initPlasmaZonesHost()
+    /// or installPlasmaZonesPlacementSettingsHost() beforehand:
+    ///  - Prepare phase (IControlModulePrepare)
     ///  - The metadata.
     ///  - The registration.
-    ///  - The QML sources.
+    ///  - The QML sources (including header controls).
     ///  - The apply and discard round.
     ///  - The slots of the sections on the pages of placement.
     void moduleTestHost_passes()

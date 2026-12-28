@@ -24,6 +24,7 @@
 #include <PhosphorSurface/SurfacePackLocation.h>
 #include <PhosphorZoneRendering/OverlayPackLocation.h>
 
+#include <QDir>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -97,20 +98,24 @@ QList<HostEnumLabels> hostEnumLabels()
     };
 }
 
-/// The config file of PlasmaZones, whatever the app directory of the process is. It tells the engine runtime which file
-/// the conversion hooks are for. The hooks themselves use the app directory of the process, so they need the one of
-/// PlasmaZones.
-QString plasmaZonesConfigFilePath()
-{
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QLatin1Char('/')
-        + PhosphorPaths::suiteDirectoryName() + QLatin1Char('/') + AppDirectoryName + QLatin1String("/config.json");
-}
-
 } // namespace
 
-void initPlasmaZonesHost()
+QString plasmaZonesConfigDir()
 {
-    PhosphorPaths::setAppDirectoryName(AppDirectoryName);
+    QString root = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    if (root.isEmpty()) {
+        root = QDir::homePath() + QStringLiteral("/.config");
+    }
+    return root + QLatin1Char('/') + PhosphorPaths::appDataSubdirFor(QString(AppDirectoryName));
+}
+
+QString plasmaZonesConfigFilePath()
+{
+    return plasmaZonesConfigDir() + QStringLiteral("/config.json");
+}
+
+void initPlasmaZonesEngineEnvironment()
+{
     // Before any QML or surface pack lookup: the surface packs are shared with
     // the other apps that draw them, and every lookup (SurfaceShaderItem's
     // include paths, the `builtin:` buffer fallback, the settings' user
@@ -130,6 +135,7 @@ void initPlasmaZonesHost()
     // what a settings module runs on an imported file and a profile.
     PhosphorEngineRuntime::ConfigMigrationHost migration;
     migration.schemaVersion = ConfigSchemaVersion;
+    migration.configFilePath = &plasmaZonesConfigFilePath;
     migration.ensureConfig = &ConfigMigration::ensureJsonConfig;
     migration.conversionIsDue = &ConfigMigration::conversionIsDue;
     migration.oldestProfileVersion = ConfigMigration::OldestProfileVersion;
@@ -138,7 +144,6 @@ void initPlasmaZonesHost()
     migration.migrateImportedConfig = &ConfigMigration::migrateImportedConfig;
     migration.convertLegacyConfig = &ConfigMigration::convertLegacyConfig;
     migration.oldestImportOverRules = ConfigMigration::FirstRuleStoreSchemaVersion;
-    migration.configFilePath = &plasmaZonesConfigFilePath;
     setConfigMigrationHost(migration);
     // The rule vocabulary, before the config migration or a RuleStore loads
     // rules.json. Every process registers every domain: each one writes the
@@ -147,6 +152,12 @@ void initPlasmaZonesHost()
     // for the match fields: the placement fields of the engines.
     PhosphorEngineRules::registerAllActions(PhosphorRules::ActionRegistry::instance());
     PhosphorEngineRules::registerPlacementFields(PhosphorRules::FieldRegistry::instance());
+}
+
+void initPlasmaZonesHost()
+{
+    PhosphorPaths::setAppDirectoryName(AppDirectoryName);
+    initPlasmaZonesEngineEnvironment();
 }
 
 HostSettings::HostSettings(Settings* settings, QObject* parent)
@@ -322,7 +333,7 @@ HostSettings::RenderingBootConfig HostSettings::readRenderingConfigFromDisk()
     // Only the Rendering group is needed, so no config backend is built
     // (which would parse and track the whole file).
     RenderingBootConfig out{defaultGpuDevice()};
-    QFile file(ConfigDefaults::configFilePath());
+    QFile file(plasmaZonesConfigFilePath());
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
         return out;
     }

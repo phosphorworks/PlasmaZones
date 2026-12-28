@@ -53,10 +53,10 @@ private Q_SLOTS:
                  QStringLiteral("Halten Sie den Dienst an, um die Rendering-Einstellungen zu ändern."));
     }
 
-    /// The daemon switch of the window of the app shell.
+    /// The global search field of the window of the app shell.
     void facet_translatesTheShell()
     {
-        QCOMPARE(german(QStringLiteral("facet"), "Running"), QStringLiteral("Läuft"));
+        QCOMPARE(german(QStringLiteral("facet"), "Search settings"), QStringLiteral("Einstellungen durchsuchen"));
     }
 
     /// A string that only the settings app uses is in its catalogs, not in

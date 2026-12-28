@@ -5,6 +5,8 @@
 
 #include "hostlaunchcontroller.h"
 
+#include <PhosphorControl/ModuleHost.h>
+
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -17,7 +19,6 @@ class QQmlEngine;
 
 namespace PhosphorControl {
 class ApplicationController;
-class ModuleHost;
 } // namespace PhosphorControl
 
 namespace Facet {
@@ -61,6 +62,7 @@ struct HostOptions
 class SettingsHost : public QObject
 {
     Q_OBJECT
+    Q_PROPERTY(PhosphorControl::ModuleHost* modules READ modules CONSTANT)
 
 public:
     using Navigator = HostLaunchController::Navigator;
@@ -116,7 +118,14 @@ public:
 
     /// Opens @p address: a page id with an optional "#anchor". Every deep link
     /// comes through here, and so does each search result of the window.
+    /// Legacy page aliases registered by modules are resolved through
+    /// ModuleHost::resolvePageAlias() before any custom address map runs.
     Q_INVOKABLE void navigateTo(const QString& address);
+
+    /// Returns the first navigable page id (with a QML source and visible in
+    /// the current mode) registered in controller(), or an empty string when
+    /// none is available.
+    [[nodiscard]] QString defaultStartAddress() const;
 
     /// Discards the staged edits of controller(), when it has some. The host
     /// calls it when the application quits and when it is destroyed. An

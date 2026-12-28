@@ -3,13 +3,35 @@
 
 #include "plasmazonesmodule.h"
 
+#include "common/engineruntimenamespace.h"
+#include "common/hostsettings.h"
+#include "config/configmigration.h"
+#include "daemoncontroller.h"
+#include "phosphor_i18n.h"
 #include "plasmazonescomposition.h"
 #include "plasmazonesmodulelogging.h"
+#include "plasmazonesplacementhost.h"
+#include "settingsaddress.h"
+#include "shortcutreference.h"
+#include "version.h"
 
+#include <PhosphorAnimation/PhosphorCurve.h>
+#include <PhosphorAnimation/PhosphorProfileRegistry.h>
 #include <PhosphorControl/ApplicationController.h>
 #include <PhosphorControl/ModuleContext.h>
+#include <PhosphorControl/ModuleReleaseNotes.h>
+#include <PhosphorControl/Notice.h>
+#include <PhosphorEngineRuntime/AnimationBootstrap.h>
+#include <PhosphorEngineRuntime/ConfigDefaults.h>
+#include <PhosphorEngineRuntime/PlacementSettingsHost.h>
+#include <PhosphorFsLoader/ReleaseNotes.h>
+#include <PhosphorPaths/SuiteDirectories.h>
 
+#include <QFile>
+#include <QPointer>
+#include <QSettings>
 #include <QTimer>
+#include <QUrl>
 
 #include <utility>
 
@@ -17,12 +39,154 @@ namespace PlasmaZones {
 
 Q_LOGGING_CATEGORY(lcPlasmaZonesModule, "plasmazones.settings.module", QtInfoMsg)
 
+namespace {
+
+constexpr QLatin1StringView kEmbeddedWhatsNewPath(":/plasmazones/whatsnew.json");
+constexpr QLatin1StringView kIssuesUrl("https://github.com/phosphorworks/PlasmaZones/issues");
+
+QUrl moduleQmlSource(const char* file)
+{
+    return QUrl(QStringLiteral("qrc:/qt/qml/org/plasmazones/controlmodule/qml/") + QLatin1String(file));
+}
+
+/// One-time migration from the legacy QSettings last-seen release version to
+/// PlasmaZones' shared JSON release notes state file. Runs only when the shared
+/// state file does not exist yet and a legacy value is present.
+void seedLegacyWhatsNewIfNeeded()
+{
+    const QString stateDir = PhosphorPaths::appStateDirFor(QString(AppDirectoryName));
+    if (stateDir.isEmpty()) {
+        return;
+    }
+    const QString stateFilePath = stateDir + QStringLiteral("/whatsnew.json");
+    if (QFile::exists(stateFilePath)) {
+        return;
+    }
+    const QString legacySeed = QSettings(QStringLiteral("phosphor-works"), QStringLiteral("plasmazones-settings"))
+                                   .value(ConfigDefaults::settingsAppLastSeenWhatsNewVersionKey())
+                                   .toString()
+                                   .trimmed();
+    if (legacySeed.isEmpty()) {
+        return;
+    }
+    PhosphorFsLoader::ReleaseNotesStore store(PhosphorFsLoader::ReleaseNotesStoreOptions{
+        .stateFilePath = stateFilePath,
+        .releaseFilePath = QString(kEmbeddedWhatsNewPath),
+        .appVersion = VERSION_STRING,
+        .appName = QStringLiteral("PlasmaZones"),
+        .legacySeedVersion = legacySeed,
+        .category = &lcPlasmaZonesModule(),
+    });
+    Q_UNUSED(store);
+}
+
+void updateDaemonNotice(PhosphorControl::Notice* notice, const DaemonController* daemon)
+{
+    if (!notice || !daemon) {
+        return;
+    }
+    if (daemon->isRunning()) {
+        notice->setText(QString());
+        notice->setDetail(QString());
+        return;
+    }
+    notice->setText(PhosphorI18n::tr("PlasmaZones is not running."));
+    notice->setDetail(PhosphorI18n::tr("Saved settings apply when it starts."));
+}
+
+} // namespace
+
 PlasmaZonesModule::PlasmaZonesModule(QObject* parent)
     : QObject(parent)
 {
 }
 
-PlasmaZonesModule::~PlasmaZonesModule() = default;
+PlasmaZonesModule::~PlasmaZonesModule()
+{
+    m_compositions.clear();
+    if (m_animationBootstrap) {
+        if (PhosphorAnimation::PhosphorCurve::defaultRegistry() == m_animationBootstrap->curveRegistry()) {
+            PhosphorAnimation::PhosphorCurve::setDefaultRegistry(nullptr);
+        }
+        if (PhosphorAnimation::PhosphorProfileRegistry::defaultRegistry() == m_animationBootstrap->profileRegistry()) {
+            PhosphorAnimation::PhosphorProfileRegistry::setDefaultRegistry(nullptr);
+        }
+        m_animationBootstrap.reset();
+    }
+}
+
+void PlasmaZonesModule::prepare(PhosphorControl::ModulePrepareContext& context)
+{
+    // Register PlasmaZones' engine extensions (host settings schema, migration
+    // hooks, shader pack subdirs, decoration surfaces, rule vocabulary) without
+    // mutating the host process's PhosphorPaths::appDirectoryName().
+    initPlasmaZonesEngineEnvironment();
+
+    // Leave an unparseable config.json in place rather than quarantining it
+    // while plasmazonesd may still be running on its last readable state.
+    ConfigMigration::setCorruptConfigHandling(ConfigMigration::CorruptConfigHandling::LeaveInPlace);
+    if (!ConfigMigration::ensureJsonConfig()) {
+        qCWarning(lcPlasmaZonesModule)
+            << "Config migration reported a failure. Continuing with whatever the backend can load."
+            << "An unparseable config.json stays in place and saves are refused until it is repaired.";
+    }
+
+    // Publish PlasmaZones' animation registries so motion previews resolve
+    // user curves and per-event timing overrides at daemon timing.
+    if (!m_animationBootstrap) {
+        m_animationBootstrap = std::make_unique<PhosphorEngineRuntime::AnimationBootstrap>();
+    }
+    PhosphorAnimation::PhosphorCurve::setDefaultRegistry(m_animationBootstrap->curveRegistry());
+    PhosphorAnimation::PhosphorProfileRegistry::setDefaultRegistry(m_animationBootstrap->profileRegistry());
+
+    // Install PlasmaZones' PlacementSettingsHost (wobble lattice, dynamic
+    // workspaces prerequisite, KZones importer, and animation timing binding)
+    // before the placement module loads.
+    if (!m_placementHostInstalled) {
+        PhosphorEngineRuntime::PlacementSettingsHost placementHost = plasmaZonesPlacementSettingsHost();
+        QPointer<PlasmaZonesModule> self(this);
+        placementHost.settingsCreated = [self](PhosphorEngineRuntime::Settings& settings) {
+            if (self && self->m_animationBootstrap) {
+                self->m_animationBootstrap->bindToSettings(settings, /*keepLive=*/true);
+            }
+        };
+        PhosphorEngineRuntime::setPlacementSettingsHost(std::move(placementHost));
+        m_placementHostInstalled = true;
+    }
+
+    seedLegacyWhatsNewIfNeeded();
+
+    // Per-application host chrome objects. Parented to the ApplicationController
+    // so they are destroyed cleanly with that window's controller.
+    QObject* owner = context.application() ? static_cast<QObject*>(context.application()) : static_cast<QObject*>(this);
+    auto* state = new QObject(owner);
+    auto* daemon = new DaemonController(state);
+    auto* daemonNotice = new PhosphorControl::Notice(state);
+    auto* shortcuts = new ShortcutReference(plasmaZonesConfigFilePath(), state);
+
+    connect(daemon, &DaemonController::runningChanged, daemonNotice, [daemonNotice, daemon] {
+        updateDaemonNotice(daemonNotice, daemon);
+    });
+    updateDaemonNotice(daemonNotice, daemon);
+
+    PhosphorControl::ReleaseNotesSource releaseNotes;
+    releaseNotes.releaseFilePath = QString(kEmbeddedWhatsNewPath);
+    releaseNotes.appDirectory = QString(AppDirectoryName);
+    releaseNotes.appVersion = VERSION_STRING;
+    releaseNotes.issuesUrl = QString(kIssuesUrl);
+    releaseNotes.appName = QStringLiteral("PlasmaZones");
+
+    bool allRegistered = true;
+    allRegistered = context.registerHeaderControl(moduleQmlSource("DaemonHeaderControl.qml"), daemon) && allRegistered;
+    allRegistered = context.registerNotice(daemonNotice) && allRegistered;
+    allRegistered = context.registerPageAliases(plasmaZonesPageAliases()) && allRegistered;
+    allRegistered = context.registerShortcutReferenceProvider(shortcuts) && allRegistered;
+    allRegistered = context.registerReleaseNotes(releaseNotes) && allRegistered;
+    if (!allRegistered) {
+        disconnect(daemon, nullptr, daemonNotice, nullptr);
+        state->deleteLater();
+    }
+}
 
 void PlasmaZonesModule::registerInto(PhosphorControl::ModuleContext& context)
 {

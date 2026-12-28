@@ -160,7 +160,7 @@ bool ConfigMigration::seedCaptureOverlayRules(const QString& jsonPath)
         return true;
     }
 
-    const QString rulesPath = ConfigDefaults::rulesFilePath();
+    const QString rulesPath = plasmaZonesRulesFilePath();
     // The store refuses a rule with a timing action that still carries a
     // curve, so the rule does not count before the split. Keep the key until
     // the split has written.

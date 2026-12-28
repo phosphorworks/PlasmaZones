@@ -548,7 +548,7 @@ void ConfigMigration::migrateV1ToV2(QJsonObject& root)
     if (root.contains(srcWtGroup)) {
         QJsonObject sessionRoot;
         sessionRoot[dstWtGroup] = root.value(srcWtGroup);
-        const QString sessionPath = ConfigDefaults::sessionFilePath();
+        const QString sessionPath = plasmaZonesSessionFilePath();
         if (PhosphorConfig::JsonBackend::writeJsonAtomically(sessionPath, sessionRoot)) {
             root.remove(srcWtGroup);
         } else {

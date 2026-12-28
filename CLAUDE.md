@@ -60,7 +60,7 @@ name. Code shared across programs lives in `libs/`.
 | --- | --- | --- |
 | `plasmazones/` | `plasmazonesd` | `src/` (hosts `PhosphorPlacementIpc::PlacementIpcHost` from `phosphor-engine-libs`), `data/` (systemd unit, desktop entries, `translations/`, What's New list), `tests/` |
 | `ctl/` | `plasmazonesctl` | Command-line client for placement IPC sockets (`PhosphorIpcCli`) |
-| `settings/` | `plasmazones-settings` | `host/` (the host tier behind its firewall), `src/` (the window shell), `qml/`, `modules/plasmazones/` (the `plasmazones` control module), `placementhost/` (what PlasmaZones gives the `placement` module), `data/`, `tests/` (self-contained for Facet) |
+| `settings/` | `plasmazones-settings` | `host/` (the host tier behind its firewall), `src/` (the window shell), `qml/`, `modules/plasmazones/` (the `plasmazones` control module and its `PlacementSettingsHost` bridge), `data/`, `tests/` (self-contained for Facet) |
 | `kwin-effect/` | `kwin_effect_plasmazones` | KWin effect: overlays, decorations, tab indicators and transitions |
 | `kcm/` | `kcm_plasmazones_about` | System Settings module (`about/ui/` QML and `data/`) |
 | `libs/plasmazones-core/` | `plasmazones_core` | `src/` (`core/`, `common/`, `config/`) shared across all programs and tools, `tests/` |

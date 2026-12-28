@@ -117,7 +117,7 @@ The settings app has two tiers. The host tier in `settings/host/` (namespace `Fa
 module that it shows. The shell of the PlasmaZones window in `settings/src/` and `settings/qml/` is the other tier.
 It has these parts:
 
-- the global search and the daemon switch
+- the global search
 - the shortcut overlay and What's New
 - the simple or advanced mode and the window geometry
 - the Reset and Discard of a page
@@ -138,13 +138,15 @@ The pages come from two control modules, which the `ModuleHost` loads as plugins
 | `plasmazones` | `settings/modules/plasmazones/` | The About page, the notice of a stopped daemon, the Focused animation choice, and the sections that only KWin and Plasma have. Each section shows on a page of `placement` with the caption "From PlasmaZones". |
 
 `main.cpp` makes the `ApplicationController` and the `SearchController`, and gives them to the host. The host sets up
-the `ModuleHost` and starts it. `main.cpp` loads the `plasmazones` module at once, so that its notice shows on every
-page. The `placement` module loads with its first page. When the app ends, the host discards the staged edits before
-the `ApplicationController` goes. As a result, the config backends of the modules do not save them. The window asks the user
-first when the user closes it.
+the `ModuleHost` and starts it. During `ModuleHost::start()`, `PlasmaZonesModule::prepare()` runs config migration and
+installs `PlacementSettingsHost`. It also registers the daemon header switch, the stopped-daemon notice, the 3.x page
+aliases, the shortcut references, and the release notes. The `placement` module loads with its first page.
+When the app ends, the host discards the staged edits before the `ApplicationController` goes. As a result, the config
+backends of the modules do not save them. The window asks the user first when the user closes it.
 
-The host maps each address of an earlier version (`snapping-layouts`, `about`, `general#gpuDevice`) to its page in the
-modules (`settings/src/app/settingsaddress.cpp`). The command line and the deep link of a second launch use this map.
+The host resolves each address of an earlier version (`snapping-layouts`, `about`, `general#gpuDevice`) through
+`ModuleHost::resolvePageAlias()`, using the aliases that `settings/modules/plasmazones/settingsaddress.cpp` registers.
+The command line and the deep link of a second launch use this map.
 
 ### Run the settings app from the build tree
 
@@ -179,8 +181,8 @@ fails in these cases. The error names the link or the include directory, and for
 what only PlasmaZones has: the About page, and the sections that it adds to pages of the `placement` module of
 phosphor-engine-libs. These are the rendering device, the consent for KWin's per-output virtual desktops and the
 replacement of the KWin desktop shortcuts. Each section has a staging domain over its keys in the config file that the
-two modules share. `settings/placementhost/` holds what PlasmaZones gives the placement module through
-`PlacementSettingsHost`, and `settings/tests/module/` tests both.
+two modules share. `settings/modules/plasmazones/plasmazonesplacementhost.cpp` holds what PlasmaZones gives the
+placement module through `PlacementSettingsHost`, and `settings/tests/module/` tests both.
 
 | Build rule | Reason |
 | --- | --- |

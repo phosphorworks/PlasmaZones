@@ -93,6 +93,15 @@ bool DaemonController::isBusy() const
     return m_chainInFlight;
 }
 
+bool DaemonController::workspacesAvailable() const
+{
+#ifdef PLASMAZONES_USE_KDE_FRAMEWORKS
+    return true;
+#else
+    return false;
+#endif
+}
+
 void DaemonController::setRunning(bool running)
 {
     if (m_running == running) {

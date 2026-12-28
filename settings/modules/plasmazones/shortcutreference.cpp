@@ -4,6 +4,7 @@
 #include "shortcutreference.h"
 
 #include "common/engineruntimenamespace.h"
+#include "phosphor_i18n.h"
 
 #include <PhosphorConfig/IBackend.h>
 #include <PhosphorEngineRuntime/ConfigBackends.h>
@@ -17,6 +18,9 @@ namespace PlasmaZones {
 ShortcutReference::ShortcutReference(QString configPath, QObject* parent)
     : QObject(parent)
     , m_configPath(std::move(configPath))
+    , m_openSettings(ConfigDefaults::openSettingsShortcut())
+    , m_openEditor(ConfigDefaults::openEditorShortcut())
+    , m_toggleCheatsheet(ConfigDefaults::toggleCheatsheetShortcut())
 {
     refresh();
 }
@@ -36,7 +40,7 @@ QString ShortcutReference::toggleCheatsheetShortcut() const
     return m_toggleCheatsheet;
 }
 
-void ShortcutReference::refresh()
+bool ShortcutReference::reloadFromDisk() const
 {
     QString openSettings = ConfigDefaults::openSettingsShortcut();
     QString openEditor = ConfigDefaults::openEditorShortcut();
@@ -48,7 +52,7 @@ void ShortcutReference::refresh()
         const std::unique_ptr<PhosphorConfig::IBackend> saved =
             PhosphorEngineRuntime::createConfigBackend(m_configPath);
         if (saved->loadFailed()) {
-            return;
+            return false;
         }
         const std::unique_ptr<PhosphorConfig::IGroup> group = saved->group(ConfigKeys::shortcutsGlobalGroup());
         if (group) {
@@ -58,12 +62,29 @@ void ShortcutReference::refresh()
         }
     }
     if (openSettings == m_openSettings && openEditor == m_openEditor && toggleCheatsheet == m_toggleCheatsheet) {
-        return;
+        return false;
     }
     m_openSettings = openSettings;
     m_openEditor = openEditor;
     m_toggleCheatsheet = toggleCheatsheet;
-    Q_EMIT changed();
+    return true;
+}
+
+void ShortcutReference::refresh()
+{
+    if (reloadFromDisk()) {
+        Q_EMIT changed();
+    }
+}
+
+QList<PhosphorControl::ShortcutReferenceEntry> ShortcutReference::shortcutReferences() const
+{
+    reloadFromDisk();
+    return {
+        {QString(), m_openSettings, PhosphorI18n::tr("Open PlasmaZones Settings"), 10},
+        {QString(), m_openEditor, PhosphorI18n::tr("Open Zone Editor"), 20},
+        {QString(), m_toggleCheatsheet, PhosphorI18n::tr("Open Shortcut Cheatsheet"), 30},
+    };
 }
 
 } // namespace PlasmaZones

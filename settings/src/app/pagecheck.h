@@ -36,14 +36,13 @@ namespace PageCheck {
 /// loads anything.
 void install();
 
-/// Waits for @p components (every QML file of the app, compiled), loads the
-/// modules @p moduleIds of the ModuleHost of @p host, and shows each page of
-/// @p app with QML in the simple and the advanced mode, one at a time. Where
-/// KDE Frameworks are built in, it also shows the KWin consent section in both
-/// of its states, and checks that the Discard of its page discards it. Prints each failure, QML error and recorded
-/// warning. Returns the exit code of the process: 0 when there were none, else 1.
+/// Waits for @p components (every QML file of the app, compiled), loads every
+/// discovered module of the ModuleHost of @p host, and shows each page of
+/// @p app with QML in the simple and the advanced mode, one at a time. Prints
+/// each failure, QML error and recorded warning. Returns the exit code of the
+/// process: 0 when there were none, else 1.
 int run(QQmlApplicationEngine& engine, PhosphorControl::ApplicationController& app, Facet::SettingsHost& host,
-        const QStringList& moduleIds, const std::vector<std::unique_ptr<QQmlComponent>>& components);
+        const std::vector<std::unique_ptr<QQmlComponent>>& components);
 
 } // namespace PageCheck
 } // namespace PlasmaZones

@@ -1,15 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "app/shellqmli18n.h"
 #include "appstate/whatsnewhistory.h"
-#include "phosphor_qml_i18n.h"
 
-#include <PhosphorFsLoader/ReleaseNotes.h>
+#include <PhosphorControl/ApplicationController.h>
+#include <PhosphorControl/ModuleHost.h>
 #include <PhosphorPaths/QmlRuntime.h>
+#include <PhosphorRegistry/PluginCatalog.h>
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QFile>
 #include <QGuiApplication>
+#include <QLocale>
 #include <QPoint>
 #include <QQmlComponent>
 #include <QQmlContext>
@@ -26,9 +30,117 @@
 #include <memory>
 #include <utility>
 
+#include <unistd.h>
+
 using namespace PlasmaZones;
 
 namespace {
+
+class ScopedEnvVar
+{
+public:
+    ScopedEnvVar(const char* name, const QByteArray& value)
+        : m_name(name)
+        , m_hadPrior(qEnvironmentVariableIsSet(name))
+        , m_prior(m_hadPrior ? qgetenv(name) : QByteArray())
+    {
+        qputenv(m_name, value);
+    }
+
+    ~ScopedEnvVar()
+    {
+        if (m_hadPrior) {
+            qputenv(m_name, m_prior);
+        } else {
+            qunsetenv(m_name);
+        }
+    }
+
+    ScopedEnvVar(const ScopedEnvVar&) = delete;
+    ScopedEnvVar& operator=(const ScopedEnvVar&) = delete;
+
+private:
+    const char* m_name;
+    bool m_hadPrior;
+    QByteArray m_prior;
+};
+
+struct ScopedXdgGuard
+{
+    ScopedEnvVar configHome;
+    ScopedEnvVar dataHome;
+    ScopedEnvVar stateHome;
+
+    explicit ScopedXdgGuard(const QTemporaryDir& dir)
+        : configHome("XDG_CONFIG_HOME", dir.filePath(QStringLiteral("config")).toLocal8Bit())
+        , dataHome("XDG_DATA_HOME", dir.filePath(QStringLiteral("data")).toLocal8Bit())
+        , stateHome("XDG_STATE_HOME", dir.filePath(QStringLiteral("state")).toLocal8Bit())
+    {
+    }
+};
+
+/// Minimal failed-state release notes object for testing the failed UI banner
+/// in WhatsNewDialog.qml without needing a corrupt plugin binary.
+class FailedWhatsNewStub : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QVariantList releases READ releases CONSTANT)
+    Q_PROPERTY(bool failed READ failed CONSTANT)
+    Q_PROPERTY(bool hasUnseen READ hasUnseen CONSTANT)
+
+public:
+    explicit FailedWhatsNewStub(QObject* parent = nullptr)
+        : QObject(parent)
+    {
+    }
+
+    QVariantList releases() const
+    {
+        return {};
+    }
+    bool failed() const
+    {
+        return true;
+    }
+    bool hasUnseen() const
+    {
+        return false;
+    }
+    Q_INVOKABLE void prepareForOpen()
+    {
+    }
+    Q_INVOKABLE bool openIssue(const QString&, const QString&) const
+    {
+        return false;
+    }
+};
+
+QString stagedPlasmaZonesPluginDir()
+{
+    static QTemporaryDir staging(QStringLiteral(P_MODULE_STAGING_DIR "/whatsnew-plugins-XXXXXX"));
+    static const QString dir = [] {
+        QDir().mkpath(QStringLiteral(P_MODULE_STAGING_DIR));
+        if (!staging.isValid()) {
+            return QString();
+        }
+        const QString controlDir = staging.filePath(QStringLiteral("control"));
+        if (!QDir().mkpath(controlDir)) {
+            return QString();
+        }
+        const QString target = controlDir + QStringLiteral("/plasmazones.so");
+        const QString source = QStringLiteral(P_PLASMAZONES_MODULE_PLUGIN);
+        if (::link(QFile::encodeName(source).constData(), QFile::encodeName(target).constData()) != 0
+            && !QFile::copy(source, target)) {
+            return QString();
+        }
+        const QFileDevice::Permissions mode = QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner
+            | QFileDevice::ReadGroup | QFileDevice::ExeGroup | QFileDevice::ReadOther | QFileDevice::ExeOther;
+        QFile::setPermissions(controlDir, mode);
+        QFile::setPermissions(target, mode);
+        return controlDir;
+    }();
+    return dir;
+}
 
 QQuickItem* findChildItem(QQuickItem* root, const std::function<bool(QQuickItem*)>& pred)
 {
@@ -85,7 +197,7 @@ QString formatWarnings(const QList<QQmlError>& warnings)
     return out.join(QLatin1Char('\n'));
 }
 
-void setUpTestEngine(QQmlEngine& engine, QList<QQmlError>& qmlWarnings, WhatsNew& whatsNew)
+void setUpTestEngine(QQmlEngine& engine, QList<QQmlError>& qmlWarnings, QObject* whatsNew)
 {
     engine.addImportPath(QStringLiteral(P_QML_IMPORT_DIR));
     QObject::connect(&engine, &QQmlEngine::warnings, &engine, [&qmlWarnings](const QList<QQmlError>& warnings) {
@@ -97,9 +209,9 @@ void setUpTestEngine(QQmlEngine& engine, QList<QQmlError>& qmlWarnings, WhatsNew
         theme->setProperty("material", QStringLiteral("solid"));
     }
 
-    auto* localizedContext = new PhosphorLocalizedContext(&engine);
+    auto* localizedContext = new Facet::ShellLocalizedContext(&engine);
     engine.rootContext()->setContextObject(localizedContext);
-    engine.rootContext()->setContextProperty(QStringLiteral("testWhatsNew"), &whatsNew);
+    engine.rootContext()->setContextProperty(QStringLiteral("testWhatsNew"), whatsNew);
     engine.rootContext()->setContextProperty(
         QStringLiteral("testDialogUrl"),
         QUrl::fromLocalFile(QStringLiteral(P_SOURCE_DIR "/settings/qml/dialogs/WhatsNewDialog.qml")));
@@ -112,26 +224,43 @@ class TestWhatsNewDialog : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void initTestCase()
+    {
+        qputenv("PHOSPHOR_PLACEMENT_SOCKET", "/nonexistent/phosphor-placement-whatsnew-test.sock");
+    }
+
     void loadsRendersAndHandlesKeysClicksIssuesAndBadges()
     {
+        const QString pluginDir = stagedPlasmaZonesPluginDir();
+        QVERIFY(!pluginDir.isEmpty());
+
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        const QString statePath = dir.filePath(QStringLiteral("whatsnew.json"));
+        const ScopedXdgGuard xdgGuard(dir);
+        const QString stateRoot = dir.filePath(QStringLiteral("state"));
+        const QString statePath = stateRoot + QStringLiteral("/phosphor-works/plasmazones/whatsnew.json");
+        QVERIFY(QDir().mkpath(QFileInfo(statePath).absolutePath()));
         {
             QFile stateFile(statePath);
             QVERIFY(stateFile.open(QIODevice::WriteOnly | QIODevice::Truncate));
             stateFile.write(R"({"lastSeenVersion":"3.6.3","lastNotifiedVersion":"3.6.3"})");
         }
 
+        PhosphorControl::ApplicationController app;
+        PhosphorControl::ModuleHost modules(&app);
+        modules.setSearchPaths({{pluginDir, PhosphorRegistry::PluginOrigin::Development}});
+        modules.setSentinelPath(dir.filePath(QStringLiteral("control-loading")));
+        modules.setLiveReload(false);
+        modules.setLocale(QLocale::c());
+        modules.start();
+        QVERIFY(modules.isPrepared(QStringLiteral("plasmazones")));
+
         // Declare openedUrls before whatsNew so the opener lambda never outlives it.
         QList<QUrl> openedUrls;
-        WhatsNew whatsNew(PhosphorFsLoader::ReleaseNotesStoreOptions{
-            .stateFilePath = statePath,
-            .releaseFilePath = QStringLiteral(P_SOURCE_DIR "/plasmazones/data/whatsnew.json"),
-            .appVersion = QStringLiteral("3.7.0"),
-        });
+        WhatsNew whatsNew(&modules, {}, stateRoot);
         QVERIFY(!whatsNew.failed());
         QVERIFY(whatsNew.hasUnseen());
+        QVERIFY(whatsNew.isModuleUnseen(QStringLiteral("plasmazones")));
         whatsNew.setUrlOpener([&openedUrls](const QUrl& url) {
             openedUrls.append(url);
             return true;
@@ -140,7 +269,7 @@ private Q_SLOTS:
         // Declare qmlWarnings before engine so it outlives engine teardown.
         QList<QQmlError> qmlWarnings;
         QQmlEngine engine;
-        setUpTestEngine(engine, qmlWarnings, whatsNew);
+        setUpTestEngine(engine, qmlWarnings, &whatsNew);
 
         const QByteArray hostQml = QByteArrayLiteral(R"(
             import QtQuick
@@ -163,8 +292,17 @@ private Q_SLOTS:
                 PhosphorDesign.Badge {
                     id: aboutUnseenBadge
                     objectName: "aboutUnseenBadge"
-                    visible: testWhatsNew.hasUnseen
-                    shown: testWhatsNew.hasUnseen
+                    // Mirrors AboutPage.qml: read hasUnseen first so QML tracks
+                    // hasUnseenChanged before calling the Q_INVOKABLE.
+                    visible: testWhatsNew.hasUnseen && testWhatsNew.isModuleUnseen("plasmazones")
+                    shown: visible
+                }
+
+                PhosphorDesign.Badge {
+                    id: otherModuleUnseenBadge
+                    objectName: "otherModuleUnseenBadge"
+                    visible: testWhatsNew.hasUnseen && testWhatsNew.isModuleUnseen("other-module")
+                    shown: visible
                 }
 
                 Loader {
@@ -180,8 +318,11 @@ private Q_SLOTS:
                     id: unseenAboutBadge
                     PhosphorDesign.Badge {
                         objectName: "sidebarUnseenBadge"
-                        readonly property bool isAbout: parent !== null && parent.modelData !== undefined && parent.modelData !== null && parent.modelData.pageId === "plasmazones:about"
-                        visible: isAbout && testWhatsNew.hasUnseen
+                        readonly property string _pageId: (parent !== null && parent.modelData !== undefined && parent.modelData !== null && parent.modelData.pageId) ? parent.modelData.pageId : ""
+                        readonly property int _colon: _pageId.indexOf(":")
+                        readonly property bool isAbout: _colon > 0 && _pageId.slice(_colon + 1) === "about"
+                        readonly property string _moduleId: isAbout ? _pageId.slice(0, _colon) : ""
+                        visible: isAbout && testWhatsNew.hasUnseen && testWhatsNew.isModuleUnseen(_moduleId)
                         shown: visible
                         implicitWidth: visible ? PhosphorDesign.Metrics.space8 : 0
                         implicitHeight: visible ? PhosphorDesign.Metrics.space8 : 0
@@ -214,18 +355,24 @@ private Q_SLOTS:
         auto* aboutBadge = findChildItem(window->contentItem(), [](QQuickItem* item) {
             return item->objectName() == QLatin1String("aboutUnseenBadge");
         });
+        auto* otherModuleBadge = findChildItem(window->contentItem(), [](QQuickItem* item) {
+            return item->objectName() == QLatin1String("otherModuleUnseenBadge");
+        });
         auto* sidebarLoader = rootObj->findChild<QObject*>(QStringLiteral("sidebarBadgeLoader"));
         QVERIFY(hostTrigger != nullptr);
         QVERIFY(aboutBadge != nullptr);
+        QVERIFY(otherModuleBadge != nullptr);
         QVERIFY(sidebarLoader != nullptr);
 
         // Give hostTrigger active focus before opening so we can verify focus restoration.
         hostTrigger->forceActiveFocus();
         QTRY_VERIFY(hostTrigger->hasActiveFocus());
 
-        // Both About badge and sidebar delegate badge start visible while unseen.
+        // Both About badge (using hasUnseen && isModuleUnseen("plasmazones")) and
+        // sidebar delegate badge start visible while unseen; unrelated modules stay hidden.
         QVERIFY(aboutBadge->isVisible());
         QVERIFY(aboutBadge->property("shown").toBool());
+        QVERIFY(!otherModuleBadge->isVisible());
         auto* sidebarBadge = sidebarLoader->property("item").value<QQuickItem*>();
         QVERIFY(sidebarBadge != nullptr);
         QVERIFY(sidebarBadge->isVisible());
@@ -240,6 +387,7 @@ private Q_SLOTS:
         QVERIFY(QMetaObject::invokeMethod(dialog, "open"));
         QTRY_VERIFY(dialog->property("opened").toBool());
         QVERIFY(!whatsNew.hasUnseen());
+        QVERIFY(!whatsNew.isModuleUnseen(QStringLiteral("plasmazones")));
         QVERIFY(!aboutBadge->isVisible());
         QVERIFY(!aboutBadge->property("shown").toBool());
         QVERIFY(sidebarLoader->property("item").value<QQuickItem*>() == nullptr);
@@ -353,18 +501,11 @@ private Q_SLOTS:
 
     void failedStateShowsBannerAndHidesReleaseList()
     {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        WhatsNew whatsNew(PhosphorFsLoader::ReleaseNotesStoreOptions{
-            .stateFilePath = dir.filePath(QStringLiteral("whatsnew.json")),
-            .releaseFilePath = dir.filePath(QStringLiteral("missing-whatsnew.json")),
-            .appVersion = QStringLiteral("3.7.0"),
-        });
-        QVERIFY(whatsNew.failed());
+        FailedWhatsNewStub failedStub;
 
         QList<QQmlError> qmlWarnings;
         QQmlEngine engine;
-        setUpTestEngine(engine, qmlWarnings, whatsNew);
+        setUpTestEngine(engine, qmlWarnings, &failedStub);
 
         const QByteArray hostQml = QByteArrayLiteral(R"(
             import QtQuick
@@ -417,18 +558,27 @@ private Q_SLOTS:
 
     void clampsGracefullyInShortAndZeroSizedHostWindows()
     {
+        const QString pluginDir = stagedPlasmaZonesPluginDir();
+        QVERIFY(!pluginDir.isEmpty());
+
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        WhatsNew whatsNew(PhosphorFsLoader::ReleaseNotesStoreOptions{
-            .stateFilePath = dir.filePath(QStringLiteral("whatsnew.json")),
-            .releaseFilePath = QStringLiteral(P_SOURCE_DIR "/plasmazones/data/whatsnew.json"),
-            .appVersion = QStringLiteral("3.7.0"),
-        });
+        const ScopedXdgGuard xdgGuard(dir);
+        PhosphorControl::ApplicationController app;
+        PhosphorControl::ModuleHost modules(&app);
+        modules.setSearchPaths({{pluginDir, PhosphorRegistry::PluginOrigin::Development}});
+        modules.setSentinelPath(dir.filePath(QStringLiteral("control-loading")));
+        modules.setLiveReload(false);
+        modules.setLocale(QLocale::c());
+        modules.start();
+        QVERIFY(modules.isPrepared(QStringLiteral("plasmazones")));
+
+        WhatsNew whatsNew(&modules, {}, dir.filePath(QStringLiteral("state")));
         QVERIFY(!whatsNew.failed());
 
         QList<QQmlError> qmlWarnings;
         QQmlEngine engine;
-        setUpTestEngine(engine, qmlWarnings, whatsNew);
+        setUpTestEngine(engine, qmlWarnings, &whatsNew);
 
         const QByteArray hostQml = QByteArrayLiteral(R"(
             import QtQuick

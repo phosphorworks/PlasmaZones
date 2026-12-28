@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <PhosphorControl/ShortcutReference.h>
+
 #include <QObject>
 #include <QString>
 
@@ -14,7 +16,7 @@ namespace PlasmaZones {
 /// modules share also holds the edits that a page staged and did not save, so
 /// it is not read. It only reads: it calls no write, delete, sync or commit.
 /// The defaults stand in for a chord that the file does not have.
-class ShortcutReference : public QObject
+class ShortcutReference : public QObject, public PhosphorControl::IShortcutReferenceProvider
 {
     Q_OBJECT
     Q_PROPERTY(QString openSettingsShortcut READ openSettingsShortcut NOTIFY changed)
@@ -33,14 +35,20 @@ public:
     /// overlay.
     Q_INVOKABLE void refresh();
 
+    /// Refreshes from disk and returns the entries for ModuleHost's shortcut
+    /// reference overlay.
+    [[nodiscard]] QList<PhosphorControl::ShortcutReferenceEntry> shortcutReferences() const override;
+
 Q_SIGNALS:
     void changed();
 
 private:
+    bool reloadFromDisk() const;
+
     QString m_configPath;
-    QString m_openSettings;
-    QString m_openEditor;
-    QString m_toggleCheatsheet;
+    mutable QString m_openSettings;
+    mutable QString m_openEditor;
+    mutable QString m_toggleCheatsheet;
 };
 
 } // namespace PlasmaZones

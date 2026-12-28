@@ -33,6 +33,7 @@ class DaemonController : public QObject
     /// True while a placement host is reachable on the placement IPC socket.
     Q_PROPERTY(bool running READ isRunning NOTIFY runningChanged)
     Q_PROPERTY(bool busy READ isBusy NOTIFY busyChanged)
+    Q_PROPERTY(bool workspacesAvailable READ workspacesAvailable CONSTANT)
 
 public:
     using SystemctlCallback = std::function<void(bool success, const QString& output)>;
@@ -53,6 +54,7 @@ public:
     /// user gets visible feedback that the previous click is still
     /// landing rather than the switch silently flicking back.
     bool isBusy() const;
+    bool workspacesAvailable() const;
     Q_INVOKABLE void setEnabled(bool enabled);
 
     Q_INVOKABLE void startDaemon();

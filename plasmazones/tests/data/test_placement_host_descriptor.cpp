@@ -17,7 +17,6 @@
 #include <QtTest>
 #include "common/engineruntimenamespace.h"
 #include "common/hostsettings.h"
-
 #include "config/configmigration.h"
 
 #include <PhosphorEngineRuntime/ConfigDefaults.h>

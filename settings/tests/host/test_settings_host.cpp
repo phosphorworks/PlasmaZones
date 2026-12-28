@@ -373,13 +373,16 @@ private Q_SLOTS:
         QVERIFY(!app.isDirty());
     }
 
-    /// The host holds a ModuleHost over its ApplicationController.
+    /// The host holds a ModuleHost over its ApplicationController, and
+    /// defaultStartAddress() picks the first visible page with QML.
     void modules_isOverTheController()
     {
         TwoPages pages;
         Facet::SettingsHost host(&pages.app);
         QVERIFY(host.modules() != nullptr);
         QCOMPARE(host.modules()->parent(), &host);
+        QCOMPARE(host.property("modules").value<PhosphorControl::ModuleHost*>(), host.modules());
+        QCOMPARE(host.defaultStartAddress(), QStringLiteral("first"));
     }
 
     /// Primary creates missing parent directories, registers no D-Bus service,

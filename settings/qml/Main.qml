@@ -5,32 +5,24 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import org.phosphor.animation
 import org.phosphor.control as PhosphorUi
 import Phosphor.Design as PhosphorDesign
 
-// The window of the settings app. The chrome (sidebar, breadcrumbs, the
-// apply and discard footer, the notices of the modules) comes from
-// PhosphorUi.SettingsAppWindow, over the ApplicationController that the
-// modules register their pages into. This file holds only the shell of
-// PlasmaZones around it: the global search, the daemon switch, the shortcut
-// overlay, What is new, the simple or advanced mode, the window geometry, the
-// page-step shortcuts and the page Reset and Discard.
+// The window of the settings app. The chrome (sidebar, breadcrumbs, module
+// header controls, the apply and discard footer, the notices of the modules)
+// comes from PhosphorUi.SettingsAppWindow, over the ApplicationController that
+// the modules register their pages into. This file holds only the app-neutral
+// shell around it: the global search, the shortcut overlay, What is new, the
+// simple or advanced mode, the window geometry, the page-step shortcuts and
+// the page Reset and Discard.
 PhosphorUi.SettingsAppWindow {
     id: window
 
-    /// The host tier (Facet::SettingsHost): opens a search result.
+    /// The host tier (Facet::SettingsHost): opens a search result and exposes
+    /// ModuleHost (`host.modules`).
     required property QtObject host
-    /// The daemon switch (DaemonController).
-    required property QtObject daemon
-    /// The release history (WhatsNew).
+    /// Aggregated release notes across installed modules (WhatsNew).
     required property QtObject whatsNew
-    /// The chords of the global shortcuts, which the overlay lists
-    /// (ShortcutReference). It only reads.
-    required property QtObject shortcuts
-    /// Whether the build has dynamic workspaces, which the stop prompt of
-    /// the daemon names.
-    required property bool workspacesAvailable
 
     property bool _showShortcuts: false
     /// True while the global search dropdown is open: it suppresses the
@@ -125,71 +117,6 @@ PhosphorUi.SettingsAppWindow {
         }
     }
 
-    // The state of the daemon on the search row: a pulsing dot (positive
-    // while it runs, negative when it stopped), a Running or Stopped label,
-    // and a switch.
-    headerTrailing: Component {
-        RowLayout {
-            Kirigami.Theme.colorSet: Kirigami.Theme.Header
-            Kirigami.Theme.inherit: false
-            spacing: Kirigami.Units.smallSpacing
-
-            Rectangle {
-                id: daemonDot
-
-                Layout.alignment: Qt.AlignVCenter
-                width: Kirigami.Units.smallSpacing * 1.5
-                height: Kirigami.Units.smallSpacing * 1.5
-                radius: width / 2
-                color: window.daemon.running ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.negativeTextColor
-
-                SequentialAnimation on opacity {
-                    loops: Animation.Infinite
-                    running: window.daemon.running
-                    // The pulse can stop mid-cycle (daemon toggled off), which
-                    // would freeze the dot at a partial opacity.
-                    onRunningChanged: if (!running)
-                        daemonDot.opacity = 1
-
-                    PhosphorMotionAnimation {
-                        from: 1
-                        to: 0.4
-                        profile: "widget.pulse.slow"
-                    }
-
-                    PhosphorMotionAnimation {
-                        from: 0.4
-                        to: 1
-                        profile: "widget.pulse.slow"
-                    }
-                }
-            }
-
-            Label {
-                text: window.daemon.running ? i18n("Running") : i18n("Stopped")
-                opacity: 0.7
-                Layout.alignment: Qt.AlignVCenter
-            }
-
-            PhosphorUi.SettingsSwitch {
-                Layout.alignment: Qt.AlignVCenter
-                checked: window.daemon.running
-                enabled: !window.daemon.busy
-                accessibleName: i18n("Toggle daemon")
-                // The switch follows the daemon and never toggles itself.
-                // Turning it off stops every placement mode for the whole
-                // session, so the prompt asks first. Turning it on starts the
-                // daemon at once.
-                onToggled: function (newValue) {
-                    if (newValue)
-                        window.daemon.setEnabled(true);
-                    else
-                        confirmDialogs.daemonStop.open();
-                }
-            }
-        }
-    }
-
     // The breadcrumb row: the button of the shortcut overlay, and the page
     // actions (Reset the page to its defaults, Discard its unsaved changes).
     breadcrumbTrailing: Component {
@@ -241,8 +168,8 @@ PhosphorUi.SettingsAppWindow {
     Connections {
         function onCurrentPageIdChanged() {
             window._drillIntoActivePage();
-            if (window.controller.currentPageId === "plasmazones:about" && !whatsNewDialog.visible)
-                window.whatsNew.reloadState();
+            if (window.controller.currentPageId.endsWith(":about") && !whatsNewDialog.visible)
+                window.whatsNew.refresh();
         }
 
         function onDirtyPagesChanged() {
@@ -254,7 +181,7 @@ PhosphorUi.SettingsAppWindow {
 
     onActiveChanged: {
         if (window.active && !whatsNewDialog.visible)
-            window.whatsNew.reloadState();
+            window.whatsNew.refresh();
     }
 
     Component.onCompleted: {
@@ -328,7 +255,7 @@ PhosphorUi.SettingsAppWindow {
     Shortcut {
         sequence: "?"
         enabled: {
-            if (whatsNewDialog.visible || confirmDialogs.anyOpen || pageActionsMenu.visible)
+            if (whatsNewDialog.visible || confirmDialogs.anyOpen || pageActionsMenu.visible || window.historyInputHeld)
                 return false;
 
             // `?` is a character in a text field: no overlay while one has
@@ -384,17 +311,15 @@ PhosphorUi.SettingsAppWindow {
         id: confirmDialogs
 
         controller: window.controller
-        daemon: window.daemon
-        workspacesAvailable: window.workspacesAvailable
     }
 
     KeyboardShortcutOverlay {
         parent: window.contentItem
-        shortcuts: window.shortcuts
+        modules: window.host.modules
         shown: window._showShortcuts
         onShownChanged: {
-            if (shown)
-                window.shortcuts.refresh();
+            if (shown && window.host.modules)
+                window.host.modules.refreshShortcutReferences();
         }
         onDismiss: window._showShortcuts = false
     }
@@ -409,9 +334,12 @@ PhosphorUi.SettingsAppWindow {
         id: unseenAboutBadge
 
         PhosphorDesign.Badge {
-            readonly property bool isAbout: parent !== null && parent.modelData !== undefined && parent.modelData !== null && parent.modelData.pageId === "plasmazones:about"
+            readonly property string _pageId: (parent !== null && parent.modelData !== undefined && parent.modelData !== null && parent.modelData.pageId) ? parent.modelData.pageId : ""
+            readonly property int _colon: _pageId.indexOf(":")
+            readonly property bool isAbout: _colon > 0 && _pageId.slice(_colon + 1) === "about"
+            readonly property string _moduleId: isAbout ? _pageId.slice(0, _colon) : ""
 
-            visible: isAbout && window.whatsNew.hasUnseen
+            visible: isAbout && window.whatsNew.hasUnseen && window.whatsNew.isModuleUnseen(_moduleId)
             shown: visible
             implicitWidth: visible ? PhosphorDesign.Metrics.space8 : 0
             implicitHeight: visible ? PhosphorDesign.Metrics.space8 : 0
