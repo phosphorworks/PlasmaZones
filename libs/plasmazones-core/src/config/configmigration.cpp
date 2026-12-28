@@ -102,7 +102,75 @@ QJsonObject withoutMigrationMistakes(const QJsonObject& root)
 {
     return Settings::withoutFileMistakes(cachedSettingsSchema(), root);
 }
+
+/// Whether the current version knows the name of each entry of @p node, which is at the dot path @p path.
+bool hasOnlyCurrentNames(const QJsonObject& node, const QString& path)
+{
+    const PhosphorConfig::Schema& schema = cachedSettingsSchema();
+    const auto keys = schema.groups.value(path);
+    for (auto it = node.constBegin(); it != node.constEnd(); ++it) {
+        const QString& name = it.key();
+        // The settings of one screen and the splits have the name of the screen.
+        if (path.isEmpty()
+            && (name == PerScreenPathResolver::perScreenKey()
+                || name.startsWith(ConfigDefaults::virtualScreenGroupPrefix()))) {
+            continue;
+        }
+        if (std::ranges::contains(keys, name, &PhosphorConfig::KeyDef::key)) {
+            continue;
+        }
+        const QString child = path.isEmpty() ? name : path + QLatin1Char('.') + name;
+        const auto isGroup = [&] {
+            return std::any_of(schema.groups.keyBegin(), schema.groups.keyEnd(), [&](const QString& group) {
+                return group == child || group.startsWith(child + QLatin1Char('.'));
+            });
+        };
+        if (!it.value().isObject() || name.contains(QLatin1Char('.')) || !isGroup()
+            || !hasOnlyCurrentNames(it.value().toObject(), child)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// The entries of @p node by path, each with its type. A list has its content too, because a step can rename in it.
+QMap<QString, QJsonValue> formOf(const QJsonObject& node, const QString& path = {})
+{
+    QMap<QString, QJsonValue> form;
+    for (auto it = node.constBegin(); it != node.constEnd(); ++it) {
+        const QString child = path + QLatin1Char('/') + it.key();
+        if (it.value().isObject()) {
+            form.insert(formOf(it.value().toObject(), child));
+        } else {
+            form.insert(child, it.value().isArray() ? it.value() : QJsonValue(static_cast<int>(it.value().type())));
+        }
+    }
+    return form;
+}
 } // namespace
+
+bool ConfigMigration::isCurrentWithoutVersion(const QJsonObject& root)
+{
+    if (root.isEmpty() || root.contains(ConfigKeys::versionKey()) || !hasOnlyCurrentNames(root, {})) {
+        return false;
+    }
+    // A later version kept some names and changed the form of the value. The steps know that. The step from version 1
+    // cannot be asked, because it drops each name that version 1 did not have.
+    QJsonObject before = root;
+    // The step to version 5 takes a gap of tiling with the old default out, but the name is still in use.
+    QJsonObject perScreen = before.take(PerScreenPathResolver::perScreenKey()).toObject();
+    perScreen.remove(QStringLiteral("Autotile"));
+    before.insert(PerScreenPathResolver::perScreenKey(), perScreen);
+    QJsonObject after = before;
+    for (const PhosphorConfig::MigrationStep& step : makeMigrationSchema(ExternalImports::Disabled).migrations) {
+        if (step.fromVersion >= 2) {
+            after.insert(ConfigKeys::versionKey(), step.fromVersion);
+            step.migrate(after);
+        }
+    }
+    after.remove(ConfigKeys::versionKey());
+    return formOf(after) == formOf(before);
+}
 
 // ── Migration chain runner (delegates to PhosphorConfig::MigrationRunner) ──
 
@@ -562,6 +630,17 @@ void ConfigMigration::setCorruptConfigHandling(CorruptConfigHandling handling)
 
 namespace {
 
+/// Write the current version into @p jsonPath when it still is a file of that version without the line.
+void stampCurrentVersion(const QString& jsonPath)
+{
+    const auto lock = PhosphorFsLoader::FileLock::acquire(jsonPath);
+    auto root = PhosphorFsLoader::readSettingsFile(jsonPath);
+    if (lock.isLocked() && root && ConfigMigration::isCurrentWithoutVersion(*root)) {
+        root->insert(ConfigKeys::versionKey(), ConfigSchemaVersion);
+        (void)PhosphorConfig::JsonBackend::writeJsonAtomically(jsonPath, *root);
+    }
+}
+
 /// Whether settings still wait for their conversion after a try that failed. Not for a config.json that cannot be read.
 bool isConversionWaiting()
 {
@@ -677,6 +756,22 @@ bool ConfigMigration::ensureJsonConfigImpl()
         f.close();
         if (root) {
             const int version = root->value(ConfigKeys::versionKey()).toInt(0);
+            if (isCurrentWithoutVersion(*root)) {
+                // Old assignments that still wait are no reason to convert this file. The finalizers take them.
+                stampCurrentVersion(jsonPath);
+                // Another program can also have written it.
+                const auto now = PhosphorFsLoader::readSettingsFile(jsonPath);
+                if (!now || now->value(ConfigKeys::versionKey()).toInt(0) < ConfigSchemaVersion) {
+                    // The file applies, and the next save writes the version.
+                    qWarning("ConfigMigration: could not write the version into %s", qPrintable(jsonPath));
+                    return true;
+                }
+                qInfo("ConfigMigration: %s had no version. Its names are those of version %d.", qPrintable(jsonPath),
+                      ConfigSchemaVersion);
+                // The chain does this too, and a real file of an older version can have only names that are still used.
+                finalizeV8MotionImport(jsonPath);
+                return runFilesystemFinalizers(jsonPath);
+            }
             if (version < ConfigSchemaVersion) {
                 // Pre-flight the legacy sidecar BEFORE the chain runs
                 // — a malformed assignments.json must abort the
@@ -836,7 +931,8 @@ bool ConfigMigration::conversionIsDue(const QJsonObject& config)
     if (PhosphorEngineRuntime::isConfigReadOnly(ConfigDefaults::configFilePath())) {
         return false;
     }
-    if (s_isUnversionedConfigOld && !config.isEmpty() && !config.contains(ConfigKeys::versionKey())) {
+    if (s_isUnversionedConfigOld && !config.isEmpty() && !config.contains(ConfigKeys::versionKey())
+        && !isCurrentWithoutVersion(config)) {
         return true;
     }
     if (config.isEmpty() && !QFile::exists(ConfigDefaults::configFilePath())

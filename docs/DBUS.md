@@ -190,6 +190,10 @@ Every interface below belonged to `org.phosphor_works.Placement` in PlasmaZones 
 | `settingsChanged`, `editorSettingsChanged`, `motionProfileTreeChanged` | `plasmazonesctl subscribe settings.changed` and `plasmazonesctl subscribe settings.applied` |
 | `sessionIdleChanged`, `provideRunningWindows` | Internal compositor bridge (`bridge.call` and `bridge.signal`) |
 
+Keep the `_version` line when you edit `config.json`. For a new file, change one setting with
+`plasmazonesctl settings set`, so that PlasmaZones writes the file with the line. When the line is missing and the file
+has a name that this version does not know, PlasmaZones converts the file from version 1. Some settings are then lost.
+
 ### Shader and CompositorBridge
 
 | 3.x D-Bus member | 4.0 replacement |

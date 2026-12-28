@@ -129,6 +129,9 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Before, the next save replaced the old settings, and PlasmaZones never read them again. Now it saves no settings and
   no rules until the conversion works. A notification and the settings app tell you about it, and each start tries
   again.
+- **A `config.json` that you write by hand without a `_version` line keeps all its settings at the next start**. Before,
+  PlasmaZones took it for an old file, and settings of animations, shaders and the editor were lost. A file with a name
+  that this version does not know still counts as an old one.
 - **A window keeps its zone while placement is off**.
 - **A window goes to the zones of its new layout** when a program saves the layout and the rules together, or when one
   change gives a split monitor another layout. This also applies when the file of a layout comes back. Before, the window

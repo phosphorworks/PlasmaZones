@@ -10,8 +10,10 @@
 
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include <PhosphorEngineRuntime/Settings.h>
+#include <PhosphorEngineRuntime/SettingsSchema.h>
 
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -19,6 +21,7 @@
 #include <QtTest>
 
 #include <memory>
+#include <ranges>
 
 using namespace PlasmaZones;
 using PhosphorEngineRuntime::Settings;
@@ -94,6 +97,109 @@ class TestConfigVersions : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    /// Each setting of the current version alone makes a current file. A step that renames one must not see it as old.
+    void eachCurrentNameIsCurrent()
+    {
+        const PhosphorConfig::Schema& schema = PhosphorEngineRuntime::cachedSettingsSchema();
+        QVERIFY(!schema.groups.isEmpty());
+        for (auto group = schema.groups.constBegin(); group != schema.groups.constEnd(); ++group) {
+            for (const PhosphorConfig::KeyDef& key : group.value()) {
+                QJsonObject root{{key.key, QJsonValue::fromVariant(key.defaultValue)}};
+                const QStringList segments = group.key().split(QLatin1Char('.'));
+                for (const QString& segment : segments | std::views::reverse) {
+                    root = QJsonObject{{segment, root}};
+                }
+                QVERIFY2(ConfigMigration::isCurrentWithoutVersion(root),
+                         qPrintable(group.key() + QLatin1Char('/') + key.key));
+            }
+        }
+        // The settings of one screen, also with a value that an old version had as its default.
+        for (const auto& [category, name, value] : std::initializer_list<std::tuple<QString, QString, QJsonValue>>{
+                 {QStringLiteral("Autotile"), QStringLiteral("AutotileInnerGap"), 8},
+                 {QStringLiteral("Autotile"), QStringLiteral("AutotileOuterGap"), 8},
+                 {QStringLiteral("Autotile"), QStringLiteral("AutotileUsePerSideOuterGap"), false},
+                 {QStringLiteral("ZoneSelector"), QStringLiteral("Position"), 1}}) {
+            QVERIFY2(
+                ConfigMigration::isCurrentWithoutVersion(
+                    {{QStringLiteral("PerScreen"),
+                      QJsonObject{{category, QJsonObject{{QStringLiteral("DP-1"), QJsonObject{{name, value}}}}}}}}),
+                qPrintable(name));
+        }
+        QVERIFY(ConfigMigration::isCurrentWithoutVersion({{QStringLiteral("VirtualScreen:DP-1"), QJsonObject()}}));
+    }
+
+    /// A real file of each old version is no current file when its version line is gone.
+    void eachOldFileIsOld()
+    {
+        const QDir golden(QStringLiteral(PZ_CONFIG_MIGRATION_GOLDEN_DIR));
+        int files = 0;
+        QDirIterator it(golden.path(), {QStringLiteral("config.json")}, QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            QFile file(it.next());
+            if (!file.fileName().contains(QLatin1String("/input/"))) {
+                continue;
+            }
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
+            QVERIFY(!root.isEmpty());
+            root.remove(QStringLiteral("_version"));
+            QVERIFY2(!ConfigMigration::isCurrentWithoutVersion(root), qPrintable(file.fileName()));
+            ++files;
+        }
+        QCOMPARE_GE(files, 8);
+    }
+
+    /// The names that the steps change, one for each step that changes any, beside a current one.
+    void aNameOfAnOldVersionIsOld_data()
+    {
+        QTest::addColumn<QByteArray>("old");
+        QTest::newRow("1") << QByteArray(R"({"Editor": {"EditorDuplicateShortcut": "Ctrl+D"}})");
+        QTest::newRow("2") << QByteArray(R"({"Snapping": {"Behavior": {"Display": {"DisabledMonitors": "DP-9"}}}})");
+        QTest::newRow("3") << QByteArray(R"({"Display": {"snappingDisabledMonitors": "DP-9"}})");
+        QTest::newRow("4") << QByteArray(R"({"Snapping": {"Gaps": {"Inner": 4}}})");
+        QTest::newRow("4, one screen") << QByteArray(R"({"PerScreen": {"Snapping": {"DP-1": {"ZonePadding": 4}}}})");
+        QTest::newRow("5") << QByteArray(R"({"Snapping": {"Zones": {"Colors": {"UseSystem": false}}}})");
+        QTest::newRow("6") << QByteArray(
+            R"({"Animations": {"ShaderProfileTree": {"overrides": [{"path": "window.movement.snapIn"}]}}})");
+        QTest::newRow("8") << QByteArray(R"({"Snapping": {"Behavior": {"Triggers": "[]"}}})");
+        QTest::newRow("9") << QByteArray(R"({"Rendering": {"Backend": "vulkan"}})");
+        QTest::newRow("11") << QByteArray(R"({"Snapping": {"Effects": {"OsdStyle": 0}}})");
+        QTest::newRow("a conversion that did not end") << QByteArray(R"({"_v4DisableStash": {}})");
+        QTest::newRow("no name") << QByteArray("{}");
+    }
+    void aNameOfAnOldVersionIsOld()
+    {
+        QFETCH(const QByteArray, old);
+        QJsonObject root = QJsonDocument::fromJson(old).object();
+        QVERIFY(!ConfigMigration::isCurrentWithoutVersion(root));
+        // A current name does not change that.
+        if (!root.isEmpty()) {
+            root.insert(QStringLiteral("Shaders"), QJsonObject{{QStringLiteral("FrameRate"), 47}});
+            QVERIFY(!ConfigMigration::isCurrentWithoutVersion(root));
+        }
+    }
+
+    /// The assignments of an old version wait beside a file that the user wrote by hand. Both survive.
+    void oldAssignmentsBesideACurrentFile()
+    {
+        const Values inFile{true, 321, 47, QStringLiteral("Ctrl+Alt+Shift+D")};
+        QJsonObject config = currentConfig(inFile);
+        config.remove(QStringLiteral("_version"));
+        const IsolatedConfigGuard guard;
+        QVERIFY(writeConfig(config));
+        QFile assignments(QFileInfo(ConfigDefaults::rulesFilePath()).absolutePath()
+                          + QStringLiteral("/assignments.json"));
+        QVERIFY(assignments.open(QIODevice::WriteOnly));
+        QVERIFY(assignments.write(R"({"Assignment:DP-2": {"Mode": 1, "TilingAlgorithm": "bsp"}})") > 0);
+        assignments.close();
+
+        const Settings settings;
+        QCOMPARE(valuesOf(settings), inFile);
+        QFile rules(ConfigDefaults::rulesFilePath());
+        QVERIFY(rules.open(QIODevice::ReadOnly));
+        QVERIFY(rules.readAll().contains("DP-2"));
+    }
+
     void eachKindOfFile_data()
     {
         QTest::addColumn<QString>("kind");
@@ -107,8 +213,14 @@ private Q_SLOTS:
         row("old, start", "old", "start", "file, save works, version current, next start file, change kept");
         // No program converts it before the next start, and its own keys would be lost at a save.
         row("old, reload", "old", "reload", "before, save refused, version old, next start file");
-        // Nothing tells it from a file of version 1, which has other keys in the groups of the same name.
         row("no version by hand, start", "handmade", "start",
+            "file, save works, version current, next start file, change kept");
+        // The version line is gone from an old file. Each one still counts as version 1.
+        row("version 1 without its line, start", "old without version", "start",
+            "file, save works, version current, next start file, change kept");
+        row("version 3 without its line, start", "version 3 name", "start",
+            "only Snapping, save works, version current, next start only Snapping, change kept");
+        row("names of versions 1 and 12, start", "version 1 name", "start",
             "only Snapping, save works, version current, next start only Snapping, change kept");
         row("no version by hand, reload", "handmade", "reload",
             "file, save works, version current, next start file, change kept");
@@ -119,7 +231,7 @@ private Q_SLOTS:
         row("current, start", "current", "start", "file, save works, version current, next start file, change kept");
         row("current, reload", "current", "reload", "file, save works, version current, next start file, change kept");
         row("old, first file", "old", "first file", "defaults, save refused, version old, next start file");
-        // A save must write the version, or the next start takes the file for version 1.
+        // A save writes the version.
         row("no version by hand, first file", "handmade", "first file",
             "file, save works, version current, next start file, change kept");
         row("current, first file", "current", "first file",
@@ -171,7 +283,16 @@ private Q_SLOTS:
         QVERIFY(!current.isEmpty() && !running.isEmpty());
         const bool isFailed = kind == QLatin1String("failed");
         QJsonObject config = kind == QLatin1String("old") || isFailed ? versionOneConfig(inFile) : current;
-        if (kind == QLatin1String("handmade") || isFailed) {
+        if (kind == QLatin1String("old without version")) {
+            config = versionOneConfig(inFile);
+        } else if (kind == QLatin1String("version 3 name")) {
+            config.insert(QStringLiteral("Display"),
+                          QJsonObject{{QStringLiteral("snappingDisabledMonitors"), QStringLiteral("DP-9")}});
+        } else if (kind == QLatin1String("version 1 name")) {
+            config.insert(QStringLiteral("Display"),
+                          QJsonObject{{QStringLiteral("ShowOnAllMonitors"), inFile.onAllMonitors}});
+        }
+        if (kind != QLatin1String("old") && kind != QLatin1String("current")) {
             config.remove(QStringLiteral("_version"));
         }
         if (isFailed) {
