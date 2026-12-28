@@ -7,6 +7,7 @@
 #include "version.h"
 
 #include <PhosphorEngineRuntime/EngineRuntime.h>
+#include <PhosphorEngineRuntime/LayoutService.h>
 #include <PhosphorEngineRuntime/Logging.h>
 #include <PhosphorIpc/IpcAccess.h>
 #include <PhosphorIpc/IpcProtocol.h>
@@ -231,6 +232,31 @@ bool DaemonIpcServer::start(PhosphorEngineRuntime::EngineRuntime* runtime)
     return true;
 }
 
+void DaemonIpcServer::startWhenReady(PhosphorEngineRuntime::EngineRuntime* runtime)
+{
+    stop();
+    if (!runtime || !runtime->layoutService()) {
+        qCWarning(lcDaemon) << "DaemonIpcServer: cannot wait for a runtime that is not initialized";
+        return;
+    }
+    m_servicesClosingConnection = connect(
+        runtime, &PhosphorEngineRuntime::EngineRuntime::servicesClosing, this,
+        [this]() {
+            stop();
+        },
+        Qt::DirectConnection);
+    // Queued, because the signal can come in the middle of EngineRuntime::start(). A stop() after the signal changes
+    // the generation.
+    m_readyConnection = connect(
+        runtime->layoutService(), &PhosphorEngineRuntime::LayoutService::daemonReady, this,
+        [this, runtime = QPointer(runtime), generation = m_generation]() {
+            if (runtime && generation == m_generation) {
+                Q_EMIT startedWhenReady(start(runtime));
+            }
+        },
+        Qt::QueuedConnection);
+}
+
 void DaemonIpcServer::stop()
 {
     stop(PhosphorIpc::IpcRouter::StopMode::Abort);
@@ -240,6 +266,7 @@ void DaemonIpcServer::stop(PhosphorIpc::IpcRouter::StopMode mode, int flushTimeo
 {
     ++m_generation;
 
+    QObject::disconnect(m_readyConnection);
     if (m_servicesClosingConnection) {
         QObject::disconnect(m_servicesClosingConnection);
         m_servicesClosingConnection = {};

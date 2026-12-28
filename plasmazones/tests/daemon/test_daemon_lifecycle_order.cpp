@@ -212,6 +212,18 @@ private Q_SLOTS:
                  "Daemon no longer connects servicesClosing to withdrawFromIpc with Qt::DirectConnection");
     }
 
+    // The runtime is ready inside start() when the list of the desktops is there, so the server waits before that.
+    void daemonOpensItsSocketsWhenTheRuntimeIsReady()
+    {
+        const QString source = readSource(QStringLiteral("/plasmazones/src/daemon.cpp"));
+        QVERIFY2(!source.isEmpty(), "could not read plasmazones/src/daemon.cpp");
+        const QString body = functionBody(source, QStringLiteral("void Daemon::start()"));
+        const qsizetype waitAt = body.indexOf(QStringLiteral("m_ipcServer->startWhenReady("));
+        const qsizetype runtimeAt = body.indexOf(QStringLiteral("m_runtime->start()"));
+        QVERIFY2(waitAt >= 0 && runtimeAt > waitAt, "Daemon::start() must wait for the runtime before it starts it");
+        QVERIFY2(!body.contains(QStringLiteral("m_ipcServer->start(")), "Daemon::start() must not open the sockets");
+    }
+
     // The daemon renders through Vulkan only. createAndRegisterVulkanInstance()
     // selects the Vulkan RHI, which Qt requires before the Daemon builds the
     // first QQuickWindow, and main() stops with kExitVulkanUnavailable when it

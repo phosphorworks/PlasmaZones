@@ -128,6 +128,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A window keeps its zone when KWin is slow at the start of the daemon** and you removed a desktop while PlasmaZones
+  did not run. Before, the daemon could place the windows before it knew the desktops, and a window lost its zone or got
+  it on another desktop. Now the daemon opens its sockets only when it knows them. When KWin does not tell them at all,
+  the sockets open after some seconds.
 - **An upgrade that waits keeps the places of your windows**. Before, a start with settings that still waited for their
   conversion wrote a new `session.json`, and the places from the last session were lost.
 - **A zone that waits for its layout stays when the window leaves another desktop or activity**. It ends when the window

@@ -58,7 +58,7 @@ struct DaemonIpcServerOptions
 /**
  * @brief Hosts PlacementIpcHost over the role and application IPC sockets.
  *
- * Binds both routers after EngineRuntime starts so every accepted connection
+ * Binds both routers after EngineRuntime is ready so every accepted connection
  * reaches a ready engine. Enforces session lock checks on each router and
  * unlinks both sockets on stop() or EngineRuntime::servicesClosing.
  */
@@ -75,6 +75,11 @@ public:
 
     /// Start PlacementIpcHost and bind configured routers after runtime starts.
     [[nodiscard]] bool start(PhosphorEngineRuntime::EngineRuntime* runtime);
+
+    /// Start the server from the event loop when the runtime says that it is ready. Call it after
+    /// EngineRuntime::init() and before EngineRuntime::start(). The runtime is ready later than that when the first
+    /// list of the desktops comes late. stop() ends the wait, and so does the end of the runtime.
+    void startWhenReady(PhosphorEngineRuntime::EngineRuntime* runtime);
 
     /// Stop listening routers immediately, unlink sockets, and unregister PlacementIpcHost.
     void stop();
@@ -94,6 +99,8 @@ public:
     [[nodiscard]] PhosphorPlacementIpc::CompositorBridgeInfo compositorBridge() const;
 
 Q_SIGNALS:
+    /// The start that startWhenReady() waited for took place. @p isListening is what start() returned.
+    void startedWhenReady(bool isListening);
     /// Forwarded from PlacementIpcHost when an external compositor registers via bridge.open().
     void compositorBridgeRegistered(const QString& name, const QString& version, const QStringList& capabilities);
     /// Forwarded from PlacementIpcHost when the registered external compositor disconnects or is released.
@@ -107,6 +114,7 @@ private:
     quint64 m_generation = 0;
     QString m_descriptorSocketPath;
     QMetaObject::Connection m_servicesClosingConnection;
+    QMetaObject::Connection m_readyConnection;
     std::unique_ptr<PhosphorPlacementIpc::PlacementIpcHost> m_host;
     std::unique_ptr<PhosphorIpc::IpcRouter> m_roleRouter;
     std::unique_ptr<PhosphorIpc::IpcRouter> m_appRouter;

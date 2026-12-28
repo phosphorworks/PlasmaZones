@@ -10,6 +10,7 @@
 #include <PhosphorEngineRules/Registration.h>
 #include <PhosphorEngineRuntime/DmabufThumbnail.h>
 #include <PhosphorEngineRuntime/EngineRuntime.h>
+#include <PhosphorEngineRuntime/LayoutService.h>
 #include <PhosphorEngineRuntime/ISurfacePresentationHost.h>
 #include <PhosphorIpc/IpcClient.h>
 #include <PhosphorIpc/IpcProtocol.h>
@@ -25,6 +26,7 @@
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorWorkspaces/IActivityBackend.h>
 #include <PhosphorWorkspaces/IVirtualDesktopBackend.h>
+#include <PhosphorWorkspaces/VirtualDesktopManager.h>
 
 #include <QByteArray>
 #include <QCoreApplication>
@@ -147,13 +149,26 @@ public:
 
     std::optional<Snapshot> readSnapshot() override
     {
-        return m_snapshot;
+        return hasList ? std::optional<Snapshot>(m_snapshot) : std::nullopt;
     }
 
     void readSnapshotAsync(SnapshotCallback done) override
     {
-        if (done) {
+        if (!hasList) {
+            m_openReads.append(std::move(done));
+        } else if (done) {
             done(m_snapshot);
+        }
+    }
+
+    // Without the list, a blocking read fails and the other reads stay open.
+    bool hasList = true;
+
+    void giveList()
+    {
+        hasList = true;
+        for (const SnapshotCallback& done : std::exchange(m_openReads, {})) {
+            readSnapshotAsync(done);
         }
     }
 
@@ -183,6 +198,7 @@ public:
 
 private:
     Snapshot m_snapshot;
+    QList<SnapshotCallback> m_openReads;
 };
 
 // Minimal activity backend with one active activity.
@@ -429,7 +445,8 @@ private:
     std::unique_ptr<EngineRuntime> m_runtime;
     DaemonIpcServerTestDetail::CapturedDmabuf m_capturedDmabuf;
 
-    bool startTestRuntime()
+    // The runtime before its init(), with the desktops that @p desktops tells
+    std::unique_ptr<EngineRuntime> makeTestRuntime(std::unique_ptr<StubVirtualDesktopBackend> desktops)
     {
         m_capturedDmabuf = {};
         EngineRuntime::Platform platform;
@@ -439,11 +456,16 @@ private:
         auto screens = std::make_unique<FakePhysicalScreenSource>();
         screens->addScreen(kScreenName, QRect(0, 0, 2560, 1440), kScreenId);
         platform.physicalScreens = std::move(screens);
-        platform.desktops = std::make_unique<StubVirtualDesktopBackend>();
+        platform.desktops = std::move(desktops);
         platform.activities = std::make_unique<StubActivityBackend>();
         platform.useGeometrySensors = false;
 
-        auto runtime = std::make_unique<EngineRuntime>(std::move(platform));
+        return std::make_unique<EngineRuntime>(std::move(platform));
+    }
+
+    bool startTestRuntime()
+    {
+        std::unique_ptr<EngineRuntime> runtime = makeTestRuntime(std::make_unique<StubVirtualDesktopBackend>());
         if (!runtime->init()) {
             return false;
         }
@@ -763,6 +785,94 @@ private Q_SLOTS:
             }
         }
         QVERIFY2(disconnectFailures.isEmpty(), qPrintable(disconnectFailures.join(QLatin1String("; "))));
+    }
+
+    // The effect tells its windows when it can connect. Without the list of the desktops, the numbers in them mean
+    // nothing.
+    void startWhenReadyWaitsForTheDesktops_data()
+    {
+        QTest::addColumn<bool>("isLate");
+        QTest::newRow("the list is there") << false;
+        QTest::newRow("the list comes late") << true;
+    }
+    void startWhenReadyWaitsForTheDesktops()
+    {
+        QFETCH(bool, isLate);
+        m_runtime->stop();
+        m_runtime.reset();
+        auto backend = std::make_unique<StubVirtualDesktopBackend>();
+        StubVirtualDesktopBackend* const desktops = backend.get();
+        desktops->hasList = !isLate;
+        m_runtime = makeTestRuntime(std::move(backend));
+        QVERIFY(m_runtime->init());
+
+        DaemonIpcServer::Options options;
+        options.roleSocketPath = m_socketDir->filePath(QStringLiteral("role.sock"));
+        options.appSocketPath = m_socketDir->filePath(QStringLiteral("app.sock"));
+        DaemonIpcServer server(options);
+        QSignalSpy started(&server, &DaemonIpcServer::startedWhenReady);
+        server.startWhenReady(m_runtime.get());
+        m_runtime->start();
+        QVERIFY(!server.isRoleListening());
+        if (isLate) {
+            QTest::qWait(50);
+            QVERIFY(!server.isRoleListening());
+            QVERIFY(!QFileInfo::exists(options.roleSocketPath));
+            desktops->giveList();
+        }
+        QTRY_COMPARE(started.count(), 1);
+        QVERIFY(started.first().first().toBool());
+        QVERIFY(server.isRoleListening());
+        QVERIFY(server.isAppListening());
+        QCOMPARE(m_runtime->virtualDesktopManager()->desktopIds().size(), 2);
+        QTest::qWait(50);
+        QCOMPARE(started.count(), 1);
+    }
+
+    void stopEndsTheWaitForTheRuntime_data()
+    {
+        QTest::addColumn<bool>("isReady");
+        QTest::addColumn<bool>("isRuntimeStop");
+        QTest::newRow("before the runtime is ready") << false << false;
+        QTest::newRow("between the signal and the event loop") << true << false;
+        QTest::newRow("before the runtime is ready, by its own stop") << false << true;
+        QTest::newRow("between the signal and the event loop, by its own stop") << true << true;
+    }
+    void stopEndsTheWaitForTheRuntime()
+    {
+        QFETCH(bool, isReady);
+        QFETCH(bool, isRuntimeStop);
+        m_runtime->stop();
+        m_runtime.reset();
+        auto backend = std::make_unique<StubVirtualDesktopBackend>();
+        StubVirtualDesktopBackend* const desktops = backend.get();
+        desktops->hasList = false;
+        m_runtime = makeTestRuntime(std::move(backend));
+        QVERIFY(m_runtime->init());
+
+        DaemonIpcServer::Options options;
+        options.roleSocketPath = m_socketDir->filePath(QStringLiteral("role.sock"));
+        DaemonIpcServer server(options);
+        QSignalSpy started(&server, &DaemonIpcServer::startedWhenReady);
+        QSignalSpy ready(m_runtime->layoutService(), &PhosphorEngineRuntime::LayoutService::daemonReady);
+        server.startWhenReady(m_runtime.get());
+        m_runtime->start();
+        if (isReady) {
+            desktops->giveList();
+        }
+        QCOMPARE(ready.count(), isReady ? 1 : 0);
+        if (isRuntimeStop) {
+            m_runtime->stop();
+        } else {
+            server.stop();
+        }
+        if (!isReady) {
+            desktops->giveList();
+        }
+        QTest::qWait(50);
+        QCOMPARE(started.count(), 0);
+        QVERIFY(!server.isRoleListening());
+        QVERIFY(!QFileInfo::exists(options.roleSocketPath));
     }
 
     void servicesClosingTearsDownServerCleanly()

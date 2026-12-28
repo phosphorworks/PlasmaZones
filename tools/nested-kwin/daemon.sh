@@ -233,7 +233,8 @@ echo "$DAEMON_PID" > "$NEST/daemon.pid"
 # Checking the pid alone is not enough. A daemon that failed to initialize or became
 # a zombie would still print success while later plasmazonesctl calls fail.
 up=""
-for _ in $(seq 1 30); do
+# The daemon waits some seconds for a KWin that does not tell its desktops.
+for _ in $(seq 1 75); do
     if [ -S "$PZ_SOCK" ] \
         && run_ctl --socket "$PZ_SOCK" placement status --field running 2>/dev/null | grep -qx 'true'; then
         up=1

@@ -101,6 +101,15 @@ Daemon::Daemon(QObject* parent)
             [this](const QString&, const QString&, const QStringList&) {
                 m_bridgeWatchdogTimer.stop();
             });
+    connect(m_ipcServer.get(), &DaemonIpcServer::startedWhenReady, this, [this](bool isListening) {
+        if (!isListening) {
+            qCWarning(lcDaemon) << "Daemon: placement IPC server did not bind any socket";
+        }
+        // Arm the compositor-bridge registration watchdog. See
+        // BridgeWatchdogTimeoutMs for the grace-period rationale. The effect
+        // can register only from now on.
+        m_bridgeWatchdogTimer.start(BridgeWatchdogTimeoutMs);
+    });
     // The overlay QML loads in start(), after this.
     PhosphorAnimation::QtQuickClockManager::setDefaultManager(&m_clockManager);
     m_runtime->setWorkspaceHost(m_workspaceHost.get());
@@ -183,20 +192,10 @@ void Daemon::start()
     }
     m_sessionLockMonitor->start();
 
+    // Before the runtime starts, because it is ready inside start() when the list of the desktops is there.
+    m_ipcServer->setSessionLocked(m_sessionLockMonitor->isLocked());
+    m_ipcServer->startWhenReady(m_runtime.get());
     m_runtime->start();
-    if (m_ipcServer) {
-        m_ipcServer->setSessionLocked(m_sessionLockMonitor->isLocked());
-        if (!m_ipcServer->start(m_runtime.get())) {
-            qCWarning(lcDaemon) << "Daemon: placement IPC server did not bind any socket";
-        }
-    }
-
-    // Arm the compositor-bridge registration watchdog. See
-    // BridgeWatchdogTimeoutMs for the grace-period rationale. Skip if the
-    // effect already registered during init().
-    if (!hasRegisteredCompositorBridge()) {
-        m_bridgeWatchdogTimer.start(BridgeWatchdogTimeoutMs);
-    }
 }
 
 void Daemon::stop()

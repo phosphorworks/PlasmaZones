@@ -1166,8 +1166,7 @@ void PlasmaZonesEffect::updateWindowStickyState(KWin::EffectWindow* w)
     // Use fire-and-forget instead of QDBusInterface to avoid synchronous D-Bus
     // introspection. slotWindowAdded → updateWindowStickyState fires for every
     // window during login; QDBusInterface creation blocks the compositor thread
-    // for ~25s if the daemon hasn't entered app.exec() yet (daemonReady is
-    // emitted before the event loop starts).
+    // for ~25s if the daemon hasn't entered app.exec() yet.
     m_placementTransport->callFireAndForget(this, PhosphorProtocol::Service::Interface::WindowTracking,
                                             QStringLiteral("setWindowSticky"), {windowId, sticky},
                                             QStringLiteral("setWindowSticky"));

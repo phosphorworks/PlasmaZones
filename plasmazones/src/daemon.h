@@ -101,7 +101,7 @@ private Q_SLOTS:
 private:
     // ─── bridge watchdog (bridgewatchdog.cpp) ────────────────────────────────
     // If the KWin effect has not registered as a compositor bridge within a
-    // grace period after startup, window control is dead (drags and shortcuts
+    // grace period after the sockets open, window control is dead (drags and shortcuts
     // do nothing). On timeout the daemon logs a diagnostic warning and raises
     // a desktop notification. Stopped early once the bridge registers.
     // Single-shot.
@@ -140,7 +140,7 @@ private:
 
     QTimer m_bridgeWatchdogTimer;
     // Grace period (ms) for the KWin effect to register as a compositor bridge
-    // after daemon startup. Comfortably longer than a healthy effect takes to
+    // after the sockets opened. Comfortably longer than a healthy effect takes to
     // register (sub-second once KWin and the placement IPC socket are both up),
     // even when the daemon starts before KWin during login, so a timeout means
     // a genuine failure, not a race.

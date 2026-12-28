@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The compositor-bridge registration watchdog's timeout arm: if the KWin
-// effect has not registered within BridgeWatchdogTimeoutMs of start(),
+// effect has not registered within BridgeWatchdogTimeoutMs after the sockets opened,
 // diagnose why (plugin missing, or built against another KWin) and warn the
-// user once. Daemon::start() arms the watchdog and connects it here.
+// user once. The constructor of Daemon connects the watchdog and the code that arms it.
 
 #include "daemon.h"
 #include "common/engineruntimenamespace.h"
@@ -132,14 +132,14 @@ void Daemon::emitBridgeMissingWarning(const QString& diagnosis)
 {
     if (diagnosis.isEmpty()) {
         qCWarning(lcDaemon) << "Compositor bridge did not register within" << (BridgeWatchdogTimeoutMs / 1000)
-                            << "s of startup — the PlasmaZones KWin effect is not running or"
+                            << "s after the placement sockets opened — the PlasmaZones KWin effect is not running or"
                             << "failed to register. Window dragging, keyboard shortcuts, and"
                             << "snapping will not work. Enable the PlasmaZones effect in System"
                             << "Settings > Desktop Effects, then restart the Plasma session so"
                             << "KWin loads it.";
     } else {
         qCWarning(lcDaemon) << "Compositor bridge did not register within" << (BridgeWatchdogTimeoutMs / 1000)
-                            << "s of startup — window control is dead." << diagnosis;
+                            << "s after the placement sockets opened — window control is dead." << diagnosis;
     }
 
     // Raise a desktop notification too, so the user sees the problem without
