@@ -8,9 +8,12 @@
 #include "config/configmigration.h"
 #include "helpers/IsolatedConfigGuard.h"
 
+#include <PhosphorEngineRuntime/ConfigBackends.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
+#include <PhosphorEngineRuntime/ConfigMigrationHost.h>
 #include <PhosphorEngineRuntime/Settings.h>
 #include <PhosphorEngineRuntime/SettingsSchema.h>
+#include <PhosphorPaths/SuiteDirectories.h>
 
 #include <QDir>
 #include <QDirIterator>
@@ -18,6 +21,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QScopeGuard>
 #include <QtTest>
 
 #include <memory>
@@ -198,6 +202,80 @@ private Q_SLOTS:
         QFile rules(ConfigDefaults::rulesFilePath());
         QVERIFY(rules.open(QIODevice::ReadOnly));
         QVERIFY(rules.readAll().contains("DP-2"));
+    }
+
+    /// The settings app edits the files of two hosts. The old file of PlasmaZones is converted. The file of the other
+    /// host has version 1: it applies, a save works, and it keeps its version. The order makes no difference. This
+    /// guards the engine pin, which keeps a version for each file.
+    void fileOfAnotherHostKeepsItsVersion_data()
+    {
+        QTest::addColumn<bool>("isOwnFirst");
+        QTest::newRow("PlasmaZones first") << true;
+        QTest::newRow("the other host first") << false;
+    }
+
+    void fileOfAnotherHostKeepsItsVersion()
+    {
+        QFETCH(const bool, isOwnFirst);
+        const Values own{true, 321, 47, QStringLiteral("Ctrl+Alt+Shift+D")};
+        const Values foreign{true, 222, 33, QStringLiteral("Ctrl+Alt+Shift+B")};
+        QJsonObject foreignConfig = currentConfig(foreign);
+        QVERIFY(!foreignConfig.isEmpty());
+        foreignConfig.insert(QStringLiteral("_version"), 1);
+
+        const IsolatedConfigGuard guard;
+        QVERIFY(writeConfig(versionOneConfig(own)));
+        const QString path = guard.configPath() + QStringLiteral("/phosphor-works/otherhost/config.json");
+        QVERIFY(QDir().mkpath(QFileInfo(path).absolutePath()));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QVERIFY(file.write(QJsonDocument(foreignConfig).toJson()) > 0);
+        file.close();
+
+        const auto editOwn = [&own] {
+            Settings settings;
+            QCOMPARE(valuesOf(settings), own);
+            settings.setAnimationsEnabled(!settings.animationsEnabled());
+            QVERIFY(settings.save());
+            QCOMPARE(readConfig().value(QStringLiteral("_version")).toInt(), ConfigSchemaVersion);
+        };
+        const auto editForeign = [&foreign, &path] {
+            const auto backend = PhosphorEngineRuntime::createConfigBackend(path, 1);
+            Settings settings(backend.get(), nullptr, nullptr, nullptr);
+            QCOMPARE(valuesOf(settings), foreign);
+            const bool animations = !settings.animationsEnabled();
+            settings.setAnimationsEnabled(animations);
+            QVERIFY(settings.save());
+            QFile saved(path);
+            QVERIFY(saved.open(QIODevice::ReadOnly));
+            QCOMPARE(QJsonDocument::fromJson(saved.readAll()).object().value(QStringLiteral("_version")).toInt(), 1);
+            const auto again = PhosphorEngineRuntime::createConfigBackend(path, 1);
+            const Settings next(again.get(), nullptr, nullptr, nullptr);
+            QCOMPARE(valuesOf(next), foreign);
+            QCOMPARE(next.animationsEnabled(), animations);
+        };
+        if (isOwnFirst) {
+            editOwn();
+        }
+        editForeign();
+        if (!isOwnFirst) {
+            editOwn();
+        }
+        QCOMPARE(readConfig().value(QStringLiteral("_version")).toInt(), ConfigSchemaVersion);
+    }
+
+    /// The engine finds the file of the conversion hooks also in a process with another app directory.
+    void theConversionKnowsItsOwnFile()
+    {
+        const IsolatedConfigGuard guard;
+        const QString own = ConfigDefaults::configFilePath();
+        const auto restore = qScopeGuard([name = PhosphorPaths::appDirectoryName()] {
+            PhosphorPaths::setAppDirectoryName(name);
+        });
+        PhosphorPaths::setAppDirectoryName(QStringLiteral("otherhost"));
+        QCOMPARE_NE(ConfigDefaults::configFilePath(), own);
+        QVERIFY(PhosphorEngineRuntime::isMigrationHostConfigPath(own));
+        QVERIFY(!PhosphorEngineRuntime::isMigrationHostConfigPath(ConfigDefaults::configFilePath()));
     }
 
     void eachKindOfFile_data()

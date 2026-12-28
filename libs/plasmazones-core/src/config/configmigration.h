@@ -135,7 +135,7 @@ namespace PlasmaZones {
 /// v12: the style of the displays becomes a switch. Snapping.Effects.OsdStyle
 ///     goes, and Snapping.Effects.ShowOsd is off for the old style "None" and
 ///     on for each other style (see migrateV11ToV12).
-inline constexpr int ConfigSchemaVersion = 12;
+inline constexpr int ConfigSchemaVersion = 12; // Also "ConfigVersion" in data/placement-hosts/plasmazones.json
 
 class PLASMAZONES_EXPORT ConfigMigration
 {

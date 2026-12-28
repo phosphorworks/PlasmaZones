@@ -18,6 +18,8 @@
 #include "common/engineruntimenamespace.h"
 #include "common/hostsettings.h"
 
+#include "config/configmigration.h"
+
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include <PhosphorEngineRuntime/Constants.h>
 
@@ -63,6 +65,7 @@ private Q_SLOTS:
     void idIsTheOneTheDaemonRecords();
     void socketRoleIsThePlacementRole();
     void configPathIsTheDaemonsConfigFile();
+    void configVersionIsTheOneOfTheMigration();
 };
 
 void TestPlacementHostDescriptor::theRuntimeParserAcceptsIt()
@@ -99,6 +102,14 @@ void TestPlacementHostDescriptor::configPathIsTheDaemonsConfigFile()
     // resolvedConfigPath() cleans its answer, and ConfigDefaults joins its
     // path by hand.
     QCOMPARE(descriptor->resolvedConfigPath(), QDir::cleanPath(PlasmaZones::ConfigDefaults::configFilePath()));
+}
+
+void TestPlacementHostDescriptor::configVersionIsTheOneOfTheMigration()
+{
+    QString why;
+    const auto descriptor = loadShippedDescriptor(&why);
+    QVERIFY2(descriptor.has_value(), qPrintable(why));
+    QCOMPARE(descriptor->configVersion, std::optional<int>(PlasmaZones::ConfigSchemaVersion));
 }
 
 QTEST_MAIN(TestPlacementHostDescriptor)

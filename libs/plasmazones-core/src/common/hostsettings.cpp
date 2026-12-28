@@ -28,6 +28,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QStandardPaths>
 
 namespace PlasmaZones {
 
@@ -96,6 +97,15 @@ QList<HostEnumLabels> hostEnumLabels()
     };
 }
 
+/// The config file of PlasmaZones, whatever the app directory of the process is. It tells the engine runtime which file
+/// the conversion hooks are for. The hooks themselves use the app directory of the process, so they need the one of
+/// PlasmaZones.
+QString plasmaZonesConfigFilePath()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QLatin1Char('/')
+        + PhosphorPaths::suiteDirectoryName() + QLatin1Char('/') + AppDirectoryName + QLatin1String("/config.json");
+}
+
 } // namespace
 
 void initPlasmaZonesHost()
@@ -128,6 +138,7 @@ void initPlasmaZonesHost()
     migration.migrateImportedConfig = &ConfigMigration::migrateImportedConfig;
     migration.convertLegacyConfig = &ConfigMigration::convertLegacyConfig;
     migration.oldestImportOverRules = ConfigMigration::FirstRuleStoreSchemaVersion;
+    migration.configFilePath = &plasmaZonesConfigFilePath;
     setConfigMigrationHost(migration);
     // The rule vocabulary, before the config migration or a RuleStore loads
     // rules.json. Every process registers every domain: each one writes the

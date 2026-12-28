@@ -12,6 +12,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **The placement pages of the settings app edit the settings of the program that places the windows in your session**. In
+  a Plasma session, that is PlasmaZones. In a Phosphor session, it is Phosphor. Before, they always edited the settings
+  of PlasmaZones.
+- **The text fields of the settings app have a menu** with Undo, Redo, Cut, Copy, Paste, Delete and Select all.
 - **The mode is -1 where you turned the placement off**: `getScreenStates` and `getModeForScreenDesktop` of
   `LayoutRegistry` give it. Before, they gave the mode of the assignment. `getScreenStates` has that one in the new
   `assignedMode`.
@@ -124,6 +128,19 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **An upgrade that waits keeps the places of your windows**. Before, a start with settings that still waited for their
+  conversion wrote a new `session.json`, and the places from the last session were lost.
+- **A zone that waits for its layout stays when the window leaves another desktop or activity**. It ends when the window
+  goes to another monitor while the daemon is stopped. Before, its old desktop took the window back to the old monitor.
+- **A window that leaves a desktop while snapping is off there loses its zone and float of that desktop**, also after a
+  restart. Before, it could get them back when it returned. A window that a rule or its size excludes acts the same.
+- **A window gets no old zone later when the restore to zones is off**. Before, it could get the zone of another desktop
+  when it went there, and the next window of an application could get the zone of the closed one.
+- **A window keeps its places when a desktop is removed before it**. Before, it could count as a window that went to
+  another desktop.
+- **The zone selector shows the full names of its last row at a larger text size**.
+- **The daemon no longer crashes at its end** when a layout file or a shader file changes at that moment.
+- **The color picker that a color button opens has its full size**. Before, its parts lay on each other.
 - **An upgrade does not lose your settings when their conversion fails**, for example because the disk is full. This
   applies to the old INI file, to a `config.json` of an earlier version, and to the assignments that become rules.
   Before, the next save replaced the old settings, and PlasmaZones never read them again. Now it saves no settings and

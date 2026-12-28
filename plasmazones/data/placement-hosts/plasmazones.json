@@ -4,5 +4,6 @@
     "SocketRole": "phosphor-placement",
     "Backend": "json",
     "ConfigPath": "$XDG_CONFIG_HOME/phosphor-works/plasmazones/config.json",
+    "ConfigVersion": 12,
     "Desktops": ["KDE"]
 }

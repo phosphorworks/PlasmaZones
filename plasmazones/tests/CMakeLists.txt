@@ -1105,8 +1105,8 @@ target_compile_definitions(test_whatsnew_data PRIVATE "P_SOURCE_DIR=\"${PROJECT_
 # data/placement-hosts/plasmazones.json is installed for a settings module to
 # read through PhosphorConfig::HostDirectory. It repeats by hand the host id the
 # daemon records (PlasmaZones::PlacementHostId), the socket role
-# (PhosphorPlacementIpc::SocketRole) and the config file path
-# (ConfigDefaults::configFilePath()), so this target reads the file straight
+# (PhosphorPlacementIpc::SocketRole), the config file path
+# (ConfigDefaults::configFilePath()) and its version (ConfigSchemaVersion), so this target reads the file straight
 # out of the source tree, runs it through PhosphorConfig::HostDescriptor::parse
 # and compares each. Same shape as the whatsnew test above. PhosphorConfig and
 # PhosphorPlacementIpc are named per this file's convention: the test calls both
