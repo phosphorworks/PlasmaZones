@@ -128,6 +128,7 @@ void initPlasmaZonesHost()
     migration.convertLegacyConfig = &ConfigMigration::convertLegacyConfig;
     migration.oldestImportOverRules = ConfigMigration::FirstRuleStoreSchemaVersion;
     setConfigMigrationHost(migration);
+    PhosphorEngineRuntime::setConversionCheck(&ConfigMigration::conversionIsDue);
     // The rule vocabulary, before the config migration or a RuleStore loads
     // rules.json. Every process registers every domain: each one writes the
     // file or lists every action to the user. PlasmaZones adds no action of

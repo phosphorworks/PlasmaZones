@@ -49,6 +49,7 @@
 #include <QtQml/qqml.h>
 #include <QtQml/qqmlextensionplugin.h>
 
+#include <chrono>
 #include <cerrno>
 #include <cstddef>
 #include <cstdio>
@@ -866,7 +867,7 @@ int main(int argc, char* argv[])
     // that does NOT route through migrateAndCreateOwnedBackend(). Only the
     // backend-owning overloads migrate on construction. Drop this call and the
     // daemon opens an unmigrated config.
-    if (!PlasmaZones::ConfigMigration::ensureJsonConfig()) {
+    if (!PlasmaZones::ConfigMigration::ensureJsonConfigWithRetries(std::chrono::seconds(1))) {
         qCWarning(PlasmaZones::lcDaemon)
             << "Config migration reported a failure — continuing with whatever the backend can load,"
             << "which may mean defaults for settings the old config held";

@@ -45,6 +45,7 @@
 #include <QStandardPaths>
 #include <QSet>
 #include <QStandardPaths>
+#include <QThread>
 #include <QUuid>
 #include <array>
 #include <atomic>
@@ -115,6 +116,16 @@ namespace {
 std::atomic<bool> s_migrated{false};
 std::atomic<ConfigMigration::CorruptConfigHandling> s_corruptHandling{
     ConfigMigration::CorruptConfigHandling::Quarantine};
+
+/// Whether the last try moved a faulty file away. The user can repair it before the next start, so a retry now would
+/// convert the other files without it.
+bool s_waitsForRepair = false;
+/// Whether files of 3.x could not move. A config.json in the new place would hide them from the next start.
+bool s_isMoveIncomplete = false;
+
+/// Whether the last try failed on a config.json without a version. A user can also make such a file by hand while the
+/// program runs, and that one applies.
+bool s_isUnversionedConfigOld = false;
 } // namespace
 
 /// A quarantine target that does not overwrite an existing one. A user who hit
@@ -141,6 +152,34 @@ QString uniqueQuarantinePath(const QString& preferred)
 
 namespace {
 
+/// The config directory of 3.x.
+QString previousConfigDir()
+{
+    const QString root = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    return root.isEmpty() ? QString() : root + QLatin1Char('/') + PhosphorPaths::appDirectoryName();
+}
+
+/// Whether the config.json of 3.x waits for its move. It can be a link to a file that moved already, before the move
+/// stopped. A link in the new place counts as moved, also when its target is away.
+bool hasPreviousConfig()
+{
+    if (QFileInfo(ConfigDefaults::configFilePath()).isSymLink()) {
+        return false;
+    }
+    const QFileInfo config(previousConfigDir() + QStringLiteral("/config.json"));
+    return config.exists() || config.isSymLink();
+}
+
+/// The settings that wait for their conversion or their move while no config.json exists, or nothing.
+QString settingsWithoutConfig()
+{
+    if (hasPreviousConfig()) {
+        return previousConfigDir() + QStringLiteral("/config.json");
+    }
+    const QString old = ConfigMigration::legacyConfigFilePath();
+    return QFile::exists(old) ? old : QString();
+}
+
 /// 3.x kept the app's config in <config root>/<app>/ and the user's own data
 /// trees in <data root>/<app>/<tree>. 4.0 keeps the config in the app's folder
 /// under phosphor-works and the data trees in the common ones every Phosphor
@@ -150,18 +189,11 @@ namespace {
 /// start without a config.json has nothing left there to find.
 void adoptPreviousLocations()
 {
+    s_isMoveIncomplete = false;
     if (QFileInfo::exists(ConfigDefaults::configFilePath())) {
         return;
     }
-    const QString configRoot = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
-    if (!configRoot.isEmpty()) {
-        PhosphorPaths::moveTreeContents(configRoot + QLatin1Char('/') + PhosphorPaths::appDirectoryName(),
-                                        PhosphorPaths::appConfigDir());
-    }
     const QString dataRoot = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
-    if (dataRoot.isEmpty()) {
-        return;
-    }
     const QString oldData = dataRoot + QLatin1Char('/') + PhosphorPaths::appDirectoryName();
     // 3.x's tree name under <data root>/<app>, and where it lives now.
     const QList<std::pair<QString, QString>> trees = {
@@ -179,13 +211,39 @@ void adoptPreviousLocations()
         {QStringLiteral("decorationsets"), ConfigDefaults::userDecorationSetsSubdir().mid(1)},
         {QStringLiteral("overlaysets"), ConfigDefaults::userOverlaySetsSubdir().mid(1)},
     };
+    const QString oldConfig = previousConfigDir();
+    QList<std::pair<QString, QString>> moves;
     for (const auto& [oldName, tree] : trees) {
         // The surface packs' tree is the host's to name, so it may be unset.
-        if (!tree.isEmpty()) {
-            PhosphorPaths::moveTreeContents(oldData + QLatin1Char('/') + oldName, dataRoot + QLatin1Char('/') + tree);
+        if (!dataRoot.isEmpty() && !tree.isEmpty()) {
+            moves.append({oldData + QLatin1Char('/') + oldName, dataRoot + QLatin1Char('/') + tree});
         }
     }
-    QDir().rmdir(oldData);
+    const auto dataMoves = moves;
+    if (!oldConfig.isEmpty()) {
+        moves.append({oldConfig, PhosphorPaths::appConfigDir()});
+    }
+    bool isComplete = true;
+    for (const auto& [from, to] : dataMoves) {
+        isComplete = PhosphorPaths::moveTreeContents(from, to, QString(), moves) && isComplete;
+    }
+    if (!dataRoot.isEmpty()) {
+        QDir().rmdir(oldData);
+    }
+    // config.json goes last. While it is in the old place, the next start moves the rest.
+    const QString config = QStringLiteral("config.json");
+    if (isComplete && hasPreviousConfig() && QFile::exists(oldConfig + QStringLiteral("/session.json"))) {
+        // From a run with the defaults, while the old settings could not move.
+        QFile::remove(ConfigDefaults::sessionFilePath());
+    }
+    if (!oldConfig.isEmpty() && (isComplete || !hasPreviousConfig())) {
+        isComplete =
+            PhosphorPaths::moveTreeContents(oldConfig, PhosphorPaths::appConfigDir(), config, moves) && isComplete;
+    }
+    s_isMoveIncomplete = !isComplete;
+    if (!isComplete) {
+        qWarning("ConfigMigration: not every file of the previous version could move. The next start tries again.");
+    }
 }
 
 } // namespace
@@ -253,6 +311,7 @@ bool prevalidateLegacyAssignmentsFile(const QString& assignmentsPath)
     // hand-repair and re-run.
     const QString corruptBak = uniqueQuarantinePath(assignmentsPath + QStringLiteral(".corrupt.bak"));
     if (QFile::rename(assignmentsPath, corruptBak)) {
+        s_waitsForRepair = true;
         qCritical(
             "ConfigMigration: %s is malformed (%s) — quarantined to %s. "
             "Aborting v4 conversion to prevent data loss. Inspect/repair the "
@@ -324,6 +383,7 @@ bool prevalidateRulesFile(const QString& rulesPath)
 
     const QString corruptBak = uniqueQuarantinePath(rulesPath + QStringLiteral(".corrupt.bak"));
     if (QFile::rename(rulesPath, corruptBak)) {
+        s_waitsForRepair = true;
         qCritical(
             "ConfigMigration: %s is malformed (%s) — quarantined to %s. "
             "Aborting v4 conversion to prevent destroying user-authored "
@@ -415,6 +475,35 @@ void ConfigMigration::setCorruptConfigHandling(CorruptConfigHandling handling)
     s_corruptHandling.store(handling, std::memory_order_release);
 }
 
+namespace {
+
+/// The JSON object in the file at @p path, or nothing when the file does not hold one.
+std::optional<QJsonObject> readJsonObject(const QString& path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return std::nullopt;
+    }
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll());
+    return document.isObject() ? std::optional(document.object()) : std::nullopt;
+}
+
+/// Whether settings still wait for their conversion after a try that failed. Not for a config.json that cannot be read.
+bool isConversionWaiting()
+{
+    const QString jsonPath = ConfigDefaults::configFilePath();
+    const bool exists = QFile::exists(jsonPath);
+    const auto root = readJsonObject(jsonPath);
+    if ((exists && !root) || PhosphorEngineRuntime::isConfigReadOnly(jsonPath)) {
+        return false;
+    }
+    const QJsonObject config = root.value_or(QJsonObject());
+    return (exists && config.value(ConfigKeys::versionKey()).toInt(0) < ConfigSchemaVersion)
+        || ConfigMigration::conversionIsDue(config);
+}
+
+} // namespace
+
 bool ConfigMigration::ensureJsonConfig()
 {
     // Process-level guard: migration is a one-shot operation. Once we've
@@ -473,11 +562,27 @@ bool ConfigMigration::ensureJsonConfig()
     // function only catches the same-process case; cross-process
     // peers reach the version-check inside Impl.
     adoptPreviousLocations();
-    const bool ok = ensureJsonConfigImpl();
+    s_waitsForRepair = false;
+    const bool ok = !s_isMoveIncomplete && ensureJsonConfigImpl();
+    const auto unconverted = ok ? std::nullopt : std::optional(readJsonObject(jsonPath).value_or(QJsonObject()));
+    s_isUnversionedConfigOld =
+        unconverted && !unconverted->isEmpty() && !unconverted->contains(ConfigKeys::versionKey());
     if (ok) {
         s_migrated.store(true, std::memory_order_release);
     }
     return ok;
+}
+
+bool ConfigMigration::ensureJsonConfigWithRetries(std::chrono::milliseconds pause)
+{
+    // Another program can hold the lock of a file for a moment.
+    for (int retry = 0; !ensureJsonConfig(); ++retry) {
+        if (retry == 2 || s_waitsForRepair || !isConversionWaiting()) {
+            return false;
+        }
+        QThread::sleep(pause);
+    }
+    return true;
 }
 
 bool ConfigMigration::ensureJsonConfigImpl()
@@ -512,6 +617,14 @@ bool ConfigMigration::ensureJsonConfigImpl()
                         // The live config on this machine, which is the one
                         // document whose loose files are its own.
                         if (!runMigrationChain(jsonPath, ExternalImports::Enabled)) {
+                            return false;
+                        }
+                        // The runner also returns true when a step stopped the chain, because the step could not write
+                        // its own file.
+                        const auto migrated = readJsonObject(jsonPath);
+                        if (!migrated || migrated->value(ConfigKeys::versionKey()).toInt(0) < ConfigSchemaVersion) {
+                            qWarning("ConfigMigration: the migration of %s stopped at an old version",
+                                     qPrintable(jsonPath));
                             return false;
                         }
                         // The v3→v4 chain step stamps _version and stashes
@@ -630,6 +743,8 @@ bool ConfigMigration::ensureJsonConfigImpl()
 void ConfigMigration::resetMigrationGuardForTesting()
 {
     s_migrated.store(false, std::memory_order_release);
+    s_isUnversionedConfigOld = false;
+    s_isMoveIncomplete = false;
 }
 
 QString ConfigMigration::legacyConfigFilePath()
@@ -641,6 +756,34 @@ QString ConfigMigration::legacyConfigFilePath()
         dir = QDir::homePath() + QStringLiteral("/.config");
     }
     return dir + QLatin1Char('/') + PhosphorPaths::appDirectoryName() + QStringLiteral("rc");
+}
+
+bool ConfigMigration::conversionIsDue(const QJsonObject& config)
+{
+    // Nothing can convert a file that is read-only, and no save can hide it. Its known keys apply.
+    if (PhosphorEngineRuntime::isConfigReadOnly(ConfigDefaults::configFilePath())) {
+        return false;
+    }
+    if (s_isUnversionedConfigOld && !config.isEmpty() && !config.contains(ConfigKeys::versionKey())) {
+        return true;
+    }
+    if (config.isEmpty() && !QFile::exists(ConfigDefaults::configFilePath())
+        && (s_isMoveIncomplete || !settingsWithoutConfig().isEmpty())) {
+        return true;
+    }
+    // finalizeV4Conversion makes rules.json of these, and removes them after it. A rules.json that does not load is not
+    // asked for here: the store does not write over it.
+    if (QFile::exists(ConfigDefaults::rulesFilePath())) {
+        return false;
+    }
+    const QString assignments = legacyAssignmentsFilePath();
+    return QFile::exists(assignments)
+        || QFile::exists(QFileInfo(assignments).absolutePath() + QStringLiteral("/windowrules.json"))
+        || std::ranges::any_of(std::array{kV4DisableStashKey(), kV4AnimationRulesStashKey(), kV4ExclusionStashKey(),
+                                          kV4AnimationExclusionStashKey()},
+                               [&config](const QString& key) {
+                                   return config.contains(key);
+                               });
 }
 
 // ── INI → JSON ──────────────────────────────────────────────────────────────
