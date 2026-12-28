@@ -656,6 +656,35 @@ bool PlasmaZonesEffect::paintScreenImpl(const KWin::RenderTarget& renderTarget, 
     return !m_currentPassPaintFailed;
 }
 
+QList<KWin::LogicalOutput*> PlasmaZonesEffect::otherOutputsOfGridLeg(KWin::EffectWindow* window,
+                                                                     const ShaderTransition& transition)
+{
+    QList<KWin::LogicalOutput*> out;
+    // Without a grid, a surface-extent quad spans the window's own output only.
+    if (!window || !KWin::effects || !transition.surfaceExtent || transition.gridSubdivisions <= 0) {
+        return out;
+    }
+    QRectF reach = QRectF(window->expandedGeometry()) | QRectF(window->frameGeometry());
+    if (transition.fromGeometry.isValid()) {
+        reach |= transition.fromGeometry;
+    }
+    if (transition.toGeometry.isValid()) {
+        reach |= transition.toGeometry;
+    }
+    // The vertex stage of a pack can move the grid past these rects, for a glow
+    // or an overshoot. How far is not known here, so this is a margin in logical
+    // pixels and not a limit.
+    constexpr qreal GridMargin = 100.0;
+    reach.adjust(-GridMargin, -GridMargin, GridMargin, GridMargin);
+    const KWin::LogicalOutput* const own = window->screen();
+    for (KWin::LogicalOutput* output : KWin::effects->screens()) {
+        if (output != own && QRectF(output->geometry()).intersects(reach)) {
+            out.append(output);
+        }
+    }
+    return out;
+}
+
 void PlasmaZonesEffect::postPaintScreen()
 {
     // KWin::effects is dereferenced unguarded throughout, per the rule stated
@@ -828,6 +857,12 @@ void PlasmaZonesEffect::postPaintScreen()
                 // lattice repainting after the duration timer stands down.
                 if (timeBasedActive || animatorActive || heldActive) {
                     damageOutputOnce(w->screen());
+                    // A window that hangs over the edge of its output draws its
+                    // grid on the next output too. Without damage there, the
+                    // pixels stay in some buffers of that output and blink.
+                    for (KWin::LogicalOutput* output : otherOutputsOfGridLeg(w, transition)) {
+                        damageOutputOnce(output);
+                    }
                 }
             } else if (timeBasedActive || heldActive) {
                 // Damage the whole output every frame an anchor-extent

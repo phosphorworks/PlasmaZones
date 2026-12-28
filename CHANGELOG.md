@@ -156,6 +156,9 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   become empty.
 - **A cross-fade shows the window as it was before a maximize, a restore or a snap**. Before, a quick application could
   draw its new size first, and the animation then started from that picture, stretched to the old size.
+- **An animation that draws past a window leaves nothing on the next monitor**. When a window hangs over the edge of its
+  monitor, a pack such as Wobble or Genie also draws on the monitor beside it. Before, parts of the last frames could stay
+  there and blink until something else changed on that monitor.
 - **A window keeps its zone when KWin is slow at the start of the daemon** and you removed a desktop while PlasmaZones
   did not run. Before, the daemon could place the windows before it knew the desktops, and a window lost its zone or got
   it on another desktop. Now the daemon opens its sockets only when it knows them. When KWin does not tell them at all,
