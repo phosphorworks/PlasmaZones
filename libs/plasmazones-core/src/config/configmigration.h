@@ -219,6 +219,12 @@ public:
     /// would take such a file as the result of the conversion.
     static bool conversionIsDue(const QJsonObject& config);
 
+    /// Whether @p root has no version but is a document of the current one, which
+    /// a user wrote by hand. The names decide: the current version knows each of
+    /// them, and no step from version 2 on would change one. A document with any
+    /// other name counts as version 1, as it always did.
+    static bool isCurrentWithoutVersion(const QJsonObject& root);
+
     /// External state a migration step may read.
     ///
     /// `Disabled` is for a root that is NOT this machine's live config — a

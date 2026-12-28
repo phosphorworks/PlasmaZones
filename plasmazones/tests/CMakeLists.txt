@@ -625,6 +625,9 @@ p_add_test(test_configbackend_json config/test_configbackend_json.cpp)
 p_add_test(test_configmigration config/migrations/test_configmigration.cpp)
 # A config.json of each kind at a start, a reload, a save and the next start.
 p_add_test(test_config_versions config/migrations/test_config_versions.cpp)
+target_compile_definitions(
+    test_config_versions
+    PRIVATE "PZ_CONFIG_MIGRATION_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/config/migrations/golden\"")
 # The first start without a config.json moves the 3.x config and data trees once.
 p_add_test(test_adopt_previous_locations config/migrations/test_adopt_previous_locations.cpp)
 p_add_test(test_configmigration_v2tov3 config/migrations/test_configmigration_v2tov3.cpp)
