@@ -192,6 +192,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   column. Before, the column went to the end of the strip, and a stacked window got a column of its own.
 - **The columns of a hidden desktop keep their order, widths and stacks when the monitor goes away more than one time**
   before you show that desktop.
+- **The `placement.windows` list of `plasmazonesctl` keeps `floating` true for a float on a hidden scrolling desktop**
+  when its monitor goes away a second time before you show that desktop.
 - **A window keeps its place on a monitor that goes away a second time**. Before, it lost the place when the monitor
   had come back without the window, and you had put the window there again.
 - **A window that waits for a monitor that is away keeps its place there** when the other monitor goes from tiling or
