@@ -83,6 +83,7 @@ target_link_libraries(test_plasmazones_module_prepare PRIVATE Qt6::Test Qt6::Cor
     Qt6::QuickControls2 plasmazones_core
     PhosphorConfig::PhosphorConfig PhosphorControl::PhosphorControl
     PhosphorIpc::PhosphorIpcCore PhosphorPaths::PhosphorPaths
+    PhosphorPlacementControlCore::PhosphorPlacementControlCore
     PhosphorRegistry::PhosphorRegistry)
 add_dependencies(test_plasmazones_module_prepare plasmazones_control_module PhosphorPlacementSettingsModule)
 if(TARGET plasmazones_control_module_translations)

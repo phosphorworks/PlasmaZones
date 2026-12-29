@@ -1090,14 +1090,17 @@ target_compile_definitions(test_whatsnew_data PRIVATE "P_SOURCE_DIR=\"${PROJECT_
 # read through PhosphorConfig::HostDirectory. It repeats by hand the host id the
 # daemon records (PlasmaZones::PlacementHostId), the socket role
 # (PhosphorPlacementIpc::SocketRole), the config file path
-# (ConfigDefaults::configFilePath()) and its version (ConfigSchemaVersion), so this target reads the file straight
-# out of the source tree, runs it through PhosphorConfig::HostDescriptor::parse
-# and compares each. Same shape as the whatsnew test above. PhosphorConfig and
-# PhosphorPlacementIpc are named per this file's convention: the test calls both
-# directly rather than reaching them through plasmazones_core.
+# (ConfigDefaults::configFilePath()), its version (ConfigSchemaVersion) and its
+# capability tokens (PhosphorPlacementControlCore::HostCapability), so this
+# target reads the file straight out of the source tree, runs it through
+# PhosphorConfig::HostDescriptor::parse and compares each. Same shape as the
+# whatsnew test above. PhosphorConfig, PhosphorPlacementIpc and
+# PhosphorPlacementControlCore are named per this file's convention: the test
+# calls them directly rather than reaching them through plasmazones_core.
 p_add_test(test_placement_host_descriptor data/test_placement_host_descriptor.cpp)
 target_link_libraries(test_placement_host_descriptor PRIVATE PhosphorConfig::PhosphorConfig
-                                                             PhosphorPlacementIpc::PhosphorPlacementIpc)
+                                                             PhosphorPlacementIpc::PhosphorPlacementIpc
+                                                             PhosphorPlacementControlCore::PhosphorPlacementControlCore)
 target_compile_definitions(test_placement_host_descriptor PRIVATE "P_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
 
 # tools/ts-update.py, the merge step of update-ts: a catalog takes only real

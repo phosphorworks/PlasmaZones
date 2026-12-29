@@ -47,6 +47,8 @@
 #include <PhosphorIpc/IpcRouter.h>
 #include <PhosphorPaths/QmlRuntime.h>
 #include <PhosphorPaths/SuiteDirectories.h>
+#include <PhosphorPlacementControlCore/PlacementControlSession.h>
+#include <PhosphorPlacementControlCore/PlacementHostResolver.h>
 #include <PhosphorRegistry/PluginCatalog.h>
 
 #include <QCoreApplication>
@@ -300,6 +302,20 @@ private Q_SLOTS:
         app.setCurrentPageId(modules.resolvePageAlias(QStringLiteral("general")));
         QCOMPARE(app.currentPageId(), QStringLiteral("placement:general"));
         QCOMPARE(modules.state(QStringLiteral("placement")), PhosphorControl::ModuleHost::ModuleState::Loaded);
+
+        namespace HC = PhosphorPlacementControlCore::HostCapability;
+        const auto* controlSession = PhosphorPlacementControlCore::PlacementControlSession::forApplication(&app);
+        QVERIFY(controlSession != nullptr);
+        QCOMPARE(controlSession->hostId(), QStringLiteral("plasmazones"));
+        QCOMPARE(controlSession->capabilities(),
+                 (QStringList{QString(HC::DynamicWorkspaces), QString(HC::KWinEffects), QString(HC::VirtualScreens)}));
+        QVERIFY(controlSession->hasCapability(HC::DynamicWorkspaces));
+        QVERIFY(controlSession->hasCapability(HC::KWinEffects));
+        QVERIFY(controlSession->hasCapability(HC::VirtualScreens));
+        QVERIFY(!controlSession->hasCapability(HC::ExternalWindowDecorations));
+        QVERIFY(!controlSession->hasCapability(HC::CompositorOutputs));
+        QVERIFY(controlSession->supportsDynamicWorkspaces());
+        QVERIFY(controlSession->appliesWindowAppearance());
 
         PhosphorControl::PageController* generalController =
             app.registry()->controller(QStringLiteral("placement:general"));

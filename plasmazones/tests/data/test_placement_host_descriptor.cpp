@@ -23,12 +23,14 @@
 #include <PhosphorEngineRuntime/Constants.h>
 
 #include <PhosphorConfig/HostDirectory.h>
+#include <PhosphorPlacementControlCore/PlacementHostResolver.h>
 #include <PhosphorPlacementIpc/Names.h>
 
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QStringList>
 
 #include <optional>
 
@@ -65,6 +67,7 @@ private Q_SLOTS:
     void socketRoleIsThePlacementRole();
     void configPathIsTheDaemonsConfigFile();
     void configVersionIsTheOneOfTheMigration();
+    void capabilitiesMatchPlasmaZones();
 };
 
 void TestPlacementHostDescriptor::theRuntimeParserAcceptsIt()
@@ -108,6 +111,25 @@ void TestPlacementHostDescriptor::configVersionIsTheOneOfTheMigration()
     const auto descriptor = loadShippedDescriptor(&why);
     QVERIFY2(descriptor.has_value(), qPrintable(why));
     QCOMPARE(descriptor->configVersion, std::optional<int>(PlasmaZones::ConfigSchemaVersion));
+}
+
+void TestPlacementHostDescriptor::capabilitiesMatchPlasmaZones()
+{
+    namespace HC = PhosphorPlacementControlCore::HostCapability;
+    QString why;
+    const auto descriptor = loadShippedDescriptor(&why);
+    QVERIFY2(descriptor.has_value(), qPrintable(why));
+    const QStringList expected{
+        QString(HC::DynamicWorkspaces),
+        QString(HC::KWinEffects),
+        QString(HC::VirtualScreens),
+    };
+    QCOMPARE(descriptor->capabilities, expected);
+    QVERIFY(descriptor->hasCapability(QString(HC::DynamicWorkspaces)));
+    QVERIFY(descriptor->hasCapability(QString(HC::KWinEffects)));
+    QVERIFY(descriptor->hasCapability(QString(HC::VirtualScreens)));
+    QVERIFY(!descriptor->hasCapability(QString(HC::ExternalWindowDecorations)));
+    QVERIFY(!descriptor->hasCapability(QString(HC::CompositorOutputs)));
 }
 
 QTEST_MAIN(TestPlacementHostDescriptor)
