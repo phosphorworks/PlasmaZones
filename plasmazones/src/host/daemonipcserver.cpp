@@ -91,8 +91,8 @@ bool sameSocketPath(const QString& first, const QString& second)
 
 bool runtimeHasRequiredServices(const PhosphorEngineRuntime::EngineRuntime* runtime)
 {
-    return runtime && runtime->tilingService() && runtime->scrollingService() && runtime->screenManager()
-        && runtime->layoutService() && runtime->layoutManager() && runtime->windowTracker() && runtime->windowRegistry()
+    return runtime && runtime->tilingService() && runtime->screenManager() && runtime->layoutService()
+        && runtime->layoutManager() && runtime->windowTracker() && runtime->windowRegistry()
         && runtime->controlService() && runtime->settings() && runtime->ruleService();
 }
 

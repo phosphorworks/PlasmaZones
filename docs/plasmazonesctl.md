@@ -704,6 +704,163 @@ Layouts came, went or changed, or the preview in the summary of an algorithm did
 
 This is an event. With `--initial`, the state comes from `layouts.list`.
 
+### modes
+
+#### modes.list
+
+```text
+plasmazonesctl modes list
+```
+
+Loaded placement mode descriptors, fallback mode ID, advertised host capabilities, and rejected plugin diagnostics.
+
+Result: object. Loaded placement modes and host discovery diagnostics.
+
+| Field | Value | Description |
+| --- | --- | --- |
+| `modes` | array | Loaded placement mode descriptors ordered by (order, id). |
+| `fallbackModeId` | string | Canonical ID of the fallback mode, or empty when none. |
+| `hostCapabilities` | array | Host capabilities advertised to mode plugins. |
+| `rejectedPlugins` | array; not in a reduced answer | Diagnostics for skipped plugin files. The host omits this field while locked. |
+
+While the session is locked, the function does less.
+
+#### modes.state
+
+```text
+plasmazonesctl modes state [screen] [modeId]
+```
+
+Runtime state, presets, and overview actions of a placement mode on a screen.
+
+| Argument | Value | Description |
+| --- | --- | --- |
+| `screen` | string; optional | The screen ID. Empty uses the focused screen. |
+| `modeId` | string; optional | Canonical mode ID. Empty uses the screen's active mode. |
+
+Result: object. Mode state snapshot for the screen.
+
+| Field | Value | Description |
+| --- | --- | --- |
+| `modeId` | string | Canonical mode ID, or empty when modeless. |
+| `screen` | string | Resolved effective screen ID. |
+| `active` | boolean | Whether this mode currently owns the screen. |
+| `enabled` | boolean | Whether this mode's global switch is on. |
+| `state` | object | Structured engine state from queryModeState(). |
+| `presets` | array | Available presets for the screen. |
+| `overviewActions` | array | Overview actions declared by the mode. |
+
+| Error | Meaning |
+| --- | --- |
+| `NO_SCREEN` | There is no such screen. A split monitor has only its parts. |
+| `INVALID_ARG` | An argument is invalid. The detail names the argument. |
+| `MODE_UNAVAILABLE` | The requested placement mode is not loaded or is disabled. |
+
+The function also works while the session is locked.
+
+#### modes.invoke
+
+```text
+plasmazonesctl modes invoke <actionId> [params] [modeId] [screen]
+```
+
+Invoke a named action on a placement mode engine.
+
+| Argument | Value | Description |
+| --- | --- | --- |
+| `actionId` | string | The mode action identifier to invoke. |
+| `params` | object; optional | Optional JSON object of action parameters. |
+| `modeId` | string; optional | Canonical mode ID. Empty uses the screen's active mode. |
+| `screen` | string; optional | The screen ID. Empty uses the focused screen. |
+
+Result: object. Structured action result.
+
+| Field | Value | Description |
+| --- | --- | --- |
+| `modeId` | string | Canonical mode ID that handled the action. |
+| `actionId` | string | Invoked action identifier. |
+| `screen` | string | Resolved effective screen ID, or empty. |
+| `handled` | boolean | True when the mode engine handled the action. |
+| `result` | object | Raw result payload returned by invokeModeAction(). |
+
+| Error | Meaning |
+| --- | --- |
+| `NO_SCREEN` | There is no such screen. A split monitor has only its parts. |
+| `INVALID_ARG` | An argument is invalid. The detail names the argument. |
+| `MODE_UNAVAILABLE` | The requested placement mode is not loaded or is disabled. |
+| `REFUSED` | The engine refuses the action. The detail holds `reason` when set. |
+| `WRONG_MODE` | The target placement mode is not active on the screen. |
+| `NO_WINDOW` | No target window exists for the action. |
+| `NOT_SUPPORTED` | The target placement mode does not handle the action. |
+
+While the session is locked, the call fails.
+
+#### modes.setScreenMode
+
+```text
+plasmazonesctl modes setScreenMode <screen> <modeId> [desktop] [activity] [sessionOnly]
+```
+
+Assign a screen context to any loaded placement mode by canonical mode ID.
+
+| Argument | Value | Description |
+| --- | --- | --- |
+| `screen` | string | The screen ID. Empty uses the focused screen. |
+| `modeId` | string | Canonical mode ID of a loaded placement mode. |
+| `desktop` | integer; at least 0; optional | Virtual desktop number. 0 uses the screen's current desktop. |
+| `activity` | string; optional | Activity ID. Empty applies to all activities. |
+| `sessionOnly` | boolean; optional | Keep the mode switch in memory for this session only. |
+
+Result: object. Applied mode assignment summary.
+
+| Field | Value | Description |
+| --- | --- | --- |
+| `screen` | string | Resolved effective screen ID. |
+| `desktop` | integer | Resolved virtual desktop number. |
+| `activity` | string | Assigned activity ID, or empty when applied to all activities. |
+| `modeId` | string | Assigned canonical mode ID. |
+| `activeModeId` | string | Live active mode ID on the screen after applying. |
+| `sessionOnly` | boolean | Whether the assignment was session-only. |
+
+| Error | Meaning |
+| --- | --- |
+| `NO_SCREEN` | There is no such screen. A split monitor has only its parts. |
+| `INVALID_ARG` | An argument is invalid. The detail names the argument. |
+| `MODE_UNAVAILABLE` | The requested placement mode is not loaded or is disabled. |
+| `REFUSED` | The engine refuses the action. The detail holds `reason` when set. |
+| `UNAVAILABLE` | Required placement assignment services are unavailable. |
+| `WRITE_FAILED` | The assignment file could not be written. |
+
+While the session is locked, the call fails.
+
+#### modes.changed
+
+```text
+plasmazonesctl subscribe modes.changed
+```
+
+The loaded mode registry, mode enablement, or active screen membership changed.
+
+| Argument | Value | Description |
+| --- | --- | --- |
+| `change` | object | `revision` grows by one with each event. |
+
+This is an event. With `--initial`, the state comes from `modes.list`.
+
+#### modes.stateChanged
+
+```text
+plasmazonesctl subscribe modes.stateChanged
+```
+
+A screen's active placement mode or mode state changed.
+
+| Argument | Value | Description |
+| --- | --- | --- |
+| `change` | object | `screen` is the screen ID and `modeId` is its active mode. |
+
+This is an event. With `--initial`, the state comes from `modes.state`.
+
 ### overlay
 
 #### overlay.show
@@ -787,6 +944,8 @@ Result: object. The state.
 | `scrollingScreens` | array | The IDs of the screens that scroll. |
 | `screens` | array | The IDs of the screens, with the parts of a split monitor. |
 | `focusedWindow` | string | The ID of the window with the focus. |
+| `modes` | array | Summaries of loaded placement modes in descriptor order. |
+| `activeModeByScreen` | object | Active placement mode ID keyed by effective screen ID. |
 
 The function also works while the session is locked.
 

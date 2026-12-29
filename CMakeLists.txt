@@ -283,6 +283,27 @@ endfunction()
 # Every executable from here on: the private directory and no other run path.
 plasmazones_private_rpath(CMAKE_INSTALL_RPATH "${KDE_INSTALL_BINDIR}")
 
+# Installed private placement-engine plugin directory (both relative to bindir
+# for relocatable installs and full prefix path as fallback).
+if(IS_ABSOLUTE "${KDE_INSTALL_BINDIR}")
+    set(_pz_bindir_full "${KDE_INSTALL_BINDIR}")
+else()
+    set(_pz_bindir_full "${CMAKE_INSTALL_PREFIX}/${KDE_INSTALL_BINDIR}")
+endif()
+if(PHOSPHOR_PLACEMENT_ENGINE_PLUGIN_INSTALL_DIR)
+    if(IS_ABSOLUTE "${PHOSPHOR_PLACEMENT_ENGINE_PLUGIN_INSTALL_DIR}")
+        set(_pz_plugin_dir_full "${PHOSPHOR_PLACEMENT_ENGINE_PLUGIN_INSTALL_DIR}")
+    else()
+        set(_pz_plugin_dir_full "${CMAKE_INSTALL_PREFIX}/${PHOSPHOR_PLACEMENT_ENGINE_PLUGIN_INSTALL_DIR}")
+    endif()
+elseif(IS_ABSOLUTE "${PLASMAZONES_PRIVATE_LIBDIR}")
+    set(_pz_plugin_dir_full "${PLASMAZONES_PRIVATE_LIBDIR}/plugins/placement-engine")
+else()
+    set(_pz_plugin_dir_full "${CMAKE_INSTALL_PREFIX}/${PLASMAZONES_PRIVATE_LIBDIR}/plugins/placement-engine")
+endif()
+file(RELATIVE_PATH PLASMAZONES_PLACEMENT_PLUGIN_REL_DIR "${_pz_bindir_full}" "${_pz_plugin_dir_full}")
+set(PLASMAZONES_PLACEMENT_PLUGIN_DIR "${_pz_plugin_dir_full}")
+
 # ---------------------------------------------------------------------------
 # Code formatting (clang-format for C++, qmlformat for QML)
 #   make clang-format  (or ninja clang-format)

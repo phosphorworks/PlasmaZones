@@ -18,6 +18,7 @@
 #include "host/desktopnotification.h"
 #include "host/kwinsurfacepresentation.h"
 #include "host/kwinworkspacehost.h"
+#include "host/placementplugins.h"
 #include "host/plasmazonesapps.h"
 #include "host/sessionlockmonitor.h"
 #include "host/waylandidlesource.h"
@@ -66,6 +67,9 @@ EngineRuntime::Platform kwinSessionPlatform()
     platform.shortcutBackends = [] {
         return PhosphorShortcuts::createBackend(PhosphorShortcuts::BackendHint::Auto, nullptr);
     };
+    platform.hostCapabilities = hostPlacementCapabilities();
+    platform.appPrivatePluginDir = resolvePlacementPluginDir();
+    platform.discoverModePlugins = true;
     return platform;
 }
 } // namespace
@@ -258,7 +262,7 @@ QFuture<QString> Daemon::generateSupportReport(int sinceMinutes) const
         return {};
     }
     EngineRuntime* const runtime = m_runtime.get();
-    if (!runtime || !runtime->screenManager() || !runtime->layoutManager() || !runtime->autotileEngine()) {
+    if (!runtime || !runtime->screenManager() || !runtime->layoutManager()) {
         return {};
     }
     auto snapshot =

@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "core/platform/supportreport.h"
 #include "host/daemonipcserver.h"
+#include "host/placementplugins.h"
 #include "version.h"
 
 #include "FakePhysicalScreenSource.h"
@@ -78,10 +80,10 @@ const QString kScreenId = QStringLiteral("Acme:DisplayA:1001");
 QStringList expectedTargets()
 {
     return {
-        QStringLiteral("assignments"), QStringLiteral("bridge"),  QStringLiteral("desktops"),
-        QStringLiteral("layouts"),     QStringLiteral("overlay"), QStringLiteral("placement"),
-        QStringLiteral("rules"),       QStringLiteral("screens"), QStringLiteral("settings"),
-        QStringLiteral("strip"),
+        QStringLiteral("assignments"), QStringLiteral("bridge"), QStringLiteral("desktops"),
+        QStringLiteral("layouts"),     QStringLiteral("modes"),  QStringLiteral("overlay"),
+        QStringLiteral("placement"),   QStringLiteral("rules"),  QStringLiteral("screens"),
+        QStringLiteral("settings"),    QStringLiteral("strip"),
     };
 }
 
@@ -527,6 +529,16 @@ private Q_SLOTS:
             : std::nullopt;
         m_savedXdgEnv.append(SavedEnvVar{runtimeVar, previousRuntime});
         qputenv(runtimeVar.constData(), m_socketDir->path().toUtf8());
+
+        // Isolate plugin discovery from developer environment overrides.
+        for (const char* const pluginVar : {"PHOSPHOR_PLACEMENT_ENGINE_PLUGIN_DIR", "PHOSPHOR_WORKS_PLUGIN_PATH"}) {
+            const QByteArray envVar(pluginVar);
+            const std::optional<QByteArray> previous = qEnvironmentVariableIsSet(envVar.constData())
+                ? std::optional<QByteArray>(qgetenv(envVar.constData()))
+                : std::nullopt;
+            m_savedXdgEnv.append(SavedEnvVar{envVar, previous});
+            qunsetenv(envVar.constData());
+        }
 
         QVERIFY(startTestRuntime());
     }
@@ -1872,6 +1884,227 @@ private Q_SLOTS:
             QVERIFY(server.descriptorSocketPath().isEmpty());
             server.stop();
         }
+    }
+
+    void resolvePlacementPluginDirPrefersInstalledThenBuildTree()
+    {
+        QTemporaryDir root(QDir::tempPath() + QStringLiteral("/pz-plugdir-XXXXXX"));
+        QVERIFY(root.isValid());
+
+        const QString fakeBin = root.filePath(QStringLiteral("bin"));
+        const QString fakeBuildPlugins = root.filePath(QStringLiteral("plugins/placement-engine"));
+        const QString fakeInstalledPlugins =
+            root.filePath(QStringLiteral("lib/phosphor-works/plasmazones/plugins/placement-engine"));
+        QVERIFY(QDir().mkpath(fakeBin));
+        QVERIFY(QDir().mkpath(fakeBuildPlugins));
+
+        const QString relInstalled = QStringLiteral("../lib/phosphor-works/plasmazones/plugins/placement-engine");
+        const QString fallback = QStringLiteral("/fallback/plugins/placement-engine");
+
+        // Uninstalled build tree resolves ../plugins/placement-engine.
+        QCOMPARE(PlasmaZones::resolvePlacementPluginDir(fakeBin, relInstalled, fallback), fakeBuildPlugins);
+
+        // Installed tree relative path wins once present.
+        QVERIFY(QDir().mkpath(fakeInstalledPlugins));
+        QCOMPARE(PlasmaZones::resolvePlacementPluginDir(fakeBin, relInstalled, fallback), fakeInstalledPlugins);
+
+        // Missing relative paths fall back to the compiled install directory.
+        QTemporaryDir emptyRoot(QDir::tempPath() + QStringLiteral("/pz-plugempty-XXXXXX"));
+        QVERIFY(emptyRoot.isValid());
+        QCOMPARE(PlasmaZones::resolvePlacementPluginDir(emptyRoot.path(), relInstalled, fallback), fallback);
+
+        // Live build tree resolves to built plugins/placement-engine containing core .so plugins.
+        const QString buildPluginDir = PlasmaZones::resolvePlacementPluginDir();
+        QVERIFY2(QDir(buildPluginDir).exists(), qPrintable(buildPluginDir));
+        QVERIFY(QFileInfo::exists(QDir(buildPluginDir).filePath(QStringLiteral("snapping.so"))));
+        QVERIFY(QFileInfo::exists(QDir(buildPluginDir).filePath(QStringLiteral("autotile.so"))));
+        QVERIFY(QFileInfo::exists(QDir(buildPluginDir).filePath(QStringLiteral("scrolling.so"))));
+    }
+
+    void dynamicPluginDiscoveryPopulatesModesTargetAndPlacementStatus()
+    {
+        const QString buildPluginDir = PlasmaZones::resolvePlacementPluginDir();
+        QVERIFY2(QDir(buildPluginDir).exists(), qPrintable(buildPluginDir));
+
+        EngineRuntime::Platform platform;
+        platform.layerShell = std::make_unique<StubLayerShellTransport>();
+        auto screens = std::make_unique<FakePhysicalScreenSource>();
+        screens->addScreen(kScreenName, QRect(0, 0, 2560, 1440), kScreenId);
+        platform.physicalScreens = std::move(screens);
+        platform.desktops = std::make_unique<StubVirtualDesktopBackend>();
+        platform.activities = std::make_unique<StubActivityBackend>();
+        platform.useGeometrySensors = false;
+        platform.hostCapabilities = PlasmaZones::hostPlacementCapabilities();
+        platform.appPrivatePluginDir = buildPluginDir;
+        platform.discoverModePlugins = true;
+
+        EngineRuntime runtime(std::move(platform));
+        QVERIFY(runtime.init());
+        runtime.start();
+        const auto stopGuard = qScopeGuard([&runtime]() {
+            runtime.stop();
+        });
+        QCoreApplication::processEvents();
+
+        QVERIFY(runtime.modeRegistry() != nullptr);
+        QCOMPARE(runtime.modeRegistry()->modeIds(),
+                 QStringList({QStringLiteral("snapping"), QStringLiteral("autotile"), QStringLiteral("scrolling")}));
+        QCOMPARE(runtime.hostCapabilities(), PlasmaZones::hostPlacementCapabilities());
+
+        DaemonIpcServer::Options options;
+        options.roleSocketPath = m_socketDir->filePath(QStringLiteral("dyn-role.sock"));
+        options.appSocketPath = m_socketDir->filePath(QStringLiteral("dyn-app.sock"));
+        DaemonIpcServer server(options);
+        QVERIFY(server.start(&runtime));
+        server.setSessionLocked(false);
+
+        // placement.status includes dynamic modes and activeModeByScreen.
+        const ProcessResult statusResult = runCtl({QStringLiteral("--socket"), options.roleSocketPath,
+                                                   QStringLiteral("placement"), QStringLiteral("status")});
+        QCOMPARE(statusResult.exitCode, 0);
+        const QJsonObject status = QJsonDocument::fromJson(statusResult.stdoutData).object();
+        const QJsonArray statusModes = status.value(QLatin1String("modes")).toArray();
+        QCOMPARE(statusModes.size(), 3);
+        QCOMPARE(statusModes.at(0).toObject().value(QLatin1String("id")).toString(), QStringLiteral("snapping"));
+        QCOMPARE(statusModes.at(1).toObject().value(QLatin1String("id")).toString(), QStringLiteral("autotile"));
+        QCOMPARE(statusModes.at(2).toObject().value(QLatin1String("id")).toString(), QStringLiteral("scrolling"));
+        const QJsonObject activeByScreen = status.value(QLatin1String("activeModeByScreen")).toObject();
+        QVERIFY(activeByScreen.contains(kScreenId));
+
+        // modes.list reports advertised hostCapabilities and loaded plugins.
+        const ProcessResult modesListResult = runCtl(
+            {QStringLiteral("--socket"), options.roleSocketPath, QStringLiteral("modes"), QStringLiteral("list")});
+        QCOMPARE(modesListResult.exitCode, 0);
+        const QJsonObject modesList = QJsonDocument::fromJson(modesListResult.stdoutData).object();
+        QStringList reportedCaps;
+        for (const QJsonValue& val : modesList.value(QLatin1String("hostCapabilities")).toArray()) {
+            reportedCaps.append(val.toString());
+        }
+        QCOMPARE(reportedCaps, PlasmaZones::hostPlacementCapabilities());
+        QCOMPARE(modesList.value(QLatin1String("modes")).toArray().size(), 3);
+
+        // modes.setScreenMode switches screen to scrolling and modes.state reports it.
+        const ProcessResult switchResult =
+            runCtl({QStringLiteral("--socket"), options.roleSocketPath, QStringLiteral("modes"),
+                    QStringLiteral("setScreenMode"), kScreenId, QStringLiteral("scrolling")});
+        QCOMPARE(switchResult.exitCode, 0);
+        const ProcessResult stateResult = runCtl({QStringLiteral("--socket"), options.roleSocketPath,
+                                                  QStringLiteral("modes"), QStringLiteral("state"), kScreenId});
+        QCOMPARE(stateResult.exitCode, 0);
+        const QJsonObject screenState = QJsonDocument::fromJson(stateResult.stdoutData).object();
+        QCOMPARE(screenState.value(QLatin1String("modeId")).toString(), QStringLiteral("scrolling"));
+        QCOMPARE(screenState.value(QLatin1String("active")).toBool(), true);
+
+        // Omitting scrolling.so hides scrolling cleanly from modes.list and placement.status.
+        QTemporaryDir partialDir(QDir::tempPath() + QStringLiteral("/pz-partial-XXXXXX"));
+        QVERIFY(partialDir.isValid());
+        QVERIFY(QFile::copy(QDir(buildPluginDir).filePath(QStringLiteral("snapping.so")),
+                            partialDir.filePath(QStringLiteral("snapping.so"))));
+        QVERIFY(QFile::copy(QDir(buildPluginDir).filePath(QStringLiteral("autotile.so")),
+                            partialDir.filePath(QStringLiteral("autotile.so"))));
+
+        EngineRuntime::Platform partialPlatform;
+        partialPlatform.layerShell = std::make_unique<StubLayerShellTransport>();
+        auto partialScreens = std::make_unique<FakePhysicalScreenSource>();
+        partialScreens->addScreen(kScreenName, QRect(0, 0, 2560, 1440), kScreenId);
+        partialPlatform.physicalScreens = std::move(partialScreens);
+        partialPlatform.desktops = std::make_unique<StubVirtualDesktopBackend>();
+        partialPlatform.activities = std::make_unique<StubActivityBackend>();
+        partialPlatform.useGeometrySensors = false;
+        partialPlatform.hostCapabilities = PlasmaZones::hostPlacementCapabilities();
+        partialPlatform.pluginSearchDirs = {partialDir.path()};
+        partialPlatform.discoverModePlugins = true;
+
+        EngineRuntime partialRuntime(std::move(partialPlatform));
+        QVERIFY(partialRuntime.init());
+        partialRuntime.start();
+        const auto partialStopGuard = qScopeGuard([&partialRuntime]() {
+            partialRuntime.stop();
+        });
+        QCoreApplication::processEvents();
+        QCOMPARE(partialRuntime.modeRegistry()->modeIds(),
+                 QStringList({QStringLiteral("snapping"), QStringLiteral("autotile")}));
+        QVERIFY(partialRuntime.scrollEngine() == nullptr);
+
+        DaemonIpcServer::Options partialOptions;
+        partialOptions.roleSocketPath = partialDir.filePath(QStringLiteral("role.sock"));
+        partialOptions.hostName = QStringLiteral("plasmazones");
+        partialOptions.hostVersion = QStringLiteral("4.0.0-test");
+        DaemonIpcServer partialServer(partialOptions);
+        QVERIFY(partialServer.start(&partialRuntime));
+        const auto partialServerStop = qScopeGuard([&partialServer]() {
+            partialServer.stop();
+        });
+        const ProcessResult partialStatusResult = runCtl({QStringLiteral("--socket"), partialOptions.roleSocketPath,
+                                                          QStringLiteral("placement"), QStringLiteral("status")});
+        QCOMPARE(partialStatusResult.exitCode, 0);
+        const QJsonArray partialStatusModes =
+            QJsonDocument::fromJson(partialStatusResult.stdoutData).object().value(QLatin1String("modes")).toArray();
+        QCOMPARE(partialStatusModes.size(), 2);
+        QStringList partialStatusIds;
+        for (const QJsonValue& val : partialStatusModes) {
+            partialStatusIds.append(val.toObject().value(QLatin1String("id")).toString());
+        }
+        QCOMPARE(partialStatusIds, QStringList({QStringLiteral("snapping"), QStringLiteral("autotile")}));
+
+        // Zero loaded .so plugins runs cleanly with null built-in engines and a valid SupportReport snapshot.
+        QTemporaryDir emptyDir(QDir::tempPath() + QStringLiteral("/pz-empty-XXXXXX"));
+        QVERIFY(emptyDir.isValid());
+        EngineRuntime::Platform emptyPlatform;
+        emptyPlatform.layerShell = std::make_unique<StubLayerShellTransport>();
+        auto emptyScreens = std::make_unique<FakePhysicalScreenSource>();
+        emptyScreens->addScreen(kScreenName, QRect(0, 0, 2560, 1440), kScreenId);
+        emptyPlatform.physicalScreens = std::move(emptyScreens);
+        emptyPlatform.desktops = std::make_unique<StubVirtualDesktopBackend>();
+        emptyPlatform.activities = std::make_unique<StubActivityBackend>();
+        emptyPlatform.useGeometrySensors = false;
+        emptyPlatform.hostCapabilities = PlasmaZones::hostPlacementCapabilities();
+        emptyPlatform.pluginSearchDirs = {emptyDir.path()};
+        emptyPlatform.discoverModePlugins = true;
+
+        EngineRuntime emptyRuntime(std::move(emptyPlatform));
+        QVERIFY(emptyRuntime.init());
+        emptyRuntime.start();
+        const auto emptyStopGuard = qScopeGuard([&emptyRuntime]() {
+            emptyRuntime.stop();
+        });
+        QCoreApplication::processEvents();
+        QVERIFY(emptyRuntime.modeRegistry() != nullptr);
+        QVERIFY(emptyRuntime.modeRegistry()->isEmpty());
+        QVERIFY(emptyRuntime.snapEngine() == nullptr);
+        QVERIFY(emptyRuntime.autotileEngine() == nullptr);
+        QVERIFY(emptyRuntime.scrollEngine() == nullptr);
+
+        DaemonIpcServer::Options emptyOptions;
+        emptyOptions.roleSocketPath = emptyDir.filePath(QStringLiteral("role.sock"));
+        emptyOptions.hostName = QStringLiteral("plasmazones");
+        emptyOptions.hostVersion = QStringLiteral("4.0.0-test");
+        DaemonIpcServer emptyServer(emptyOptions);
+        QVERIFY(emptyServer.start(&emptyRuntime));
+        const auto emptyServerStop = qScopeGuard([&emptyServer]() {
+            emptyServer.stop();
+        });
+
+        const ProcessResult emptyStatusResult = runCtl({QStringLiteral("--socket"), emptyOptions.roleSocketPath,
+                                                        QStringLiteral("placement"), QStringLiteral("status")});
+        QCOMPARE(emptyStatusResult.exitCode, 0);
+        const QJsonArray emptyStatusModes =
+            QJsonDocument::fromJson(emptyStatusResult.stdoutData).object().value(QLatin1String("modes")).toArray();
+        QVERIFY(emptyStatusModes.isEmpty());
+
+        const PlasmaZones::SupportReport::Snapshot reportSnap = PlasmaZones::SupportReport::collectSnapshot(
+            emptyRuntime.screenManager(), emptyRuntime.layoutManager(), emptyRuntime.autotileEngine(),
+            emptyRuntime.scrollEngine(), emptyRuntime.screenModeRouter());
+        QVERIFY(reportSnap.hasScreenManager);
+        QVERIFY(reportSnap.hasLayoutManager);
+        QVERIFY(reportSnap.hasModeRouter);
+        QVERIFY(!reportSnap.hasAutotileEngine);
+        QVERIFY(!reportSnap.hasScrollEngine);
+        QCOMPARE(reportSnap.screenModes.size(), 1);
+        QCOMPARE(reportSnap.screenModes.first().screenId, kScreenId);
+        QCOMPARE(reportSnap.screenModes.first().mode, QStringLiteral("none"));
+
+        server.stop();
     }
 };
 

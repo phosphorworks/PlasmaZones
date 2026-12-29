@@ -45,6 +45,7 @@ set(plasmazones_daemon_SRCS
     # Placement IPC server (phosphor-placement role socket + plasmazones app socket)
     host/daemonipcserver.cpp
     host/daemonipcserver.h
+    host/placementplugins.h
     # The host's own apps (IHostApps): settings and the layout editor
     host/childprocessenvironment.h
     host/plasmazonesapps.cpp
@@ -52,6 +53,18 @@ set(plasmazones_daemon_SRCS
 )
 
 add_executable(plasmazonesd ${plasmazones_daemon_SRCS})
+
+target_compile_definitions(plasmazonesd
+    PRIVATE
+        PLASMAZONES_PLACEMENT_PLUGIN_REL_DIR="${PLASMAZONES_PLACEMENT_PLUGIN_REL_DIR}"
+        PLASMAZONES_PLACEMENT_PLUGIN_DIR="${PLASMAZONES_PLACEMENT_PLUGIN_DIR}"
+)
+
+foreach(_mode_plugin PhosphorSnapModePlugin PhosphorAutotileModePlugin PhosphorScrollModePlugin)
+    if(TARGET ${_mode_plugin})
+        add_dependencies(plasmazonesd ${_mode_plugin})
+    endif()
+endforeach()
 
 target_link_libraries(plasmazonesd
     PRIVATE

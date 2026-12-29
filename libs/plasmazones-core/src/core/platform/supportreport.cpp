@@ -13,6 +13,7 @@
 #include <PhosphorEngineRuntime/ConfigKeys.h>
 #include <PhosphorEngineRuntime/ScreenModeRouter.h>
 #include <PhosphorEngine/IPlacementEngine.h>
+#include <PhosphorLayoutApi/ModeId.h>
 #include <PhosphorScrollEngine/ScrollEngine.h>
 #include <PhosphorZones/AssignmentEntry.h>
 
@@ -126,17 +127,15 @@ QString SupportReport::redactHomePath(const QString& input)
     return result;
 }
 
-static QString modeName(PhosphorZones::AssignmentEntry::Mode mode)
+static QString modeNameForId(const QString& modeId)
 {
-    switch (mode) {
-    case PhosphorZones::AssignmentEntry::Autotile:
-        return QStringLiteral("tiling");
-    case PhosphorZones::AssignmentEntry::Scrolling:
-        return QStringLiteral("scrolling");
-    case PhosphorZones::AssignmentEntry::Snapping:
-        break;
+    if (modeId.isEmpty()) {
+        return QStringLiteral("none");
     }
-    return QStringLiteral("snapping");
+    if (modeId == PhosphorLayout::ModeId::Autotile) {
+        return QStringLiteral("tiling");
+    }
+    return modeId;
 }
 
 SupportReport::Snapshot SupportReport::collectSnapshot(PhosphorScreens::ScreenManager* screenManager,
@@ -174,7 +173,7 @@ SupportReport::Snapshot SupportReport::collectSnapshot(PhosphorScreens::ScreenMa
         snap.hasModeRouter = true;
         snap.screenModes.reserve(snap.screens.size());
         for (const Snapshot::ScreenInfo& screen : std::as_const(snap.screens)) {
-            snap.screenModes.append({screen.id, modeName(modeRouter->modeFor(screen.id))});
+            snap.screenModes.append({screen.id, modeNameForId(modeRouter->modeIdFor(screen.id))});
         }
     }
 

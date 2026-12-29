@@ -2541,7 +2541,9 @@ add_executable(test_daemon_ipc_server daemon/test_daemon_ipc_server.cpp
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.h)
 target_include_directories(test_daemon_ipc_server PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
 target_compile_definitions(test_daemon_ipc_server PRIVATE
-    PLASMAZONESCTL_EXECUTABLE="$<TARGET_FILE:plasmazonesctl>")
+    PLASMAZONESCTL_EXECUTABLE="$<TARGET_FILE:plasmazonesctl>"
+    PLASMAZONES_PLACEMENT_PLUGIN_REL_DIR="${PLASMAZONES_PLACEMENT_PLUGIN_REL_DIR}"
+    PLASMAZONES_PLACEMENT_PLUGIN_DIR="${PLASMAZONES_PLACEMENT_PLUGIN_DIR}")
 target_link_libraries(test_daemon_ipc_server PRIVATE
     pz_test_fake_screens
     Qt6::Test
@@ -2560,6 +2562,11 @@ target_link_libraries(test_daemon_ipc_server PRIVATE
     PhosphorRules::PhosphorRules
     PhosphorWorkspaces::PhosphorWorkspaces)
 add_dependencies(test_daemon_ipc_server plasmazonesctl)
+foreach(_mode_plugin PhosphorSnapModePlugin PhosphorAutotileModePlugin PhosphorScrollModePlugin)
+    if(TARGET ${_mode_plugin})
+        add_dependencies(test_daemon_ipc_server ${_mode_plugin})
+    endif()
+endforeach()
 add_test(NAME test_daemon_ipc_server COMMAND test_daemon_ipc_server)
 
 # The tables of the targets of the daemon, the schemas of docs/plasmazonesctl.md, and plasmazonesctl with its
