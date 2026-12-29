@@ -91,6 +91,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   desktop or activity now also ends the switch in its old place.
 - **An edit of a rule that is off keeps the layout switch for the session**: earlier, such an edit put the saved layout
   back, although the rule was off.
+- **A shortcut field records the chord that you press**: a field that recorded Meta+Shift+T kept Meta+T. A shortcut of
+  the settings window, such as Ctrl+PgDown, ran while the field recorded. Now the field records both.
+- **No crash when the daemon closes**: a layout file or a shader file that changed at that moment, or a timer that was
+  due, could reach the overlays while they closed.
 - **A build from source gets past a short network fault**: the configure tries the download of CPM.cmake again, and the
   fetch script (`-DPHOSPHOR_DEPS_FETCH=<dir>`) does the same for each archive. Each makes three tries at most. A 404 or
   a wrong hash still stops it at once.
