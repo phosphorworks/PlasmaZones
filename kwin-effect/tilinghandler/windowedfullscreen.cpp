@@ -1003,8 +1003,9 @@ void TilingHandler::dispatchWindowedFullscreenClear(const QString& windowId)
                                               });
 }
 
-void TilingHandler::restoreAllWindowedFullscreen()
+QSet<QString> TilingHandler::restoreAllWindowedFullscreen()
 {
+    QSet<QString> released;
     // The clear-in-flight markers die unconditionally, BEFORE the empty-hash
     // early return: this is the shared drain for disable, teardown, daemon
     // loss AND bring-up, and a marker surviving a daemon that died before
@@ -1024,6 +1025,7 @@ void TilingHandler::restoreAllWindowedFullscreen()
         const QStringList ids = m_effect->m_windowedFullscreenWindows.keys();
         m_effect->m_windowedFullscreenWindows.clear();
         for (const QString& wid : ids) {
+            released.insert(wid);
             releaseWindowedFullscreenState(wid);
         }
     }
@@ -1050,12 +1052,14 @@ void TilingHandler::restoreAllWindowedFullscreen()
     // demotion itself, resolves the window on its own, and does not consult
     // membership, so it is correct for a key that has none.
     if (m_effect->m_windowedFsLayerSnapshots.isEmpty()) {
-        return;
+        return released;
     }
     const QStringList orphanIds = m_effect->m_windowedFsLayerSnapshots.keys();
     for (const QString& wid : orphanIds) {
+        released.insert(wid);
         releaseWindowedFullscreenState(wid);
     }
+    return released;
 }
 
 } // namespace PlasmaZones

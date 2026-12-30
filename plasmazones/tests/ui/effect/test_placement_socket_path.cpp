@@ -17,6 +17,7 @@
 #include <sys/un.h>
 
 using PlasmaZones::PlacementSocketPath::resolveEffectPlacementSocketPath;
+using PlasmaZones::PlacementSocketPath::resolveEffectWindowScreenSocketPath;
 
 class TestPlacementSocketPath : public QObject
 {
@@ -91,6 +92,22 @@ private Q_SLOTS:
         const QString resolved =
             resolveEffectPlacementSocketPath(QString(), QString(), QStringLiteral("/run/user/1000"), fallback);
         QCOMPARE(resolved, fallback);
+    }
+
+    void windowScreenSocketPathFollowsSamePrecedence()
+    {
+        QCOMPARE(resolveEffectWindowScreenSocketPath(QStringLiteral(" /tmp/custom-screens.sock "),
+                                                     QStringLiteral("wayland-1"), QStringLiteral("/run/user/1000"),
+                                                     QStringLiteral("/fallback.sock")),
+                 QStringLiteral("/tmp/custom-screens.sock"));
+        QCOMPARE(resolveEffectWindowScreenSocketPath(QString(), QStringLiteral("pznested"),
+                                                     QStringLiteral("/tmp/pz-nested/runtime"),
+                                                     QStringLiteral("/fallback.sock")),
+                 QStringLiteral("/tmp/pz-nested/runtime/plasmazones-screens-pznested.sock"));
+        QCOMPARE(
+            resolveEffectWindowScreenSocketPath(QString(), QString(), QStringLiteral("/run/user/1000"),
+                                                QStringLiteral("/run/user/1000/plasmazones-screens-wayland-0.sock")),
+            QStringLiteral("/run/user/1000/plasmazones-screens-wayland-0.sock"));
     }
 };
 

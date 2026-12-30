@@ -27,6 +27,8 @@
 #include <QTimer>
 #include <QtMath>
 
+#include <optional>
+
 namespace PlasmaZones {
 
 TilingHandler::TilingHandler(PlasmaZonesEffect* effect, QObject* parent)
@@ -442,6 +444,261 @@ QString TilingHandler::scrollStripScreenFor(const QString& windowId) const
     return m_scrollingScreens.contains(recorded) ? recorded : QString();
 }
 
+namespace {
+
+bool windowFillsOutputForRetainedScroll(const KWin::EffectWindow* w)
+{
+    if (!w) {
+        return false;
+    }
+    if (const KWin::Window* const kw = w->window()) {
+        return kw->requestedMaximizeMode() != KWin::MaximizeRestore || kw->isRequestedFullScreen();
+    }
+    return w->isFullScreen();
+}
+
+} // namespace
+
+QString TilingHandler::retainedScrollScreenFor(const KWin::EffectWindow* w, const QString& windowId) const
+{
+    if (!w || w->isDeleted() || windowId.isEmpty() || m_retainedScrollScreens.isEmpty() || !m_effect) {
+        return {};
+    }
+    const QHash<QString, QSet<QString>> virtualScreens = m_effect->m_daemonGate.virtualScreensReady
+        ? m_effect->virtualScreenIdsByPhysical()
+        : QHash<QString, QSet<QString>>{};
+    return m_retainedScrollScreens.resolve(windowId, w->frameGeometry().toRect(), windowFillsOutputForRetainedScroll(w),
+                                           m_effect->connectedPhysicalIds(), virtualScreens,
+                                           m_effect->m_daemonGate.virtualScreensReady);
+}
+
+QString TilingHandler::authoritativeScrollScreenFor(const KWin::EffectWindow* w, const QString& windowId) const
+{
+    if (windowId.isEmpty()) {
+        return {};
+    }
+    if (!m_scrollingScreens.isEmpty()) {
+        if (const QString live = scrollTrackedScreenFor(windowId); !live.isEmpty()) {
+            return live;
+        }
+    }
+    return retainedScrollScreenFor(w, windowId);
+}
+
+QVector<QPair<QPointer<KWin::EffectWindow>, QString>> TilingHandler::snapshotScrollTrackedScreensForTeardown() const
+{
+    QVector<QPair<QPointer<KWin::EffectWindow>, QString>> captured;
+    if (!KWin::effects || !m_effect || m_scrollingScreens.isEmpty()) {
+        return captured;
+    }
+    const QSet<QString>& connected = m_effect->connectedPhysicalIds();
+    for (KWin::EffectWindow* w : KWin::effects->stackingOrder()) {
+        if (!w || w->isDeleted()) {
+            continue;
+        }
+        const QString windowId = m_effect->getWindowId(w);
+        if (windowId.isEmpty()) {
+            continue;
+        }
+        QString screenId = scrollTrackedScreenFor(windowId);
+        // A scroll tile held out for its own fullscreen keeps its strip screen in
+        // m_notifiedWindowScreens while m_fullscreenFloatedWindows holds it.
+        if (screenId.isEmpty() && m_fullscreenFloatedWindows.contains(windowId)) {
+            const QString recorded = m_notifiedWindowScreens.value(windowId);
+            const QString phys = PhosphorIdentity::VirtualScreenId::extractPhysicalId(recorded);
+            if (!recorded.isEmpty() && m_scrollingScreens.contains(recorded) && connected.contains(phys)) {
+                screenId = recorded;
+            }
+        }
+        if (!screenId.isEmpty()) {
+            captured.append({QPointer<KWin::EffectWindow>(w), screenId});
+        }
+    }
+    return captured;
+}
+
+void TilingHandler::commitRetainedScrollScreensAfterTeardown(
+    const QVector<QPair<QPointer<KWin::EffectWindow>, QString>>& captured,
+    const QSet<QString>& pendingDecorationAckWindows, const QHash<QString, QRect>& unparkedTargets,
+    const QSet<QString>& releasedWindowedFullscreen)
+{
+    if (!m_effect) {
+        return;
+    }
+    // Preserve still-valid entries from an earlier disconnect (repeated restarts
+    // before the strip re-tiled) and drop any whose window closed, moved, or lost
+    // its screen in the meantime.
+    const QSet<QString>& connected = m_effect->connectedPhysicalIds();
+    m_retainedScrollScreens.pruneAgainstLiveState(
+        connected, [this](const QString& windowId) -> std::optional<QPair<QRect, bool>> {
+            KWin::EffectWindow* const w = m_effect->findWindowByIdExact(windowId);
+            if (!w || w->isDeleted()) {
+                return std::nullopt;
+            }
+            return QPair<QRect, bool>{w->frameGeometry().toRect(), windowFillsOutputForRetainedScroll(w)};
+        });
+    for (const auto& [safeW, screenId] : captured) {
+        if (!safeW || safeW->isDeleted()) {
+            continue;
+        }
+        const QString windowId = m_effect->getWindowId(safeW.data());
+        if (windowId.isEmpty()) {
+            continue;
+        }
+        const QRect currentFrame = safeW->frameGeometry().toRect();
+        QRect pendingTeardownFrame;
+        const bool hadTeardownGeometryOp =
+            unparkedTargets.contains(windowId) || releasedWindowedFullscreen.contains(windowId);
+        if (hadTeardownGeometryOp) {
+            if (const KWin::Window* const kw = safeW->window()) {
+                const QRect requested = QRectF(kw->moveResizeGeometry()).toRect();
+                if (requested.isValid() && !requested.isEmpty() && requested != currentFrame) {
+                    pendingTeardownFrame = requested;
+                }
+            } else if (const auto unparkIt = unparkedTargets.constFind(windowId); unparkIt != unparkedTargets.constEnd()
+                       && unparkIt->isValid() && !unparkIt->isEmpty() && *unparkIt != currentFrame) {
+                pendingTeardownFrame = *unparkIt;
+            }
+        }
+        m_retainedScrollScreens.capture(windowId, screenId, currentFrame,
+                                        windowFillsOutputForRetainedScroll(safeW.data()),
+                                        pendingDecorationAckWindows.contains(windowId), pendingTeardownFrame);
+    }
+}
+
+void TilingHandler::noteRetainedScrollWindowFrameChanged(KWin::EffectWindow* w, bool isUserGesture,
+                                                         bool inGeometryApply)
+{
+    if (m_retainedScrollScreens.isEmpty() || !w || w->isDeleted() || !m_effect) {
+        return;
+    }
+    const QString windowId = m_effect->getWindowId(w);
+    const bool hadPendingTeardownFrame = m_retainedScrollScreens.hasPendingTeardownFrame(windowId);
+    const bool removed = m_retainedScrollScreens.onFrameGeometryChanged(
+        windowId, w->frameGeometry().toRect(), windowFillsOutputForRetainedScroll(w), isUserGesture, inGeometryApply);
+    if (removed) {
+        if (scrollTrackedScreenFor(windowId).isEmpty()) {
+            m_effect->syncWindowScreenToDaemon(windowId, QString());
+        }
+    } else if (hadPendingTeardownFrame && !m_retainedScrollScreens.hasPendingTeardownFrame(windowId)) {
+        // KWin emits outputChanged synchronously inside WaylandWindow::updateGeometry
+        // when an unpark crosses outputs, but emits nothing on a same-output unpark.
+        // Disarm the one-shot output ack on the next event-loop turn so a later
+        // unrelated output change fails closed.
+        QTimer::singleShot(0, this, [this, windowId]() {
+            m_retainedScrollScreens.clearPendingTeardownOutputAck(windowId);
+        });
+    }
+}
+
+void TilingHandler::noteRetainedScrollWindowFillsOutputChanged(KWin::EffectWindow* w)
+{
+    if (m_retainedScrollScreens.isEmpty() || !w || w->isDeleted() || !m_effect) {
+        return;
+    }
+    const QString windowId = m_effect->getWindowId(w);
+    if (m_retainedScrollScreens.onFillsOutputChanged(windowId, windowFillsOutputForRetainedScroll(w))
+        && scrollTrackedScreenFor(windowId).isEmpty()) {
+        m_effect->syncWindowScreenToDaemon(windowId, QString());
+    }
+}
+
+void TilingHandler::noteRetainedScrollWindowUserGesture(KWin::EffectWindow* w)
+{
+    if (m_retainedScrollScreens.isEmpty() || !w || w->isDeleted() || !m_effect) {
+        return;
+    }
+    const QString windowId = m_effect->getWindowId(w);
+    if (m_retainedScrollScreens.onUserMoveResizeStarted(windowId) && scrollTrackedScreenFor(windowId).isEmpty()) {
+        m_effect->syncWindowScreenToDaemon(windowId, QString());
+    }
+}
+
+void TilingHandler::noteRetainedScrollWindowOutputChanged(KWin::EffectWindow* w)
+{
+    if (m_retainedScrollScreens.isEmpty() || !w || w->isDeleted() || !m_effect) {
+        return;
+    }
+    const QString windowId = m_effect->getWindowId(w);
+    if (m_retainedScrollScreens.onOutputChanged(windowId, w->frameGeometry().toRect())
+        && scrollTrackedScreenFor(windowId).isEmpty()) {
+        m_effect->syncWindowScreenToDaemon(windowId, QString());
+    }
+}
+
+bool TilingHandler::noteRetainedScrollWindowPlacedOrReleased(const QString& windowId)
+{
+    if (m_retainedScrollScreens.isEmpty() || windowId.isEmpty()) {
+        return false;
+    }
+    return m_retainedScrollScreens.onWindowPlacedOrReleased(windowId);
+}
+
+bool TilingHandler::noteRetainedScrollWindowReleasedOnScreen(const QString& windowId, const QString& screenId)
+{
+    if (m_retainedScrollScreens.isEmpty() || windowId.isEmpty() || screenId.isEmpty()) {
+        return false;
+    }
+    return m_retainedScrollScreens.onWindowReleasedOnScreen(windowId, screenId);
+}
+
+void TilingHandler::reconcileRetainedScrollScreensForTiledWindows()
+{
+    if (m_retainedScrollScreens.isEmpty() || !m_effect || !m_scrollingScreensSeeded) {
+        return;
+    }
+    const QStringList retainedIds = m_retainedScrollScreens.entries().keys();
+    for (const QString& windowId : retainedIds) {
+        const QString tiledScreen = m_effect->m_placement.screenFor(windowId, PlacementMode::Tiled);
+        if (tiledScreen.isEmpty()) {
+            continue;
+        }
+        m_retainedScrollScreens.onWindowPlacedOrReleased(windowId);
+        if (m_scrollingScreens.contains(tiledScreen)) {
+            m_effect->syncWindowScreenToDaemon(windowId, tiledScreen);
+        } else {
+            m_effect->syncWindowScreenToDaemon(windowId, QString());
+        }
+    }
+}
+
+void TilingHandler::forgetRetainedScrollScreen(const QString& windowId)
+{
+    if (windowId.isEmpty()) {
+        return;
+    }
+    if (m_retainedScrollScreens.onWindowClosed(windowId) && m_effect && scrollTrackedScreenFor(windowId).isEmpty()) {
+        m_effect->syncWindowScreenToDaemon(windowId, QString());
+    }
+}
+
+void TilingHandler::pruneRetainedScrollScreensForConnectedScreens()
+{
+    if (m_retainedScrollScreens.isEmpty() || !m_effect) {
+        return;
+    }
+    const QStringList dropped = m_retainedScrollScreens.pruneForDisconnectedScreens(m_effect->connectedPhysicalIds());
+    for (const QString& windowId : dropped) {
+        if (scrollTrackedScreenFor(windowId).isEmpty()) {
+            m_effect->syncWindowScreenToDaemon(windowId, QString());
+        }
+    }
+}
+
+void TilingHandler::pruneRetainedScrollScreensForVirtualScreens()
+{
+    if (m_retainedScrollScreens.isEmpty() || !m_effect) {
+        return;
+    }
+    const QStringList dropped = m_retainedScrollScreens.pruneForVirtualScreens(m_effect->connectedPhysicalIds(),
+                                                                               m_effect->virtualScreenIdsByPhysical());
+    for (const QString& windowId : dropped) {
+        if (scrollTrackedScreenFor(windowId).isEmpty()) {
+            m_effect->syncWindowScreenToDaemon(windowId, QString());
+        }
+    }
+}
+
 bool TilingHandler::atScrollPark(KWin::EffectWindow* w) const
 {
     // "Sitting at a park right now", asked of the LIVE frame, for the batch
@@ -792,8 +1049,13 @@ void TilingHandler::cleanupAutotileTracking(const QString& windowId, ScrollDecis
         m_centeredWaylandZones, m_monocleMaximizedWindows, m_preTileGeometries};
     TilingStateHelpers::cleanupClosedWindowState(windowId, windowState);
     // Membership is the placement record's, forgotten with no re-resolve.
+    const bool hadTiled = m_effect->m_placement.holds(windowId, PlacementMode::Tiled);
     m_shared.clearWindowTiledAllScreens(windowId);
     m_effect->m_placement.forget(windowId, PlacementMode::Tiled);
+    const bool hadRetained = m_retainedScrollScreens.onWindowPlacedOrReleased(windowId);
+    if (hadTiled || hadRetained) {
+        m_effect->syncWindowScreenToDaemon(windowId, QString());
+    }
     claims().settleMonocleAfterScrub(windowId, monocleRetained);
     m_minimizeFloatMarks.remove(windowId);
     m_centeredWaylandFrames.remove(windowId); // its stamp went in the helper
@@ -1081,7 +1343,7 @@ void TilingHandler::drainDeadSessionState()
     // maximize to edges is held by the batch arm (flag, membership and the
     // bit agree) or released by it (no flag). Restoring both here made every
     // maximized window restore and maximize again across a daemon restart.
-    setScrollingScreens({}, /*announceFlipped=*/false);
+    setScrollingScreens({}, /*announceFlipped=*/false, /*isContextSwitch=*/false, {}, /*markSeeded=*/false);
     // The resolved per-screen scroll behavior belongs to the dead session
     // too, and bring-up clears it rather than trusting the teardown to have:
     // a surviving crop set keeps blocksDirectScanout forcing composition

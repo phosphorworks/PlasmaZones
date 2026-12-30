@@ -19,12 +19,48 @@
 
 #include <QFile>
 #include <QLatin1Char>
+#include <QLatin1StringView>
 #include <QString>
 
 #include <cstddef>
 #include <sys/un.h>
 
 namespace PlasmaZones::PlacementSocketPath {
+
+inline constexpr QLatin1StringView WindowScreenSocketName("plasmazones-screens");
+
+/// Resolve a named display-scoped socket path for a Wayland compositor effect.
+[[nodiscard]] inline QString resolveNamedDisplaySocketPath(QLatin1StringView socketName, const QString& envOverride,
+                                                           const QString& waylandServerSocketName,
+                                                           const QString& runtimeDir, const QString& fallbackPath = {})
+{
+    const QString trimmedOverride = envOverride.trimmed();
+    if (!trimmedOverride.isEmpty()) {
+        return trimmedOverride;
+    }
+
+    if (!waylandServerSocketName.isEmpty()) {
+        if (!runtimeDir.startsWith(QLatin1Char('/'))) {
+            return {};
+        }
+        QString trimmedRuntime = runtimeDir;
+        while (trimmedRuntime.size() > 1 && trimmedRuntime.endsWith(QLatin1Char('/'))) {
+            trimmedRuntime.chop(1);
+        }
+        const QString display = PhosphorIpc::IpcRouter::displayName(waylandServerSocketName, trimmedRuntime);
+        const QString fileName = QString(socketName) + QLatin1Char('-') + display + QStringLiteral(".sock");
+        if (!trimmedRuntime.endsWith(QLatin1Char('/'))) {
+            trimmedRuntime += QLatin1Char('/');
+        }
+        const QString path = trimmedRuntime + fileName;
+        if (static_cast<std::size_t>(QFile::encodeName(path).size()) >= sizeof(sockaddr_un::sun_path)) {
+            return {};
+        }
+        return path;
+    }
+
+    return fallbackPath;
+}
 
 /// Resolve the placement role socket path for a Wayland compositor effect.
 ///
@@ -41,33 +77,20 @@ namespace PlasmaZones::PlacementSocketPath {
                                                               const QString& runtimeDir,
                                                               const QString& fallbackPath = {})
 {
-    const QString trimmedOverride = envOverride.trimmed();
-    if (!trimmedOverride.isEmpty()) {
-        return trimmedOverride;
-    }
+    return resolveNamedDisplaySocketPath(PhosphorPlacementIpc::SocketRole, envOverride, waylandServerSocketName,
+                                         runtimeDir, fallbackPath);
+}
 
-    if (!waylandServerSocketName.isEmpty()) {
-        if (!runtimeDir.startsWith(QLatin1Char('/'))) {
-            return {};
-        }
-        QString trimmedRuntime = runtimeDir;
-        while (trimmedRuntime.size() > 1 && trimmedRuntime.endsWith(QLatin1Char('/'))) {
-            trimmedRuntime.chop(1);
-        }
-        const QString display = PhosphorIpc::IpcRouter::displayName(waylandServerSocketName, trimmedRuntime);
-        const QString fileName =
-            QString(PhosphorPlacementIpc::SocketRole) + QLatin1Char('-') + display + QStringLiteral(".sock");
-        if (!trimmedRuntime.endsWith(QLatin1Char('/'))) {
-            trimmedRuntime += QLatin1Char('/');
-        }
-        const QString path = trimmedRuntime + fileName;
-        if (static_cast<std::size_t>(QFile::encodeName(path).size()) >= sizeof(sockaddr_un::sun_path)) {
-            return {};
-        }
-        return path;
-    }
-
-    return fallbackPath;
+/// Resolve the compositor-private window-screen socket path for a Wayland
+/// compositor effect. Follows the same precedence as
+/// resolveEffectPlacementSocketPath with socket name "plasmazones-screens".
+[[nodiscard]] inline QString resolveEffectWindowScreenSocketPath(const QString& envOverride,
+                                                                 const QString& waylandServerSocketName,
+                                                                 const QString& runtimeDir,
+                                                                 const QString& fallbackPath = {})
+{
+    return resolveNamedDisplaySocketPath(WindowScreenSocketName, envOverride, waylandServerSocketName, runtimeDir,
+                                         fallbackPath);
 }
 
 } // namespace PlasmaZones::PlacementSocketPath

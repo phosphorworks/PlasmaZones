@@ -270,6 +270,7 @@ set(plasmazones_effect_SRCS
 add_library(plasmazones_effect_claims STATIC
     tilinghandler/claimledger.cpp
     tilinghandler/claimledger.h
+    tilinghandler/retainedscrollscreens.h
     tilinghandler/stripretire.h
     plasmazoneseffect/placementrecord.h
     plasmazoneseffect/windowlayersnapshot.h

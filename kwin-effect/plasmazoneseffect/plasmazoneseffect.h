@@ -44,6 +44,7 @@
 
 #include "compositor/iplacementtransport.h"
 #include "handlers/unfloatdecisions.h"
+#include <PhosphorIpc/IpcReconnectingClient.h>
 #include <PhosphorPlacementIpc/IpcPlacementTransport.h>
 #include "pointer/pointerdecorationpass.h"
 #include "transitions/desktoptransitionmanager.h"
@@ -67,6 +68,7 @@
 #include <QVarLengthArray>
 #include <QTimer>
 #include <QHash>
+#include <QJsonObject>
 #include <QMargins> // QMarginsF, m_surfaceShadowMargins' value type
 #include <QFont> // scrollTabIndicatorFont's return type
 #include <QPointer>
@@ -911,6 +913,15 @@ private:
     /// the rule re-resolve). SnapHandler and TilingHandler write only through
     /// this.
     void writePlacement(const PlacementWrite& write);
+    /// Forward one window's authoritative scroll screen (or empty to remove)
+    /// to the daemon's compositor-private windowScreens target.
+    void syncWindowScreenToDaemon(const QString& windowId, const QString& screenId);
+    /// Replace the daemon's compositor-private windowScreens map with all
+    /// current live and retained scroll-tracked window screens.
+    void syncAllAuthoritativeWindowScreens();
+    /// Map each physical screen ID to its live virtual screen IDs for retained
+    /// scroll-screen topology validation.
+    [[nodiscard]] QHash<QString, QSet<QString>> virtualScreenIdsByPhysical() const;
 
     /// @p preTeardownScreenId: the window's screen resolved BEFORE
     /// onWindowClosed wiped the scroll tracking override — re-deriving here
@@ -1450,6 +1461,16 @@ private:
     PlacementRecord m_placement;
     QString m_placementSocketPath;
     std::unique_ptr<PhosphorPlacementIpc::IpcPlacementTransport> m_placementTransport;
+    QString m_windowScreenSocketPath;
+    std::unique_ptr<PhosphorIpc::IpcReconnectingClient> m_windowScreenClient;
+    /// Non-null only during daemon-loss DecorationManager::restoreAll() to collect
+    /// windows whose hidden title bar was just restored.
+    QSet<QString>* m_teardownRestoredDecorations = nullptr;
+    /// True while m_windowScreenClient has an active connection to the daemon.
+    bool m_windowScreenClientReady = false;
+    /// True while processDaemonReadyWindowState is waiting for the initial
+    /// windowScreens.sync reply ahead of pruneStaleWindows().
+    bool m_windowScreenInitialSyncPending = false;
     std::unique_ptr<KWinHost> m_host;
     std::unique_ptr<TilingHandler> m_tilingHandler;
     std::unique_ptr<SnapHandler> m_snapHandler;
@@ -4188,6 +4209,11 @@ private:
     /// Called from fetchAllVirtualScreenConfigs completion callback after all
     /// async D-Bus replies have arrived.
     void processDaemonReadyWindowState();
+    /// Sync authoritative scroll screens to the daemon before running @p onDone
+    /// (guarded by bridgeRegistrationGeneration, with a bounded fallback timeout).
+    void syncWindowScreensBeforeReady(std::move_only_function<void()> onDone);
+    /// Collect all live and retained authoritative scroll screens keyed by instance ID.
+    [[nodiscard]] QJsonObject collectAuthoritativeWindowScreens() const;
 
 private Q_SLOTS:
     /// Handle daemon signal when virtual screen definitions change

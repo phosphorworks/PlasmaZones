@@ -1781,6 +1781,15 @@ target_link_libraries(test_placement_record PRIVATE Qt6::Test Qt6::Core)
 target_include_directories(test_placement_record PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 add_test(NAME test_placement_record COMMAND test_placement_record)
 
+# Pure-logic test for post-disconnect retained scroll screens
+# (tilinghandler/retainedscrollscreens.h): keeps unmoved/maximized/fullscreen
+# scrolled columns across daemon restarts and drops on move, resize, close,
+# explicit placement/release, or screen removal/rename/split changes.
+add_executable(test_retained_scroll_screens ui/effect/test_retained_scroll_screens.cpp)
+target_link_libraries(test_retained_scroll_screens PRIVATE Qt6::Test Qt6::Core PhosphorIdentity::PhosphorIdentity)
+target_include_directories(test_retained_scroll_screens PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
+add_test(NAME test_retained_scroll_screens COMMAND test_retained_scroll_screens)
+
 
 # Pure-logic test for the KWin effect's own-overlay and Mullion window-class
 # predicates (plasmazoneseffect/windowclasspredicates.h).
@@ -2578,6 +2587,8 @@ add_test(NAME test_daemon_instance COMMAND test_daemon_instance)
 
 # Dual-socket placement IPC server exercised through plasmazonesctl.
 add_executable(test_daemon_ipc_server daemon/test_daemon_ipc_server.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/compositorwindowscreens.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/compositorwindowscreens.h
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.cpp
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.h)
 target_include_directories(test_daemon_ipc_server PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
@@ -2610,9 +2621,40 @@ foreach(_mode_plugin PhosphorSnapModePlugin PhosphorAutotileModePlugin PhosphorS
 endforeach()
 add_test(NAME test_daemon_ipc_server COMMAND test_daemon_ipc_server)
 
+# Compositor window-screen forwarding and WindowTracker::setWindowScreenResolver
+# wiring across daemon restarts, reconnects, real moves, closes, and teardowns.
+add_executable(test_daemon_window_screen_resolver daemon/test_daemon_window_screen_resolver.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/compositorwindowscreens.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/compositorwindowscreens.h
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.h)
+target_include_directories(test_daemon_window_screen_resolver PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
+target_link_libraries(test_daemon_window_screen_resolver PRIVATE
+    pz_test_fake_screens
+    Qt6::Test
+    Qt6::Core
+    Qt6::Gui
+    plasmazones_core
+    PhosphorEngine::PhosphorEngine
+    PhosphorEngineRules::PhosphorEngineRules
+    PhosphorEngineRuntime::PhosphorEngineRuntime
+    PhosphorIpc::PhosphorIpcCore
+    PhosphorLayer::PhosphorLayer
+    PhosphorPlacementIpc::PhosphorPlacementIpc
+    PhosphorPlacementIpcBridge::PhosphorPlacementIpcBridge
+    PhosphorPlacementIpcHost::PhosphorPlacementIpcHost
+    PhosphorProtocol::PhosphorProtocol
+    PhosphorRules::PhosphorRules
+    PhosphorScreens::PhosphorScreens
+    PhosphorWorkspaces::PhosphorWorkspaces
+    PhosphorZones::PhosphorZones)
+add_test(NAME test_daemon_window_screen_resolver COMMAND test_daemon_window_screen_resolver)
+
 # The tables of the targets of the daemon, the schemas of docs/plasmazonesctl.md, and plasmazonesctl with its
 # completion scripts on a socket of the daemon.
 add_executable(test_plasmazonesctl_reference daemon/test_plasmazonesctl_reference.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/compositorwindowscreens.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/compositorwindowscreens.h
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.cpp
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.h)
 target_include_directories(test_plasmazonesctl_reference PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
@@ -2659,6 +2701,8 @@ add_test(NAME test_daemon_settings_file COMMAND test_daemon_settings_file)
 # Hot-path compositor bridge IPC latency benchmark (IpcPlacementTransport ->
 # IpcRouter -> BridgeTarget -> EngineRuntime, including SCM_RIGHTS memfd pass).
 add_executable(bench_bridge_ipc daemon/bench_bridge_ipc.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/compositorwindowscreens.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/compositorwindowscreens.h
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.cpp
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.h)
 target_include_directories(bench_bridge_ipc PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)

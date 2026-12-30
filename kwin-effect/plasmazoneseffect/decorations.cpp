@@ -111,6 +111,9 @@ void PlasmaZonesEffect::setupDecorationManager()
 {
     connect(m_decorationManager.get(), &DecorationManager::windowDecorationRestored, this,
             [this](const QString& windowId) {
+                if (m_teardownRestoredDecorations && !windowId.isEmpty()) {
+                    m_teardownRestoredDecorations->insert(windowId);
+                }
                 // A veto-driven restore leaves the window rule-owned and
                 // still border-eligible — rebuild its overlay instead of
                 // dropping it. updateWindowDecoration self-gates on the merged
@@ -1081,8 +1084,40 @@ void PlasmaZonesEffect::writePlacement(const PlacementWrite& write)
 {
     const bool wasTiled = m_placement.holds(write.windowId, PlacementMode::Tiled);
     const PlacementEdges::Actions actions = m_placement.write(write);
-    if (wasTiled && !m_placement.holds(write.windowId, PlacementMode::Tiled) && m_tilingHandler) {
-        m_tilingHandler->clearSharedTiledWindow(write.windowId);
+    if (m_tilingHandler) {
+        const bool isTiledNow = m_placement.holds(write.windowId, PlacementMode::Tiled);
+        if (wasTiled && !isTiledNow) {
+            m_tilingHandler->clearSharedTiledWindow(write.windowId);
+        }
+        if (write.write == PlacementEdges::Write::Mark) {
+            if (write.mode == PlacementMode::Tiled) {
+                // During daemon bring-up before initial window-screen sync finishes
+                // and m_scrollingScreens is seeded for the current daemon cycle, do
+                // not drop retained scroll screens or send empty screen removals
+                // ahead of pruneStaleWindows().
+                if (m_daemonGate.readyWindowStateProcessed && !m_windowScreenInitialSyncPending
+                    && m_tilingHandler->scrollingScreensSeeded()) {
+                    const bool hadRetained = m_tilingHandler->noteRetainedScrollWindowPlacedOrReleased(write.windowId);
+                    if (m_tilingHandler->isRawScrollingScreen(write.screenId)) {
+                        syncWindowScreenToDaemon(write.windowId, write.screenId);
+                    } else if (wasTiled || hadRetained) {
+                        syncWindowScreenToDaemon(write.windowId, QString());
+                    }
+                }
+            } else {
+                const bool hadRetained = m_tilingHandler->noteRetainedScrollWindowPlacedOrReleased(write.windowId);
+                if (wasTiled || hadRetained) {
+                    syncWindowScreenToDaemon(write.windowId, QString());
+                }
+            }
+        } else if (write.mode == PlacementMode::Tiled && !isTiledNow) {
+            const bool hadRetained = (write.write == PlacementEdges::Write::ClearOnScreen)
+                ? m_tilingHandler->noteRetainedScrollWindowReleasedOnScreen(write.windowId, write.screenId)
+                : m_tilingHandler->noteRetainedScrollWindowPlacedOrReleased(write.windowId);
+            if (wasTiled || hadRetained) {
+                syncWindowScreenToDaemon(write.windowId, QString());
+            }
+        }
     }
     // A window that leaves snapping leaves its snap hold too.
     if (!m_snapHolds.isEmpty() && !m_placement.holds(write.windowId, PlacementMode::Snapped)) {

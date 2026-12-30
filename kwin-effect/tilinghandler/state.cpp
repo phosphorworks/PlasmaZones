@@ -94,10 +94,11 @@ void TilingHandler::clearTiledTracking()
     m_shared.setManagedScreens({});
 }
 
-void TilingHandler::unparkStripColumnsForTeardown()
+QHash<QString, QRect> TilingHandler::unparkStripColumnsForTeardown()
 {
+    QHash<QString, QRect> targets;
     if (!KWin::effects) {
-        return;
+        return targets;
     }
     // Collected first: the apply below changes frames, and a frame change can
     // reach handlers that edit the maps read here. A guarded pointer, because
@@ -139,11 +140,16 @@ void TilingHandler::unparkStripColumnsForTeardown()
         if (!w || w->isDeleted()) {
             continue;
         }
-        qCInfo(lcEffect) << "Teardown: moving parked column" << m_effect->getWindowId(w) << "from" << w->frameGeometry()
-                         << "to" << rect;
+        const QString windowId = m_effect->getWindowId(w);
+        if (!windowId.isEmpty()) {
+            targets.insert(windowId, rect);
+        }
+        qCInfo(lcEffect) << "Teardown: moving parked column" << windowId << "from" << w->frameGeometry() << "to"
+                         << rect;
         const auto applyGuard = m_effect->geometryApplyScope();
         m_effect->applyWindowGeometry(w, rect, /*allowDuringDrag=*/false, /*skipAnimation=*/true);
     }
+    return targets;
 }
 
 void TilingHandler::setFocusFollowsMouse(bool enabled)
@@ -391,6 +397,7 @@ void TilingHandler::applyScrollFocusScrollBlockedWindows(const QStringList& wind
 void TilingHandler::clearScrollingScreensForTeardown()
 {
     ++m_scrollingScreensGeneration;
+    m_scrollingScreensSeeded = false;
     m_scrollingScreens.clear();
     m_shared.setScrollingScreens({});
     // The behavior sets belong to the same dead session, and all of
@@ -582,13 +589,21 @@ void TilingHandler::retireStripScopedState(const QString& screenId)
 }
 
 void TilingHandler::setScrollingScreens(const QSet<QString>& newSet, bool announceFlipped, bool isContextSwitch,
-                                        const QSet<QString>& leavingToAutotile)
+                                        const QSet<QString>& leavingToAutotile, bool markSeeded)
 {
     // Any authoritative write voids in-flight property replies, identical
     // set or not — the writer is always newer than a reply dispatched
     // earlier (see the m_scrollingScreensGeneration doc).
     ++m_scrollingScreensGeneration;
+    const bool becameSeeded = markSeeded && !std::exchange(m_scrollingScreensSeeded, true);
+    if (!markSeeded) {
+        m_scrollingScreensSeeded = false;
+    }
     if (newSet == m_scrollingScreens) {
+        if (becameSeeded && m_effect && m_effect->m_daemonGate.readyWindowStateProcessed
+            && !m_effect->m_windowScreenInitialSyncPending) {
+            reconcileRetainedScrollScreensForTiledWindows();
+        }
         return;
     }
     m_effect->cancelTouchpadGesture();
@@ -787,6 +802,13 @@ void TilingHandler::setScrollingScreens(const QSet<QString>& newSet, bool announ
     if (m_effect->m_shaderManager.hasOpacityRules() && KWin::effects) {
         KWin::effects->addRepaintFull();
     }
+    if (becameSeeded && m_effect->m_daemonGate.readyWindowStateProcessed
+        && !m_effect->m_windowScreenInitialSyncPending) {
+        reconcileRetainedScrollScreensForTiledWindows();
+    }
+    // Keep the daemon's compositor-private screen map aligned with the live
+    // scrolling screen set (e.g. a screen entering or leaving scrolling mode).
+    m_effect->syncAllAuthoritativeWindowScreens();
 
     if (announcing) {
         qCInfo(lcEffect) << "Scrolling flip within managed union — re-announcing windows on" << flipped;

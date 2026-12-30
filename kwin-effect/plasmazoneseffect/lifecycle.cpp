@@ -67,6 +67,15 @@ QString resolveKWinPlacementSocketPath()
                                                                  PhosphorPlacementIpc::roleSocketPath());
 }
 
+QString resolveKWinWindowScreenSocketPath()
+{
+    const QString serverSocket = KWin::waylandServer() ? KWin::waylandServer()->socketName() : QString();
+    return PlacementSocketPath::resolveEffectWindowScreenSocketPath(
+        qEnvironmentVariable("PLASMAZONES_WINDOW_SCREENS_SOCKET"), serverSocket,
+        qEnvironmentVariable("XDG_RUNTIME_DIR"),
+        PhosphorIpc::IpcRouter::displaySocketPath(QString(PlacementSocketPath::WindowScreenSocketName)));
+}
+
 } // namespace
 
 // `lcEffect` is defined in plasmazoneseffect.cpp via Q_LOGGING_CATEGORY. Re-declare
@@ -76,6 +85,10 @@ PlasmaZonesEffect::PlasmaZonesEffect()
     : OffscreenEffect()
     , m_placementSocketPath(resolveKWinPlacementSocketPath())
     , m_placementTransport(std::make_unique<PhosphorPlacementIpc::IpcPlacementTransport>(m_placementSocketPath, this))
+    , m_windowScreenSocketPath(resolveKWinWindowScreenSocketPath())
+    , m_windowScreenClient(m_windowScreenSocketPath.isEmpty()
+                               ? nullptr
+                               : std::make_unique<PhosphorIpc::IpcReconnectingClient>(m_windowScreenSocketPath, this))
     , m_host(std::make_unique<KWinHost>(*this))
     , m_tilingHandler(std::make_unique<TilingHandler>(this))
     , m_snapHandler(std::make_unique<SnapHandler>(this))
@@ -207,6 +220,10 @@ PlasmaZonesEffect::PlasmaZonesEffect()
         qCWarning(lcEffect) << "Placement IPC socket path is empty. Skipping transport start";
     } else if (m_placementTransport) {
         m_placementTransport->start();
+    }
+    if (m_windowScreenClient) {
+        m_windowScreenClient->setMaxRequestLineBytes(PhosphorPlacementIpc::BridgeRequestLineBytes);
+        m_windowScreenClient->start();
     }
 }
 
@@ -594,6 +611,11 @@ PlasmaZonesEffect::~PlasmaZonesEffect()
         // Sever and stop the placement IPC transport before draining posted
         // MetaCalls for `this` so no late connected/disconnected signal or
         // reply runs against half-destroyed effect state.
+        if (m_windowScreenClient) {
+            m_windowScreenClientReady = false;
+            disconnect(m_windowScreenClient.get(), nullptr, this, nullptr);
+            m_windowScreenClient->stop();
+        }
         if (m_placementTransport) {
             disconnect(m_placementTransport.get(), nullptr, this, nullptr);
             m_placementTransport->stop();

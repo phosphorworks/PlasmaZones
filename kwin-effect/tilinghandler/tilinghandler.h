@@ -6,6 +6,7 @@
 #include "claimhost_kwin.h"
 #include "compositor/deferredwindowcommits.h"
 #include "compositor/scrolltabindicatorpainter.h"
+#include "retainedscrollscreens.h"
 // ClaimScope is part of releaseAllClaims' signature; the header is pure and
 // header-only, so this costs nothing beyond the enum.
 
@@ -36,6 +37,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVariant>
+#include <QVector>
 
 #include <cstdint>
 
@@ -392,8 +394,8 @@ public:
     /// BRING-UP, where drainDeadSessionState releases the dead session's holds
     /// again so the bring-up does not depend on what the teardown left) —
     /// snapshot-and-clear then release each, the restoreAllMonocleMaximized
-    /// shape.
-    void restoreAllWindowedFullscreen();
+    /// shape. Returns the window IDs released.
+    QSet<QString> restoreAllWindowedFullscreen();
     /// The maximize INTERCEPTION. A scroll-managed window asked to maximize
     /// (titlebar button, Meta+PgUp, a client-side request) gets that request
     /// routed to the scrolling engine's toggleMaximizeToEdges verb instead, so
@@ -641,8 +643,8 @@ public:
     /// park, below every output, back onto its output (ScrollDecisions::unparkRectAfterDaemonLoss). After the
     /// teardown, nothing scrolls such a column back into view, and KWin moves it up to the bottom edge of the output.
     /// Call it before clearTiledTracking and before the commanded rects go. It reads both to tell a strip column from
-    /// a window that the user put off screen.
-    void unparkStripColumnsForTeardown();
+    /// a window that the user put off screen. Returns the requested unpark rect per moved window ID.
+    QHash<QString, QRect> unparkStripColumnsForTeardown();
 
     // Focus follows mouse: focus the managed window under the cursor.
     // handleCursorMoved routes per screen: the autotile setting governs an
@@ -715,6 +717,44 @@ public:
     /// answered as it stands, and the caller's own output lookup fails for it.
     QString scrollStripScreenFor(const QString& windowId) const;
 
+    /// Retained authoritative scrolling screen across daemon disconnect/reconnect
+    /// while the window's frame, output-filling state, and screen topology still match.
+    QString retainedScrollScreenFor(const KWin::EffectWindow* w, const QString& windowId) const;
+    /// Live scrollTrackedScreenFor(windowId), else retainedScrollScreenFor(w, windowId).
+    /// Used by screen-identity resolution (getWindowScreenId, pendingWindowScreenId)
+    /// and daemon window-screen sync.
+    QString authoritativeScrollScreenFor(const KWin::EffectWindow* w, const QString& windowId) const;
+
+    /// Snapshot live scroll-tracked (and fullscreen-held scroll) windows BEFORE
+    /// daemon-loss teardown clears tiled membership and scrolling screens.
+    QVector<QPair<QPointer<KWin::EffectWindow>, QString>> snapshotScrollTrackedScreensForTeardown() const;
+    /// Anchor retained scroll screens AFTER daemon-loss teardown restores
+    /// decorations and unparks columns, while preserving still-valid entries from
+    /// an earlier disconnect across repeated restarts.
+    void commitRetainedScrollScreensAfterTeardown(const QVector<QPair<QPointer<KWin::EffectWindow>, QString>>& captured,
+                                                  const QSet<QString>& pendingDecorationAckWindows,
+                                                  const QHash<QString, QRect>& unparkedTargets,
+                                                  const QSet<QString>& releasedWindowedFullscreen);
+    /// Active invalidation hooks for retained scroll screens.
+    void noteRetainedScrollWindowFrameChanged(KWin::EffectWindow* w, bool isUserGesture, bool inGeometryApply);
+    void noteRetainedScrollWindowFillsOutputChanged(KWin::EffectWindow* w);
+    void noteRetainedScrollWindowUserGesture(KWin::EffectWindow* w);
+    void noteRetainedScrollWindowOutputChanged(KWin::EffectWindow* w);
+    bool noteRetainedScrollWindowPlacedOrReleased(const QString& windowId);
+    bool noteRetainedScrollWindowReleasedOnScreen(const QString& windowId, const QString& screenId);
+    void reconcileRetainedScrollScreensForTiledWindows();
+    void forgetRetainedScrollScreen(const QString& windowId);
+    void pruneRetainedScrollScreensForConnectedScreens();
+    void pruneRetainedScrollScreensForVirtualScreens();
+    bool isRawScrollingScreen(const QString& screenId) const
+    {
+        return m_scrollingScreens.contains(screenId);
+    }
+    [[nodiscard]] bool scrollingScreensSeeded() const
+    {
+        return m_scrollingScreensSeeded;
+    }
+
     /// True when @p w's live frame lies entirely off the union of every
     /// connected output — i.e. it is sitting at a strip park right now.
     ///
@@ -744,6 +784,12 @@ public:
     bool hasScrollingScreens() const
     {
         return !m_scrollingScreens.isEmpty();
+    }
+    /// True when either live scrolling screens or post-disconnect retained scroll
+    /// screens exist, so screen-identity resolution must consult windowId.
+    bool hasScrollingOrRetainedScreens() const
+    {
+        return !m_scrollingScreens.isEmpty() || !m_retainedScrollScreens.isEmpty();
     }
 
     // ── Compositor-drawn tab indicators (model half; the painter is the effect's) ──
@@ -1656,7 +1702,7 @@ private:
     /// follow it, and one from the reply bumps the flipped screens' stagger
     /// epoch and voids the batch the new daemon is delivering.
     void setScrollingScreens(const QSet<QString>& newSet, bool announceFlipped = true, bool isContextSwitch = false,
-                             const QSet<QString>& leavingToAutotile = {});
+                             const QSet<QString>& leavingToAutotile = {}, bool markSeeded = true);
     /// The bring-up fetches loadSettings dispatches (four property Gets:
     /// scrolling screens, active layouts, scroll effect behavior and the
     /// scroll cap's blocked-window list; two Tiling method calls: the tab
@@ -1834,6 +1880,11 @@ private:
     /// cleared by clearActiveLayoutsForTeardown. See activeLayoutsSeeded()
     /// for what reads it and why an unstamped field is not inert.
     bool m_activeLayoutsSeeded = false;
+    /// True once the current daemon session has published its scrolling screen
+    /// set (via fetchScrollingScreens or slotScrollingScreensChanged). Cleared
+    /// on teardown and dead-session drain so early bring-up tile marks do not
+    /// drop retained scroll screens before scrolling screens are known.
+    bool m_scrollingScreensSeeded = false;
     /// Stale-reply guard for the activeLayouts property fetch, same contract
     /// as m_scrollingScreensGeneration.
     quint64 m_activeLayoutsGeneration = 0;
@@ -2049,6 +2100,10 @@ private:
     /// reply and the echo-drop arm (signals.cpp), settleParkedFullscreenHold, dropFullscreenHoldRecords
     /// (the cleanupAutotileTracking and mode-toggle funnels), the bring-up reset and clearAllPendingMinimizeFloats.
     QSet<QString> m_fullscreenFloatedWindows;
+    /// Post-disconnect retained scrolling screens. Intentionally survives
+    /// clearPerSessionDaemonState() and teardown clears until the restarted daemon
+    /// places/releases the window or the window moves, resizes, closes, or loses its screen.
+    RetainedScrollScreens m_retainedScrollScreens;
     /// Returns dispatched and not yet answered; a re-enter inside one is still floated out.
     QSet<QString> m_fullscreenUnfloatInFlight;
     /// Latest hold or return dispatch per window; a reply or retry with a stale stamp is superseded.

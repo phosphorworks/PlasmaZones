@@ -43,6 +43,8 @@ set(plasmazones_daemon_SRCS
     host/sessionlockmonitor.cpp
     host/sessionlockmonitor.h
     # Placement IPC server (phosphor-placement role socket + plasmazones app socket)
+    host/compositorwindowscreens.cpp
+    host/compositorwindowscreens.h
     host/daemonipcserver.cpp
     host/daemonipcserver.h
     host/placementplugins.h

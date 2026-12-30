@@ -38,6 +38,11 @@
 #include <QPointer>
 #include <QSet>
 #include <QStringList>
+#include <QTimer>
+
+#include <functional>
+#include <memory>
+#include <utility>
 
 namespace PlasmaZones {
 
@@ -501,6 +506,162 @@ void PlasmaZonesEffect::refreshRestoreCache()
         });
 }
 
+QJsonObject PlasmaZonesEffect::collectAuthoritativeWindowScreens() const
+{
+    QJsonObject screens;
+    if (!KWin::effects || !m_tilingHandler || !m_tilingHandler->hasScrollingOrRetainedScreens()) {
+        return screens;
+    }
+    for (KWin::EffectWindow* w : KWin::effects->stackingOrder()) {
+        if (!w || w->isDeleted()) {
+            continue;
+        }
+        const QString windowId = getWindowId(w);
+        if (windowId.isEmpty()) {
+            continue;
+        }
+        const QString screenId = m_tilingHandler->authoritativeScrollScreenFor(w, windowId);
+        if (screenId.isEmpty()) {
+            continue;
+        }
+        const QString instanceId = ::PhosphorIdentity::WindowId::extractInstanceId(windowId);
+        if (!instanceId.isEmpty()) {
+            screens.insert(instanceId, screenId);
+        }
+    }
+    return screens;
+}
+
+void PlasmaZonesEffect::syncWindowScreenToDaemon(const QString& windowId, const QString& screenId)
+{
+    if (!m_daemonGate.serviceRegistered || !m_windowScreenClient || !m_windowScreenClientReady || windowId.isEmpty()) {
+        return;
+    }
+    const QString instanceId = ::PhosphorIdentity::WindowId::extractInstanceId(windowId);
+    if (instanceId.isEmpty()) {
+        return;
+    }
+    if (screenId.isEmpty()) {
+        m_windowScreenClient->notify(QStringLiteral("windowScreens"), QStringLiteral("remove"), QJsonArray{instanceId});
+    } else {
+        m_windowScreenClient->notify(QStringLiteral("windowScreens"), QStringLiteral("set"),
+                                     QJsonArray{instanceId, screenId});
+    }
+}
+
+void PlasmaZonesEffect::syncAllAuthoritativeWindowScreens()
+{
+    if (!m_daemonGate.serviceRegistered || !m_windowScreenClient || !m_windowScreenClientReady) {
+        return;
+    }
+    m_windowScreenClient->notify(QStringLiteral("windowScreens"), QStringLiteral("sync"),
+                                 QJsonArray{collectAuthoritativeWindowScreens()});
+}
+
+void PlasmaZonesEffect::syncWindowScreensBeforeReady(std::move_only_function<void()> onDone)
+{
+    // Validate retained scroll screens against the fresh virtual-screen topology
+    // before syncing them to the daemon or resolving window screens.
+    m_tilingHandler->pruneRetainedScrollScreensForVirtualScreens();
+
+    const QJsonObject screens = collectAuthoritativeWindowScreens();
+    if (!m_windowScreenClient || (screens.isEmpty() && !m_windowScreenClientReady)) {
+        if (onDone) {
+            onDone();
+        }
+        return;
+    }
+
+    constexpr int kWindowScreenSyncTimeoutMs = 2000;
+    constexpr int kWindowScreenConnectWaitMs = 500;
+    const quint64 generation = m_daemonGate.bridgeRegistrationGeneration;
+    m_windowScreenInitialSyncPending = true;
+
+    struct WindowScreenSyncState
+    {
+        bool ran = false;
+        bool settled = false;
+        QMetaObject::Connection readyConn;
+        std::move_only_function<void()> done;
+    };
+    auto state = std::make_shared<WindowScreenSyncState>();
+    state->done = std::move(onDone);
+
+    const auto runDone = [this, generation, state]() {
+        if (state->ran) {
+            return;
+        }
+        state->ran = true;
+        auto done = std::move(state->done);
+        if (m_daemonGate.bridgeRegistrationGeneration != generation || !m_daemonGate.serviceRegistered
+            || !KWin::effects) {
+            return;
+        }
+        m_windowScreenInitialSyncPending = false;
+        if (done) {
+            done();
+        }
+    };
+
+    const auto dispatchSync = [this, generation, state, runDone](const QJsonObject& payload) {
+        if (!m_windowScreenClient || !m_windowScreenClientReady) {
+            runDone();
+            return;
+        }
+        const qint64 callId = m_windowScreenClient->call(
+            QStringLiteral("windowScreens"), QStringLiteral("sync"), QJsonArray{payload},
+            [self = QPointer<PlasmaZonesEffect>(this), generation, state, runDone](const PhosphorIpc::IpcReply& reply) {
+                if (!self || state->ran || self->m_daemonGate.bridgeRegistrationGeneration != generation
+                    || !self->m_daemonGate.serviceRegistered) {
+                    return;
+                }
+                if (reply.isError()) {
+                    qCWarning(lcEffect) << "windowScreens.sync failed at bringup:" << reply.errorMessage;
+                }
+                runDone();
+            },
+            kWindowScreenSyncTimeoutMs);
+        if (callId == 0) {
+            runDone();
+        }
+    };
+
+    if (m_windowScreenClientReady) {
+        dispatchSync(screens);
+        return;
+    }
+
+    // Retained scroll screens exist while the companion socket is still connecting.
+    // Wait briefly for it to connect so the daemon receives authoritative screens
+    // before pruneStaleWindows() runs, with a bounded fallback so bring-up never stalls.
+    state->readyConn =
+        connect(m_windowScreenClient.get(), &PhosphorIpc::IpcReconnectingClient::ready, this,
+                [this, generation, state, dispatchSync]() {
+                    if (state->settled) {
+                        return;
+                    }
+                    state->settled = true;
+                    QObject::disconnect(state->readyConn);
+                    if (m_daemonGate.bridgeRegistrationGeneration != generation || !m_daemonGate.serviceRegistered) {
+                        return;
+                    }
+                    dispatchSync(collectAuthoritativeWindowScreens());
+                });
+    QTimer::singleShot(kWindowScreenConnectWaitMs, this, [this, generation, state, runDone]() {
+        if (state->settled) {
+            return;
+        }
+        state->settled = true;
+        QObject::disconnect(state->readyConn);
+        if (m_daemonGate.bridgeRegistrationGeneration != generation || !m_daemonGate.serviceRegistered) {
+            return;
+        }
+        qCWarning(lcEffect) << "windowScreens socket did not connect within" << kWindowScreenConnectWaitMs
+                            << "ms — continuing daemon bring-up without pre-prune screen sync";
+        runDone();
+    });
+}
+
 void PlasmaZonesEffect::processDaemonReadyWindowState()
 {
     if (m_daemonGate.readyWindowStateProcessed) {
@@ -508,174 +669,189 @@ void PlasmaZonesEffect::processDaemonReadyWindowState()
     }
     m_daemonGate.readyWindowStateProcessed = true;
 
-    // Re-send the active window now that the virtual-screen definitions have
-    // landed. continueDaemonReadySetup already notified once, deliberately, so
-    // the daemon is never left without an active window — but that ran before
-    // the fetch, so on a subdivided setup it resolved a PHYSICAL screen id.
-    // getWindowScreenId resolves through the (now populated) definitions, so
-    // this second notify carries the virtual id the daemon keys its shortcut
-    // routing on. Raw-first like the first one: getActiveWindow's stacking
-    // walk drops a fullscreen window the raw read keeps (F523).
-    notifyActiveWindowRawFirst();
-
-    // Delegate autotile re-initialization to handler.
-    // Snapshot the active window so the autotile raise loop can re-activate it
-    // after putting all tiled windows on top (which would bury non-tiled windows
-    // like the KCM settings panel). Only set if the active window is NOT on an
-    // autotile screen: there the raise loop re-raises the active window itself,
-    // and the re-announce takes no focus of its own (a re-placement never
-    // does), so focus stays where it was.
-    KWin::EffectWindow* activeWin = KWin::effects->activeWindow();
-    if (activeWin && !m_tilingHandler->isManagedScreen(getWindowScreenId(activeWin))) {
-        m_tilingHandler->setPendingReactivateWindow(activeWin);
-    }
-    m_tilingHandler->onDaemonReady();
-
-    // Window re-announcement is NOT done here: onDaemonReady's loadSettings
-    // queries the new daemon's authoritative autotile screen set and its
-    // reply batches notifyWindowsAddedBatch(resetNotified=true). Announcing
-    // here too would double-send AND use the pre-restart screen set, leaking
-    // tracked-but-untiled entries for screens the new daemon doesn't autotile.
-    const auto windows = KWin::effects->stackingOrder();
-
-    // Report all live window IDs to the daemon so it can prune stale
-    // entries from KConfig (windows that were snapped but no longer exist).
-    {
-        QStringList aliveWindowIds;
-        for (KWin::EffectWindow* w : windows) {
-            // Every live window: the daemon's registry holds every window the
-            // metadata loop above pushed, filtered or not, and its prune must
-            // keep what is alive. Evicting a window the effect no longer
-            // places is reevaluateWindowEligibility's job, not this sweep's
-            // (F739). !isDeleted: a close-grabbed dying window is NOT alive,
-            // and listing it would shield its stale snap entry from the prune.
-            if (w && !w->isDeleted()) {
-                aliveWindowIds.append(getWindowId(w));
-            }
+    syncWindowScreensBeforeReady([this]() {
+        if (!m_daemonGate.serviceRegistered || !KWin::effects) {
+            return;
         }
-        m_placementTransport->callFireAndForget(
-            this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("pruneStaleWindows"),
-            {QVariant::fromValue(aliveWindowIds)}, QStringLiteral("pruneStaleWindows"));
-    }
 
-    // Fetch pre-computed pending restore geometries so slotWindowAdded can
-    // teleport windows to their zone immediately (no D-Bus round-trip flash).
-    refreshRestoreCache();
+        // Re-send the active window now that the virtual-screen definitions have
+        // landed. continueDaemonReadySetup already notified once, deliberately, so
+        // the daemon is never left without an active window — but that ran before
+        // the fetch, so on a subdivided setup it resolved a PHYSICAL screen id.
+        // getWindowScreenId resolves through the (now populated) definitions, so
+        // this second notify carries the virtual id the daemon keys its shortcut
+        // routing on. Raw-first like the first one: getActiveWindow's stacking
+        // walk drops a fullscreen window the raw read keeps (F523).
+        notifyActiveWindowRawFirst();
 
-    // Restore snap state for all untracked windows.
-    // pendingRestoresAvailable may have fired BEFORE daemonReady, causing
-    // slotPendingRestoresAvailable to bail out (m_daemonGate.serviceRegistered was false).
-    // Now that the daemon is confirmed ready, retry the restore flow through
-    // m_placementTransport->callAsync() without blocking the compositor thread.
-    {
-        m_placementTransport->callAsync(
-            this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getSnappedWindows"), {},
-            [this](const TransportReply& reply) {
-                if (!reply.ok || reply.count() < 1) {
-                    // Leave m_daemonGate.readyRestoresDone false: the callback runs
-                    // for error replies too, and latching the guard on a failed
-                    // getSnappedWindows would permanently disable the
-                    // slotPendingRestoresAvailable fallback for the session.
-                    qCWarning(lcEffect) << "getSnappedWindows failed at daemon-ready:" << reply.errorMessage
-                                        << "— deferring restores to pendingRestoresAvailable";
-                    return;
+        // Delegate autotile re-initialization to handler.
+        // Snapshot the active window so the autotile raise loop can re-activate it
+        // after putting all tiled windows on top (which would bury non-tiled windows
+        // like the KCM settings panel). Only set if the active window is NOT on an
+        // autotile screen: there the raise loop re-raises the active window itself,
+        // and the re-announce takes no focus of its own (a re-placement never
+        // does), so focus stays where it was.
+        KWin::EffectWindow* activeWin = KWin::effects->activeWindow();
+        if (activeWin && !m_tilingHandler->isManagedScreen(getWindowScreenId(activeWin))) {
+            m_tilingHandler->setPendingReactivateWindow(activeWin);
+        }
+        m_tilingHandler->onDaemonReady();
+
+        // Window re-announcement is NOT done here: onDaemonReady's loadSettings
+        // queries the new daemon's authoritative autotile screen set and its
+        // reply batches notifyWindowsAddedBatch(resetNotified=true). Announcing
+        // here too would double-send AND use the pre-restart screen set, leaking
+        // tracked-but-untiled entries for screens the new daemon doesn't autotile.
+        const auto windows = KWin::effects->stackingOrder();
+
+        // Report all live window IDs to the daemon so it can prune stale
+        // entries from KConfig (windows that were snapped but no longer exist).
+        {
+            QStringList aliveWindowIds;
+            for (KWin::EffectWindow* w : windows) {
+                // Every live window: the daemon's registry holds every window the
+                // metadata loop above pushed, filtered or not, and its prune must
+                // keep what is alive. Evicting a window the effect no longer
+                // places is reevaluateWindowEligibility's job, not this sweep's
+                // (F739). !isDeleted: a close-grabbed dying window is NOT alive,
+                // and listing it would shield its stale snap entry from the prune.
+                if (w && !w->isDeleted()) {
+                    aliveWindowIds.append(getWindowId(w));
                 }
-                // Guard: prevent slotPendingRestoresAvailable from double-processing
-                // the same windows. Set only on a VALID reply so a failed call
-                // keeps the fallback alive.
-                m_daemonGate.readyRestoresDone = true;
+            }
+            m_placementTransport->callFireAndForget(
+                this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("pruneStaleWindows"),
+                {QVariant::fromValue(aliveWindowIds)}, QStringLiteral("pruneStaleWindows"));
+        }
 
-                // Re-drive per-window chrome (snap border / hidden title bar,
-                // autotile border) for windows the daemon already considers managed.
-                QSet<QString> trackedWindowIds;
-                {
-                    // On daemon loss the effect cleared its window-appearance state
-                    // (DecorationManager::restoreAll + the handlers' tiled-tracking
-                    // clears) and restored every title bar; already-tracked windows are NOT in
-                    // the untracked-restore set below, so their chrome would never come
-                    // back without this. Daemon-driven and engine-common: the daemon
-                    // re-emits each engine's placement geometry, which routes through the
-                    // normal snap-commit / tile-request paths. Fired only on a VALID
-                    // reply — that proves the daemon's placement state is populated. The
-                    // windows are already in their zones, so nothing moves.
-                    m_placementTransport->callFireAndForget(this, PhosphorProtocol::Service::Interface::WindowTracking,
-                                                            QStringLiteral("reapplyWindowAppearance"), {},
-                                                            QStringLiteral("reapplyWindowAppearance"));
+        // If m_scrollingScreens was already seeded before the initial window-screen
+        // sync barrier finished, reconcile any early tiled marks against retained
+        // scroll screens and push any live-tiled scrolling windows marked while
+        // m_windowScreenInitialSyncPending suppressed incremental writes.
+        if (m_tilingHandler->scrollingScreensSeeded()) {
+            m_tilingHandler->reconcileRetainedScrollScreensForTiledWindows();
+            syncAllAuthoritativeWindowScreens();
+        }
 
-                    const QStringList trackedWindows = reply.argAt<QStringList>(0);
-                    for (const QString& windowId : trackedWindows) {
-                        if (!windowId.isEmpty()) {
-                            trackedWindowIds.insert(windowId);
+        // Fetch pre-computed pending restore geometries so slotWindowAdded can
+        // teleport windows to their zone immediately (no D-Bus round-trip flash).
+        refreshRestoreCache();
+
+        // Restore snap state for all untracked windows.
+        // pendingRestoresAvailable may have fired BEFORE daemonReady, causing
+        // slotPendingRestoresAvailable to bail out (m_daemonGate.serviceRegistered was false).
+        // Now that the daemon is confirmed ready, retry the restore flow through
+        // m_placementTransport->callAsync() without blocking the compositor thread.
+        {
+            m_placementTransport->callAsync(
+                this, PhosphorProtocol::Service::Interface::WindowTracking, QStringLiteral("getSnappedWindows"), {},
+                [this](const TransportReply& reply) {
+                    if (!reply.ok || reply.count() < 1) {
+                        // Leave m_daemonGate.readyRestoresDone false: the callback runs
+                        // for error replies too, and latching the guard on a failed
+                        // getSnappedWindows would permanently disable the
+                        // slotPendingRestoresAvailable fallback for the session.
+                        qCWarning(lcEffect) << "getSnappedWindows failed at daemon-ready:" << reply.errorMessage
+                                            << "— deferring restores to pendingRestoresAvailable";
+                        return;
+                    }
+                    // Guard: prevent slotPendingRestoresAvailable from double-processing
+                    // the same windows. Set only on a VALID reply so a failed call
+                    // keeps the fallback alive.
+                    m_daemonGate.readyRestoresDone = true;
+
+                    // Re-drive per-window chrome (snap border / hidden title bar,
+                    // autotile border) for windows the daemon already considers managed.
+                    QSet<QString> trackedWindowIds;
+                    {
+                        // On daemon loss the effect cleared its window-appearance state
+                        // (DecorationManager::restoreAll + the handlers' tiled-tracking
+                        // clears) and restored every title bar; already-tracked windows are NOT in
+                        // the untracked-restore set below, so their chrome would never come
+                        // back without this. Daemon-driven and engine-common: the daemon
+                        // re-emits each engine's placement geometry, which routes through the
+                        // normal snap-commit / tile-request paths. Fired only on a VALID
+                        // reply — that proves the daemon's placement state is populated. The
+                        // windows are already in their zones, so nothing moves.
+                        m_placementTransport->callFireAndForget(
+                            this, PhosphorProtocol::Service::Interface::WindowTracking,
+                            QStringLiteral("reapplyWindowAppearance"), {}, QStringLiteral("reapplyWindowAppearance"));
+
+                        const QStringList trackedWindows = reply.argAt<QStringList>(0);
+                        for (const QString& windowId : trackedWindows) {
+                            if (!windowId.isEmpty()) {
+                                trackedWindowIds.insert(windowId);
+                            }
                         }
                     }
-                }
 
-                // No stacking snapshot: KWin's moveResize does not raise, so the
-                // restores below leave the stacking order as it is (F681).
-                const auto allWindows = KWin::effects->stackingOrder();
+                    // No stacking snapshot: KWin's moveResize does not raise, so the
+                    // restores below leave the stacking order as it is (F681).
+                    const auto allWindows = KWin::effects->stackingOrder();
 
-                // Collect windows that need snap restoration (untracked).
-                // Don't skip windows on autotile screens: KWin session restore may
-                // place a window in the autotile screen's area even though it was
-                // snapped in the snap screen before logout. The daemon's pending
-                // restore entry knows the correct screen; if it returns a snap
-                // geometry, the window moves off the autotile screen and the
-                // autotile handler detects the departure via VS crossing detection.
-                // Use QPointer for lifetime safety in case a window is destroyed
-                // between collection and the dispatch loop below.
-                QVector<QPointer<KWin::EffectWindow>> toRestore;
-                for (KWin::EffectWindow* window : allWindows) {
-                    // !isDeleted: same deleted-window hygiene as the metadata
-                    // push and aliveWindowIds walks — getWindowId on a
-                    // close-grabbed dying window re-pollutes the id caches.
-                    if (!window || window->isDeleted() || !shouldHandleWindow(window)) {
-                        continue;
+                    // Collect windows that need snap restoration (untracked).
+                    // Don't skip windows on autotile screens: KWin session restore may
+                    // place a window in the autotile screen's area even though it was
+                    // snapped in the snap screen before logout. The daemon's pending
+                    // restore entry knows the correct screen; if it returns a snap
+                    // geometry, the window moves off the autotile screen and the
+                    // autotile handler detects the departure via VS crossing detection.
+                    // Use QPointer for lifetime safety in case a window is destroyed
+                    // between collection and the dispatch loop below.
+                    QVector<QPointer<KWin::EffectWindow>> toRestore;
+                    for (KWin::EffectWindow* window : allWindows) {
+                        // !isDeleted: same deleted-window hygiene as the metadata
+                        // push and aliveWindowIds walks — getWindowId on a
+                        // close-grabbed dying window re-pollutes the id caches.
+                        if (!window || window->isDeleted() || !shouldHandleWindow(window)) {
+                            continue;
+                        }
+                        if (window->isMinimized()) {
+                            continue;
+                        }
+                        // Skip only if THIS window is already tracked (exact id). Deduping by
+                        // appId would skip an untracked window whose app has another tracked
+                        // window — stranding e.g. a multi-window terminal's window that raced
+                        // startup. The daemon tracks restored windows by live id, matching
+                        // getWindowId(). (Mirrors SnapHandler::slotPendingRestoresAvailable's
+                        // tracked-id skip, but NOT its current-desktop gate: this sweep is
+                        // the only retry an off-desktop window gets after a daemon restart,
+                        // and the daemon pins the restore to the window's own desktop from
+                        // the registry, so it is never snapped through the visible one.)
+                        if (trackedWindowIds.contains(getWindowId(window))) {
+                            continue;
+                        }
+                        toRestore.append(QPointer<KWin::EffectWindow>(window));
                     }
-                    if (window->isMinimized()) {
-                        continue;
-                    }
-                    // Skip only if THIS window is already tracked (exact id). Deduping by
-                    // appId would skip an untracked window whose app has another tracked
-                    // window — stranding e.g. a multi-window terminal's window that raced
-                    // startup. The daemon tracks restored windows by live id, matching
-                    // getWindowId(). (Mirrors SnapHandler::slotPendingRestoresAvailable's
-                    // tracked-id skip, but NOT its current-desktop gate: this sweep is
-                    // the only retry an off-desktop window gets after a daemon restart,
-                    // and the daemon pins the restore to the window's own desktop from
-                    // the registry, so it is never snapped through the visible one.)
-                    if (trackedWindowIds.contains(getWindowId(window))) {
-                        continue;
-                    }
-                    toRestore.append(QPointer<KWin::EffectWindow>(window));
-                }
 
-                if (toRestore.isEmpty()) {
-                    qCDebug(lcEffect) << "No untracked windows need snap restore after daemon ready";
-                    return;
-                }
-
-                qCInfo(lcEffect) << "Triggered snap restore for" << toRestore.size()
-                                 << "untracked windows after daemon ready";
-
-                for (const auto& safeWindow : toRestore) {
-                    if (!safeWindow || safeWindow->isDeleted()) {
-                        continue; // destroyed between collection and dispatch
+                    if (toRestore.isEmpty()) {
+                        qCDebug(lcEffect) << "No untracked windows need snap restore after daemon ready";
+                        return;
                     }
-                    m_snapHandler->callResolveWindowRestore(
-                        safeWindow.data(), [](bool) { },
-                        /*releaseSuppressionOnMiss=*/true,
-                        // DaemonRestartSweep: this sweep re-resolves windows that
-                        // are ALREADY open and on screen, exactly like the
-                        // pending-restores sweep. It restores zone geometry, and
-                        // a window that left its recorded screen
-                        // while the daemon was down stays where the user put it.
-                        // A window that no engine ever placed (one that opened
-                        // before the daemon was ready, such as an autostart app
-                        // at login) gets its open routing rules here (#1315).
-                        PhosphorEngine::RestoreReason::DaemonRestartSweep);
-                }
-            });
-    }
+
+                    qCInfo(lcEffect) << "Triggered snap restore for" << toRestore.size()
+                                     << "untracked windows after daemon ready";
+
+                    for (const auto& safeWindow : toRestore) {
+                        if (!safeWindow || safeWindow->isDeleted()) {
+                            continue; // destroyed between collection and dispatch
+                        }
+                        m_snapHandler->callResolveWindowRestore(
+                            safeWindow.data(), [](bool) { },
+                            /*releaseSuppressionOnMiss=*/true,
+                            // DaemonRestartSweep: this sweep re-resolves windows that
+                            // are ALREADY open and on screen, exactly like the
+                            // pending-restores sweep. It restores zone geometry, and
+                            // a window that left its recorded screen
+                            // while the daemon was down stays where the user put it.
+                            // A window that no engine ever placed (one that opened
+                            // before the daemon was ready, such as an autostart app
+                            // at login) gets its open routing rules here (#1315).
+                            PhosphorEngine::RestoreReason::DaemonRestartSweep);
+                    }
+                });
+        }
+    });
 }
 
 bool PlasmaZonesEffect::anyLocalTriggerHeld() const

@@ -1031,6 +1031,7 @@ void PlasmaZonesEffect::connectWindowAndScreenSignals()
             m_lastReportedMinSize.remove(cachedId);
             m_scrollCommandedRects.remove(cachedId);
             m_scrollOfferedColumn.remove(cachedId);
+            m_tilingHandler->forgetRetainedScrollScreen(cachedId);
         }
         m_trackedScreenPerWindow.remove(w);
         m_sizeOnlyFrames.remove(w);
