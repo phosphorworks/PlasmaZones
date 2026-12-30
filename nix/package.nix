@@ -104,11 +104,11 @@ let
   # reads it there, and fails when a URL, a hex hash or an SRI hash here stops
   # matching the pin. Bump all three together.
   phosphorLibsArchive = {
-    name = "phosphor-libs-2b4c74c412bc151456dc69c29584447af07eebd1.tar.gz";
+    name = "phosphor-libs-383bc7441219a466abdd046aa77fe74afee0eced.tar.gz";
     path = fetchurl {
-      url = "https://github.com/phosphorworks/phosphor-libs/archive/2b4c74c412bc151456dc69c29584447af07eebd1.tar.gz";
-      # sha256 2c58d6502baca912069e85e47d1fe8254bfbebe6cbfdbaa3abeb49595172b8c6
-      hash = "sha256-LFjWUCusqRIGnoXkfR/oJUv76+bL/bqjq+tJWVFyuMY=";
+      url = "https://github.com/phosphorworks/phosphor-libs/archive/383bc7441219a466abdd046aa77fe74afee0eced.tar.gz";
+      # sha256 30453455b642f5ef0b9aa168fcf391fdd914bc3d7eb549d16524a6a331cfa283
+      hash = "sha256-MEU0VbZC9e8LmqFo/POR/dkUvD1+tUnRZSSmozHPooM=";
     };
   };
   depsArchives = linkFarm "plasmazones-deps-archives" [
@@ -130,19 +130,19 @@ let
       };
     }
     {
-      name = "phosphor-components-df0e14170b9173855619dd08fa3b1cc7d943c321.tar.gz";
+      name = "phosphor-components-b36068058c90b1b6a089b6f1c727711732f9237d.tar.gz";
       path = fetchurl {
-        url = "https://github.com/phosphorworks/phosphor-components/archive/df0e14170b9173855619dd08fa3b1cc7d943c321.tar.gz";
-        # sha256 ee5eec882bd1f4ed43eca2ee5ea2d335759128715f8357a1b71edb2f2b0060ac
-        hash = "sha256-7l7siCvR9O1D7KLuXqLTNXWRKHFfg1ehtx7bLysAYKw=";
+        url = "https://github.com/phosphorworks/phosphor-components/archive/b36068058c90b1b6a089b6f1c727711732f9237d.tar.gz";
+        # sha256 7f4c2cde6cbf63f3d1ef2d287ba7fc3dff5a012b4e916defe740f42bba1a4e16
+        hash = "sha256-f0ws3my/Y/PR7y0oe6f8Pf9aAStOkW3v50D0K7oaThY=";
       };
     }
     {
-      name = "phosphor-engine-libs-00fab7341d0d9e431c40f0c52032d01863647d6f.tar.gz";
+      name = "phosphor-engine-libs-12df6dfa3de7fae905d2c09442391267381dae6e.tar.gz";
       path = fetchurl {
-        url = "https://github.com/phosphorworks/phosphor-engine-libs/archive/00fab7341d0d9e431c40f0c52032d01863647d6f.tar.gz";
-        # sha256 bfc4bfcf478c5461f8a2bbd8c204b0d836c0ad26217112ef1e74dfd4e0dddcf3
-        hash = "sha256-v8S/z0eMVGH4orvYwgSw2DbArSYhcRLvHnTf1ODd3PM=";
+        url = "https://github.com/phosphorworks/phosphor-engine-libs/archive/12df6dfa3de7fae905d2c09442391267381dae6e.tar.gz";
+        # sha256 0afea954b903e7d62a7dd99693d21b75a38f4f4dc819b4f2fada69e990c8d311
+        hash = "sha256-Cv6pVLkD59YqfdmWk9IbdaOPT03IGbTy+tpp6ZDI0xE=";
       };
     }
   ];
@@ -363,10 +363,17 @@ stdenv.mkDerivation (finalAttrs: {
   # Both modules do it: the NixOS module via system.userActivationScripts, the
   # Home Manager module via a home.activation entry.
   postInstall = ''
-    # placement.so belongs to the standalone Facet package (phosphor-placement-settings).
-    # Remove the subproject copy built from phosphor-engine-libs so PlasmaZones does
-    # not conflict with Facet while keeping plasmazones.so and facet-abi.txt.
-    rm -f "$out/${qt6.qtbase.qtPluginPrefix}/phosphor-works/control/placement.so"
+    # placement.so, the split placement mode modules (placement-snapping.so,
+    # placement-tiling.so, placement-scrolling.so), and the shared
+    # phosphor-components and phosphor-settings translation catalogs belong to
+    # the standalone Facet package. Remove the subproject copies so PlasmaZones
+    # does not conflict with Facet while keeping plasmazones.so and facet-abi.txt.
+    rm -f "$out/${qt6.qtbase.qtPluginPrefix}/phosphor-works/control/placement.so" \
+          "$out/${qt6.qtbase.qtPluginPrefix}/phosphor-works/control/placement-snapping.so" \
+          "$out/${qt6.qtbase.qtPluginPrefix}/phosphor-works/control/placement-tiling.so" \
+          "$out/${qt6.qtbase.qtPluginPrefix}/phosphor-works/control/placement-scrolling.so" \
+          "$out"/share/phosphor-works/translations/phosphor-components_*.qm \
+          "$out"/share/phosphor-works/translations/phosphor-settings_*.qm
   '';
 
   # ── Metadata ──────────────────────────────────────────────────────────────

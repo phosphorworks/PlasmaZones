@@ -267,7 +267,12 @@ jobs:
           package() {
               cd "$startdir/.."
               DESTDIR="$pkgdir" cmake --install build
-              rm -f "$pkgdir/usr/lib/qt6/plugins/phosphor-works/control/placement.so"
+              rm -f "$pkgdir/usr/lib/qt6/plugins/phosphor-works/control/placement.so" \
+                    "$pkgdir/usr/lib/qt6/plugins/phosphor-works/control/placement-snapping.so" \
+                    "$pkgdir/usr/lib/qt6/plugins/phosphor-works/control/placement-tiling.so" \
+                    "$pkgdir/usr/lib/qt6/plugins/phosphor-works/control/placement-scrolling.so" \
+                    "$pkgdir"/usr/share/phosphor-works/translations/phosphor-components_*.qm \
+                    "$pkgdir"/usr/share/phosphor-works/translations/phosphor-settings_*.qm
               install -Dm644 "$startdir/kbuildsycoca.hook" \
                   "$pkgdir/usr/share/libalpm/hooks/plasmazones-kbuildsycoca.hook"
               install -Dm755 "$startdir/plasmazones-refresh-sycoca" \
@@ -382,7 +387,12 @@ jobs:
 
           package() {
               DESTDIR="\$pkgdir" cmake --install build
-              rm -f "\$pkgdir/usr/lib/qt6/plugins/phosphor-works/control/placement.so"
+              rm -f "\$pkgdir/usr/lib/qt6/plugins/phosphor-works/control/placement.so" \\
+                    "\$pkgdir/usr/lib/qt6/plugins/phosphor-works/control/placement-snapping.so" \\
+                    "\$pkgdir/usr/lib/qt6/plugins/phosphor-works/control/placement-tiling.so" \\
+                    "\$pkgdir/usr/lib/qt6/plugins/phosphor-works/control/placement-scrolling.so" \\
+                    "\$pkgdir"/usr/share/phosphor-works/translations/phosphor-components_*.qm \\
+                    "\$pkgdir"/usr/share/phosphor-works/translations/phosphor-settings_*.qm
               install -Dm644 "\$srcdir/kbuildsycoca.hook" \\
                   "\$pkgdir/usr/share/libalpm/hooks/plasmazones-kbuildsycoca.hook"
               install -Dm755 "\$srcdir/plasmazones-refresh-sycoca" \\

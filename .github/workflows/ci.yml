@@ -82,15 +82,24 @@ jobs:
         test -n "$plugins" || { echo "::error::the wrapper of plasmazonesd names no plugin directory of phosphor-libs"; exit 1; }
         ls "$plugins"/wayland-shell-integration/*phosphorwayland* || { echo "::error::$plugins has no layer-shell plugin"; exit 1; }
         # The plasmazones control module loads into Facet from the Qt plugin
-        # directory of the package. placement.so belongs to Facet and must not
-        # be installed by PlasmaZones. A module loads Phosphor and PlasmaZones
-        # libraries directly or through each other. Each one must be in a
-        # directory of the run path of the file that links it.
+        # directory of the package. The placement control modules and shared
+        # phosphor-components/phosphor-settings translation catalogs belong to
+        # Facet and must not be installed by PlasmaZones. A module loads
+        # Phosphor and PlasmaZones libraries directly or through each other.
+        # Each one must be in a directory of the run path of the file that links
+        # it.
         out=$(readlink -f result)
         test ! -e "$out/bin/plasmazones-settings" ||
             { echo "::error::the package still installs bin/plasmazones-settings"; exit 1; }
-        test ! -e "$out/lib/qt-6/plugins/phosphor-works/control/placement.so" ||
-            { echo "::error::the package must not install placement.so (owned by Facet)"; exit 1; }
+        for plugin in placement.so placement-snapping.so placement-tiling.so placement-scrolling.so; do
+            test ! -e "$out/lib/qt-6/plugins/phosphor-works/control/$plugin" ||
+                { echo "::error::the package must not install $plugin (owned by Facet)"; exit 1; }
+        done
+        if compgen -G "$out/share/phosphor-works/translations/phosphor-components_*.qm" >/dev/null ||
+           compgen -G "$out/share/phosphor-works/translations/phosphor-settings_*.qm" >/dev/null; then
+            echo "::error::the package must not install phosphor-components or phosphor-settings translation catalogs (owned by Facet)"
+            exit 1
+        fi
         own_libs() { readelf -d "$1" | sed -n 's/.*Shared library: \[\(lib\(Phosphor\|plasmazones\)[^]]*\)\]$/\1/p'; }
         run_path() { readelf -d "$1" | sed -n 's/.*Library r\(un\)\{0,1\}path: \[\(.*\)\]$/\2/p' | paste -sd: -; }
         declare -A seen=()
