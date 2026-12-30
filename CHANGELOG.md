@@ -131,6 +131,9 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Overlays and DMA-BUF window thumbnails recover after a GPU reset**. The daemon cancels pending fence waits and
+  clears cached Vulkan device lookups. Thumbnails use raw pixels while the shared graphics device recovers, and switch
+  back once the new device is ready. When device recovery fails, thumbnails stay on raw pixels.
 - **A window on a hidden desktop keeps its zone there after a restart**, also when that desktop has another layout or mode
   at that time. Before, the window got a float on the desktop in view, and lost the zone. The zone of a hidden desktop
   also waits for its layout when a monitor comes back, and for its monitor when that goes away in the meantime.

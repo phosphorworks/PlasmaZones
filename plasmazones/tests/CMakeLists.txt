@@ -2446,6 +2446,44 @@ target_link_libraries(test_dmabuf_texture_provider PRIVATE Qt6::Test Qt6::Quick 
     plasmazones_core)
 add_test(NAME test_dmabuf_texture_provider COMMAND test_dmabuf_texture_provider)
 
+# DmabufFenceWaiter cancellation, KWinSurfacePresentation shared graphics device
+# reset/recovery/failure transitions, and end-to-end OverlayService +
+# SurfaceManager recovery over QRhi::Null on CPU with no GPU.
+add_executable(test_kwin_surface_presentation
+    rendering/test_kwin_surface_presentation.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/kwinsurfacepresentation.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/kwinsurfacepresentation.h
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/rendering/dmabuffencewaiter.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/rendering/dmabuffencewaiter.h
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/rendering/dmabuftextureprovider.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/rendering/dmabuftextureprovider.h
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/rendering/vulkansupport.cpp
+)
+target_include_directories(test_kwin_surface_presentation PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
+target_link_libraries(test_kwin_surface_presentation PRIVATE
+    Qt6::Test
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Qml
+    Qt6::Quick
+    Qt6::GuiPrivate
+    Vulkan::Vulkan
+    plasmazones_core
+    PhosphorAnimation::PhosphorAnimation
+    PhosphorAnimationQmlplugin
+    PhosphorComponentsQmlplugin
+    PhosphorDesign::PhosphorDesignQml
+    PhosphorDesignQmlplugin
+    PhosphorEngineRuntime::PhosphorEngineRuntime
+    PhosphorLayer::PhosphorLayer
+    PhosphorProtocol::Types
+    PhosphorScreens::PhosphorScreens
+    PhosphorSurfaceQuickQmlplugin
+    PhosphorSurfaces::PhosphorSurfaces
+    PhosphorZoneRenderingQmlplugin
+)
+add_test(NAME test_kwin_surface_presentation COMMAND test_kwin_surface_presentation)
+
 # The tab-indicator layout and raster half is pure Qt (QRect arithmetic and a
 # QPainter pass), with no KWin type in either entry point, so the raster TU
 # compiles straight into the test the same way StripViewAnimator's does. The
@@ -2671,3 +2709,6 @@ phosphor_append_test_environment(test_windowdrag_drop_proxy
 # which the unnamed offscreen screen does not have. Same named config.
 phosphor_append_test_environment(test_layout_adaptor_signals
     "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/helpers/two-screens.json")
+
+# Shared QRhi device-loss recovery runs on the CPU Null RHI backend.
+phosphor_append_test_environment(test_kwin_surface_presentation "QSG_RHI_BACKEND=null")

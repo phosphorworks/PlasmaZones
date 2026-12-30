@@ -75,11 +75,39 @@ namespace PlasmaZones {
 class DmabufTextureProvider : public QQuickImageProvider
 {
 public:
+    /// Shared graphics device recovery state.
+    enum class GraphicsDeviceState : quint8 {
+        Ready,
+        Recovering,
+        Failed,
+    };
+
     /// QML provider id — the host segment of @c image://<id>/...
     static constexpr const char* ProviderId = "plasmazones-dmabuf-thumbnail";
 
     DmabufTextureProvider();
     ~DmabufTextureProvider() override;
+
+    /// Drop pending descriptors, clear cached Vulkan device capabilities and
+    /// proc addresses, and reject imports while the shared graphics device
+    /// resets. GUI thread only.
+    void onGraphicsDeviceAboutToReset();
+
+    /// Re-enable capability probing and imports after the shared graphics
+    /// device is recreated. A provider in @ref GraphicsDeviceState::Failed
+    /// stays failed. GUI thread only.
+    void onGraphicsDeviceRecreated();
+
+    /// Permanently disable dma-buf imports and clear all Vulkan caches after
+    /// shared graphics device recovery fails. GUI thread only.
+    void onGraphicsDeviceRecoveryFailed();
+
+    /// Current shared graphics device recovery state. Thread-safe.
+    GraphicsDeviceState graphicsDeviceState() const;
+
+    /// Monotonic reset epoch incremented on each device reset or recovery
+    /// transition. Thread-safe.
+    quint64 graphicsDeviceEpoch() const;
 
     /**
      * @brief Store the dma-buf descriptor for @p compositorHandle and return its
@@ -125,6 +153,23 @@ public:
     /// Whether one physical device can run the import (@ref deviceCanImport
     /// over its extensions).
     using DeviceCheck = std::function<bool(VkPhysicalDevice)>;
+
+    /// Resolves vkGetMemoryFdPropertiesKHR for one logical Vulkan device.
+    using MemoryFdPropertiesResolver = std::function<PFN_vkGetMemoryFdPropertiesKHR(VkDevice)>;
+
+    /// Cached wrapper around @p check per physical device. Cleared by
+    /// @ref clearVulkanCaches on device reset. Thread-safe.
+    static bool cachedDeviceCanImportFor(VkPhysicalDevice physDev, const DeviceCheck& check);
+
+    /// Cached wrapper around @p resolve per logical VkDevice. Cleared by
+    /// @ref clearVulkanCaches on device reset so a recreated VkDevice at the
+    /// same handle address never inherits a stale function pointer. Thread-safe.
+    static PFN_vkGetMemoryFdPropertiesKHR cachedMemoryFdPropertiesFn(VkDevice device,
+                                                                     const MemoryFdPropertiesResolver& resolve);
+
+    /// Clear process-wide Vulkan capability and device proc-address caches.
+    /// Thread-safe.
+    static void clearVulkanCaches();
 
     /**
      * @brief Whether the devices that the overlay windows render on can run
@@ -220,7 +265,9 @@ public:
     bool watchesWindow(const QQuickWindow* window) const;
 
 private:
+    struct DeviceState;
     struct WindowDevices;
+    class TextureFactory;
 
     void watchWindow(QQuickWindow* window);
 
@@ -266,6 +313,10 @@ private:
     /// The devices that @ref updateImportDevice last decided on, sorted and
     /// each once. Empty until the first decision. GUI thread only.
     QList<VkPhysicalDevice> m_decidedDevices;
+    /// Shared graphics device recovery state and reset epoch. Held by
+    /// TextureFactory instances and scene-graph signal connections so in-flight
+    /// imports observe resets without dereferencing a destroyed provider.
+    std::shared_ptr<DeviceState> m_deviceState;
     /// The physical device of each watched window, written on the thread
     /// that renders it. The connection lambdas hold a reference, so an
     /// emission already running when the provider is destroyed still writes
