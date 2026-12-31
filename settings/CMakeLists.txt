@@ -7,8 +7,6 @@
 # header toggle, legacy page aliases, shortcut reference, release notes, and
 # PlacementSettingsHost bridge as the `plasmazones` control module plugin.
 
-find_package(KF6Kirigami REQUIRED)
-
 # Suppress -Wmissing-include-dirs for Qt-managed AUTOMOC scratch dirs.
 # KDECompilerSettings enables the warning globally, and qt_add_qml_module
 # adds `<target>_autogen/include` to each generated sub-target's -I list;

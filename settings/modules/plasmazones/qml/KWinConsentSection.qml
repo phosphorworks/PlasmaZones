@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick
-import org.kde.kirigami as Kirigami
+import Phosphor.Design
+import Phosphor.Style as Style
 import org.plasmazones.controlmodule
 
 /**
@@ -13,27 +14,28 @@ import org.plasmazones.controlmodule
  * (KWinConsentDomain::shown). The consent is saved with the other settings,
  * and the daemon then turns the KWin setting on.
  */
-Kirigami.InlineMessage {
+InlineMessage {
     id: root
 
     /// The KWinConsentDomain of the section.
     required property QtObject domain
-    /// Read by the ExtensionFrame of phosphor-control: while false, the frame
+    /// Read by the ExtensionFrame of Phosphor.Settings: while false, the frame
     /// hides with its caption, so no empty "From PlasmaZones" stays on the
     /// page.
-    readonly property bool sectionShown: root.domain !== null && root.domain.shown
+    readonly property bool sectionShown: root.domain !== null && root.domain.shown === true
 
-    // InlineMessage is hidden by default. The frame hides the section while
-    // sectionShown is false.
-    visible: true
-    type: Kirigami.MessageType.Warning
+    objectName: "kwinConsentBanner"
+    kind: "warning"
     text: PlasmaZonesI18n.i18n("Dynamic workspaces need KWin to switch virtual desktops independently on each monitor. PlasmaZones can turn on KWin's per-output virtual desktops setting when you save. It never turns the setting back off.")
 
-    actions: [
-        Kirigami.Action {
-            text: PlasmaZonesI18n.i18n("Turn On KWin Setting")
-            icon.name: "dialog-ok-apply"
-            onTriggered: root.domain.consent()
+    Style.Button {
+        objectName: "kwinConsentButton"
+        text: PlasmaZonesI18n.i18n("Turn On KWin Setting")
+        icon.name: "check"
+        Accessible.name: text
+        onClicked: {
+            if (root.domain)
+                root.domain.consent();
         }
-    ]
+    }
 }

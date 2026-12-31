@@ -242,24 +242,13 @@ stdenv.mkDerivation (finalAttrs: {
     # <vulkan/vulkan.h> unconditionally, so the daemon won't configure without
     # these. Only headers are needed — no runtime lib.
     vulkan-headers
-
-    # ── Kirigami (build-time AND runtime, both builds) ────────────────────────
-    # Unconditional on purpose. settings/CMakeLists.txt opens with
-    # find_package(KF6Kirigami REQUIRED) for the plasmazones control module QML,
-    # and the root CMakeLists.txt adds the settings subdirectory unconditionally
-    # (not behind PLASMAZONES_USE_KDE_FRAMEWORKS). So this is a hard
-    # configure-time dependency of EVERY build, portable one included; gating it
-    # on withKdeFrameworks made `.override { withKdeFrameworks = false; }` fail
-    # at CMake configure. It is also a runtime QML dependency for the KCM and
-    # control module. kcmutils propagates only qtdeclarative, so it does not
-    # arrive transitively.
-    kdePackages.kirigami
   ]
   ++ lib.optionals withKdeFrameworks [
     # ── KDE Frameworks 6 ─────────────────────────────────────────────────────
     kdePackages.kconfig           # KConfig: dynamic workspaces read kwinrc and make the consented PerOutputVirtualDesktops write
     kdePackages.kcoreaddons       # KCoreAddons: KPluginFactory, KAboutData, etc.
     kdePackages.kcmutils          # KCMUtils: KDE System Settings module support
+    kdePackages.kirigami          # Kirigami: runtime QML dependency of kcm/about/ui/main.qml (kcmutils propagates only qtdeclarative)
     kdePackages.kglobalaccel      # KGlobalAccel: system-wide keyboard shortcuts
     kdePackages.kcolorscheme      # KColorScheme: the KWin effect resolves the tab pills' theme colors
 

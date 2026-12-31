@@ -54,10 +54,11 @@ foreach(_pz_test test_plasmazones_module_testhost test_plasmazones_module_domain
         PhosphorPlacementIpc::PhosphorPlacementIpc
         PhosphorRegistry::PhosphorRegistry Qt6::Qml Qt6::Quick)
     add_dependencies(${_pz_test} plasmazones_control_module PhosphorPlacementSettingsModule)
-    # The QML of the module imports org.phosphor.control (which imports
-    # org.phosphor.animation) and Phosphor.Design. The test loads them from qml_install/.
+    # The QML of the module imports org.phosphor.control, Phosphor.Design,
+    # Phosphor.Settings and Phosphor.Style. The test loads them from qml_install/.
     foreach(_pz_qml_shared IN ITEMS PhosphorControlQmlSharedplugin PhosphorAnimationQmlSharedplugin
-                                    PhosphorDesignQmlSharedplugin)
+                                    PhosphorDesignQmlSharedplugin PhosphorSettingsQmlSharedplugin
+                                    PhosphorStyleQmlSharedplugin)
         if(TARGET ${_pz_qml_shared})
             add_dependencies(${_pz_test} ${_pz_qml_shared})
         endif()
@@ -90,7 +91,8 @@ if(TARGET plasmazones_control_module_translations)
     add_dependencies(test_plasmazones_module_prepare plasmazones_control_module_translations)
 endif()
 foreach(_pz_qml_shared IN ITEMS PhosphorControlQmlSharedplugin PhosphorAnimationQmlSharedplugin
-                                PhosphorDesignQmlSharedplugin)
+                                PhosphorDesignQmlSharedplugin PhosphorSettingsQmlSharedplugin
+                                PhosphorStyleQmlSharedplugin)
     if(TARGET ${_pz_qml_shared})
         add_dependencies(test_plasmazones_module_prepare ${_pz_qml_shared})
     endif()
@@ -133,6 +135,37 @@ add_executable(test_kzones_importer test_kzones_importer.cpp)
 target_link_libraries(test_kzones_importer PRIVATE Qt6::Test Qt6::Core plasmazones_core
     plasmazones_placement_host PhosphorRules::PhosphorRules PhosphorZones::PhosphorZones)
 add_test(NAME test_kzones_importer COMMAND test_kzones_importer)
+
+# Offscreen non-GPU verification of all 6 QML files of `plasmazones.so`:
+# static import purity, failOnWarning load over real module objects, interactive
+# contracts, and dark/light software renders.
+add_executable(test_plasmazones_control_module_qml
+    module/test_plasmazones_control_module_qml.cpp
+    module/PlasmaZonesModuleHarness.cpp
+    module/PlasmaZonesModuleHarness.h
+)
+target_include_directories(test_plasmazones_control_module_qml PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/module)
+target_link_libraries(test_plasmazones_control_module_qml PRIVATE Qt6::Test Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick
+    Qt6::QuickControls2 plasmazones_core
+    PhosphorControl::PhosphorControl
+    PhosphorIpc::PhosphorIpcCore
+    PhosphorPlacementIpc::PhosphorPlacementIpc
+    PhosphorRegistry::PhosphorRegistry)
+add_dependencies(test_plasmazones_control_module_qml plasmazones_control_module PhosphorPlacementSettingsModule)
+foreach(_pz_qml_shared IN ITEMS PhosphorControlQmlSharedplugin PhosphorAnimationQmlSharedplugin
+                                PhosphorDesignQmlSharedplugin PhosphorSettingsQmlSharedplugin
+                                PhosphorStyleQmlSharedplugin)
+    if(TARGET ${_pz_qml_shared})
+        add_dependencies(test_plasmazones_control_module_qml ${_pz_qml_shared})
+    endif()
+endforeach()
+target_compile_definitions(test_plasmazones_control_module_qml PRIVATE
+    "P_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\""
+    "P_PLASMAZONES_MODULE_PLUGIN=\"$<TARGET_FILE:plasmazones_control_module>\""
+    "P_PLACEMENT_MODULE_PLUGIN=\"$<TARGET_FILE:PhosphorPlacementSettingsModule>\""
+    "P_MODULE_STAGING_DIR=\"${PZ_MODULE_STAGING_DIR}\""
+    "P_QML_IMPORT_DIR=\"${CMAKE_BINARY_DIR}/qml_install\"")
+add_test(NAME test_plasmazones_control_module_qml COMMAND test_plasmazones_control_module_qml)
 
 # ─── ABOVE THIS LINE: ADD NEW TESTS ───
 # The isolation reads the TESTS of this folder, so a test registered below it

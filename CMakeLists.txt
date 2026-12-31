@@ -182,11 +182,10 @@ add_compile_definitions(QT_NO_CAST_FROM_ASCII)
 #               makes the consented PerOutputVirtualDesktops write).
 # OFF: portable build without the KWin effect, the KCM, KGlobalAccel or
 #      dynamic workspaces, which compile out under the PLASMAZONES_USE_KDE_FRAMEWORKS
-#      define below. It is not free of KDE dependencies: ECM is required
-#      in both modes (find_package(ECM) above), the plasmazones control module
-#      is built in both and requires KF6 Kirigami (settings/CMakeLists.txt),
-#      and its QML imports org.kde.kirigami at run time. Shortcuts use XDG
-#      Portal or D-Bus trigger fallback.
+#      define below. ECM is still required in both modes (find_package(ECM)
+#      above). The plasmazones control module builds in both modes and uses
+#      only Phosphor.Design, Phosphor.Settings and Phosphor.Style (no Kirigami).
+#      Shortcuts use XDG Portal or D-Bus trigger fallback.
 # Activity support is not part of this switch: PhosphorWorkspaces looks for
 # PlasmaActivities itself (libs/phosphor-workspaces/CMakeLists.txt in
 # phosphor-libs) and links it in either mode when it is installed.
@@ -422,8 +421,8 @@ add_subdirectory(libs/plasmazones-core)
 add_subdirectory(libs/plasmazones-mesh-sim)
 add_subdirectory(plasmazones)
 add_subdirectory(ctl)
-# The `plasmazones` control module runs in Facet outside a Plasma session, but
-# its QML imports Kirigami, in the PLASMAZONES_USE_KDE_FRAMEWORKS=OFF build too.
+# The `plasmazones` control module runs in Facet in both Plasma and portable
+# builds, using only Phosphor.Design, Phosphor.Settings and Phosphor.Style.
 add_subdirectory(settings)
 
 if(PROJECT_IS_TOP_LEVEL)

@@ -269,11 +269,6 @@
         <translation>რენდერინგის მოწყობილობა</translation>
     </message>
     <message>
-        <location filename=".qml-stubs/settings/qml/RenderingCard.qml.cpp" line="35"/>
-        <source>GPU that draws the zone overlays and on-screen displays. Automatic lets the graphics driver decide. KWin composites window contents, so those are unaffected.</source>
-        <translation>GPU, რომელიც ზონების გადადებებსა და ეკრანულ შეტყობინებებს ხატავს. ავტომატურის დროს გადაწყვეტილებას გრაფიკული დრაივერი იღებს. ფანჯრების შიგთავსს KWin ამუშავებს, ამიტომ მათზე ეს არ მოქმედებს.</translation>
-    </message>
-    <message>
         <location filename=".qml-stubs/settings/qml/RenderingCard.qml.cpp" line="103"/>
         <source>Stop the daemon to change rendering settings.</source>
         <translation>რენდერინგის პარამეტრების შესაცვლელად გააჩერეთ დემონი.</translation>
@@ -439,12 +434,6 @@
         <translation>მიმაგრება შთაგონებულია FancyZones-ით, ხოლო გადახვევა კომპოზიტორ niri-ით.</translation>
     </message>
     <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="148"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="149"/>
-        <source>Built with Qt, KDE Frameworks, and Kirigami.</source>
-        <translation>აგებულია Qt, KDE Frameworks და Kirigami-ის გამოყენებით.</translation>
-    </message>
-    <message>
         <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="183"/>
         <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="187"/>
         <source>Cannot open this link</source>
@@ -464,11 +453,6 @@
         <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/FocusedModeSection.qml.cpp" line="21"/>
         <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/FocusedModeSection.qml.cpp" line="27"/>
         <source>Focused animation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/FocusedModeSection.qml.cpp" line="22"/>
-        <source>Choose when the Focused animation plays, and on which part of the window.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -538,6 +522,27 @@
         <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/DaemonHeaderControl.qml.cpp" line="100"/>
         <source>Stop daemon</source>
         <translation>დემონის შეჩერება</translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/KWinDesktopShortcutsSection.qml.cpp" line="27"/>
+        <source>KWin desktop shortcuts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="173"/>
+        <source>Built with Qt and KDE Frameworks.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="116"/>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="206"/>
+        <source>Open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/DaemonHeaderControl.qml.cpp" line="176"/>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>
