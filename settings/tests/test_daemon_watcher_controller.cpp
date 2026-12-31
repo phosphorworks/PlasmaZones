@@ -11,9 +11,12 @@
 #include "daemoncontroller.h"
 #include "daemonwatcher.h"
 
+#include <PhosphorIpc/IpcClient.h>
 #include <PhosphorIpc/IpcRouter.h>
 #include <PhosphorPlacementIpc/Names.h>
+#include <PhosphorPlacementIpc/PlacementTypes.h>
 
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -30,6 +33,50 @@ namespace {
 class FakePlacementTarget : public QObject
 {
     Q_OBJECT
+
+public:
+    QString hostName = QStringLiteral("plasmazones");
+    bool inProcess = false;
+    bool running = true;
+    bool returnMalformed = false;
+    mutable int statusCalls = 0;
+
+    Q_INVOKABLE QJsonObject status() const
+    {
+        ++statusCalls;
+        if (returnMalformed) {
+            return QJsonObject{{QStringLiteral("bad"), true}};
+        }
+        PhosphorPlacementIpc::PlacementStatus s;
+        s.running = running;
+        s.locked = false;
+        s.apiMajor = PhosphorPlacementIpc::ApiMajor;
+        s.apiMinor = PhosphorPlacementIpc::ApiMinor;
+        s.hostName = hostName;
+        s.inProcess = inProcess;
+        if (!inProcess) {
+            s.capabilities = {QString(PhosphorPlacementIpc::Capability::Bridge),
+                              QString(PhosphorPlacementIpc::Capability::Quit)};
+        }
+        return s.toJson();
+    }
+
+Q_SIGNALS:
+    void statusChanged(const QJsonObject& status);
+};
+
+class FakeStatuslessPlacementTarget : public QObject
+{
+    Q_OBJECT
+
+public:
+    mutable int pingCalls = 0;
+
+    Q_INVOKABLE bool ping() const
+    {
+        ++pingCalls;
+        return true;
+    }
 
 Q_SIGNALS:
     void statusChanged(const QJsonObject& status);
@@ -58,14 +105,19 @@ struct FakeIpcServer
     FakeDaemonTarget daemon;
     PhosphorIpc::IpcRouter router;
 
-    FakeIpcServer()
+    explicit FakeIpcServer(QString hostName = QStringLiteral("plasmazones"), bool inProcess = false,
+                           bool registerDaemonTarget = true)
     {
+        placement.hostName = std::move(hostName);
+        placement.inProcess = inProcess;
         if (!dir.isValid()) {
             return;
         }
         socketPath = dir.filePath(QStringLiteral("placement.sock"));
         (void)router.registerTarget(QString(PhosphorPlacementIpc::Target::Placement), &placement);
-        (void)router.registerTarget(QString(PhosphorPlacementIpc::Target::Daemon), &daemon);
+        if (registerDaemonTarget) {
+            (void)router.registerTarget(QString(PhosphorPlacementIpc::Target::Daemon), &daemon);
+        }
     }
 
     ~FakeIpcServer()
@@ -81,6 +133,22 @@ struct FakeIpcServer
     void stop()
     {
         router.stop();
+    }
+
+    bool fence(const QString& fn = QStringLiteral("status")) const
+    {
+        PhosphorIpc::IpcClient probe;
+        if (!probe.connectToServer(socketPath)) {
+            return false;
+        }
+        bool done = false;
+        probe.call(QString(PhosphorPlacementIpc::Target::Placement), fn, QJsonArray{},
+                   [&done](const PhosphorIpc::IpcReply&) {
+                       done = true;
+                   });
+        return QTest::qWaitFor([&done] {
+            return done;
+        });
     }
 };
 
@@ -101,6 +169,7 @@ private Q_SLOTS:
     {
         DaemonWatcher watcher(QString{});
         QVERIFY(!watcher.isRunning());
+        QVERIFY(!watcher.isOtherPlacementHostRunning());
     }
 
     void daemonWatcher_tracksConnectDisconnectAndReconnect()
@@ -510,6 +579,170 @@ private Q_SLOTS:
             QCOMPARE(pending.size(), static_cast<size_t>(1));
             QCOMPARE(pending.front().args.at(1), QStringLiteral("stop"));
         }
+    }
+
+    void daemonWatcher_ignoresForeignPlacementHostsAndTracksHostSwap()
+    {
+        // Case 1: In-process compositor host (Phosphor) serves placement.sock
+        // without PlasmaZones daemon identity.
+        {
+            FakeIpcServer phosphorServer(QStringLiteral("phosphor"), /*inProcess=*/true,
+                                         /*registerDaemonTarget=*/false);
+            QVERIFY(phosphorServer.start());
+
+            DaemonWatcher watcher(phosphorServer.socketPath);
+            QSignalSpy runningSpy(&watcher, &DaemonWatcher::runningChanged);
+            QSignalSpy otherHostSpy(&watcher, &DaemonWatcher::otherPlacementHostRunningChanged);
+
+            QTRY_VERIFY(watcher.isOtherPlacementHostRunning());
+            QVERIFY(!watcher.isRunning());
+            QCOMPARE(runningSpy.count(), 0);
+            QCOMPARE(otherHostSpy.count(), 1);
+            QVERIFY(phosphorServer.placement.statusCalls >= 1);
+
+            phosphorServer.stop();
+            QTRY_VERIFY(!watcher.isOtherPlacementHostRunning());
+            QVERIFY(!watcher.isRunning());
+            QCOMPARE(runningSpy.count(), 0);
+            QCOMPARE(otherHostSpy.count(), 2);
+
+            // Now PlasmaZones daemon binds the same socket path.
+            phosphorServer.placement.hostName = QStringLiteral("plasmazones");
+            phosphorServer.placement.inProcess = false;
+            QVERIFY(phosphorServer.start());
+            QTRY_VERIFY(watcher.isRunning());
+            QVERIFY(!watcher.isOtherPlacementHostRunning());
+            QCOMPARE(runningSpy.count(), 1);
+        }
+
+        // Case 2: External non-PlasmaZones placement host is also not PlasmaZones,
+        // and DaemonWatcher::requestQuit() refuses to call daemon.quit() on it even
+        // when the foreign host exposes a daemon target.
+        {
+            FakeIpcServer externalForeign(QStringLiteral("other-host"), /*inProcess=*/false,
+                                          /*registerDaemonTarget=*/true);
+            QVERIFY(externalForeign.start());
+
+            DaemonWatcher watcher(externalForeign.socketPath);
+            QTRY_VERIFY(watcher.isOtherPlacementHostRunning());
+            QVERIFY(!watcher.isRunning());
+
+            bool quitCallbackRan = false;
+            watcher.requestQuit([&quitCallbackRan](const PhosphorIpc::IpcReply&) {
+                quitCallbackRan = true;
+            });
+            // Fence with a second IPC client so any spurious quit() call would have arrived.
+            QVERIFY(externalForeign.fence());
+            QVERIFY(!quitCallbackRan);
+            QCOMPARE(externalForeign.daemon.quitCalls, 0);
+        }
+
+        // Case 3: An in-process host claiming hostName="plasmazones" is rejected as
+        // a foreign host (the standalone daemon is never inProcess).
+        {
+            FakeIpcServer inProcessSelf(QStringLiteral("plasmazones"), /*inProcess=*/true,
+                                        /*registerDaemonTarget=*/false);
+            QVERIFY(inProcessSelf.start());
+
+            DaemonWatcher watcher(inProcessSelf.socketPath);
+            QTRY_VERIFY(inProcessSelf.placement.statusCalls >= 1);
+            QTRY_VERIFY(watcher.isOtherPlacementHostRunning());
+            QVERIFY(!watcher.isRunning());
+        }
+
+        // Case 4: Host reporting running=false fails closed (neither running nor other host).
+        {
+            FakeIpcServer notRunning(QStringLiteral("plasmazones"), /*inProcess=*/false,
+                                     /*registerDaemonTarget=*/false);
+            notRunning.placement.running = false;
+            QVERIFY(notRunning.start());
+
+            DaemonWatcher watcher(notRunning.socketPath);
+            QSignalSpy runningSpy(&watcher, &DaemonWatcher::runningChanged);
+            QSignalSpy otherSpy(&watcher, &DaemonWatcher::otherPlacementHostRunningChanged);
+            QTRY_VERIFY(notRunning.placement.statusCalls >= 1);
+            QVERIFY(notRunning.fence());
+            QVERIFY(!watcher.isRunning());
+            QVERIFY(!watcher.isOtherPlacementHostRunning());
+            QCOMPARE(runningSpy.count(), 0);
+            QCOMPARE(otherSpy.count(), 0);
+        }
+
+        // Case 5: Malformed placement.status() JSON fails closed.
+        {
+            FakeIpcServer malformed(QStringLiteral("plasmazones"), /*inProcess=*/false,
+                                    /*registerDaemonTarget=*/false);
+            malformed.placement.returnMalformed = true;
+            QVERIFY(malformed.start());
+
+            DaemonWatcher watcher(malformed.socketPath);
+            QSignalSpy runningSpy(&watcher, &DaemonWatcher::runningChanged);
+            QSignalSpy otherSpy(&watcher, &DaemonWatcher::otherPlacementHostRunningChanged);
+            QTRY_VERIFY(malformed.placement.statusCalls >= 1);
+            QVERIFY(malformed.fence());
+            QVERIFY(!watcher.isRunning());
+            QVERIFY(!watcher.isOtherPlacementHostRunning());
+            QCOMPARE(runningSpy.count(), 0);
+            QCOMPARE(otherSpy.count(), 0);
+        }
+
+        // Case 6: Server that exposes placement.statusChanged without placement.status()
+        // fails closed and never reports PlasmaZones as running.
+        {
+            QTemporaryDir dir;
+            QVERIFY(dir.isValid());
+            const QString socketPath = dir.filePath(QStringLiteral("statusless.sock"));
+            FakeStatuslessPlacementTarget placement;
+            PhosphorIpc::IpcRouter router;
+            QVERIFY(router.registerTarget(QString(PhosphorPlacementIpc::Target::Placement), &placement));
+            QVERIFY(router.start(socketPath));
+
+            DaemonWatcher watcher(socketPath);
+            QSignalSpy runningSpy(&watcher, &DaemonWatcher::runningChanged);
+            QSignalSpy otherSpy(&watcher, &DaemonWatcher::otherPlacementHostRunningChanged);
+            // Wait until the watcher connects and the router handles an independent fence round-trip.
+            QTRY_VERIFY(router.connectionCount() >= 1);
+            PhosphorIpc::IpcClient fence;
+            QVERIFY(fence.connectToServer(socketPath));
+            bool fenced = false;
+            fence.call(QString(PhosphorPlacementIpc::Target::Placement), QStringLiteral("ping"), QJsonArray{},
+                       [&fenced](const PhosphorIpc::IpcReply&) {
+                           fenced = true;
+                       });
+            QTRY_VERIFY(fenced);
+            QVERIFY(placement.pingCalls >= 1);
+            QVERIFY(!watcher.isRunning());
+            QVERIFY(!watcher.isOtherPlacementHostRunning());
+            QCOMPARE(runningSpy.count(), 0);
+            QCOMPARE(otherSpy.count(), 0);
+            router.stop();
+        }
+    }
+
+    void daemonController_ignoresForeignPlacementHostAndRefusesStop()
+    {
+        FakeIpcServer phosphorServer(QStringLiteral("phosphor"), /*inProcess=*/true,
+                                     /*registerDaemonTarget=*/false);
+        QVERIFY(phosphorServer.start());
+
+        QList<QStringList> calls;
+        auto runner = [&](const QStringList& args, DaemonController::SystemctlCallback cb) {
+            calls.append(args);
+            if (cb) {
+                cb(true, QStringLiteral("disabled"));
+            }
+        };
+
+        DaemonController controller(phosphorServer.socketPath, runner);
+        QSignalSpy runningSpy(&controller, &DaemonController::runningChanged);
+        QTRY_VERIFY(controller.isOtherPlacementHostRunning());
+        QVERIFY(!controller.isRunning());
+        QCOMPARE(runningSpy.count(), 0);
+
+        calls.clear();
+        controller.stopDaemon();
+        QVERIFY(calls.isEmpty());
+        QCOMPARE(phosphorServer.daemon.quitCalls, 0);
     }
 };
 

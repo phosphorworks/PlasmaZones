@@ -4,13 +4,13 @@
 #include "daemoncontroller.h"
 #include "common/engineruntimenamespace.h"
 #include "common/plasmazoneslogging.h"
+#include "daemonwatcher.h"
 
 #include <PhosphorEngineRuntime/Constants.h>
 #include <PhosphorEngineRuntime/Logging.h>
-#include <PhosphorIpc/IpcReconnectingClient.h>
+#include <PhosphorIpc/IpcClient.h>
 #include <PhosphorPlacementIpc/Names.h>
 
-#include <QJsonArray>
 #include <QPointer>
 #include <QProcess>
 
@@ -28,22 +28,17 @@ DaemonController::DaemonController(QString socketPath, SystemctlRunner systemctl
     , m_systemctlRunner(std::move(systemctlRunner))
 {
     if (!socketPath.isEmpty()) {
-        m_client = std::make_unique<PhosphorIpc::IpcReconnectingClient>(std::move(socketPath), this);
-        // Subscribe to placement.statusChanged so ready() fires only once a live
-        // placement host accepts the connection and owns the placement target.
-        m_client->subscribe(QString(PhosphorPlacementIpc::Target::Placement),
-                            QString(PhosphorPlacementIpc::Event::StatusChanged));
-        connect(m_client.get(), &PhosphorIpc::IpcReconnectingClient::ready, this, [this]() {
-            setRunning(true);
+        m_watcher = std::make_unique<DaemonWatcher>(std::move(socketPath), this);
+        connect(m_watcher.get(), &DaemonWatcher::runningChanged, this, [this]() {
+            QPointer<DaemonController> self(this);
+            Q_EMIT runningChanged();
             // Re-check enabled state so other DaemonController instances stay in sync.
-            refreshEnabledState();
+            if (self) {
+                self->refreshEnabledState();
+            }
         });
-        connect(m_client.get(), &PhosphorIpc::IpcReconnectingClient::disconnected, this, [this](const QString&) {
-            setRunning(false);
-            // Re-check enabled state so other DaemonController instances stay in sync.
-            refreshEnabledState();
-        });
-        m_client->start();
+        connect(m_watcher.get(), &DaemonWatcher::otherPlacementHostRunningChanged, this,
+                &DaemonController::otherPlacementHostRunningChanged);
     }
 
     // Load initial enabled state. The header default for m_enabled is false;
@@ -57,9 +52,9 @@ DaemonController::DaemonController(QString socketPath, SystemctlRunner systemctl
 
 DaemonController::~DaemonController()
 {
-    if (m_client) {
-        m_client->disconnect(this);
-        m_client->stop();
+    if (m_watcher) {
+        m_watcher->disconnect(this);
+        m_watcher.reset();
     }
 
     // Tear down any running systemctl processes before destruction. The Qt
@@ -80,7 +75,12 @@ DaemonController::~DaemonController()
 
 bool DaemonController::isRunning() const
 {
-    return m_running;
+    return m_watcher && m_watcher->isRunning();
+}
+
+bool DaemonController::isOtherPlacementHostRunning() const
+{
+    return m_watcher && m_watcher->isOtherPlacementHostRunning();
 }
 
 bool DaemonController::isEnabled() const
@@ -100,15 +100,6 @@ bool DaemonController::workspacesAvailable() const
 #else
     return false;
 #endif
-}
-
-void DaemonController::setRunning(bool running)
-{
-    if (m_running == running) {
-        return;
-    }
-    m_running = running;
-    Q_EMIT runningChanged();
 }
 
 void DaemonController::setChainInFlight(bool inFlight)
@@ -351,23 +342,22 @@ void DaemonController::stopDaemon()
     runSystemctl({QStringLiteral("--user"), QStringLiteral("stop"), QLatin1String(KCMConstants::SystemdServiceName)},
                  [this, gen](bool /*success*/, const QString& /*output*/) {
                      --m_activeLifecycleOps;
-                     if (gen != m_stopGen || !m_running || !m_client) {
+                     if (gen != m_stopGen || !isRunning() || !m_watcher) {
                          return;
                      }
-                     // If the placement host is still connected after `systemctl --user stop`
+                     // If the PlasmaZones daemon is still connected after `systemctl --user stop`
                      // (for example a daemon started manually outside systemd, or a
                      // non-systemd session), ask it to quit cleanly over IPC.
                      QPointer<DaemonController> self(this);
-                     m_client->call(QString(PhosphorPlacementIpc::Target::Daemon), QStringLiteral("quit"), QJsonArray{},
-                                    [self, gen](const PhosphorIpc::IpcReply& reply) {
-                                        if (!self || gen != self->m_stopGen) {
-                                            return;
-                                        }
-                                        if (reply.isError()) {
-                                            qCDebug(lcKcm) << "daemon.quit IPC fallback failed:" << reply.errorCode
-                                                           << reply.errorMessage;
-                                        }
-                                    });
+                     m_watcher->requestQuit([self, gen](const PhosphorIpc::IpcReply& reply) {
+                         if (!self || gen != self->m_stopGen) {
+                             return;
+                         }
+                         if (reply.isError()) {
+                             qCDebug(lcKcm)
+                                 << "daemon.quit IPC fallback failed:" << reply.errorCode << reply.errorMessage;
+                         }
+                     });
                  });
 }
 

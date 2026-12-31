@@ -24,6 +24,7 @@
 #include "common/engineruntimenamespace.h"
 #include "common/hostsettings.h"
 
+#include <PhosphorControl/Notice.h>
 #include <PhosphorControl/PageController.h>
 #include <PhosphorControl/PageRegistry.h>
 #include <PhosphorControl/PageToggle.h>
@@ -33,6 +34,7 @@
 #include <PhosphorIpc/IpcClient.h>
 #include <PhosphorIpc/IpcRouter.h>
 #include <PhosphorPlacementIpc/Names.h>
+#include <PhosphorPlacementIpc/PlacementTypes.h>
 
 #include <QDir>
 #include <QFile>
@@ -40,6 +42,7 @@
 #include <QJsonObject>
 #include <QQmlComponent>
 #include <QQmlEngine>
+#include <QQuickItem>
 #include <QRegularExpression>
 #include <QScopeGuard>
 #include <QSignalSpy>
@@ -47,6 +50,7 @@
 #include <QVariantMap>
 
 #include <memory>
+#include <utility>
 
 #include <sys/stat.h>
 
@@ -122,10 +126,32 @@ bool hostShowsSection(const DomainKey& key)
 }
 
 /// Minimal placement target so DaemonWatcher's placement.statusChanged
-/// subscription succeeds when the fake IPC daemon is listening.
+/// subscription and placement.status() host probe succeed.
 class FakePlacementTarget : public QObject
 {
     Q_OBJECT
+
+public:
+    QString hostName = QStringLiteral("plasmazones");
+    bool inProcess = false;
+    mutable int statusCalls = 0;
+
+    Q_INVOKABLE QJsonObject status() const
+    {
+        ++statusCalls;
+        PhosphorPlacementIpc::PlacementStatus s;
+        s.running = true;
+        s.locked = false;
+        s.apiMajor = PhosphorPlacementIpc::ApiMajor;
+        s.apiMinor = PhosphorPlacementIpc::ApiMinor;
+        s.hostName = hostName;
+        s.inProcess = inProcess;
+        if (!inProcess) {
+            s.capabilities = {QString(PhosphorPlacementIpc::Capability::Bridge),
+                              QString(PhosphorPlacementIpc::Capability::Quit)};
+        }
+        return s.toJson();
+    }
 
 Q_SIGNALS:
     void statusChanged(const QJsonObject& status);
@@ -171,9 +197,12 @@ Q_SIGNALS:
 class IpcDaemon
 {
 public:
-    explicit IpcDaemon(const QString& socketPath)
+    explicit IpcDaemon(const QString& socketPath, QString hostName = QStringLiteral("plasmazones"),
+                       bool inProcess = false)
         : m_socketPath(socketPath)
     {
+        placement.hostName = std::move(hostName);
+        placement.inProcess = inProcess;
         m_started = m_router.registerTarget(QString(PhosphorPlacementIpc::Target::Placement), &placement)
             && m_router.registerTarget(QString(PhosphorPlacementIpc::Target::Settings), &settings)
             && m_router.start(m_socketPath);
@@ -373,6 +402,133 @@ private Q_SLOTS:
         stage(domain, name, QStringLiteral("1002:73bf"));
         QCOMPARE(valueOf(domain, name), QVariant(QStringLiteral("1002:73bf")));
         QVERIFY(domain->isDirty());
+    }
+
+    /// When a different placement host (such as the Phosphor compositor) serves
+    /// placement.sock, DaemonWatcher and DaemonController report PlasmaZones as
+    /// not running, RenderingSection stays editable with no "Stop the daemon"
+    /// notice, DaemonHeaderControl shows "Stopped", and the stopped-daemon
+    /// banner stays hidden. When PlasmaZones takes over the socket, all three
+    /// reflect the live PlasmaZones daemon.
+    void renderingAndHeader_ignoreForeignPlacementHost()
+    {
+        PlasmaZonesModuleHarness harness;
+        QVERIFY2(harness.loaded, qPrintable(harness.error));
+
+        PhosphorControl::StagingDomain* renderingDomain = harness.extension(QStringLiteral("rendering"));
+        QVERIFY(renderingDomain != nullptr);
+
+        const auto controls = harness.host->headerControls(QStringLiteral("plasmazones"));
+        QCOMPARE(controls.size(), 1);
+        QObject* daemonController = controls.constFirst().object;
+        QVERIFY(daemonController != nullptr);
+
+        const auto notices = harness.host->notices(QStringLiteral("plasmazones"));
+        QCOMPARE(notices.size(), 1);
+        PhosphorControl::Notice* daemonNotice = notices.constFirst();
+        QVERIFY(daemonNotice != nullptr);
+
+        QUrl renderingQmlUrl;
+        for (const PhosphorControl::ModuleHost::ModuleExtension& section :
+             harness.host->moduleExtensions(QStringLiteral("plasmazones"))) {
+            if (section.id == QLatin1String("rendering")) {
+                renderingQmlUrl = section.qmlSource;
+                break;
+            }
+        }
+        QVERIFY(renderingQmlUrl.isValid());
+
+        QQmlEngine engine;
+        engine.addImportPath(QStringLiteral(P_QML_IMPORT_DIR));
+
+        QQmlComponent renderingComp(&engine, renderingQmlUrl);
+        QVERIFY2(renderingComp.isReady(), qPrintable(renderingComp.errorString()));
+        const std::unique_ptr<QObject> renderingObj(renderingComp.createWithInitialProperties(
+            {{QStringLiteral("domain"), QVariant::fromValue<QObject*>(renderingDomain)}}));
+        QVERIFY2(renderingObj != nullptr, qPrintable(renderingComp.errorString()));
+
+        QQmlComponent headerComp(&engine, controls.constFirst().qmlSource);
+        QVERIFY2(headerComp.isReady(), qPrintable(headerComp.errorString()));
+        const std::unique_ptr<QObject> headerObj(headerComp.createWithInitialProperties(
+            {{QStringLiteral("headerObject"), QVariant::fromValue<QObject*>(daemonController)}}));
+        QVERIFY2(headerObj != nullptr, qPrintable(headerComp.errorString()));
+
+        const auto findChildItem = [](QObject* root, const QString& objectName) -> QQuickItem* {
+            auto* rootItem = qobject_cast<QQuickItem*>(root);
+            if (!rootItem) {
+                return nullptr;
+            }
+            const auto walk = [&objectName](auto& self, QQuickItem* node) -> QQuickItem* {
+                if (!node) {
+                    return nullptr;
+                }
+                if (node->objectName() == objectName) {
+                    return node;
+                }
+                for (QQuickItem* child : node->childItems()) {
+                    if (QQuickItem* found = self(self, child)) {
+                        return found;
+                    }
+                }
+                return nullptr;
+            };
+            return walk(walk, rootItem);
+        };
+
+        QQuickItem* gpuCombo = findChildItem(renderingObj.get(), QStringLiteral("gpuDeviceCombo"));
+        QQuickItem* renderingNotice = findChildItem(renderingObj.get(), QStringLiteral("renderingNotice"));
+        QQuickItem* statusLabel = findChildItem(headerObj.get(), QStringLiteral("daemonStatusLabel"));
+        QVERIFY(gpuCombo != nullptr);
+        QVERIFY(renderingNotice != nullptr);
+        QVERIFY(statusLabel != nullptr);
+
+        // Baseline: with no placement host running, the stopped-daemon notice is visible.
+        QVERIFY(!daemonNotice->text().isEmpty());
+
+        // 1. Start a non-PlasmaZones placement host (Phosphor compositor) on placement.sock.
+        {
+            IpcDaemon phosphorHost(harness.placementSocketPath, QStringLiteral("phosphor"), /*inProcess=*/true);
+            QVERIFY(phosphorHost.started());
+
+            // Both DaemonController and DaemonWatcher probe placement.status().
+            QTRY_VERIFY(phosphorHost.placement.statusCalls >= 2);
+            QTRY_VERIFY(daemonController->property("otherPlacementHostRunning").toBool());
+            QVERIFY(phosphorHost.fence());
+
+            QVERIFY(!daemonRunning(harness));
+            QVERIFY(!daemonController->property("running").toBool());
+            QCOMPARE(statusLabel->property("text").toString(), QStringLiteral("Stopped"));
+            QVERIFY(daemonNotice->text().isEmpty());
+            QVERIFY(gpuCombo->isEnabled());
+            QVERIFY(!renderingNotice->isVisible());
+            QVERIFY(!renderingNotice->property("text").toString().contains(QLatin1String("Stop the daemon")));
+
+            // Rendering domain must still accept edits while a foreign host runs.
+            stage(renderingDomain, QStringLiteral("gpuDevice"), QStringLiteral("10de:2684"));
+            QCOMPARE(valueOf(renderingDomain, QStringLiteral("gpuDevice")), QVariant(QStringLiteral("10de:2684")));
+            renderingDomain->discard();
+        }
+
+        QTRY_VERIFY(!daemonController->property("otherPlacementHostRunning").toBool());
+        QVERIFY(!daemonNotice->text().isEmpty());
+
+        // 2. Now start a live PlasmaZones daemon on the same socket.
+        {
+            IpcDaemon pzDaemon(harness.placementSocketPath, QStringLiteral("plasmazones"), /*inProcess=*/false);
+            QVERIFY(pzDaemon.started());
+
+            QTRY_VERIFY(daemonRunning(harness));
+            QTRY_VERIFY(daemonController->property("running").toBool());
+            QVERIFY(!daemonController->property("otherPlacementHostRunning").toBool());
+            QCOMPARE(statusLabel->property("text").toString(), QStringLiteral("Running"));
+            QVERIFY(daemonNotice->text().isEmpty());
+            QVERIFY(!gpuCombo->isEnabled());
+            QVERIFY(renderingNotice->isVisible());
+            QVERIFY(renderingNotice->property("text").toString().contains(QLatin1String("Stop the daemon")));
+        }
+
+        QTRY_VERIFY(!daemonRunning(harness));
+        QTRY_VERIFY(!daemonController->property("running").toBool());
     }
 
     /// startupGpuDevice is the device of the last start of the daemon. A

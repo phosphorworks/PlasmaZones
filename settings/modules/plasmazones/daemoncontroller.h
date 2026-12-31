@@ -11,11 +11,9 @@
 #include <functional>
 #include <memory>
 
-namespace PhosphorIpc {
-class IpcReconnectingClient;
-} // namespace PhosphorIpc
-
 namespace PlasmaZones {
+
+class DaemonWatcher;
 
 namespace KCMConstants {
 constexpr const char* SystemdServiceName = "plasmazones.service";
@@ -30,8 +28,10 @@ constexpr const char* SystemdServiceName = "plasmazones.service";
 class DaemonController : public QObject
 {
     Q_OBJECT
-    /// True while a placement host is reachable on the placement IPC socket.
+    /// True while the PlasmaZones daemon is reachable on the placement IPC socket.
     Q_PROPERTY(bool running READ isRunning NOTIFY runningChanged)
+    /// True while a placement host other than the PlasmaZones daemon serves the socket.
+    Q_PROPERTY(bool otherPlacementHostRunning READ isOtherPlacementHostRunning NOTIFY otherPlacementHostRunningChanged)
     Q_PROPERTY(bool busy READ isBusy NOTIFY busyChanged)
     Q_PROPERTY(bool workspacesAvailable READ workspacesAvailable CONSTANT)
 
@@ -42,11 +42,12 @@ public:
     explicit DaemonController(QObject* parent = nullptr);
     /// Connects to @p socketPath and uses @p systemctlRunner (or the real
     /// `systemctl` binary when null). An empty socket path leaves isRunning()
-    /// false.
+    /// and isOtherPlacementHostRunning() false.
     explicit DaemonController(QString socketPath, SystemctlRunner systemctlRunner = {}, QObject* parent = nullptr);
     ~DaemonController() override;
 
     bool isRunning() const;
+    bool isOtherPlacementHostRunning() const;
     bool isEnabled() const;
     /// True while an enable/disable chain is in flight. QML binds the
     /// daemon-toggle's `enabled` to `!busy` so a rapid re-click cannot
@@ -62,11 +63,11 @@ public:
 
 Q_SIGNALS:
     void runningChanged();
+    void otherPlacementHostRunningChanged();
     void enabledChanged();
     void busyChanged();
 
 private:
-    void setRunning(bool running);
     void refreshEnabledState();
     void setAutostart(bool enabled, std::function<void()> onComplete = nullptr);
     void setChainInFlight(bool inFlight);
@@ -74,13 +75,11 @@ private:
     void runSystemctlProcess(const QStringList& args, SystemctlCallback callback);
 
     // m_enabled tracks the systemd "is-enabled" state of plasmazones.service
-    // (the on-disk autostart symlink). m_running tracks placement IPC presence
-    // — whether a placement host is connected and serving the placement target.
-    // They intentionally diverge: a manually-started daemon against a disabled
-    // unit is a real configuration, and the UI surfaces "enabled" and "running"
-    // as independent signals.
+    // (the on-disk autostart symlink). m_watcher tracks placement IPC presence
+    // of the PlasmaZones daemon specifically. They intentionally diverge: a
+    // manually-started daemon against a disabled unit is a real configuration,
+    // and the UI surfaces "enabled" and "running" as independent signals.
     bool m_enabled = false;
-    bool m_running = false;
     // Set while an async enable/disable or legacy-unmask chain is in flight so
     // a rapid QML re-click can't fire a parallel chain on the same systemd unit
     // (parallel systemctl invocations on the same unit have undefined final
@@ -100,7 +99,7 @@ private:
     quint64 m_stopGen = 0;
     quint64 m_enabledGen = 0;
     SystemctlRunner m_systemctlRunner;
-    std::unique_ptr<PhosphorIpc::IpcReconnectingClient> m_client;
+    std::unique_ptr<DaemonWatcher> m_watcher;
 };
 
 } // namespace PlasmaZones

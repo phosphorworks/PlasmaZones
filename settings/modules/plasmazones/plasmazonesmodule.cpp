@@ -84,12 +84,12 @@ void seedLegacyWhatsNewIfNeeded()
     Q_UNUSED(store);
 }
 
-void updateDaemonNotice(PhosphorControl::Notice* notice, const DaemonController* daemon)
+void updateDaemonNotice(PhosphorControl::Notice* notice, const DaemonController* daemon, bool plasmaZonesHostActive)
 {
     if (!notice || !daemon) {
         return;
     }
-    if (daemon->isRunning()) {
+    if (!plasmaZonesHostActive || daemon->isRunning() || daemon->isOtherPlacementHostRunning()) {
         notice->setText(QString());
         notice->setDetail(QString());
         return;
@@ -203,8 +203,9 @@ void PlasmaZonesModule::prepare(PhosphorControl::ModulePrepareContext& context)
     // workspaces prerequisite, KZones importer, and animation timing binding)
     // before the placement module loads, unless another host is already
     // installed or HostDirectory does not resolve PlasmaZones.
+    const bool plasmaZonesHostActive = shouldInstallPlasmaZonesPlacementHost();
     if (!m_placementHostInstalled && !PhosphorEngineRuntime::hasPlacementSettingsHost()) {
-        if (shouldInstallPlasmaZonesPlacementHost()) {
+        if (plasmaZonesHostActive) {
             PhosphorEngineRuntime::PlacementSettingsHost placementHost = plasmaZonesPlacementSettingsHost();
             QPointer<PlasmaZonesModule> self(this);
             placementHost.settingsCreated = [self](PhosphorEngineRuntime::Settings& settings) {
@@ -229,10 +230,12 @@ void PlasmaZonesModule::prepare(PhosphorControl::ModulePrepareContext& context)
     auto* daemonNotice = new PhosphorControl::Notice(state);
     auto* shortcuts = new ShortcutReference(plasmaZonesConfigFilePath(), state);
 
-    connect(daemon, &DaemonController::runningChanged, daemonNotice, [daemonNotice, daemon] {
-        updateDaemonNotice(daemonNotice, daemon);
-    });
-    updateDaemonNotice(daemonNotice, daemon);
+    const auto refreshNotice = [daemonNotice, daemon, plasmaZonesHostActive] {
+        updateDaemonNotice(daemonNotice, daemon, plasmaZonesHostActive);
+    };
+    connect(daemon, &DaemonController::runningChanged, daemonNotice, refreshNotice);
+    connect(daemon, &DaemonController::otherPlacementHostRunningChanged, daemonNotice, refreshNotice);
+    refreshNotice();
 
     PhosphorControl::ReleaseNotesSource releaseNotes;
     releaseNotes.releaseFilePath = QString(kEmbeddedWhatsNewPath);

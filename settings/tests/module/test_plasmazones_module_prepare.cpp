@@ -38,6 +38,7 @@
 #include <PhosphorControl/ApplicationController.h>
 #include <PhosphorControl/ModuleHost.h>
 #include <PhosphorControl/ModuleReleaseNotes.h>
+#include <PhosphorControl/Notice.h>
 #include <PhosphorControl/PageController.h>
 #include <PhosphorControl/PageRegistry.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
@@ -1063,6 +1064,20 @@ int executeIsolatedChildCase(const QString& mode)
     if (current.appliesWindowAppearance || current.supportsDynamicWorkspaces || current.createMoveLattice != nullptr
         || !current.layoutImportSources.isEmpty() || current.settingsCreated) {
         std::fprintf(stderr, "PlasmaZonesModule::prepare() overwrote the foreign PlacementSettingsHost.\n");
+        return 1;
+    }
+    // Live placement.status() IPC probing is covered in test_daemon_watcher_controller and
+    // test_plasmazones_module_domains; here we verify that prepare() suppresses the stopped-daemon
+    // notice when !plasmaZonesHostActive and keeps DaemonController not running.
+    const auto headerControls = modules.headerControls(QStringLiteral("plasmazones"));
+    if (headerControls.size() != 1 || headerControls.constFirst().object == nullptr
+        || headerControls.constFirst().object->property("running").toBool()) {
+        std::fprintf(stderr, "Expected DaemonController to report not running under a foreign placement host.\n");
+        return 1;
+    }
+    const auto notices = modules.notices(QStringLiteral("plasmazones"));
+    if (notices.size() != 1 || notices.constFirst() == nullptr || !notices.constFirst()->text().isEmpty()) {
+        std::fprintf(stderr, "Expected PlasmaZones stopped-daemon notice to stay hidden under a foreign host.\n");
         return 1;
     }
     return 0;
