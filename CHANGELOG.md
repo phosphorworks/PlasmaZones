@@ -15,6 +15,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The placement pages of the settings app edit the settings of the program that places the windows in your session**. In
   a Plasma session, that is PlasmaZones. In a Phosphor session, it is Phosphor. Before, they always edited the settings
   of PlasmaZones.
+- **The placement pages of the settings app have the new Phosphor design**: the pages for snapping, tiling, scrolling,
+  layouts, decorations, animations, overlays and shaders. The rule editor and the dialog for a new rule have it too. On
+  the Rules page, only the list of the rules keeps the old design. A page scrolls to the control that gets the focus
+  from the `Tab` key.
 - **The text fields of the settings app have a menu** with Undo, Redo, Cut, Copy, Paste, Delete and Select all.
 - **The mode is -1 where you turned the placement off**: `getScreenStates` and `getModeForScreenDesktop` of
   `LayoutRegistry` give it. Before, they gave the mode of the assignment. `getScreenStates` has that one in the new
@@ -91,6 +95,9 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`plasmazonesctl` completes its commands in bash, zsh and fish 4**: at Tab, it offers the functions, the events and
+  the allowed values of the daemon that runs. The man page `plasmazonesctl(1)` and the page `docs/plasmazonesctl.md`
+  list each function and event.
 - **A notification tells about a mistake in `config.json` or `rules.json`**: it names the file and the reason, for example
   "config.json, line 12: a comma is missing. Keeping the current settings.". It comes when you save the file, or when
   the daemon starts. While the session is locked, it waits for the unlock. A wrong rule has the name of the rule in it:
@@ -128,6 +135,9 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Overlays and DMA-BUF window thumbnails recover after a GPU reset**. The daemon cancels pending fence waits and
+  clears cached Vulkan device lookups. Thumbnails use raw pixels while the shared graphics device recovers, and switch
+  back once the new device is ready. When device recovery fails, thumbnails stay on raw pixels.
 - **A window on a hidden desktop keeps its zone there after a restart**, also when that desktop has another layout or mode
   at that time. Before, the window got a float on the desktop in view, and lost the zone. The zone of a hidden desktop
   also waits for its layout when a monitor comes back, and for its monitor when that goes away in the meantime.
@@ -180,6 +190,17 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   place of the window on another desktop.
 - **A new window of an app gets the zones that the closed one had on its own desktops and in its own activities**. Before,
   it could also get a zone of a desktop that the closed window had left.
+- **A window keeps the zone that you give it on a monitor that came back**. Before, an older zone could replace the new
+  one after a restart, or after the monitor went away again. The window also gets its zones and floats of its other
+  desktops back at once.
+- **A tile or a column goes on waiting for its monitor when that goes away a second time**. Before, it was lost when
+  another window had gone back to the monitor.
+- **A column that waits for its monitor keeps its place in the strip after a restart**, and a stacked window keeps its
+  column. Before, the column went to the end of the strip, and a stacked window got a column of its own.
+- **The columns of a hidden desktop keep their order, widths and stacks when the monitor goes away more than one time**
+  before you show that desktop.
+- **The `placement.windows` list of `plasmazonesctl` keeps `floating` true for a float on a hidden scrolling desktop**
+  when its monitor goes away a second time before you show that desktop.
 - **A window keeps its place on a monitor that goes away a second time**. Before, it lost the place when the monitor
   had come back without the window, and you had put the window there again.
 - **A window that waits for a monitor that is away keeps its place there** when the other monitor goes from tiling or

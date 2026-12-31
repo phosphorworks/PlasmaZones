@@ -67,6 +67,9 @@ function(plasmazones_finish_test_directory)
     # test runs with the disk cache off.
     foreach(_pz_test IN LISTS _pz_tests)
         phosphor_append_test_environment(${_pz_test} "PHOSPHOR_DISABLE_SHADER_DISK_CACHE=1")
+        set_property(TEST ${_pz_test} APPEND PROPERTY ENVIRONMENT_MODIFICATION
+            "PHOSPHOR_PLACEMENT_ENGINE_PLUGIN_DIR=unset:"
+            "PHOSPHOR_WORKS_PLUGIN_PATH=unset:")
     endforeach()
     # The app directory name, in every test executable of the folder, also in
     # a test that reaches plasmazones_core only through another library. A test

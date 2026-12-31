@@ -4,7 +4,7 @@
 # Translations
 
 This directory holds the translation catalogs of PlasmaZones. PlasmaZones uses Qt Linguist for all translations
-(daemon, settings app and KCM). C++ code calls `PhosphorI18n::tr()`. QML code calls `i18n()` through
+(daemon, KCM and control module). C++ code calls `PhosphorI18n::tr()`. QML code calls `i18n()` through
 `PhosphorLocalizedContext`.
 
 ## Contents
@@ -13,20 +13,19 @@ These are the catalogs:
 
 | Catalog | Owner | Notes |
 | --- | --- | --- |
-| `plasmazones_<lang>.ts` | The application | The code and QML of every PlasmaZones program except the settings app, and of `libs/`. Also the messages about settings files from phosphor-fsloader and phosphor-rules in phosphor-libs. |
-| `control-module-<module>_<lang>.ts` | A module of the settings app (`placement`, `plasmazones`) | The code and QML of the module, and its page names and search labels. See below. |
-| `facet_<lang>.ts` | The shell of the settings app | The window, the About page, the shared widgets and dialogs, and the chrome of phosphor-control. |
+| `plasmazones_<lang>.ts` | The application | The code and QML of every PlasmaZones program except the control module, and of `libs/`. Also the messages about settings files from phosphor-fsloader and phosphor-rules in phosphor-libs. |
+| `control-module-plasmazones_<lang>.ts` | The `plasmazones` control module for Facet | The code and QML of `settings/modules/plasmazones/`, and its page names and search labels. See below. |
 | `phosphor-engine-runtime_<lang>.ts` | The engine runtime (`libs/phosphor-engine-runtime` in phosphor-engine-libs) | See below. |
 
-`settings/cmake/SettingsCatalogs.cmake` gives the part of the settings app that each of its files belongs to. A string that two
-parts, or a part and another program, use is in the catalog of each of them, with the same translation. The settings
-app loads the `plasmazones` catalog, the `facet` catalog and the catalog of each module.
+`settings/CMakeLists.txt` extracts the `control-module-plasmazones` catalog from `settings/modules/plasmazones/`.
+`PlasmaZonesModule::prepare()` loads the `control-module-plasmazones` catalog on the host application when Facet loads
+the module plugin. The `facet` and `control-module-placement` catalogs live in the Facet repository.
 
-The settings app keeps the labels of its pages in the metadata of its modules, `settings/modules/<module>.json`: the
-page names, the page keywords and the search entries. Their strings are in the context `PhosphorControlModule` of the
-catalog of the module. `phosphor_add_control_module_metadata()` (from phosphor-control) adds their translations to
-the metadata, which the app reads as a resource. Unfinished translations are used, as `lrelease` uses them for the
-compiled catalogs.
+The module keeps the labels of its pages and sections in `settings/modules/plasmazones/plasmazones-module.json`: the
+page names, the page keywords and the search entries. Their strings are in the context `PhosphorControlModule` of
+`control-module-plasmazones_<lang>.ts`. `phosphor_add_control_module_metadata()` (from phosphor-control) adds their
+translations to the metadata, which the plugin embeds. Unfinished translations are used, as `lrelease` uses them for
+the compiled catalogs.
 
 The C++ code of the engine runtime calls `RuntimeI18n::tr()`. Its shortcut names are marked
 `QT_TRANSLATE_NOOP("PhosphorEngineRuntime", ...)`, under the `PhosphorEngineRuntime` context. The catalog installs to
@@ -52,8 +51,8 @@ plasmazones/data/translations/
   README.md
 ```
 
-The runtime catalog and the catalogs of the settings app have the same languages, in
-`phosphor-engine-runtime_<lang>.ts`, `control-module-<module>_<lang>.ts` and `facet_<lang>.ts` files.
+The runtime catalog and the control module catalog have the same languages, in
+`phosphor-engine-runtime_<lang>.ts` and `control-module-plasmazones_<lang>.ts` files.
 
 The files are named `plasmazones_<lang>.ts`. At build time, `lrelease` compiles each file to
 `plasmazones_<lang>.qm`. At runtime, `QTranslator::load(locale, "plasmazones", "_", dir)` finds the `.qm` file for
@@ -71,9 +70,9 @@ After you change translatable strings in C++ or QML, run:
 cmake --build build --target update-ts
 ```
 
-This runs `lupdate` on all source files and updates each `.ts` file. It also runs `lupdate` on the sources of each part of
-the settings app and updates the catalog of that part. For a module, the sources include the strings of its metadata
-(the `MODULE_STRINGS_FILE` of its metadata target).
+This runs `lupdate` on all source files and updates each `.ts` file. It also runs `lupdate` on the sources of
+`settings/modules/plasmazones/` and updates `control-module-plasmazones_*.ts`. Those sources include the strings of the
+module metadata (the `MODULE_STRINGS_FILE` of its metadata target).
 
 ## Add a language
 
@@ -84,9 +83,8 @@ cp plasmazones/data/translations/plasmazones_en.ts plasmazones/data/translations
 # Edit with Qt Linguist, set language="fr" in the <TS> tag
 ```
 
-Copy the English template of each catalog of the settings app in the same way (`control-module-<module>_en.ts` and
-`facet_en.ts`). Then configure
-CMake again, so that it finds the new files.
+Copy the English template of the control module catalog in the same way (`control-module-plasmazones_en.ts`). Then
+configure CMake again, so that it finds the new files.
 
 Each `%n` message needs one `<numerusform>` for each plural category of the target language:
 
@@ -104,5 +102,4 @@ You can test a translation without a change to your system locale:
 
 ```bash
 LANGUAGE=de build/bin/plasmazonesd --help
-LANGUAGE=de build/bin/plasmazones-settings --help
 ```

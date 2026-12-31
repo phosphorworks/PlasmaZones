@@ -210,6 +210,7 @@ void PlasmaZonesEffect::setupWindowConnections(KWin::EffectWindow* w)
             if (!window || window->isDeleted()) {
                 return;
             }
+            m_tilingHandler->noteRetainedScrollWindowFillsOutputChanged(window);
             const bool fullyMaximized = horizontal && vertical;
             const bool wasFullyMaximized = m_shaderManager.m_lastFullyMaximized.value(window, false);
             if (fullyMaximized == wasFullyMaximized) {
@@ -427,6 +428,7 @@ void PlasmaZonesEffect::setupWindowConnections(KWin::EffectWindow* w)
         if (!window || window->isDeleted()) {
             return;
         }
+        m_tilingHandler->noteRetainedScrollWindowFillsOutputChanged(window);
         invalidateRuleCacheForStateChange(getWindowId(window));
         pushWindowMetadata(window);
         if (window->isFullScreen()) {

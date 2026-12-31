@@ -19,6 +19,7 @@
 #include <QVulkanInstance>
 
 #include <unistd.h>
+#include <utility>
 
 namespace PlasmaZones {
 
@@ -30,10 +31,11 @@ KWinSurfacePresentation::KWinSurfacePresentation()
 
 KWinSurfacePresentation::~KWinSurfacePresentation()
 {
+    cancelActiveWaiters();
     // The overlay QML engine dies before this host (OverlayService destroys
     // its surfaces first), but retire the null-out connection anyway so it
     // can never write through destructed storage.
-    QObject::disconnect(m_engineDestroyConnection);
+    QObject::disconnect(m_providerDestroyConnection);
     m_provider.store(nullptr, std::memory_order_release);
 }
 
@@ -74,22 +76,36 @@ void KWinSurfacePresentation::configureQmlEngine(QQmlEngine& engine)
     // engine without the image scheme.
     if (!m_providerOwned) {
         m_providerOwned = std::make_unique<DmabufTextureProvider>();
+        if (m_deviceRecoveryState == DeviceRecoveryState::Recovering) {
+            m_providerOwned->onGraphicsDeviceAboutToReset();
+        } else if (m_deviceRecoveryState == DeviceRecoveryState::Failed) {
+            m_providerOwned->onGraphicsDeviceRecoveryFailed();
+        }
         m_provider.store(m_providerOwned.get(), std::memory_order_release);
     }
     engine.addImageProvider(QString::fromLatin1(DmabufTextureProvider::ProviderId), m_providerOwned.release());
 
-    // Compare-exchange against the provider minted for THIS engine, so the
-    // first engine's late destroyed signal cannot null a second engine's.
+    // Compare-exchange against the provider minted for THIS engine, so a
+    // previous provider's destruction cannot null a newer engine's pointer.
+    // Connecting to the provider (rather than the engine) clears m_provider
+    // synchronously as QQmlEngine deletes the provider during teardown.
     auto* const providerForThisEngine = m_provider.load(std::memory_order_acquire);
-    QObject::disconnect(m_engineDestroyConnection);
-    m_engineDestroyConnection = connect(&engine, &QObject::destroyed, this, [this, providerForThisEngine]() {
-        auto* expected = providerForThisEngine;
-        m_provider.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel);
-    });
+    QObject::disconnect(m_providerDestroyConnection);
+    m_providerDestroyConnection =
+        connect(providerForThisEngine, &QObject::destroyed, this, [this, providerForThisEngine]() {
+            auto* expected = providerForThisEngine;
+            m_provider.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel);
+        });
 }
 
 bool KWinSurfacePresentation::thumbnailImportReady()
 {
+    if (m_deviceRecoveryState == DeviceRecoveryState::Recovering) {
+        return false;
+    }
+    if (m_deviceRecoveryState == DeviceRecoveryState::Failed) {
+        return true;
+    }
     // Only the devices of the overlay windows can be unknown. Without dma-buf
     // thumbnails or without the provider, a refusal is the answer for good.
     static const bool dmabufEnabled = PhosphorProtocol::Service::snapAssistDmabufThumbnailsEnabled();
@@ -118,7 +134,7 @@ bool KWinSurfacePresentation::importThumbnail(const QString& compositorHandle, c
     // also what covers every driver, backend and format the gate cannot
     // predict, so a preview always appears regardless of dma-buf support.
     static const bool dmabufEnabled = PhosphorProtocol::Service::snapAssistDmabufThumbnailsEnabled();
-    if (!dmabufEnabled) {
+    if (!dmabufEnabled || m_deviceRecoveryState != DeviceRecoveryState::Ready) {
         return false;
     }
     auto* provider = m_provider.load(std::memory_order_acquire);
@@ -192,8 +208,18 @@ bool KWinSurfacePresentation::importThumbnail(const QString& compositorHandle, c
     // recovery happens when the producer re-posts after its own daemon-ready
     // or cache-trim dedup reset.
     auto* waiter = new DmabufFenceWaiter(fenceDup, /*timeoutMs=*/1000, this);
+    m_activeWaiters.append(waiter);
+    const quint64 epoch = m_deviceResetEpoch;
+    connect(waiter, &QObject::destroyed, this, [this, rawWaiter = waiter]() {
+        m_activeWaiters.removeIf([rawWaiter](const QPointer<DmabufFenceWaiter>& entry) {
+            return entry.isNull() || entry.data() == rawWaiter;
+        });
+    });
     connect(waiter, &DmabufFenceWaiter::ready, this,
-            [this, compositorHandle, providerUrl, reveal = std::move(reveal)]() {
+            [this, epoch, compositorHandle, providerUrl, reveal = std::move(reveal)]() {
+                if (m_deviceResetEpoch != epoch || m_deviceRecoveryState != DeviceRecoveryState::Ready) {
+                    return;
+                }
                 // providerUrl names the generation THIS fence belongs to; the
                 // provider applies the reveal only if that generation is still
                 // the stored one, so a late fence from a superseded post cannot
@@ -211,6 +237,9 @@ bool KWinSurfacePresentation::importThumbnail(const QString& compositorHandle, c
 
 QString KWinSurfacePresentation::thumbnailUrlFor(const QString& compositorHandle) const
 {
+    if (m_deviceRecoveryState != DeviceRecoveryState::Ready) {
+        return QString();
+    }
     // urlFor only serves REVEALED entries (render fence signaled), so a warm
     // dma-buf URL is always safe to hand to QML.
     auto* provider = m_provider.load(std::memory_order_acquire);
@@ -221,6 +250,55 @@ void KWinSurfacePresentation::clearThumbnails()
 {
     if (auto* provider = m_provider.load(std::memory_order_acquire)) {
         provider->clear();
+    }
+}
+
+void KWinSurfacePresentation::onSharedGraphicsDeviceAboutToReset()
+{
+    ++m_deviceResetEpoch;
+    cancelActiveWaiters();
+    if (m_deviceRecoveryState != DeviceRecoveryState::Failed) {
+        m_deviceRecoveryState = DeviceRecoveryState::Recovering;
+    }
+    if (auto* provider = m_provider.load(std::memory_order_acquire)) {
+        provider->onGraphicsDeviceAboutToReset();
+    }
+}
+
+void KWinSurfacePresentation::onSharedGraphicsDeviceRecreated()
+{
+    if (m_deviceRecoveryState == DeviceRecoveryState::Failed) {
+        return;
+    }
+    m_deviceRecoveryState = DeviceRecoveryState::Ready;
+    if (auto* provider = m_provider.load(std::memory_order_acquire)) {
+        provider->onGraphicsDeviceRecreated();
+        updateImportDevice(*provider);
+    }
+}
+
+void KWinSurfacePresentation::onSharedGraphicsDeviceRecoveryFailed()
+{
+    ++m_deviceResetEpoch;
+    cancelActiveWaiters();
+    m_deviceRecoveryState = DeviceRecoveryState::Failed;
+    if (auto* provider = m_provider.load(std::memory_order_acquire)) {
+        provider->onGraphicsDeviceRecoveryFailed();
+    }
+}
+
+DmabufTextureProvider* KWinSurfacePresentation::textureProvider() const
+{
+    return m_provider.load(std::memory_order_acquire);
+}
+
+void KWinSurfacePresentation::cancelActiveWaiters()
+{
+    const auto waiters = std::exchange(m_activeWaiters, {});
+    for (const QPointer<DmabufFenceWaiter>& waiter : waiters) {
+        if (waiter) {
+            waiter->cancel();
+        }
     }
 }
 

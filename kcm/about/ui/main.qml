@@ -83,6 +83,15 @@ KCMUtils.SimpleKCM {
             onClicked: kcm.openSettings()
         }
 
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
+            type: Kirigami.MessageType.Error
+            visible: kcm.launchError.length > 0
+            text: kcm.launchError
+        }
+
         Label {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter

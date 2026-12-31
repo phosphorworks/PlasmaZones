@@ -8,6 +8,7 @@
 #include <QObject>
 
 class QSocketNotifier;
+class QTimer;
 
 namespace PlasmaZones {
 
@@ -37,15 +38,20 @@ public:
     DmabufFenceWaiter(int fenceFd, int timeoutMs, QObject* parent = nullptr);
     ~DmabufFenceWaiter() override;
 
+    /// Stop watching the fence, close the fd, and self-delete without emitting ready().
+    void cancel();
+
 Q_SIGNALS:
-    /// Emitted once when the fence signals (render complete). Not emitted on timeout.
+    /// Emitted once when the fence signals (render complete). Not emitted on timeout or cancel.
     void ready();
 
 private:
     void finish(bool signaled);
+    void closeFenceFd();
 
     int m_fenceFd = -1;
     QSocketNotifier* m_notifier = nullptr;
+    QTimer* m_timeoutTimer = nullptr;
     bool m_done = false;
 };
 

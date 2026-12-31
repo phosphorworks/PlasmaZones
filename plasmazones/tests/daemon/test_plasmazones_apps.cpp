@@ -264,6 +264,171 @@ private Q_SLOTS:
         QTRY_COMPARE(readMullionArgs(), QByteArray("--layout {11111111-2222-3333-4444-555555555555} --screen DP-1"));
         QVERIFY(!QFileInfo::exists(systemdSentinel));
     }
+
+    void openSettingsLaunchesFacetWithPlacementModule()
+    {
+        QString launchedProgram;
+        QStringList launchedArgs;
+        QStringList resolvedNames;
+        int launchCount = 0;
+        int failureCount = 0;
+
+        PlasmaZonesApps apps(
+            [&](const QString& program, const QStringList& args, const QProcessEnvironment&) {
+                ++launchCount;
+                launchedProgram = program;
+                launchedArgs = args;
+                return true;
+            },
+            {},
+            [&](const QString& name) {
+                resolvedNames << name;
+                return name == QLatin1String("facet") ? QStringLiteral("/usr/bin/facet") : QString();
+            },
+            [&]() {
+                ++failureCount;
+            });
+
+        QVERIFY(apps.openSettings());
+        QCOMPARE(launchCount, 1);
+        QCOMPARE(failureCount, 0);
+        QCOMPARE(resolvedNames, (QStringList{QStringLiteral("facet")}));
+        QCOMPARE(launchedProgram, QStringLiteral("/usr/bin/facet"));
+        QCOMPARE(launchedArgs, (QStringList{QStringLiteral("--module"), QStringLiteral("placement")}));
+    }
+
+    void openSettingsMissingFacetReturnsFalseWithoutCachingAndNotifies()
+    {
+        QTemporaryDir pathDir;
+        QTemporaryDir appDir;
+        QVERIFY(pathDir.isValid());
+        QVERIFY(appDir.isValid());
+
+        const bool hadPath = qEnvironmentVariableIsSet("PATH");
+        const QByteArray savedPath = qgetenv("PATH");
+        const auto restorePath = qScopeGuard([hadPath, &savedPath] {
+            if (hadPath) {
+                qputenv("PATH", savedPath);
+            } else {
+                qunsetenv("PATH");
+            }
+        });
+        qputenv("PATH", QFile::encodeName(pathDir.path()));
+
+        // A retired plasmazones-settings binary on PATH must not be launched.
+        QVERIFY(!createFakeExecutable(pathDir, QStringLiteral("plasmazones-settings")).isEmpty());
+
+        QString launchedProgram;
+        QStringList launchedArgs;
+        int launchCount = 0;
+        int failureCount = 0;
+        PlasmaZonesApps apps(
+            [&](const QString& program, const QStringList& args, const QProcessEnvironment&) {
+                ++launchCount;
+                launchedProgram = program;
+                launchedArgs = args;
+                return true;
+            },
+            {},
+            [&appDir](const QString& name) {
+                return PlasmaZonesApps::findExecutable(name, appDir.path());
+            },
+            [&]() {
+                ++failureCount;
+            });
+
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("Install the facet package")));
+        QVERIFY(!apps.openSettings());
+        QCOMPARE(launchCount, 0);
+        QCOMPARE(failureCount, 1);
+
+        // Installing facet beside the daemon or on PATH must work on the next
+        // call without restarting plasmazonesd.
+        const QString installed = createFakeExecutable(appDir, QStringLiteral("facet"));
+        QVERIFY(!installed.isEmpty());
+
+        QVERIFY(apps.openSettings());
+        QCOMPARE(launchCount, 1);
+        QCOMPARE(failureCount, 1);
+        QCOMPARE(QFileInfo(launchedProgram).canonicalFilePath(), QFileInfo(installed).canonicalFilePath());
+        QCOMPARE(launchedArgs, (QStringList{QStringLiteral("--module"), QStringLiteral("placement")}));
+    }
+
+    void openSettingsReturnsFalseAndNotifiesWhenLauncherFails()
+    {
+        QStringList attemptedPrograms;
+        int failureCount = 0;
+        PlasmaZonesApps apps(
+            [&](const QString& program, const QStringList&, const QProcessEnvironment&) {
+                attemptedPrograms << program;
+                return false;
+            },
+            {},
+            [](const QString& name) {
+                return name == QLatin1String("facet") ? QStringLiteral("/usr/bin/facet") : QString();
+            },
+            [&]() {
+                ++failureCount;
+            });
+
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("Cannot start settings application")));
+        QVERIFY(!apps.openSettings());
+        QCOMPARE(attemptedPrograms, (QStringList{QStringLiteral("/usr/bin/facet")}));
+        QCOMPARE(failureCount, 1);
+    }
+
+    void openSettingsPreservesXdgActivationTokenInChildEnvironment()
+    {
+        QTemporaryDir bin;
+        QTemporaryDir runtimeDir;
+        QVERIFY(bin.isValid());
+        QVERIFY(runtimeDir.isValid());
+
+        const QString outputFile = bin.filePath(QStringLiteral("facet-env"));
+        QFile fakeFacet(bin.filePath(QStringLiteral("facet")));
+        QVERIFY(fakeFacet.open(QIODevice::WriteOnly));
+        fakeFacet.write("#!/bin/sh\nprintf '%s|%s\\n' \"$*\" \"$XDG_ACTIVATION_TOKEN\" > '"
+                        + QFile::encodeName(outputFile) + "'\n");
+        fakeFacet.close();
+        QVERIFY(fakeFacet.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+
+        const bool hadPath = qEnvironmentVariableIsSet("PATH");
+        const QByteArray savedPath = qgetenv("PATH");
+        const bool hadRuntimeDir = qEnvironmentVariableIsSet("XDG_RUNTIME_DIR");
+        const QByteArray savedRuntimeDir = qgetenv("XDG_RUNTIME_DIR");
+        const bool hadToken = qEnvironmentVariableIsSet("XDG_ACTIVATION_TOKEN");
+        const QByteArray savedToken = qgetenv("XDG_ACTIVATION_TOKEN");
+        const auto restoreEnv =
+            qScopeGuard([hadPath, &savedPath, hadRuntimeDir, &savedRuntimeDir, hadToken, &savedToken] {
+                if (hadPath) {
+                    qputenv("PATH", savedPath);
+                } else {
+                    qunsetenv("PATH");
+                }
+                if (hadRuntimeDir) {
+                    qputenv("XDG_RUNTIME_DIR", savedRuntimeDir);
+                } else {
+                    qunsetenv("XDG_RUNTIME_DIR");
+                }
+                if (hadToken) {
+                    qputenv("XDG_ACTIVATION_TOKEN", savedToken);
+                } else {
+                    qunsetenv("XDG_ACTIVATION_TOKEN");
+                }
+            });
+        qputenv("PATH", QFile::encodeName(bin.path()));
+        qputenv("XDG_RUNTIME_DIR", QFile::encodeName(runtimeDir.path()));
+        qputenv("XDG_ACTIVATION_TOKEN", QByteArrayLiteral("kwin-activation-token-123"));
+
+        PlasmaZonesApps apps;
+        QVERIFY(apps.openSettings());
+
+        const auto readOutput = [&outputFile] {
+            QFile file(outputFile);
+            return file.open(QIODevice::ReadOnly) ? file.readAll().trimmed() : QByteArray();
+        };
+        QTRY_COMPARE(readOutput(), QByteArray("--module placement|kwin-activation-token-123"));
+    }
 };
 
 QTEST_GUILESS_MAIN(TestPlasmaZonesApps)

@@ -24,6 +24,7 @@
 #include <vulkan/vulkan.h>
 
 #include <algorithm>
+#include <atomic>
 #include <functional>
 #include <unistd.h>
 
@@ -116,26 +117,40 @@ QList<QByteArray> deviceExtensionNames(QVulkanInstance* inst, VkPhysicalDevice p
     return names;
 }
 
-/// Whether @p physDev can run the import, asked once per physical device.
-/// The GUI thread asks it for the device of the overlay windows before the
-/// D-Bus reply admits a buffer (DmabufTextureProvider::updateImportDevice).
-/// The render thread asks it again before each import, the last guard before
-/// a vkCreateImage that would be invalid without the modifier extension. Both
-/// read the one cached answer. The cache key is the device only, because the
-/// process has one Vulkan instance (the one that main() makes).
+struct DeviceCanImportCache
+{
+    QMutex mutex;
+    QHash<VkPhysicalDevice, bool> entries;
+};
+
+DeviceCanImportCache& deviceCanImportCache()
+{
+    static DeviceCanImportCache cache;
+    return cache;
+}
+
+struct MemoryFdPropertiesCache
+{
+    QMutex mutex;
+    QHash<VkDevice, PFN_vkGetMemoryFdPropertiesKHR> entries;
+};
+
+MemoryFdPropertiesCache& memoryFdPropertiesCache()
+{
+    static MemoryFdPropertiesCache cache;
+    return cache;
+}
+
+/// Whether @p physDev can run the import, asked once per physical device until
+/// @ref DmabufTextureProvider::clearVulkanCaches clears it on device reset.
 bool cachedDeviceCanImport(QVulkanInstance* inst, VkPhysicalDevice physDev)
 {
     if (!inst || physDev == VK_NULL_HANDLE) {
         return false;
     }
-    static QMutex mutex;
-    static QHash<VkPhysicalDevice, bool> cache;
-    QMutexLocker lock(&mutex);
-    auto it = cache.constFind(physDev);
-    if (it == cache.constEnd()) {
-        it = cache.insert(physDev, DmabufTextureProvider::deviceCanImport(deviceExtensionNames(inst, physDev)));
-    }
-    return it.value();
+    return DmabufTextureProvider::cachedDeviceCanImportFor(physDev, [inst](VkPhysicalDevice device) {
+        return DmabufTextureProvider::deviceCanImport(deviceExtensionNames(inst, device));
+    });
 }
 
 /// The physical device that @p window renders on, or VK_NULL_HANDLE. Render
@@ -151,31 +166,29 @@ VkPhysicalDevice renderThreadPhysicalDevice(QQuickWindow* window)
     return physDevPtr ? *physDevPtr : VK_NULL_HANDLE;
 }
 
-/// Resolve vkGetMemoryFdPropertiesKHR once per VkDevice. requestTexture can
-/// run on a different render thread per QQuickWindow, so the tiny cache is
-/// mutex-guarded; the device outlives every import made against it.
+/// Resolve vkGetMemoryFdPropertiesKHR once per VkDevice until
+/// @ref DmabufTextureProvider::clearVulkanCaches clears it on device reset.
 PFN_vkGetMemoryFdPropertiesKHR memoryFdPropertiesFn(VkDevice device, QVulkanInstance* inst)
 {
-    static QMutex mutex;
-    static QHash<VkDevice, PFN_vkGetMemoryFdPropertiesKHR> cache;
-    QMutexLocker lock(&mutex);
-    auto it = cache.constFind(device);
-    if (it != cache.constEnd()) {
-        return it.value();
-    }
-    auto getDeviceProcAddr =
-        reinterpret_cast<PFN_vkGetDeviceProcAddr>(inst->getInstanceProcAddr("vkGetDeviceProcAddr"));
-    if (!getDeviceProcAddr) {
-        qCWarning(lcOverlay) << "dmabuf import: vkGetDeviceProcAddr unavailable from the Vulkan instance";
+    if (device == VK_NULL_HANDLE || !inst) {
         return nullptr;
     }
-    auto fn = reinterpret_cast<PFN_vkGetMemoryFdPropertiesKHR>(getDeviceProcAddr(device, "vkGetMemoryFdPropertiesKHR"));
-    if (!fn) {
-        qCWarning(lcOverlay) << "dmabuf import: vkGetMemoryFdPropertiesKHR unavailable (no VK_KHR_external_memory_fd)";
-        return nullptr;
-    }
-    cache.insert(device, fn);
-    return fn;
+    return DmabufTextureProvider::cachedMemoryFdPropertiesFn(device, [inst](VkDevice dev) {
+        auto getDeviceProcAddr =
+            reinterpret_cast<PFN_vkGetDeviceProcAddr>(inst->getInstanceProcAddr("vkGetDeviceProcAddr"));
+        if (!getDeviceProcAddr) {
+            qCWarning(lcOverlay) << "dmabuf import: vkGetDeviceProcAddr unavailable from the Vulkan instance";
+            return static_cast<PFN_vkGetMemoryFdPropertiesKHR>(nullptr);
+        }
+        auto fn =
+            reinterpret_cast<PFN_vkGetMemoryFdPropertiesKHR>(getDeviceProcAddr(dev, "vkGetMemoryFdPropertiesKHR"));
+        if (!fn) {
+            qCWarning(lcOverlay)
+                << "dmabuf import: vkGetMemoryFdPropertiesKHR unavailable (no VK_KHR_external_memory_fd)";
+            return static_cast<PFN_vkGetMemoryFdPropertiesKHR>(nullptr);
+        }
+        return fn;
+    });
 }
 
 /// Import a single-plane dma-buf into a VkImage + bound (imported) device
@@ -183,8 +196,9 @@ PFN_vkGetMemoryFdPropertiesKHR memoryFdPropertiesFn(VkDevice device, QVulkanInst
 /// @c dup is made under the hood — vkAllocateMemory consumes the dup on
 /// success, the failure paths close (or vkFreeMemory-release) it — and
 /// @c desc.fd itself is never taken, so the caller retains ownership and
-/// must close its own fd regardless of the outcome (DmabufTextureFactory's
-/// destructor does exactly that). The returned ImportedImage is owned by the
+/// must close its own fd regardless of the outcome
+/// (DmabufTextureProvider::TextureFactory's destructor does exactly that). The
+/// returned ImportedImage is owned by the
 /// caller (destroy via destroyImported).
 ImportedImage importDmabuf(VkDevice device, VkPhysicalDevice physDev, QVulkanInstance* inst,
                            const DmabufThumbnailDesc& desc, VkFormat format)
@@ -388,12 +402,15 @@ public:
 
     ~DmabufQsgTexture() override
     {
+        const bool rhiAlive = m_texture && m_texture->rhi() != nullptr;
         delete m_texture; // wrapper over the imported native texture (does not own it)
-        if (m_releaseImport) {
+        if (rhiAlive && m_releaseImport) {
             // Frees the import resources on the render thread: the Vulkan
             // VkImage/VkDeviceMemory.
             // With the producer's handle already gone this is what frees the
-            // buffer itself.
+            // buffer itself. When the owning QRhi has already been destroyed
+            // (~QRhiImplementation nulls QRhiResource::m_rhi), the VkDevice is
+            // gone and touching it would be use-after-free.
             m_releaseImport();
         }
     }
@@ -426,8 +443,16 @@ private:
     bool m_hasAlpha = true;
 };
 
+} // namespace
+
+struct DmabufTextureProvider::DeviceState
+{
+    std::atomic<GraphicsDeviceState> state{GraphicsDeviceState::Ready};
+    std::atomic<quint64> epoch{0};
+};
+
 // ── Texture factory: owns the dup'd fd; imports on the render thread ─────────
-class DmabufTextureFactory : public QQuickTextureFactory
+class DmabufTextureProvider::TextureFactory final : public QQuickTextureFactory
 {
 public:
     // Takes OWNERSHIP of desc.fd (already an independent dup made by the
@@ -439,13 +464,15 @@ public:
     // immediately and accept the theoretical mid-render sample rather than
     // dropping the thumbnail. By the time QML loads a gated URL and this
     // import runs, the buffer is finished.
-    explicit DmabufTextureFactory(const DmabufThumbnailDesc& desc)
+    TextureFactory(const DmabufThumbnailDesc& desc, std::shared_ptr<DeviceState> deviceState, quint64 deviceEpoch)
         : m_desc(desc)
+        , m_deviceState(std::move(deviceState))
+        , m_deviceEpoch(deviceEpoch)
     {
         m_desc.fenceFd = -1;
     }
 
-    ~DmabufTextureFactory() override
+    ~TextureFactory() override
     {
         if (m_desc.fd >= 0) {
             ::close(m_desc.fd);
@@ -473,6 +500,10 @@ public:
 
     QSGTexture* createTexture(QQuickWindow* window) const override
     {
+        if (!isDeviceEpochCurrent()) {
+            qCDebug(lcOverlay) << "dmabuf import: skipping import on resetting, failed, or superseded graphics device";
+            return nullptr;
+        }
         if (!window || m_desc.fd < 0) {
             qCWarning(lcOverlay) << "dmabuf import: createTexture with no window or invalid fd";
             return nullptr;
@@ -481,6 +512,10 @@ public:
         QRhi* rhi = window->rhi();
         if (!rif || !rhi) {
             qCWarning(lcOverlay) << "dmabuf import: window has no renderer interface / RHI yet";
+            return nullptr;
+        }
+        if (rhi->isDeviceLost()) {
+            qCDebug(lcOverlay) << "dmabuf import: skipping import on lost RHI device";
             return nullptr;
         }
         static const bool traceEnabled = PhosphorProtocol::Service::snapAssistThumbnailTraceEnabled();
@@ -516,8 +551,16 @@ public:
         auto* physDevPtr =
             static_cast<VkPhysicalDevice*>(rif->getResource(window, QSGRendererInterface::PhysicalDeviceResource));
         const VkPhysicalDevice physDev = physDevPtr ? *physDevPtr : VK_NULL_HANDLE;
+        if (!isDeviceEpochCurrent()) {
+            qCDebug(lcOverlay) << "dmabuf import: graphics device state changed before capability check";
+            return nullptr;
+        }
         if (!cachedDeviceCanImport(inst, physDev)) {
             qCWarning(lcOverlay) << "dmabuf import: the Vulkan device cannot import with a DRM format modifier";
+            return nullptr;
+        }
+        if (!isDeviceEpochCurrent()) {
+            qCDebug(lcOverlay) << "dmabuf import: graphics device state changed before Vulkan import";
             return nullptr;
         }
         const ImportedImage imported = importDmabuf(*devicePtr, physDev, inst, m_desc, fmt.vkFormat);
@@ -526,8 +569,12 @@ public:
         }
         const auto nativeObject = reinterpret_cast<quint64>(imported.image);
         const int nativeLayout = static_cast<int>(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        const std::function<void()> release = [imported]() {
-            destroyImported(imported);
+        const VkImage image = imported.image;
+        const VkDeviceMemory memory = imported.memory;
+        const VkDevice device = imported.device;
+        QVulkanDeviceFunctions* const df = imported.df;
+        const std::function<void()> release = [image, memory, device, df]() {
+            destroyImported(ImportedImage{image, memory, device, df});
         };
 
         const QSize size(m_desc.width, m_desc.height);
@@ -564,6 +611,12 @@ public:
     }
 
 private:
+    bool isDeviceEpochCurrent() const
+    {
+        return m_deviceState && m_deviceState->state.load(std::memory_order_acquire) == GraphicsDeviceState::Ready
+            && m_deviceState->epoch.load(std::memory_order_acquire) == m_deviceEpoch;
+    }
+
     static void destroyImported(const ImportedImage& imported)
     {
         if (!imported.df || imported.device == VK_NULL_HANDLE) {
@@ -590,9 +643,9 @@ private:
     }
 
     DmabufThumbnailDesc m_desc;
+    std::shared_ptr<DeviceState> m_deviceState;
+    quint64 m_deviceEpoch = 0;
 };
-
-} // namespace
 
 DmabufTextureProvider::PendingEntry::~PendingEntry()
 {
@@ -618,6 +671,12 @@ struct DmabufTextureProvider::WindowDevices
         }
     }
 
+    void clear()
+    {
+        QMutexLocker lock(&mutex);
+        devices.clear();
+    }
+
     QList<VkPhysicalDevice> distinct()
     {
         QMutexLocker lock(&mutex);
@@ -633,6 +692,7 @@ struct DmabufTextureProvider::WindowDevices
 
 DmabufTextureProvider::DmabufTextureProvider()
     : QQuickImageProvider(QQuickImageProvider::Texture)
+    , m_deviceState(std::make_shared<DeviceState>())
     , m_windowDevices(std::make_shared<WindowDevices>())
 {
     // The filter sees the creation of each window that comes after the
@@ -682,9 +742,13 @@ void DmabufTextureProvider::watchWindow(QQuickWindow* window)
     // lambdas hold the records, not the provider, which the QML engine can
     // destroy first.
     const std::shared_ptr<WindowDevices> records = m_windowDevices;
+    const std::shared_ptr<DeviceState> deviceState = m_deviceState;
     connect(
         window, &QQuickWindow::sceneGraphInitialized, this,
-        [records, window]() {
+        [records, deviceState, window]() {
+            if (deviceState->state.load(std::memory_order_acquire) == GraphicsDeviceState::Failed) {
+                return;
+            }
             records->set(window, renderThreadPhysicalDevice(window));
         },
         Qt::DirectConnection);
@@ -703,6 +767,116 @@ void DmabufTextureProvider::watchWindow(QQuickWindow* window)
 DmabufTextureProvider::~DmabufTextureProvider()
 {
     clear();
+}
+
+void DmabufTextureProvider::onGraphicsDeviceAboutToReset()
+{
+    {
+        QMutexLocker lock(&m_mutex);
+        if (m_deviceState->state.load(std::memory_order_acquire) != GraphicsDeviceState::Failed) {
+            m_deviceState->state.store(GraphicsDeviceState::Recovering, std::memory_order_release);
+        }
+        m_deviceState->epoch.fetch_add(1, std::memory_order_acq_rel);
+        m_pending.clear();
+        m_revealed.clear();
+    }
+    clearVulkanCaches();
+    m_decidedDevices.clear();
+    m_modifierImportAvailable = false;
+    m_windowDevices->clear();
+}
+
+void DmabufTextureProvider::onGraphicsDeviceRecreated()
+{
+    if (m_deviceState->state.load(std::memory_order_acquire) == GraphicsDeviceState::Failed) {
+        return;
+    }
+    clearVulkanCaches();
+    m_decidedDevices.clear();
+    m_modifierImportAvailable = false;
+    {
+        QMutexLocker lock(&m_mutex);
+        if (m_deviceState->state.load(std::memory_order_acquire) == GraphicsDeviceState::Failed) {
+            return;
+        }
+        m_deviceState->epoch.fetch_add(1, std::memory_order_acq_rel);
+        m_pending.clear();
+        m_revealed.clear();
+        m_deviceState->state.store(GraphicsDeviceState::Ready, std::memory_order_release);
+    }
+}
+
+void DmabufTextureProvider::onGraphicsDeviceRecoveryFailed()
+{
+    {
+        QMutexLocker lock(&m_mutex);
+        m_deviceState->state.store(GraphicsDeviceState::Failed, std::memory_order_release);
+        m_deviceState->epoch.fetch_add(1, std::memory_order_acq_rel);
+        m_pending.clear();
+        m_revealed.clear();
+    }
+    clearVulkanCaches();
+    m_decidedDevices.clear();
+    m_modifierImportAvailable = false;
+    m_windowDevices->clear();
+}
+
+DmabufTextureProvider::GraphicsDeviceState DmabufTextureProvider::graphicsDeviceState() const
+{
+    return m_deviceState->state.load(std::memory_order_acquire);
+}
+
+quint64 DmabufTextureProvider::graphicsDeviceEpoch() const
+{
+    return m_deviceState->epoch.load(std::memory_order_acquire);
+}
+
+bool DmabufTextureProvider::cachedDeviceCanImportFor(VkPhysicalDevice physDev, const DeviceCheck& check)
+{
+    if (physDev == VK_NULL_HANDLE || !check) {
+        return false;
+    }
+    auto& cache = deviceCanImportCache();
+    QMutexLocker lock(&cache.mutex);
+    auto it = cache.entries.constFind(physDev);
+    if (it == cache.entries.constEnd()) {
+        it = cache.entries.insert(physDev, check(physDev));
+    }
+    return it.value();
+}
+
+PFN_vkGetMemoryFdPropertiesKHR
+DmabufTextureProvider::cachedMemoryFdPropertiesFn(VkDevice device, const MemoryFdPropertiesResolver& resolve)
+{
+    if (device == VK_NULL_HANDLE || !resolve) {
+        return nullptr;
+    }
+    auto& cache = memoryFdPropertiesCache();
+    QMutexLocker lock(&cache.mutex);
+    auto it = cache.entries.constFind(device);
+    if (it != cache.entries.constEnd()) {
+        return it.value();
+    }
+    PFN_vkGetMemoryFdPropertiesKHR fn = resolve(device);
+    if (!fn) {
+        return nullptr;
+    }
+    cache.entries.insert(device, fn);
+    return fn;
+}
+
+void DmabufTextureProvider::clearVulkanCaches()
+{
+    {
+        auto& cache = deviceCanImportCache();
+        QMutexLocker lock(&cache.mutex);
+        cache.entries.clear();
+    }
+    {
+        auto& cache = memoryFdPropertiesCache();
+        QMutexLocker lock(&cache.mutex);
+        cache.entries.clear();
+    }
 }
 
 bool DmabufTextureProvider::canImport(const DmabufThumbnailDesc& desc)
@@ -728,7 +902,7 @@ std::optional<bool> DmabufTextureProvider::renderDevicesCanImport(const QList<Vk
 
 void DmabufTextureProvider::updateImportDevice(QVulkanInstance* instance)
 {
-    if (!instance) {
+    if (!instance || graphicsDeviceState() != GraphicsDeviceState::Ready) {
         return;
     }
     updateImportDevice(m_windowDevices->distinct(), [instance](VkPhysicalDevice device) {
@@ -739,6 +913,9 @@ void DmabufTextureProvider::updateImportDevice(QVulkanInstance* instance)
 void DmabufTextureProvider::updateImportDevice(const QList<VkPhysicalDevice>& renderDevices,
                                                const DeviceCheck& canImport)
 {
+    if (graphicsDeviceState() != GraphicsDeviceState::Ready) {
+        return;
+    }
     QList<VkPhysicalDevice> devices = renderDevices;
     std::sort(devices.begin(), devices.end(), std::less<VkPhysicalDevice>());
     devices.erase(std::unique(devices.begin(), devices.end()), devices.end());
@@ -756,16 +933,23 @@ void DmabufTextureProvider::updateImportDevice(const QList<VkPhysicalDevice>& re
 
 bool DmabufTextureProvider::importDeviceKnown() const
 {
-    return !m_decidedDevices.isEmpty();
+    return graphicsDeviceState() == GraphicsDeviceState::Ready && !m_decidedDevices.isEmpty();
 }
 
 void DmabufTextureProvider::setModifierImportAvailable(bool available)
 {
+    if (available && graphicsDeviceState() != GraphicsDeviceState::Ready) {
+        m_modifierImportAvailable = false;
+        return;
+    }
     m_modifierImportAvailable = available;
 }
 
 QString DmabufTextureProvider::insert(const QString& compositorHandle, const DmabufThumbnailDesc& desc)
 {
+    if (graphicsDeviceState() != GraphicsDeviceState::Ready) {
+        return QString();
+    }
     if (compositorHandle.isEmpty() || desc.fd < 0) {
         return QString();
     }
@@ -820,6 +1004,9 @@ void DmabufTextureProvider::markRevealed(const QString& compositorHandle, const 
 {
     const QString key = ThumbnailUrl::normaliseHandle(compositorHandle);
     QMutexLocker lock(&m_mutex);
+    if (m_deviceState->state.load(std::memory_order_acquire) != GraphicsDeviceState::Ready) {
+        return;
+    }
     // Generation match: only reveal when the stored entry still IS the
     // generation whose fence signaled. The store is latest-wins per handle,
     // so an OLDER generation's late fence firing after a re-post must not
@@ -841,6 +1028,9 @@ QString DmabufTextureProvider::urlFor(const QString& compositorHandle) const
     }
     const QString key = ThumbnailUrl::normaliseHandle(compositorHandle);
     QMutexLocker lock(&m_mutex);
+    if (m_deviceState->state.load(std::memory_order_acquire) != GraphicsDeviceState::Ready) {
+        return QString();
+    }
     // Withhold un-revealed entries: their render fence may not have signaled
     // yet (the reveal gate marks them via markRevealed), or timed out and
     // never will. Test the side set FIRST — QCache::object() promotes to
@@ -862,8 +1052,16 @@ QQuickTextureFactory* DmabufTextureProvider::requestTexture(const QString& id, Q
     Q_UNUSED(requestedSize)
     const QString key = ThumbnailUrl::normaliseHandle(id.section(QLatin1Char('/'), 0, 0));
     DmabufThumbnailDesc desc;
+    quint64 deviceEpoch = 0;
     {
         QMutexLocker lock(&m_mutex);
+        if (m_deviceState->state.load(std::memory_order_acquire) != GraphicsDeviceState::Ready) {
+            if (size) {
+                *size = QSize(0, 0);
+            }
+            return nullptr;
+        }
+        deviceEpoch = m_deviceState->epoch.load(std::memory_order_acquire);
         // The reveal gate applies here too, not only in urlFor: the store is
         // latest-wins per handle, so QML re-loading a PREVIOUS generation's
         // URL while a fresh un-revealed buffer is stored would otherwise be
@@ -899,7 +1097,7 @@ QQuickTextureFactory* DmabufTextureProvider::requestTexture(const QString& id, Q
     if (size) {
         *size = QSize(desc.width, desc.height);
     }
-    return new DmabufTextureFactory(desc); // takes ownership of the dup'd fd
+    return new TextureFactory(desc, m_deviceState, deviceEpoch); // takes ownership of the dup'd fd
 }
 
 void DmabufTextureProvider::clear()

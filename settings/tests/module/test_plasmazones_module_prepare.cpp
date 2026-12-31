@@ -17,19 +17,22 @@
  *   4. Let `placement` discover PlasmaZones via HostDirectory and read the
  *      migrated 3.x settings.
  *   5. Resolve all legacy 3.x page and extension-anchor aliases through
- *      ModuleHost::resolvePageAlias() and SettingsHost::navigateTo().
+ *      ModuleHost::resolvePageAlias().
  *   6. Provide live keyboard shortcut references and embedded release notes
  *      through ModuleHost and ModuleReleaseNotes.
  *   7. Load DaemonHeaderControl.qml cleanly with zero QML warnings.
+ *   8. Leave a pre-installed foreign PlacementSettingsHost untouched when
+ *      HostDirectory("placement") resolves a foreign host (via desktop match
+ *      or SO_PEERCRED running-host probe).
  */
 
-#include "appstate/whatsnewhistory.h"
 #include "common/engineruntimenamespace.h"
 #include "common/hostsettings.h"
 #include "config/configmigration.h"
 #include "helpers/IsolatedConfigGuard.h"
 #include "version.h"
 
+#include <PhosphorConfig/HostDirectory.h>
 #include <PhosphorConfig/IBackend.h>
 #include <PhosphorConfig/JsonBackend.h>
 #include <PhosphorControl/ApplicationController.h>
@@ -41,11 +44,14 @@
 #include <PhosphorEngineRuntime/ConfigKeys.h>
 #include <PhosphorEngineRuntime/ConfigMigrationHost.h>
 #include <PhosphorEngineRuntime/PlacementSettingsHost.h>
+#include <PhosphorIpc/IpcRouter.h>
 #include <PhosphorPaths/QmlRuntime.h>
 #include <PhosphorPaths/SuiteDirectories.h>
+#include <PhosphorPlacementControlCore/PlacementControlSession.h>
+#include <PhosphorPlacementControlCore/PlacementHostResolver.h>
 #include <PhosphorRegistry/PluginCatalog.h>
-#include <settingshost.h>
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -54,6 +60,8 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
+#include <QProcess>
+#include <QProcessEnvironment>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQmlError>
@@ -69,6 +77,7 @@
 #include <QTest>
 #include <QUrl>
 
+#include <cstdio>
 #include <memory>
 
 #include <sys/stat.h>
@@ -80,6 +89,7 @@ using PlasmaZones::TestHelpers::IsolatedConfigGuard;
 namespace {
 
 constexpr QLatin1StringView kNeutralAppDir("neutral-facet-test");
+constexpr const char* kForeignHostChildCaseEnv = "PLASMAZONES_PREPARE_FOREIGN_CHILD_CASE";
 
 QString readSource(const char* relativePath)
 {
@@ -231,20 +241,19 @@ private Q_SLOTS:
         QVERIFY(QFile::exists(iniPath));
 
         PhosphorControl::ApplicationController app;
-        Facet::SettingsHost host(&app);
-        PhosphorControl::ModuleHost* modules = host.modules();
-        modules->setSearchPaths({{pluginDir, PhosphorRegistry::PluginOrigin::Development}});
-        modules->setSentinelPath(xdgData.filePath(QStringLiteral("control-loading")));
-        modules->setLiveReload(false);
-        modules->setLocale(QLocale::c());
-        modules->setPrimaryModule(QStringLiteral("placement"));
-        modules->start();
+        PhosphorControl::ModuleHost modules(&app);
+        modules.setSearchPaths({{pluginDir, PhosphorRegistry::PluginOrigin::Development}});
+        modules.setSentinelPath(xdgData.filePath(QStringLiteral("control-loading")));
+        modules.setLiveReload(false);
+        modules.setLocale(QLocale::c());
+        modules.setPrimaryModule(QStringLiteral("placement"));
+        modules.start();
 
         // 1. Neutral process identity MUST remain intact, and prepare() must
         //    have registered PlasmaZones' engine schema version.
         QCOMPARE(PhosphorPaths::appDirectoryName(), QString(kNeutralAppDir));
         QCOMPARE(PhosphorEngineRuntime::configSchemaVersion(), ConfigSchemaVersion);
-        QVERIFY(modules->isPrepared(QStringLiteral("plasmazones")));
+        QVERIFY(modules.isPrepared(QStringLiteral("plasmazones")));
 
         // 2. 3.x INI migrated into PlasmaZones' own config directory (NOT neutral-facet-test/).
         const QString migratedConfigPath = configRoot + QStringLiteral("/phosphor-works/plasmazones/config.json");
@@ -280,19 +289,33 @@ private Q_SLOTS:
 
         // 4. Header control, stopped-daemon notice, aliases, shortcuts and release notes
         //    are all active immediately after start() without loading placement or plasmazones pages.
-        QCOMPARE(modules->headerControls(QStringLiteral("plasmazones")).size(), 1);
-        QVERIFY(!modules->notices(QStringLiteral("plasmazones")).isEmpty());
-        QCOMPARE(modules->resolvePageAlias(QStringLiteral("general")), QStringLiteral("placement:general"));
-        const auto shortcuts = modules->shortcutReferences();
+        QCOMPARE(modules.headerControls(QStringLiteral("plasmazones")).size(), 1);
+        QVERIFY(!modules.notices(QStringLiteral("plasmazones")).isEmpty());
+        QCOMPARE(modules.resolvePageAlias(QStringLiteral("general")), QStringLiteral("placement:general"));
+        const auto shortcuts = modules.shortcutReferences();
         QCOMPARE(shortcuts.size(), 3);
         QCOMPARE(shortcuts.at(1).key, QStringLiteral("Meta+Shift+E"));
-        QVERIFY(modules->releaseNotes(QStringLiteral("plasmazones")).has_value());
+        QVERIFY(modules.releaseNotes(QStringLiteral("plasmazones")).has_value());
 
         // 5. Navigate via legacy 3.x alias "general" -> loads `placement` via HostDirectory
         //    and reads the migrated non-default 3.x values from plasmazones/config.json!
-        host.navigateTo(QStringLiteral("general"));
+        app.setCurrentPageId(modules.resolvePageAlias(QStringLiteral("general")));
         QCOMPARE(app.currentPageId(), QStringLiteral("placement:general"));
-        QCOMPARE(modules->state(QStringLiteral("placement")), PhosphorControl::ModuleHost::ModuleState::Loaded);
+        QCOMPARE(modules.state(QStringLiteral("placement")), PhosphorControl::ModuleHost::ModuleState::Loaded);
+
+        namespace HC = PhosphorPlacementControlCore::HostCapability;
+        const auto* controlSession = PhosphorPlacementControlCore::PlacementControlSession::forApplication(&app);
+        QVERIFY(controlSession != nullptr);
+        QCOMPARE(controlSession->hostId(), QStringLiteral("plasmazones"));
+        QCOMPARE(controlSession->capabilities(),
+                 (QStringList{QString(HC::DynamicWorkspaces), QString(HC::KWinEffects), QString(HC::VirtualScreens)}));
+        QVERIFY(controlSession->hasCapability(HC::DynamicWorkspaces));
+        QVERIFY(controlSession->hasCapability(HC::KWinEffects));
+        QVERIFY(controlSession->hasCapability(HC::VirtualScreens));
+        QVERIFY(!controlSession->hasCapability(HC::ExternalWindowDecorations));
+        QVERIFY(!controlSession->hasCapability(HC::CompositorOutputs));
+        QVERIFY(controlSession->supportsDynamicWorkspaces());
+        QVERIFY(controlSession->appliesWindowAppearance());
 
         PhosphorControl::PageController* generalController =
             app.registry()->controller(QStringLiteral("placement:general"));
@@ -446,26 +469,25 @@ private Q_SLOTS:
         });
 
         PhosphorControl::ApplicationController app;
-        Facet::SettingsHost host(&app);
-        PhosphorControl::ModuleHost* modules = host.modules();
-        modules->setSearchPaths({{pluginDir, PhosphorRegistry::PluginOrigin::Development}});
-        modules->setSentinelPath(xdgData.filePath(QStringLiteral("control-loading")));
-        modules->setLiveReload(false);
-        modules->setLocale(QLocale::c());
-        modules->setPrimaryModule(QStringLiteral("placement"));
-        modules->start();
+        PhosphorControl::ModuleHost modules(&app);
+        modules.setSearchPaths({{pluginDir, PhosphorRegistry::PluginOrigin::Development}});
+        modules.setSentinelPath(xdgData.filePath(QStringLiteral("control-loading")));
+        modules.setLiveReload(false);
+        modules.setLocale(QLocale::c());
+        modules.setPrimaryModule(QStringLiteral("placement"));
+        modules.start();
 
         const QString pzConfigPath = plasmaZonesConfigFilePath();
         QCOMPARE(PhosphorPaths::appDirectoryName(), QString(kNeutralAppDir));
-        QVERIFY(modules->isPrepared(QStringLiteral("plasmazones")));
+        QVERIFY(modules.isPrepared(QStringLiteral("plasmazones")));
         QCOMPARE(PhosphorEngineRuntime::configMigrationHostConfigFilePath(), pzConfigPath);
         QVERIFY(PhosphorEngineRuntime::isMigrationHostConfigPath(pzConfigPath));
         QVERIFY(!QFile::exists(pzConfigPath));
 
         // Load placement via HostDirectory and stage a change on placement:general.
-        host.navigateTo(QStringLiteral("general"));
+        app.setCurrentPageId(modules.resolvePageAlias(QStringLiteral("general")));
         QCOMPARE(app.currentPageId(), QStringLiteral("placement:general"));
-        QCOMPARE(modules->state(QStringLiteral("placement")), PhosphorControl::ModuleHost::ModuleState::Loaded);
+        QCOMPARE(modules.state(QStringLiteral("placement")), PhosphorControl::ModuleHost::ModuleState::Loaded);
 
         // Placement must see conversionIsDue for PlasmaZones' config path and
         // refuse to save a fresh config.json over the unconverted 3.x INI.
@@ -703,28 +725,23 @@ private Q_SLOTS:
             PhosphorPaths::appStateDirFor(QString(AppDirectoryName)) + QStringLiteral("/whatsnew.json");
         QVERIFY2(QFile::exists(stateFile), qPrintable(stateFile));
 
-        WhatsNew whatsNew(&modules);
-        QVERIFY(!whatsNew.failed());
-        QVERIFY(whatsNew.hasUnseen());
-        QVERIFY(whatsNew.isModuleUnseen(QStringLiteral("plasmazones")));
+        PhosphorControl::ModuleReleaseNotes releaseNotes(&modules);
+        QVERIFY(!releaseNotes.failed());
+        QVERIFY(releaseNotes.hasUnseen());
+        QVERIFY(releaseNotes.isModuleUnseen(QStringLiteral("plasmazones")));
 
-        QSignalSpy unseenSpy(&whatsNew, &WhatsNew::hasUnseenChanged);
-        whatsNew.prepareForOpen();
+        QSignalSpy unseenSpy(&releaseNotes, &PhosphorControl::ModuleReleaseNotes::unseenChanged);
+        releaseNotes.prepareForOpen();
         QCOMPARE(unseenSpy.count(), 1);
-        QVERIFY(!whatsNew.hasUnseen());
-        QVERIFY(!whatsNew.isModuleUnseen(QStringLiteral("plasmazones")));
+        QVERIFY(!releaseNotes.hasUnseen());
+        QVERIFY(!releaseNotes.isModuleUnseen(QStringLiteral("plasmazones")));
         // Open snapshot preserves unseen markers for the dialog.
-        QVERIFY(!whatsNew.releases().isEmpty());
-        QVERIFY(whatsNew.releases().constFirst().toMap().value(QStringLiteral("unseen")).toBool());
+        QVERIFY(!releaseNotes.releases().isEmpty());
+        QVERIFY(releaseNotes.releases().constFirst().toMap().value(QStringLiteral("unseen")).toBool());
 
-        QList<QUrl> opened;
-        whatsNew.setUrlOpener([&opened](const QUrl& url) {
-            opened.append(url);
-            return true;
-        });
-        QVERIFY(whatsNew.openIssue(QStringLiteral("163"), QStringLiteral("PlasmaZones")));
-        QVERIFY(!whatsNew.openIssue(QStringLiteral("../163"), QStringLiteral("PlasmaZones")));
-        QCOMPARE(opened, QList<QUrl>{QUrl(QStringLiteral("https://github.com/phosphorworks/PlasmaZones/issues/163"))});
+        QCOMPARE(releaseNotes.issueUrl(QStringLiteral("163"), QStringLiteral("PlasmaZones")),
+                 QUrl(QStringLiteral("https://github.com/phosphorworks/PlasmaZones/issues/163")));
+        QVERIFY(!releaseNotes.issueUrl(QStringLiteral("../163"), QStringLiteral("PlasmaZones")).isValid());
         legacySettings.clear();
         legacySettings.sync();
     }
@@ -774,13 +791,294 @@ private Q_SLOTS:
         item.reset();
         QVERIFY2(warnings.isEmpty(), warnings.isEmpty() ? "" : qPrintable(warnings.constFirst().toString()));
     }
+
+    /// When HostDirectory("placement") resolves a foreign host ("phosphor") via
+    /// XDG_CURRENT_DESKTOP, PlasmaZonesModule::prepare() leaves a pre-installed
+    /// foreign PlacementSettingsHost untouched. Runs in a fresh child process
+    /// so the singleton plugin starts with m_placementHostInstalled == false.
+    void foreignHost_desktopMatch_leavesForeignPlacementSettingsHostUntouched()
+    {
+        runIsolatedChildCase(QStringLiteral("desktop"));
+    }
+
+    /// When a running foreign host ("phosphor") serves the placement socket and
+    /// its HostDirectory record matches via SO_PEERCRED, PlasmaZonesModule::prepare()
+    /// leaves the foreign PlacementSettingsHost untouched even on KDE desktop.
+    void foreignHost_runningSocket_leavesForeignPlacementSettingsHostUntouched()
+    {
+        runIsolatedChildCase(QStringLiteral("running"));
+    }
+
+    /// When plasmazones.json is present on an unmatched desktop (GNOME),
+    /// PlasmaZonesModule::prepare() fails closed (hasPlacementSettingsHost()
+    /// stays false) and placement omits all pages cleanly.
+    void unmatchedDesktop_skipsHostInstallAndOmitsPlacementPages()
+    {
+        // Loading `placement` when it omits all pages causes phosphor-control's
+        // ModuleHost to log expected `skipping extension plasmazones:...`
+        // warnings. Clear QT_FATAL_WARNINGS for the child and enforce strict
+        // warning filtering inside executeIsolatedChildCase() instead.
+        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        env.remove(QStringLiteral("QT_FATAL_WARNINGS"));
+        runIsolatedChildCase(QStringLiteral("unmatched"), env);
+    }
+
+    /// PlasmaZonesModule::prepare() loads the control-module-plasmazones
+    /// translation catalog from XDG_DATA_DIRS so runtime strings translate in
+    /// standalone Facet.
+    void prepare_loadsControlModuleTranslations()
+    {
+        if (!QFile::exists(QStringLiteral(P_QM_DIR "/control-module-plasmazones_de.qm"))) {
+            QSKIP("control-module-plasmazones_de.qm not built");
+        }
+        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        env.remove(QStringLiteral("LC_ALL"));
+        env.remove(QStringLiteral("LC_CTYPE"));
+        env.remove(QStringLiteral("LC_MESSAGES"));
+        env.insert(QStringLiteral("LANG"), QStringLiteral("C.UTF-8"));
+        env.insert(QStringLiteral("LANGUAGE"), QStringLiteral("de"));
+        runIsolatedChildCase(QStringLiteral("translations"), env);
+    }
+
+private:
+    static void runIsolatedChildCase(const QString& mode,
+                                     QProcessEnvironment env = QProcessEnvironment::systemEnvironment())
+    {
+        QProcess child;
+        env.insert(QString::fromLatin1(kForeignHostChildCaseEnv), mode);
+        env.insert(QStringLiteral("QT_FORCE_STDERR_LOGGING"), QStringLiteral("1"));
+        child.setProcessEnvironment(env);
+        child.setProcessChannelMode(QProcess::MergedChannels);
+        child.start(QCoreApplication::applicationFilePath(), {});
+        QVERIFY2(child.waitForStarted(10000), qPrintable(child.errorString()));
+        QVERIFY2(child.waitForFinished(30000), qPrintable(QString::fromUtf8(child.readAll())));
+        const QByteArray output = child.readAll();
+        QVERIFY2(child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0, output.constData());
+    }
 };
+
+namespace {
+
+int executeIsolatedChildCase(const QString& mode)
+{
+    PhosphorPaths::setAppDirectoryName(QString(kNeutralAppDir));
+    ConfigMigration::resetMigrationGuardForTesting();
+    const QString pluginDir = stagedPluginsDir();
+    if (pluginDir.isEmpty()) {
+        std::fprintf(stderr, "Failed to stage plugins.\n");
+        return 1;
+    }
+
+    QTemporaryDir xdgDir;
+    QTemporaryDir socketDir;
+    if (!xdgDir.isValid() || !socketDir.isValid()) {
+        std::fprintf(stderr, "Failed to create temporary directories.\n");
+        return 1;
+    }
+
+    const QString configDir = xdgDir.filePath(QStringLiteral("config"));
+    const QString dataDir = xdgDir.filePath(QStringLiteral("data"));
+    const QString stateDir = xdgDir.filePath(QStringLiteral("state"));
+    const QString hostsDir = dataDir + QStringLiteral("/phosphor-works/placement-hosts");
+    if (!QDir().mkpath(configDir) || !QDir().mkpath(hostsDir) || !QDir().mkpath(stateDir)) {
+        std::fprintf(stderr, "Failed to create isolated XDG directories.\n");
+        return 1;
+    }
+
+    const QString socketPath = mode == QLatin1String("running")
+        ? socketDir.filePath(QStringLiteral("p.sock"))
+        : QStringLiteral("/nonexistent/phosphor-placement-isolated-child-test.sock");
+
+    const ScopedEnvVar configHomeEnv("XDG_CONFIG_HOME", configDir.toLocal8Bit());
+    const ScopedEnvVar dataHomeEnv("XDG_DATA_HOME", dataDir.toLocal8Bit());
+    const ScopedEnvVar dataDirsEnv("XDG_DATA_DIRS", dataDir.toLocal8Bit());
+    const ScopedEnvVar stateEnv("XDG_STATE_HOME", stateDir.toLocal8Bit());
+    const ScopedEnvVar socketEnv("PHOSPHOR_PLACEMENT_SOCKET", socketPath.toLocal8Bit());
+
+    if (mode == QLatin1String("translations")) {
+        const QString translationsDir = dataDir + QStringLiteral("/phosphor-works/plasmazones/translations");
+        if (!QDir().mkpath(translationsDir)) {
+            std::fprintf(stderr, "Failed to create translations directory.\n");
+            return 1;
+        }
+        if (!QFile::copy(QStringLiteral(P_QM_DIR "/control-module-plasmazones_de.qm"),
+                         translationsDir + QStringLiteral("/control-module-plasmazones_de.qm"))) {
+            std::fprintf(stderr, "Failed to stage control-module-plasmazones_de.qm.\n");
+            return 1;
+        }
+        const ScopedEnvVar desktopEnv("XDG_CURRENT_DESKTOP", QByteArrayLiteral("KDE"));
+        PhosphorControl::ApplicationController app;
+        PhosphorControl::ModuleHost modules(&app);
+        modules.setSearchPaths({{pluginDir, PhosphorRegistry::PluginOrigin::Development}});
+        modules.setSentinelPath(xdgDir.filePath(QStringLiteral("control-loading")));
+        modules.setLiveReload(false);
+        modules.setLocale(QLocale(QStringLiteral("de")));
+        modules.start();
+
+        if (!modules.isPrepared(QStringLiteral("plasmazones"))) {
+            std::fprintf(stderr, "Expected plasmazones module to be prepared.\n");
+            return 1;
+        }
+        const QString translated =
+            QCoreApplication::translate("plasmazones", "Stop the daemon to change rendering settings.");
+        const QString expected = QStringLiteral("Halten Sie den Dienst an, um die Rendering-Einstellungen zu ändern.");
+        if (translated != expected) {
+            std::fprintf(stderr, "Expected translated string '%s', got '%s'.\n", qPrintable(expected),
+                         qPrintable(translated));
+            return 1;
+        }
+        return 0;
+    }
+
+    if (!QFile::copy(QStringLiteral(P_SOURCE_DIR "/plasmazones/data/placement-hosts/plasmazones.json"),
+                     hostsDir + QStringLiteral("/plasmazones.json"))) {
+        std::fprintf(stderr, "Failed to copy plasmazones.json descriptor.\n");
+        return 1;
+    }
+
+    if (mode == QLatin1String("unmatched")) {
+        const ScopedEnvVar desktopEnv("XDG_CURRENT_DESKTOP", QByteArrayLiteral("GNOME"));
+
+        static QtMessageHandler s_prevHandler = nullptr;
+        static bool s_allowSkippedExtensions = false;
+        static int s_unexpectedWarnings = 0;
+        s_allowSkippedExtensions = false;
+        s_unexpectedWarnings = 0;
+        s_prevHandler = qInstallMessageHandler([](QtMsgType type, const QMessageLogContext& ctx, const QString& msg) {
+            if (s_allowSkippedExtensions && type == QtWarningMsg
+                && msg.contains(QLatin1String("ModuleHost: skipping extension plasmazones:"))
+                && msg.contains(QLatin1String("since its module omits it"))) {
+                return;
+            }
+            if (type == QtWarningMsg || type == QtCriticalMsg || type == QtFatalMsg) {
+                ++s_unexpectedWarnings;
+                std::fprintf(stderr, "Unexpected Qt warning/error: %s\n", qPrintable(msg));
+            }
+            if (s_prevHandler) {
+                s_prevHandler(type, ctx, msg);
+            }
+        });
+        const auto restoreHandler = qScopeGuard([] {
+            qInstallMessageHandler(s_prevHandler);
+            s_prevHandler = nullptr;
+        });
+
+        PhosphorControl::ApplicationController app;
+        PhosphorControl::ModuleHost modules(&app);
+        modules.setSearchPaths({{pluginDir, PhosphorRegistry::PluginOrigin::Development}});
+        modules.setSentinelPath(xdgDir.filePath(QStringLiteral("control-loading")));
+        modules.setLiveReload(false);
+        modules.setLocale(QLocale::c());
+        modules.setPrimaryModule(QStringLiteral("placement"));
+        modules.start();
+
+        if (!modules.isPrepared(QStringLiteral("plasmazones"))) {
+            std::fprintf(stderr, "Expected plasmazones module to be prepared.\n");
+            return 1;
+        }
+        if (s_unexpectedWarnings != 0) {
+            std::fprintf(stderr, "Unexpected Qt warning(s) during prepare() on unmatched desktop.\n");
+            return 1;
+        }
+        if (PhosphorEngineRuntime::hasPlacementSettingsHost()) {
+            std::fprintf(stderr, "Expected hasPlacementSettingsHost() to remain false on unmatched desktop.\n");
+            return 1;
+        }
+
+        s_allowSkippedExtensions = true;
+        QString loadError;
+        if (!modules.loadModule(QStringLiteral("placement"), &loadError)) {
+            std::fprintf(stderr, "Expected placement module to load cleanly: %s.\n", qPrintable(loadError));
+            return 1;
+        }
+        if (s_unexpectedWarnings != 0) {
+            std::fprintf(stderr, "Unexpected Qt warning(s) while loading placement on unmatched desktop.\n");
+            return 1;
+        }
+        if (!modules.boundPages(QStringLiteral("placement")).isEmpty()) {
+            std::fprintf(stderr, "Expected placement module to omit all pages on unmatched desktop.\n");
+            return 1;
+        }
+        return 0;
+    }
+
+    {
+        QFile phosphorDesc(hostsDir + QStringLiteral("/phosphor.json"));
+        if (!phosphorDesc.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            std::fprintf(stderr, "Failed to write phosphor.json descriptor.\n");
+            return 1;
+        }
+        phosphorDesc.write(
+            R"({"Id":"phosphor","Name":"Phosphor","SocketRole":"phosphor-placement","Backend":"json","ConfigPath":"$XDG_CONFIG_HOME/phosphor-works/phosphor/config.json","ConfigVersion":1,"Desktops":["Phosphor"]})");
+    }
+
+    const ScopedEnvVar desktopEnv("XDG_CURRENT_DESKTOP",
+                                  mode == QLatin1String("running") ? QByteArrayLiteral("KDE")
+                                                                   : QByteArrayLiteral("Phosphor"));
+
+    PhosphorIpc::IpcRouter router;
+    if (mode == QLatin1String("running")) {
+        if (!router.start(socketPath)) {
+            std::fprintf(stderr, "Failed to start mock placement IPC socket at %s.\n", qPrintable(socketPath));
+            return 1;
+        }
+        PhosphorConfig::HostDirectory hosts(QStringLiteral("placement"));
+        const QString phosphorConfig = xdgDir.filePath(QStringLiteral("phosphor-config.json"));
+        if (!hosts.writeRecord(QStringLiteral("phosphor"), phosphorConfig, QCoreApplication::applicationPid())) {
+            std::fprintf(stderr, "Failed to write phosphor host record.\n");
+            return 1;
+        }
+    }
+    const auto stopRouter = qScopeGuard([&router] {
+        router.stop();
+    });
+
+    // Pre-install a foreign PlacementSettingsHost (matching Phosphor's settings
+    // host: no window appearance, no dynamic workspaces, no move lattice, no
+    // layout import sources).
+    PhosphorEngineRuntime::PlacementSettingsHost foreignHost;
+    foreignHost.appliesWindowAppearance = false;
+    foreignHost.supportsDynamicWorkspaces = false;
+    foreignHost.createMoveLattice = nullptr;
+    foreignHost.layoutImportSources = {};
+    PhosphorEngineRuntime::setPlacementSettingsHost(foreignHost);
+
+    PhosphorControl::ApplicationController app;
+    PhosphorControl::ModuleHost modules(&app);
+    modules.setSearchPaths({{pluginDir, PhosphorRegistry::PluginOrigin::Development}});
+    modules.setSentinelPath(xdgDir.filePath(QStringLiteral("control-loading")));
+    modules.setLiveReload(false);
+    modules.setLocale(QLocale::c());
+    modules.start();
+
+    if (!modules.isPrepared(QStringLiteral("plasmazones"))) {
+        std::fprintf(stderr, "Expected plasmazones module to be prepared.\n");
+        return 1;
+    }
+    if (!PhosphorEngineRuntime::hasPlacementSettingsHost()) {
+        std::fprintf(stderr, "Expected foreign PlacementSettingsHost to remain installed.\n");
+        return 1;
+    }
+    const PhosphorEngineRuntime::PlacementSettingsHost& current = PhosphorEngineRuntime::placementSettingsHost();
+    if (current.appliesWindowAppearance || current.supportsDynamicWorkspaces || current.createMoveLattice != nullptr
+        || !current.layoutImportSources.isEmpty() || current.settingsCreated) {
+        std::fprintf(stderr, "PlasmaZonesModule::prepare() overwrote the foreign PlacementSettingsHost.\n");
+        return 1;
+    }
+    return 0;
+}
+
+} // namespace
 
 int main(int argc, char* argv[])
 {
     PhosphorPaths::applyQmlRuntimeFixes();
     QQuickStyle::setStyle(QStringLiteral("Basic"));
     QGuiApplication app(argc, argv);
+    const QString isolatedCase = qEnvironmentVariable(kForeignHostChildCaseEnv);
+    if (!isolatedCase.isEmpty()) {
+        return executeIsolatedChildCase(isolatedCase);
+    }
     TestPlasmaZonesModulePrepare tc;
     return QTest::qExec(&tc, argc, argv);
 }

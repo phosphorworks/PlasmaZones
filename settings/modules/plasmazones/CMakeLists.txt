@@ -33,8 +33,10 @@ target_include_directories(plasmazones_placement_host PUBLIC ${CMAKE_CURRENT_SOU
 target_link_libraries(plasmazones_placement_host
     PUBLIC
         plasmazones_core
+        PhosphorConfig::PhosphorConfig
     PRIVATE
         plasmazones_mesh_sim
+        PhosphorIpc::PhosphorIpcCore
         PhosphorRules::PhosphorRules
         PhosphorZones::PhosphorZones
         Qt6::Core
@@ -61,10 +63,10 @@ qt_add_qml_module(plasmazones_control_module_qml
         qml/RenderingSection.qml
 )
 # The compiler of this QML reads the types of org.phosphor.control,
-# org.phosphor.animation and Phosphor.Design from qml_install/ (IMPORT_PATH
-# above), so those modules are built first.
-foreach(_pz_qml_shared IN ITEMS PhosphorControlQmlSharedplugin PhosphorAnimationQmlSharedplugin
-                                PhosphorDesignQmlSharedplugin)
+# Phosphor.Design, Phosphor.Settings and Phosphor.Style from qml_install/
+# (IMPORT_PATH above), so those modules are built first.
+foreach(_pz_qml_shared IN ITEMS PhosphorControlQmlSharedplugin PhosphorDesignQmlSharedplugin
+                                PhosphorSettingsQmlSharedplugin PhosphorStyleQmlSharedplugin)
     if(TARGET ${_pz_qml_shared})
         add_dependencies(plasmazones_control_module_qml ${_pz_qml_shared})
     endif()

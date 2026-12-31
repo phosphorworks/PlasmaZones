@@ -27,10 +27,14 @@
 #include <PhosphorFsLoader/ReleaseNotes.h>
 #include <PhosphorPaths/SuiteDirectories.h>
 
+#include <QCoreApplication>
 #include <QFile>
+#include <QLocale>
 #include <QPointer>
 #include <QSettings>
+#include <QStandardPaths>
 #include <QTimer>
+#include <QTranslator>
 #include <QUrl>
 
 #include <utility>
@@ -104,6 +108,12 @@ PlasmaZonesModule::PlasmaZonesModule(QObject* parent)
 PlasmaZonesModule::~PlasmaZonesModule()
 {
     m_compositions.clear();
+    if (m_translator) {
+        if (QCoreApplication* app = QCoreApplication::instance()) {
+            app->removeTranslator(m_translator);
+        }
+        m_translator.clear();
+    }
     if (m_animationBootstrap) {
         if (PhosphorAnimation::PhosphorCurve::defaultRegistry() == m_animationBootstrap->curveRegistry()) {
             PhosphorAnimation::PhosphorCurve::setDefaultRegistry(nullptr);
@@ -115,8 +125,58 @@ PlasmaZonesModule::~PlasmaZonesModule()
     }
 }
 
+void PlasmaZonesModule::loadModuleTranslations()
+{
+    if (m_translationsLoaded) {
+        return;
+    }
+    QCoreApplication* app = QCoreApplication::instance();
+    if (!app) {
+        return;
+    }
+
+    const QString subdir = QLatin1Char('/') + PhosphorPaths::suiteDirectoryName() + QLatin1Char('/')
+        + QString(AppDirectoryName) + QStringLiteral("/translations");
+    QStringList searchDirs;
+    const QStringList dataDirs = QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation);
+    searchDirs.reserve(dataDirs.size() + 2);
+    for (const QString& dir : dataDirs) {
+        const QString candidate = dir + subdir;
+        if (!searchDirs.contains(candidate)) {
+            searchDirs.append(candidate);
+        }
+    }
+    const QString programDir = QCoreApplication::applicationDirPath();
+    if (!programDir.isEmpty()) {
+        const QString prefixCandidate = programDir + QStringLiteral("/../share") + subdir;
+        if (!searchDirs.contains(prefixCandidate)) {
+            searchDirs.append(prefixCandidate);
+        }
+        const QString buildCandidate = programDir + QStringLiteral("/..");
+        if (!searchDirs.contains(buildCandidate)) {
+            searchDirs.append(buildCandidate);
+        }
+    }
+
+    auto translator = std::make_unique<QTranslator>();
+    const QLocale locale;
+    for (const QString& dir : std::as_const(searchDirs)) {
+        if (translator->load(locale, QStringLiteral("control-module-plasmazones"), QStringLiteral("_"), dir)) {
+            m_translator = translator.release();
+            m_translator->setParent(this);
+            app->installTranslator(m_translator);
+            qCDebug(lcPlasmaZonesModule) << "Loaded control-module-plasmazones translations from" << dir << "for locale"
+                                         << locale.name();
+            break;
+        }
+    }
+    m_translationsLoaded = true;
+}
+
 void PlasmaZonesModule::prepare(PhosphorControl::ModulePrepareContext& context)
 {
+    loadModuleTranslations();
+
     // Register PlasmaZones' engine extensions (host settings schema, migration
     // hooks, shader pack subdirs, decoration surfaces, rule vocabulary) without
     // mutating the host process's PhosphorPaths::appDirectoryName().
@@ -141,17 +201,22 @@ void PlasmaZonesModule::prepare(PhosphorControl::ModulePrepareContext& context)
 
     // Install PlasmaZones' PlacementSettingsHost (wobble lattice, dynamic
     // workspaces prerequisite, KZones importer, and animation timing binding)
-    // before the placement module loads.
-    if (!m_placementHostInstalled) {
-        PhosphorEngineRuntime::PlacementSettingsHost placementHost = plasmaZonesPlacementSettingsHost();
-        QPointer<PlasmaZonesModule> self(this);
-        placementHost.settingsCreated = [self](PhosphorEngineRuntime::Settings& settings) {
-            if (self && self->m_animationBootstrap) {
-                self->m_animationBootstrap->bindToSettings(settings, /*keepLive=*/true);
-            }
-        };
-        PhosphorEngineRuntime::setPlacementSettingsHost(std::move(placementHost));
-        m_placementHostInstalled = true;
+    // before the placement module loads, unless another host is already
+    // installed or HostDirectory does not resolve PlasmaZones.
+    if (!m_placementHostInstalled && !PhosphorEngineRuntime::hasPlacementSettingsHost()) {
+        if (shouldInstallPlasmaZonesPlacementHost()) {
+            PhosphorEngineRuntime::PlacementSettingsHost placementHost = plasmaZonesPlacementSettingsHost();
+            QPointer<PlasmaZonesModule> self(this);
+            placementHost.settingsCreated = [self](PhosphorEngineRuntime::Settings& settings) {
+                if (self && self->m_animationBootstrap) {
+                    self->m_animationBootstrap->bindToSettings(settings, /*keepLive=*/true);
+                }
+            };
+            PhosphorEngineRuntime::setPlacementSettingsHost(std::move(placementHost));
+            m_placementHostInstalled = true;
+        } else {
+            qCDebug(lcPlasmaZonesModule) << "Active placement host is not plasmazones. Skipping PlacementSettingsHost.";
+        }
     }
 
     seedLegacyWhatsNewIfNeeded();

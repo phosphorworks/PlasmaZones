@@ -3,16 +3,9 @@
 
 /**
  * @file test_settings_catalogs.cpp
- * @brief Each part of the settings app has its catalog, and the strings of a
- *        part are translated from it.
- *
- * settings/cmake/SettingsCatalogs.cmake gives the part of each file: the placement module
- * of phosphor-engine-libs, the plasmazones module or the app shell (facet).
- * The build compiles one catalog for each part, and the settings app loads
- * them with the plasmazones catalog of the other programs. The cases load the
- * German catalogs of the build and check one string of each part in its
- * context, and that a string that only the settings app uses left the
- * plasmazones catalog.
+ * @brief The `control-module-plasmazones` catalog translates the PlasmaZones
+ *        control module strings, and module-only strings stay out of the main
+ *        `plasmazones` catalog.
  */
 
 #include <QTest>
@@ -38,31 +31,19 @@ class TestSettingsCatalogs : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
-    /// A card of a placement page, in the context of the placement module.
-    void placement_translatesItsPages()
-    {
-        QCOMPARE(german(QStringLiteral("control-module-placement"), "On-Screen Display", "PhosphorPlacementSettings"),
-                 QStringLiteral("Bildschirmanzeige"));
-    }
-
     /// The Rendering section of the General page, a section of the
-    /// plasmazones module.
+    /// plasmazones control module.
     void plasmazones_translatesItsSections()
     {
         QCOMPARE(german(QStringLiteral("control-module-plasmazones"), "Stop the daemon to change rendering settings."),
                  QStringLiteral("Halten Sie den Dienst an, um die Rendering-Einstellungen zu ändern."));
     }
 
-    /// The global search field of the window of the app shell.
-    void facet_translatesTheShell()
+    /// A string that belongs to the control module stays in
+    /// control-module-plasmazones, not in the main plasmazones catalog.
+    void plasmazones_hasNoModuleOnlyString()
     {
-        QCOMPARE(german(QStringLiteral("facet"), "Search settings"), QStringLiteral("Einstellungen durchsuchen"));
-    }
-
-    /// A string that only the settings app uses is in its catalogs, not in
-    /// the plasmazones catalog of the other programs.
-    void plasmazones_hasNoSettingsOnlyString()
-    {
+        QCOMPARE(german(QStringLiteral("plasmazones"), "Stop the daemon to change rendering settings."), QString());
         QCOMPARE(german(QStringLiteral("plasmazones"), "On-Screen Display"), QString());
         QCOMPARE(german(QStringLiteral("plasmazones"), "On-Screen Display", "PhosphorPlacementSettings"), QString());
     }

@@ -23,7 +23,6 @@
 
 #include "common/engineruntimenamespace.h"
 #include "common/hostsettings.h"
-#include <settingshost.h>
 
 #include <PhosphorControl/PageController.h>
 #include <PhosphorControl/PageRegistry.h>
@@ -791,20 +790,19 @@ private Q_SLOTS:
     }
 
     /// The config backends of the modules save what is staged in them when
-    /// the controller goes. The SettingsHost goes before the controller and
-    /// discards the staged edits, so an edit that the user did not save
-    /// never reaches the file, and no write replaces the file. Without the
-    /// host, the edit reaches the file.
+    /// the controller goes. Discarding staged edits before the controller goes
+    /// (as Facet does on window close) keeps unsaved edits off disk and leaves
+    /// the file untouched. Without a discard, the edit reaches the file.
     void closingTheApp_leavesTheFileAsSaved_data()
     {
-        QTest::addColumn<bool>("withHost");
-        QTest::newRow("with the host") << true;
-        QTest::newRow("without the host") << false;
+        QTest::addColumn<bool>("discardBeforeClose");
+        QTest::newRow("discard before close") << true;
+        QTest::newRow("without discard") << false;
     }
 
     void closingTheApp_leavesTheFileAsSaved()
     {
-        QFETCH(bool, withHost);
+        QFETCH(bool, discardBeforeClose);
         // The file exists, as it does after the first save, so a write would
         // replace it.
         auto harness = std::make_unique<PlasmaZonesModuleHarness>(QByteArrayLiteral("{\"_version\": ")
@@ -831,8 +829,8 @@ private Q_SLOTS:
 
         stage(focused, QStringLiteral("focusedMode"), QStringLiteral("covered"));
         QVERIFY(harness->app.isDirty());
-        if (withHost) {
-            Facet::SettingsHost host(&harness->app);
+        if (discardBeforeClose) {
+            harness->app.discardAll();
         }
         harness.reset();
 
@@ -840,8 +838,8 @@ private Q_SLOTS:
         const QString stored = PlasmaZones::TestHelpers::configFileValue(path, ConfigDefaults::animationsGroup(),
                                                                          HostSettings::focusedModeKey())
                                    .toString();
-        QCOMPARE(stored == QLatin1String("covered"), !withHost);
-        if (withHost) {
+        QCOMPARE(stored == QLatin1String("covered"), !discardBeforeClose);
+        if (discardBeforeClose) {
             QCOMPARE(inodeOf(), inodeBefore);
         }
     }
@@ -899,9 +897,6 @@ private Q_SLOTS:
         // edit does.
         QVERIFY(
             harness->writeFileValue(ConfigDefaults::scrollingGroup(), ConfigDefaults::enabledKey(), !scrollingWasOn));
-        {
-            Facet::SettingsHost host(&harness->app);
-        }
         harness.reset();
 
         QCOMPARE(PlasmaZones::TestHelpers::configFileValue(path, ConfigDefaults::scrollingGroup(),

@@ -32,6 +32,8 @@ plasmazonesctl screens list --compact
 plasmazonesctl subscribe placement.windowsChanged --initial --reconnect
 ```
 
+The [plasmazonesctl reference](plasmazonesctl.md) lists each function and event with its arguments, results and errors.
+
 Pass `--socket PATH` to select a specific socket. Pass `--quiet` to print only errors.
 
 | Exit code | Meaning |

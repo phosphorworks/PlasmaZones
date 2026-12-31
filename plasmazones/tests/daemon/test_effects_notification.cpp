@@ -10,11 +10,13 @@
  */
 
 #include "common/engineruntimenamespace.h"
+#include "host/desktopnotification.h"
 #include "host/effectsnotification.h"
 #include "host/plasmazonesapps.h"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QDBusPendingCall>
 #include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
@@ -202,6 +204,14 @@ private Q_SLOTS:
             return file.open(QIODevice::ReadOnly) ? file.readAll().trimmed() : QByteArray();
         };
         QTRY_COMPARE(arguments(), QByteArray("--user --scope -- systemsettings kcm_kwin_effects"));
+    }
+
+    void missingFacetNotificationNamesFacetPackage()
+    {
+        QDBusConnection::sessionBus().asyncCall(missingFacetNotification());
+        QTRY_COMPARE(m_server->shown, 1);
+        QVERIFY(m_server->body.contains(QStringLiteral("facet")));
+        QVERIFY(m_server->actions.isEmpty());
     }
 
 private:

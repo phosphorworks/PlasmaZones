@@ -49,6 +49,7 @@ void PlasmaZonesEffect::wireUserMoveResizeHandlers(KWin::EffectWindow* w)
         // from the first step, and a move pack installs fresh below (F589).
         if (window) {
             endRunningPlacementLeg(window, /*endMaximizeLeg=*/true);
+            m_tilingHandler->noteRetainedScrollWindowUserGesture(window);
         }
         m_dragTracker->handleWindowStartMoveResize(window);
         // A move the tracker did not take (a window PlasmaZones does not place,

@@ -43,6 +43,10 @@ void TilingHandler::untileWindowOnScreen(const QString& screenId, const QString&
     // Every untiled window drops its per-screen tiled tracking,
     // minimized/unresolvable or not.
     clearWindowTiledOnScreen(screenId, wid);
+    noteRetainedScrollWindowPlacedOrReleased(wid);
+    if (scrollTrackedScreenFor(wid).isEmpty()) {
+        m_effect->syncWindowScreenToDaemon(wid, QString());
+    }
     // The strip companions die with the tiled tracking, as the teardown
     // funnels shed them: a window in a SUPERSEDED batch's entry never
     // reached the per-entry write, so a window this batch no longer carries
@@ -134,6 +138,10 @@ void TilingHandler::slotWindowsReleasedFromTiling(const QStringList& windowIds)
         m_savedNotifiedForDesktopReturn.remove(windowId);
         m_notifiedWindows.remove(windowId);
         m_notifiedWindowScreens.remove(windowId);
+        noteRetainedScrollWindowPlacedOrReleased(windowId);
+        if (scrollTrackedScreenFor(windowId).isEmpty()) {
+            m_effect->syncWindowScreenToDaemon(windowId, QString());
+        }
         qCInfo(lcEffect) << "Released from tiling:" << windowId << "in view:" << inView;
         // Not only for a window that was tracked: when the last mode goes off,
         // slotEnabledChanged has dropped the parked windows already. An offered

@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Minimal KCM — version info + launcher for plasmazones-settings app.
-# All settings configuration is handled by the standalone plasmazones-settings app.
+# Minimal KCM: version info and launcher for Facet.
+# All settings configuration is handled by the standalone Facet app.
 
 add_subdirectory(about)
 

@@ -44,7 +44,7 @@ endif()
 # the AUTHORITATIVE uninstall; this list is a best-effort backstop for
 # manifest-less installs and does not cover every artifact (QML plugin dirs
 # under org/phosphor and header/CMake package files stay manifest-covered).
-# Covers: bin, lib, share/applications, share/autostart, share/dbus-1/interfaces,
+# Covers: bin, lib, share/man, the shell completions, share/applications, share/autostart, share/dbus-1/interfaces,
 # share/icons, share/kglobalaccel, the control modules under <plugins>/phosphor-works/control, share/phosphor-works/placement-hosts,
 # the shader pack and curve directories under share/phosphor-works (their empty
 # directories only, in step 3),
@@ -56,15 +56,24 @@ message(STATUS "[2/5] Removing all known PlasmaZones files and directories...")
 
 # Known files (manifest is primary; this covers installs without manifest and
 # also cleans up legacy 3.x/4.0 files left behind by earlier installations,
-# including org.phosphor_works.Placement D-Bus service/interface XML files and
-# the retired in-tree plasmazones-editor binary, desktop, AppStream and icons).
+# including org.phosphor_works.Placement D-Bus service/interface XML files,
+# the retired in-tree plasmazones-editor binary, desktop, AppStream and icons,
+# and the retired in-tree plasmazones-settings binary. Files now owned by the
+# standalone Facet package — org.phosphor_works.Facet desktop, AppStream, icons
+# and placement.so — are deliberately excluded so uninstalling PlasmaZones never
+# removes a co-installed Facet).
 # Daemon uses systemd user service, not XDG autostart
 set(KNOWN_FILES
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazonesd"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazonesctl"
+    "$ENV{DESTDIR}@KDE_INSTALL_FULL_MANDIR@/man1/plasmazonesctl.1"
+    "$ENV{DESTDIR}@KDE_INSTALL_FULL_DATADIR@/bash-completion/completions/plasmazonesctl"
+    "$ENV{DESTDIR}@PZ_UNINSTALL_ZSH_COMPLETION_INSTALL_DIR@/_plasmazonesctl"
+    "$ENV{DESTDIR}@KDE_INSTALL_FULL_DATADIR@/fish/vendor_completions.d/plasmazonesctl.fish"
     # legacy 3.x/4.0 cleanup: in-tree editor retired in favor of standalone mullion
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazones-editor"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazones-report"
+    # legacy 3.x/4.0 cleanup: in-tree settings app retired in favor of standalone facet
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazones-settings"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/phosphor-pack-validate"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_BINDIR@/plasmazones-shader-render"
@@ -73,7 +82,6 @@ set(KNOWN_FILES
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_APPDIR@/org.phosphor_works.PlasmaZones.desktop"
     # legacy 3.x/4.0 cleanup: retired in-tree editor desktop entry
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_APPDIR@/org.phosphor_works.PlasmaZones.Editor.desktop"
-    "$ENV{DESTDIR}@KDE_INSTALL_FULL_APPDIR@/org.phosphor_works.Facet.desktop"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_DBUSINTERFACEDIR@/org.phosphor_works.Placement.Autotile.xml"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_DBUSINTERFACEDIR@/org.phosphor_works.Placement.CompositorBridge.xml"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_DBUSINTERFACEDIR@/org.phosphor_works.Placement.Control.xml"
@@ -92,18 +100,14 @@ set(KNOWN_FILES
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_DBUSSERVICEDIR@/org.phosphor_works.Placement.service"
     # legacy 3.x/4.0 cleanup: retired in-tree editor metainfo and icons
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_METAINFODIR@/org.phosphor_works.PlasmaZones.Editor.metainfo.xml"
-    "$ENV{DESTDIR}@KDE_INSTALL_FULL_METAINFODIR@/org.phosphor_works.Facet.metainfo.xml"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_ICONDIR@/hicolor/scalable/apps/org.phosphor_works.PlasmaZones.svg"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_ICONDIR@/hicolor/scalable/apps/org.phosphor_works.PlasmaZones.Editor.svg"
-    "$ENV{DESTDIR}@KDE_INSTALL_FULL_ICONDIR@/hicolor/scalable/apps/org.phosphor_works.Facet.svg"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_ICONDIR@/hicolor-light/scalable/apps/org.phosphor_works.PlasmaZones.svg"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_ICONDIR@/hicolor-light/scalable/apps/org.phosphor_works.PlasmaZones.Editor.svg"
-    "$ENV{DESTDIR}@KDE_INSTALL_FULL_ICONDIR@/hicolor-light/scalable/apps/org.phosphor_works.Facet.svg"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_PLUGINDIR@/kwin/effects/plugins/kwin_effect_plasmazones.so"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_PLUGINDIR@/plasma/kcms/systemsettings/kcm_plasmazones_about.so"
-    # The control modules that the settings app loads. A copy that stays
-    # behind is the first one that the module catalog finds.
-    "$ENV{DESTDIR}@KDE_INSTALL_FULL_PLUGINDIR@/@PHOSPHOR_SUITE_DIRECTORY_NAME@/control/placement.so"
+    # PlasmaZones' control module for Facet. placement.so belongs to Facet
+    # (phosphor-placement-settings) and is not removed here.
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_PLUGINDIR@/@PHOSPHOR_SUITE_DIRECTORY_NAME@/control/plasmazones.so"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_APPDIR@/kcm_plasmazones_about.desktop"
     "$ENV{DESTDIR}@KDE_INSTALL_FULL_DATADIR@/systemsettings/categories/settings-windowmanagement-plasmazones.desktop"
@@ -114,7 +118,7 @@ set(KNOWN_FILES
 # (org.phosphor_works.PlasmaZones.Editor stays for legacy 3.x/4.0 cleanup).
 foreach(theme hicolor hicolor-light)
     foreach(size 16 22 24 32 48 64 128 256 512)
-        foreach(icon org.phosphor_works.PlasmaZones org.phosphor_works.PlasmaZones.Editor org.phosphor_works.Facet)
+        foreach(icon org.phosphor_works.PlasmaZones org.phosphor_works.PlasmaZones.Editor)
             list(APPEND KNOWN_FILES "$ENV{DESTDIR}@KDE_INSTALL_FULL_ICONDIR@/${theme}/${size}x${size}/apps/${icon}.png")
         endforeach()
     endforeach()

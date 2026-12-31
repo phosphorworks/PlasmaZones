@@ -104,11 +104,11 @@ let
   # reads it there, and fails when a URL, a hex hash or an SRI hash here stops
   # matching the pin. Bump all three together.
   phosphorLibsArchive = {
-    name = "phosphor-libs-5a873f6b5e9a180d4682f7992ded93af6a07ed00.tar.gz";
+    name = "phosphor-libs-6bbf84fb44abeba799e6bfe979ce4084a048e03c.tar.gz";
     path = fetchurl {
-      url = "https://github.com/phosphorworks/phosphor-libs/archive/5a873f6b5e9a180d4682f7992ded93af6a07ed00.tar.gz";
-      # sha256 d46840e17f69d89aedb9f53fb568a87de43eba883e1efe26e962a0749cf029bc
-      hash = "sha256-1GhA4X9p2JrtufU/tWiofeQ+uog+Hv4m6WKgdJzwKbw=";
+      url = "https://github.com/phosphorworks/phosphor-libs/archive/6bbf84fb44abeba799e6bfe979ce4084a048e03c.tar.gz";
+      # sha256 975cca92460fa2e1f878462e120cc17bee301e32450826a98a82c801072c9230
+      hash = "sha256-l1zKkkYPouH4eEYuEgzBe+4wHjJFCCapioLIAQcskjA=";
     };
   };
   depsArchives = linkFarm "plasmazones-deps-archives" [
@@ -130,19 +130,19 @@ let
       };
     }
     {
-      name = "phosphor-components-801f571fd52db84f49d4ec0d8d6b568a8499dadc.tar.gz";
+      name = "phosphor-components-8cd8c283eac678a661d2a32984a76699ff5a009b.tar.gz";
       path = fetchurl {
-        url = "https://github.com/phosphorworks/phosphor-components/archive/801f571fd52db84f49d4ec0d8d6b568a8499dadc.tar.gz";
-        # sha256 e473d5607fba91bef6fd6c3e17867139acc0a2581d2e00e0bbb8d03a10278bba
-        hash = "sha256-5HPVYH+6kb72/Ww+F4ZxOazAolgdLgDgu7jQOhAni7o=";
+        url = "https://github.com/phosphorworks/phosphor-components/archive/8cd8c283eac678a661d2a32984a76699ff5a009b.tar.gz";
+        # sha256 083c2cb938e237abb1016532c464e014bc1ca5da4d44a9fe98400fcca82d6f05
+        hash = "sha256-CDwsuTjiN6uxAWUyxGTgFLwcpdpNRKn+mEAPzKgtbwU=";
       };
     }
     {
-      name = "phosphor-engine-libs-5e46f1552b1f4c8877b36df1cf8da554a8e6cfb8.tar.gz";
+      name = "phosphor-engine-libs-f857dfeacbe57c88066d4e931457774503129108.tar.gz";
       path = fetchurl {
-        url = "https://github.com/phosphorworks/phosphor-engine-libs/archive/5e46f1552b1f4c8877b36df1cf8da554a8e6cfb8.tar.gz";
-        # sha256 ca5a2745a288da6b06fd06f176c24f99f6ac167a4e3a4633373de9430ccdab3e
-        hash = "sha256-ylonRaKI2msG/QbxdsJPmfasFnpOOkYzNz3pQwzNqz4=";
+        url = "https://github.com/phosphorworks/phosphor-engine-libs/archive/f857dfeacbe57c88066d4e931457774503129108.tar.gz";
+        # sha256 ad562acaee97e1f1fe9c168d5ada61034f34cdbc4ce254e436418e69d7e1f513
+        hash = "sha256-rVYqyu6X4fH+nBaNWtphA080zbxM4lTkNkGOadfh9RM=";
       };
     }
   ];
@@ -227,7 +227,7 @@ stdenv.mkDerivation (finalAttrs: {
     qt6.qtdeclarative     # Qml, Quick, QuickControls2 — QML engine + runtime
     qt6.qtshadertools     # ShaderTools + ShaderToolsPrivate (QShaderBaker)
                           # Required for GPU shader compilation in the daemon
-    qt6.qtsvg             # Svg module — used by the settings app
+    qt6.qtsvg             # Svg module — used by the daemon and control module
     qt6.qtwayland         # WaylandClient + WaylandClientPrivate
                           # Direct Wayland protocol access (layer-shell overlays)
 
@@ -242,25 +242,13 @@ stdenv.mkDerivation (finalAttrs: {
     # <vulkan/vulkan.h> unconditionally, so the daemon won't configure without
     # these. Only headers are needed — no runtime lib.
     vulkan-headers
-
-    # ── Kirigami (build-time AND runtime, both builds) ────────────────────────
-    # Unconditional on purpose. settings/CMakeLists.txt opens with
-    # find_package(KF6Kirigami REQUIRED) and links KF6::Kirigami, and
-    # plasmazones/src/CMakeLists.txt adds the settings subdirectory unconditionally — it is
-    # not behind PLASMAZONES_USE_KDE_FRAMEWORKS. So this is a hard configure-time dependency
-    # of EVERY build, portable one included; gating it on withKdeFrameworks made
-    # `.override { withKdeFrameworks = false; }` fail at CMake configure.
-    # It is also a runtime QML dependency: this attribute is the wrapper
-    # derivation, so wrapQtAppsHook puts it on QML_IMPORT_PATH and it brings
-    # qqc2-desktop-style, Kirigami's own runtime style dependency. kcmutils
-    # propagates only qtdeclarative, so it does not arrive transitively.
-    kdePackages.kirigami
   ]
   ++ lib.optionals withKdeFrameworks [
     # ── KDE Frameworks 6 ─────────────────────────────────────────────────────
     kdePackages.kconfig           # KConfig: dynamic workspaces read kwinrc and make the consented PerOutputVirtualDesktops write
     kdePackages.kcoreaddons       # KCoreAddons: KPluginFactory, KAboutData, etc.
     kdePackages.kcmutils          # KCMUtils: KDE System Settings module support
+    kdePackages.kirigami          # Kirigami: runtime QML dependency of kcm/about/ui/main.qml (kcmutils propagates only qtdeclarative)
     kdePackages.kglobalaccel      # KGlobalAccel: system-wide keyboard shortcuts
     kdePackages.kcolorscheme      # KColorScheme: the KWin effect resolves the tab pills' theme colors
 
@@ -363,6 +351,19 @@ stdenv.mkDerivation (finalAttrs: {
   # the new .desktop service file. This is a runtime step, not a build step.
   # Both modules do it: the NixOS module via system.userActivationScripts, the
   # Home Manager module via a home.activation entry.
+  postInstall = ''
+    # placement.so, the split placement mode modules (placement-snapping.so,
+    # placement-tiling.so, placement-scrolling.so), and the shared
+    # phosphor-components and phosphor-settings translation catalogs belong to
+    # the standalone Facet package. Remove the subproject copies so PlasmaZones
+    # does not conflict with Facet while keeping plasmazones.so and facet-abi.txt.
+    rm -f "$out/${qt6.qtbase.qtPluginPrefix}/phosphor-works/control/placement.so" \
+          "$out/${qt6.qtbase.qtPluginPrefix}/phosphor-works/control/placement-snapping.so" \
+          "$out/${qt6.qtbase.qtPluginPrefix}/phosphor-works/control/placement-tiling.so" \
+          "$out/${qt6.qtbase.qtPluginPrefix}/phosphor-works/control/placement-scrolling.so" \
+          "$out"/share/phosphor-works/translations/phosphor-components_*.qm \
+          "$out"/share/phosphor-works/translations/phosphor-settings_*.qm
+  '';
 
   # ── Metadata ──────────────────────────────────────────────────────────────
   meta = with lib; {
@@ -382,19 +383,19 @@ stdenv.mkDerivation (finalAttrs: {
       scrolling templates.
 
       The daemon (plasmazonesd) runs as a systemd user service and communicates
-      over a local placement IPC socket. The settings app (plasmazones-settings)
-      and command-line tool (plasmazonesctl) are standalone Qt applications.
+      over a local placement IPC socket. The command-line tool (plasmazonesctl)
+      is a standalone Qt application. The standalone Facet app hosts the
+      PlasmaZones settings module.
     '';
     homepage = "https://github.com/phosphorworks/PlasmaZones";
-    # GPL-3.0-or-later for the app, daemon, settings and KCM;
+    # GPL-3.0-or-later for the app, daemon, control module and KCM;
     # LGPL-2.1-or-later for the bundled Phosphor component libraries.
     # MIT and BSL-1.0 for the bundled Luau runtime and jsoncons headers, which
     # are compiled into the shipped objects, BSD-3-Clause for the vibrancy block in
-    # the installed surface packs' shared/surface_color.glsl, CC0-1.0 for the
-    # AppStream metainfo file the package installs, and OFL-1.1 for the
-    # fonts Manrope and JetBrains Mono, which Phosphor.Design compiles in. Same
-    # set the RPM spec's License tag names, and for the same reason it records
-    # there.
+    # the installed surface packs' shared/surface_color.glsl, CC0-1.0 for
+    # configuration files, and OFL-1.1 for the fonts Manrope and JetBrains Mono,
+    # which Phosphor.Design compiles in. Same set the RPM spec's License tag
+    # names, and for the same reason it records there.
     license = with licenses; [ gpl3Plus lgpl21Plus mit boost bsd3 cc0 hpndSellVariant ofl ];
     maintainers = [ ];   # Add your nixpkgs handle here when submitting upstream
     platforms = [ "x86_64-linux" "aarch64-linux" ];

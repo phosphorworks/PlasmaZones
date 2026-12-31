@@ -36,6 +36,7 @@ keeps them in `.cache/cpm`, which every build directory shares. For a build with
 | `PLASMAZONES_UNITY_BUILD` | `ON` | In a superbuild, builds this tree and its added libraries as unity. As the top-level project, use `CMAKE_UNITY_BUILD`. |
 | `PLASMAZONES_ENABLE_LTO` | `ON` | Uses link-time optimization in a `Release` build. |
 | `ENABLE_PCH` | `ON` | Uses precompiled headers. The libraries read the same option. |
+| `PLASMAZONES_ZSH_COMPLETION_DIR` | empty | The directory of the zsh completion script, relative to the prefix or absolute. Empty is `share/zsh/site-functions`. |
 | `BUILD_TESTING` | `OFF` | Builds the tests. The presets turn it on. |
 
 ## Test
@@ -52,12 +53,11 @@ in its `CMakeLists.txt`. The configure stops when a test runs without the isolat
 - The `shader_validate_animations`, `shader_validate_surface` and `shader_validate_pointer` tests need
   `glslangValidator` or `glslang`. On x86-64 Linux, the configure fetches it. On other systems, install the glslang
   package of your distribution.
-- The `appstreamtest` test exists only when `appstreamcli` (the `appstream` package) is present at configure time.
 
 ## Run from the build tree
 
 ```bash
-cmake --build build --target plasmazones-settings && PHOSPHOR_WORKS_PLUGIN_PATH=$PWD/build/plugins build/bin/plasmazones-settings
+cmake --build build --target plasmazones_control_module_stage && PHOSPHOR_WORKS_PLUGIN_PATH=$PWD/build/plugins facet --module placement
 cmake --build build --target plasmazonesd && build/bin/plasmazonesd
 ```
 

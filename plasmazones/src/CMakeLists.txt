@@ -27,8 +27,6 @@ set(plasmazones_daemon_SRCS
     rendering/dmabuftextureprovider.h
     rendering/dmabuffencewaiter.cpp
     rendering/dmabuffencewaiter.h
-    host/shellcheatsheetbridge.cpp
-    host/shellcheatsheetbridge.h
     host/waylandidlesource.cpp
     host/waylandidlesource.h
     # Dynamic per-monitor workspaces: KWin's side
@@ -45,8 +43,11 @@ set(plasmazones_daemon_SRCS
     host/sessionlockmonitor.cpp
     host/sessionlockmonitor.h
     # Placement IPC server (phosphor-placement role socket + plasmazones app socket)
+    host/compositorwindowscreens.cpp
+    host/compositorwindowscreens.h
     host/daemonipcserver.cpp
     host/daemonipcserver.h
+    host/placementplugins.h
     # The host's own apps (IHostApps): settings and the layout editor
     host/childprocessenvironment.h
     host/plasmazonesapps.cpp
@@ -54,6 +55,18 @@ set(plasmazones_daemon_SRCS
 )
 
 add_executable(plasmazonesd ${plasmazones_daemon_SRCS})
+
+target_compile_definitions(plasmazonesd
+    PRIVATE
+        PLASMAZONES_PLACEMENT_PLUGIN_REL_DIR="${PLASMAZONES_PLACEMENT_PLUGIN_REL_DIR}"
+        PLASMAZONES_PLACEMENT_PLUGIN_DIR="${PLASMAZONES_PLACEMENT_PLUGIN_DIR}"
+)
+
+foreach(_mode_plugin PhosphorSnapModePlugin PhosphorAutotileModePlugin PhosphorScrollModePlugin)
+    if(TARGET ${_mode_plugin})
+        add_dependencies(plasmazonesd ${_mode_plugin})
+    endif()
+endforeach()
 
 target_link_libraries(plasmazonesd
     PRIVATE
@@ -120,7 +133,6 @@ target_link_libraries(plasmazonesd
         Qt6::Quick
         Qt6::QuickControls2
         Qt6::Concurrent  # Pre-load shader bake cache on registry refresh
-        Qt6::Network  # Optional shell shortcut IPC, also available in shell-OFF builds
         Qt6::ShaderTools  # QShaderBaker for ZoneShaderNodeRhi (runtime GLSL bake)
 )
 

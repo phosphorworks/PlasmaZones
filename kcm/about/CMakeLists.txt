@@ -3,11 +3,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Minimal KCM: version info, update checks, settings launcher.
-# All settings configuration is in the standalone plasmazones-settings app.
+# All settings live in the standalone Facet app.
 
 set(kcm_about_SRCS
     kcmabout.cpp
     kcmabout.h
+    kcmaboutfactory.cpp
+    settingslauncher.cpp
+    settingslauncher.h
 )
 
 # kcmutils_add_qml_kcm auto-discovers QML under ui/ via a hardcoded
@@ -17,8 +20,8 @@ set(kcm_about_SRCS
 kcmutils_add_qml_kcm(kcm_plasmazones_about
     SOURCES ${kcm_about_SRCS}
 )
-# System Settings loads the KCM from its plugin directory; PhosphorPaths is
-# PlasmaZones' embedded copy, in the private directory.
+# System Settings loads the KCM from its plugin directory. PhosphorPaths and
+# PhosphorWayland are PlasmaZones' embedded copies in the private directory.
 plasmazones_private_rpath(_plasmazones_kcm_rpath "${KDE_INSTALL_PLUGINDIR}/plasma/kcms/systemsettings")
 set_target_properties(kcm_plasmazones_about PROPERTIES INSTALL_RPATH "${_plasmazones_kcm_rpath}")
 phosphor_install_embedded(FOR kcm_plasmazones_about)
@@ -30,7 +33,11 @@ target_compile_definitions(kcm_plasmazones_about PRIVATE
 target_link_libraries(kcm_plasmazones_about
     PRIVATE
         KF6::KCMUtils
+        Qt6::Core
+        Qt6::Gui
         # PlasmaZones' catalog, composed from the suite folder's name: the KCM
         # runs in System Settings and names no folder.
         PhosphorPaths::PhosphorPaths
+        # Mint Wayland xdg-activation-v1 tokens when launching Facet from System Settings.
+        PhosphorWayland::PhosphorWayland
 )

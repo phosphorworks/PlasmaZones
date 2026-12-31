@@ -6,14 +6,17 @@
 #include "common/engineruntimenamespace.h"
 #include <PhosphorEngineRuntime/ISurfacePresentationHost.h>
 
+#include <QList>
 #include <QMetaObject>
 #include <QObject>
+#include <QPointer>
 
 #include <atomic>
 #include <memory>
 
 namespace PlasmaZones {
 
+class DmabufFenceWaiter;
 class DmabufTextureProvider;
 
 /**
@@ -38,17 +41,36 @@ public:
                          RevealThumbnail reveal) override;
     QString thumbnailUrlFor(const QString& compositorHandle) const override;
     void clearThumbnails() override;
+    void onSharedGraphicsDeviceAboutToReset() override;
+    void onSharedGraphicsDeviceRecreated() override;
+    void onSharedGraphicsDeviceRecoveryFailed() override;
+
+    /// Borrowed pointer to the active dma-buf texture provider, or nullptr
+    /// after the owning QML engine destroys the provider.
+    DmabufTextureProvider* textureProvider() const;
 
 private:
+    enum class DeviceRecoveryState : quint8 {
+        Ready,
+        Recovering,
+        Failed,
+    };
+
     /// Let @p provider find the devices of the overlay windows again.
     static void updateImportDevice(DmabufTextureProvider& provider);
+    void cancelActiveWaiters();
+
     // The provider is built eagerly so the borrowed pointer is non-null from
     // construction on; configureQmlEngine hands ownership to the QML engine
-    // (QQmlEngine::addImageProvider takes it) and the engine's destroyed signal
-    // nulls the borrowed pointer, so no late import reaches a dead provider.
+    // (QQmlEngine::addImageProvider takes it) and the provider's destroyed
+    // signal nulls the borrowed pointer synchronously when the engine deletes
+    // it, so no late import reaches a dead provider.
     std::unique_ptr<DmabufTextureProvider> m_providerOwned;
     std::atomic<DmabufTextureProvider*> m_provider{nullptr};
-    QMetaObject::Connection m_engineDestroyConnection;
+    QMetaObject::Connection m_providerDestroyConnection;
+    DeviceRecoveryState m_deviceRecoveryState = DeviceRecoveryState::Ready;
+    quint64 m_deviceResetEpoch = 0;
+    QList<QPointer<DmabufFenceWaiter>> m_activeWaiters;
 };
 
 } // namespace PlasmaZones

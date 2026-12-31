@@ -72,10 +72,10 @@ set(PLASMAZONES_DEPS phosphor-libs phosphor-engine-libs phosphor-components bran
 # The phosphor-libs commit PlasmaZones builds against (LGPL-2.1-or-later,
 # phosphorworks/phosphor-libs): its rendering, layer-shell, config, screen and
 # rule libraries. A commit, not a release, so VERSION is the commit hash.
-set(PLASMAZONES_DEP_phosphor-libs_VERSION "5a873f6b5e9a180d4682f7992ded93af6a07ed00")
-set(PLASMAZONES_DEP_phosphor-libs_URL "${PHOSPHOR_FORGE}/phosphor-libs/archive/5a873f6b5e9a180d4682f7992ded93af6a07ed00.tar.gz")
-set(PLASMAZONES_DEP_phosphor-libs_FILE "phosphor-libs-5a873f6b5e9a180d4682f7992ded93af6a07ed00.tar.gz")
-set(PLASMAZONES_DEP_phosphor-libs_SHA256 "d46840e17f69d89aedb9f53fb568a87de43eba883e1efe26e962a0749cf029bc")
+set(PLASMAZONES_DEP_phosphor-libs_VERSION "6bbf84fb44abeba799e6bfe979ce4084a048e03c")
+set(PLASMAZONES_DEP_phosphor-libs_URL "${PHOSPHOR_FORGE}/phosphor-libs/archive/6bbf84fb44abeba799e6bfe979ce4084a048e03c.tar.gz")
+set(PLASMAZONES_DEP_phosphor-libs_FILE "phosphor-libs-6bbf84fb44abeba799e6bfe979ce4084a048e03c.tar.gz")
+set(PLASMAZONES_DEP_phosphor-libs_SHA256 "975cca92460fa2e1f878462e120cc17bee301e32450826a98a82c801072c9230")
 
 # The phosphor-engine-libs commit (LGPL-2.1-or-later,
 # phosphorworks/phosphor-engine-libs): the placement engines PlasmaZones runs,
@@ -83,10 +83,10 @@ set(PLASMAZONES_DEP_phosphor-libs_SHA256 "d46840e17f69d89aedb9f53fb568a87de43eba
 # engine runtime the daemon embeds. Added as a subproject after phosphor-libs, so
 # it builds on this tree's phosphor-libs and its own pin is not used. A commit, so
 # VERSION is the commit hash.
-set(PLASMAZONES_DEP_phosphor-engine-libs_VERSION "5e46f1552b1f4c8877b36df1cf8da554a8e6cfb8")
-set(PLASMAZONES_DEP_phosphor-engine-libs_URL "${PHOSPHOR_FORGE}/phosphor-engine-libs/archive/5e46f1552b1f4c8877b36df1cf8da554a8e6cfb8.tar.gz")
-set(PLASMAZONES_DEP_phosphor-engine-libs_FILE "phosphor-engine-libs-5e46f1552b1f4c8877b36df1cf8da554a8e6cfb8.tar.gz")
-set(PLASMAZONES_DEP_phosphor-engine-libs_SHA256 "ca5a2745a288da6b06fd06f176c24f99f6ac167a4e3a4633373de9430ccdab3e")
+set(PLASMAZONES_DEP_phosphor-engine-libs_VERSION "f857dfeacbe57c88066d4e931457774503129108")
+set(PLASMAZONES_DEP_phosphor-engine-libs_URL "${PHOSPHOR_FORGE}/phosphor-engine-libs/archive/f857dfeacbe57c88066d4e931457774503129108.tar.gz")
+set(PLASMAZONES_DEP_phosphor-engine-libs_FILE "phosphor-engine-libs-f857dfeacbe57c88066d4e931457774503129108.tar.gz")
+set(PLASMAZONES_DEP_phosphor-engine-libs_SHA256 "ad562acaee97e1f1fe9c168d5ada61034f34cdbc4ce254e436418e69d7e1f513")
 
 # The phosphor-components commit (LGPL-2.1-or-later,
 # phosphorworks/phosphor-components): the Phosphor.Components QML module the
@@ -94,10 +94,10 @@ set(PLASMAZONES_DEP_phosphor-engine-libs_SHA256 "ca5a2745a288da6b06fd06f176c24f9
 # badges and the shader parameter editor with, and its catalog. Added as a
 # subproject after phosphor-libs, so it builds on this tree's phosphor-libs. A
 # commit, so VERSION is the commit hash.
-set(PLASMAZONES_DEP_phosphor-components_VERSION "801f571fd52db84f49d4ec0d8d6b568a8499dadc")
-set(PLASMAZONES_DEP_phosphor-components_URL "${PHOSPHOR_FORGE}/phosphor-components/archive/801f571fd52db84f49d4ec0d8d6b568a8499dadc.tar.gz")
-set(PLASMAZONES_DEP_phosphor-components_FILE "phosphor-components-801f571fd52db84f49d4ec0d8d6b568a8499dadc.tar.gz")
-set(PLASMAZONES_DEP_phosphor-components_SHA256 "e473d5607fba91bef6fd6c3e17867139acc0a2581d2e00e0bbb8d03a10278bba")
+set(PLASMAZONES_DEP_phosphor-components_VERSION "8cd8c283eac678a661d2a32984a76699ff5a009b")
+set(PLASMAZONES_DEP_phosphor-components_URL "${PHOSPHOR_FORGE}/phosphor-components/archive/8cd8c283eac678a661d2a32984a76699ff5a009b.tar.gz")
+set(PLASMAZONES_DEP_phosphor-components_FILE "phosphor-components-8cd8c283eac678a661d2a32984a76699ff5a009b.tar.gz")
+set(PLASMAZONES_DEP_phosphor-components_SHA256 "083c2cb938e237abb1016532c464e014bc1ca5da4d44a9fe98400fcca82d6f05")
 
 # The suite's branding release (CC-BY-SA-4.0, phosphorworks/branding): the app
 # icons, installed from it with its cmake/PhosphorBranding.cmake. No app keeps
@@ -343,9 +343,10 @@ set(PLASMAZONES_PHOSPHOR_PACKAGES
 # plugin directory of that installation, where the wrapper of the Nix package
 # points Qt.
 macro(plasmazones_add_phosphor_libs)
-    # The settings app loads the SHARED forms of these modules
-    # (settings/CMakeLists.txt). A plain variable, not a cache entry, so that
-    # an OFF that an older build cached cannot turn them off.
+    # Build the SHARED forms of these modules for the control module QML
+    # compiler and build-tree module tests (settings/CMakeLists.txt). A plain
+    # variable, not a cache entry, so that an OFF that an older build cached
+    # cannot turn them off.
     set(PHOSPHOR_ANIMATION_QML_INSTALL ON)
     set(PHOSPHOR_CONTROL_QML_INSTALL ON)
     set(PHOSPHOR_SURFACE_QUICK_QML_INSTALL ON)
@@ -393,18 +394,9 @@ macro(plasmazones_add_phosphor_engine_libs)
         message(FATAL_ERROR "plasmazones_add_phosphor_engine_libs() needs phosphor-libs added first "
                             "(plasmazones_add_phosphor_libs)")
     endif()
-    # The SHARED org.phosphor.zonerendering, for the settings app (see
+    # The SHARED org.phosphor.zonerendering, for build-tree module tests (see
     # plasmazones_add_phosphor_libs).
     set(PHOSPHOR_ZONE_RENDERING_QML_INSTALL ON)
-    # The catalogs that translate the names and the search entries of the
-    # metadata of the placement settings module, which PlasmaZones keeps
-    # (control-module-placement_<lang>.ts). The English catalog is the source
-    # template. They ship their unfinished translations, as every catalog of
-    # PlasmaZones does.
-    file(GLOB PHOSPHOR_PLACEMENT_SETTINGS_MODULE_TS_FILES CONFIGURE_DEPENDS
-         "${PROJECT_SOURCE_DIR}/plasmazones/data/translations/control-module-placement_*.ts")
-    list(FILTER PHOSPHOR_PLACEMENT_SETTINGS_MODULE_TS_FILES EXCLUDE REGEX "_en\\.ts$")
-    set(PHOSPHOR_PLACEMENT_SETTINGS_MODULE_TS_UNFINISHED ON)
     if(PHOSPHOR_DEPS_ARCHIVES)
         plasmazones_fetch_dependency(phosphor-engine-libs)
         set(phosphor-engine-libs_BINARY_DIR "${CMAKE_BINARY_DIR}/_deps/phosphor-engine-libs-build")
@@ -431,16 +423,15 @@ endmacro()
 # Adds the phosphor-components tree as a subproject, after phosphor-libs, which
 # it then builds on rather than fetching its own: its pin is not used here. A
 # macro, like plasmazones_add_phosphor_libs. The daemon links the static
-# module. The settings app loads the shared one (PHOSPHOR_COMPONENTS_QML_INSTALL),
-# which installs in PlasmaZones' own import directory. Its catalogs are
-# installed too.
+# module. The control module QML compiler and build-tree module tests use the
+# shared form (PHOSPHOR_COMPONENTS_QML_INSTALL). Its catalogs are installed too.
 macro(plasmazones_add_phosphor_components)
     if(NOT TARGET PhosphorAnimation::PhosphorAnimation)
         message(FATAL_ERROR "plasmazones_add_phosphor_components() needs phosphor-libs added first "
                             "(plasmazones_add_phosphor_libs)")
     endif()
-    # The SHARED Phosphor.Components, for the settings app (see
-    # plasmazones_add_phosphor_libs).
+    # The SHARED Phosphor.Components, for the control module and build-tree
+    # module tests (see plasmazones_add_phosphor_libs).
     set(PHOSPHOR_COMPONENTS_QML_INSTALL ON)
     if(PHOSPHOR_DEPS_ARCHIVES)
         plasmazones_fetch_dependency(phosphor-components)

@@ -40,8 +40,7 @@ kcmutils
 kglobalaccel
 kcolorscheme
 kirigami
-# The Qt Quick Controls style the settings app runs (org.kde.desktop). The
-# page check of the settings app needs it (test_settings_page_check).
+# The Qt Quick Controls style for Kirigami QML tests.
 qqc2-desktop-style
 plasma-activities
 
@@ -65,6 +64,10 @@ mesa
 vulkan-swrast
 vulkan-validation-layers
 ffmpeg
+# test_plasmazonesctl_reference loads the completion scripts of plasmazonesctl
+# in these shells.
+zsh
+fish
 
 # Lint: clang ships clang-format; qmlformat comes with qt6-declarative.
 clang

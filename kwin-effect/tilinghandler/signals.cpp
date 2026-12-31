@@ -216,6 +216,10 @@ void TilingHandler::slotWindowFloatingChanged(const QString& windowId, bool isFl
         }
     } else {
         applyFloatCleanup(liveId);
+        noteRetainedScrollWindowPlacedOrReleased(liveId);
+        if (scrollTrackedScreenFor(liveId).isEmpty()) {
+            m_effect->syncWindowScreenToDaemon(liveId, QString());
+        }
 
         // Raise the floated window if it's the active window (user-initiated float)
         KWin::EffectWindow* floatWin = resolvedWin;

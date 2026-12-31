@@ -17,4 +17,7 @@ namespace PlasmaZones {
 /// The notification that the old settings could not be converted, so that the user sees the defaults.
 [[nodiscard]] QDBusMessage failedConversionNotification();
 
+/// The notification that the settings app could not start because the facet package is missing.
+[[nodiscard]] QDBusMessage missingFacetNotification();
+
 } // namespace PlasmaZones

@@ -238,6 +238,12 @@ void PlasmaZonesEffect::wireOutputChangeHandlers(KWin::EffectWindow* w)
                     releaseContextHold(safeW, WindowContextHold::OutputInFlight);
                 }
             });
+            // Drop any post-disconnect retained scroll screen when KWin moves
+            // the window to another output outside our own geometry applies and
+            // outside an output-change settle, BEFORE pendingWindowScreenId reads it.
+            if (!m_daemonGate.inGeometryApply && !m_screenChangeHandler->isScreenChangeInProgress()) {
+                m_tilingHandler->noteRetainedScrollWindowOutputChanged(safeW);
+            }
             // The window's screen, and where it is going when this output
             // change is the ack of a move KWin has since been asked to
             // replace: a held "move to output" key (or a move reversed inside
@@ -337,6 +343,9 @@ void PlasmaZonesEffect::wireOutputChangeHandlers(KWin::EffectWindow* w)
             if (!safeW || safeW->isDeleted()) {
                 return;
             }
+            m_tilingHandler->noteRetainedScrollWindowFrameChanged(
+                safeW, safeW->isUserMove() || safeW->isUserResize() || m_resizeHold.window == safeW,
+                m_daemonGate.inGeometryApply);
             // An edit held for a move to another output, which KWin then took
             // back onto the output the window is committed to: no outputChanged
             // comes for it, so its release is here. A move that lands emits

@@ -3,7 +3,7 @@
 #
 # Translations (Qt Linguist)
 #
-# Daemon, KCM and settings app use Qt Linguist (.ts/.qm). lupdate scans source
+# Daemon, KCM and control module use Qt Linguist (.ts/.qm). lupdate scans source
 # files directly - i18n()/i18nc() are backed by Q_DECLARE_TR_FUNCTIONS(plasmazones)
 # in phosphor_i18n.h, so lupdate recognizes them as tr() calls.
 #
@@ -17,25 +17,22 @@ find_package(Qt6LinguistTools QUIET)
 
 # Source files for lupdate string extraction.
 #
-# The daemon, KCM and settings app all load the same plasmazones
-# catalog at runtime via PlasmaZones::loadTranslations(), so they share one
-# translation context and one source set. The settings app also loads the
-# catalogs of its own parts: one for each of its modules and one for the app
-# shell. settings/cmake/SettingsCatalogs.cmake lists the sources of each part, and
-# settings/CMakeLists.txt adds them to update-ts. The settings sources are
-# therefore not in the set below. That set is the whole app tree, not
-# a per-binary list: partitioning it by binary is what produced every
-# extraction gap this file has had. plasmazones/src/daemon/lifecycle.cpp lost a
-# user-facing notification when the daemon.cpp split moved it out of a listed
-# file, and libs/plasmazones-core/src/config/settingsvaluelabels.cpp was
-# unreachable until someone happened to notice. Headers are included
-# because PhosphorI18n::tr() calls live in them too.
+# The daemon and KCM load the same plasmazones catalog at runtime via
+# PlasmaZones::loadTranslations(), so they share one translation context and
+# one source set. The `plasmazones` control module plugin keeps its own catalog
+# (control-module-plasmazones_<lang>.ts), which settings/CMakeLists.txt adds to
+# update-ts. The settings module sources are therefore not in the set below.
+# That set is the whole app tree, not a per-binary list: partitioning it by
+# binary is what produced every extraction gap this file has had.
+# plasmazones/src/daemon/lifecycle.cpp lost a user-facing notification when the
+# daemon.cpp split moved it out of a listed file, and
+# libs/plasmazones-core/src/config/settingsvaluelabels.cpp was unreachable until
+# someone happened to notice. Headers are included because PhosphorI18n::tr()
+# calls live in them too.
 #
 # "Whole app tree" means src/, kcm/ and kwin-effect/. libs/ is NOT swept
 # wholesale: those are LGPL components with their own consumers, and most of
-# them ship untranslated by design. phosphor-control, whose QML and C++ are
-# the chrome of the settings app, is in the catalog of the app shell of the
-# settings app (settings/cmake/SettingsCatalogs.cmake). If another library starts carrying
+# them ship untranslated by design. If another library starts carrying
 # user-facing text, it has to be added deliberately, and this comment is the
 # reason it will not happen by accident.
 #
@@ -225,7 +222,6 @@ if(Qt6LinguistTools_FOUND AND Python3_Interpreter_FOUND)
             -I ${phosphor-engine-libs_SOURCE_DIR}/libs/phosphor-engine-runtime/include
             -I ${PROJECT_SOURCE_DIR}/plasmazones/src
             -I ${PROJECT_SOURCE_DIR}/libs/plasmazones-core/src
-            -I ${PROJECT_SOURCE_DIR}/settings/src
             ${PHOSPHOR_ENGINE_RUNTIME_I18N_SOURCES}
             -ts ${_runtime_ts_work}
         COMMAND ${Python3_EXECUTABLE} ${PHOSPHOR_TS_UPDATE_TOOL} merge ${PHOSPHOR_TS_MERGE_ARGS}
@@ -264,20 +260,19 @@ if(Qt6LinguistTools_FOUND AND TRANSLATION_TS_FILES)
     install(FILES ${QM_FILES} DESTINATION ${KDE_INSTALL_DATADIR}/${PHOSPHOR_SUITE_DIRECTORY_NAME}/${PLASMAZONES_APP_DIRECTORY_NAME}/translations)
 endif()
 
-# The catalogs of the settings app: control-module-<module>_<lang>.qm and
-# facet_<lang>.qm, which the settings app loads beside the plasmazones catalog
-# (loadTranslations with its catalog names). The English ones are templates.
-file(GLOB SETTINGS_TRANSLATION_TS_FILES CONFIGURE_DEPENDS
-    "${PROJECT_SOURCE_DIR}/plasmazones/data/translations/control-module-*_*.ts"
-    "${PROJECT_SOURCE_DIR}/plasmazones/data/translations/facet_*.ts")
-list(FILTER SETTINGS_TRANSLATION_TS_FILES EXCLUDE REGEX "_en\\.ts$")
-if(Qt6LinguistTools_FOUND AND SETTINGS_TRANSLATION_TS_FILES)
+# The catalog of the plasmazones control module: control-module-plasmazones_<lang>.qm,
+# loaded by PlasmaZonesModule::prepare() when Facet loads the plugin. The English
+# file is the source template.
+file(GLOB CONTROL_MODULE_TRANSLATION_TS_FILES CONFIGURE_DEPENDS
+    "${PROJECT_SOURCE_DIR}/plasmazones/data/translations/control-module-plasmazones_*.ts")
+list(FILTER CONTROL_MODULE_TRANSLATION_TS_FILES EXCLUDE REGEX "_en\\.ts$")
+if(Qt6LinguistTools_FOUND AND CONTROL_MODULE_TRANSLATION_TS_FILES)
     qt_add_lrelease(
-        LRELEASE_TARGET plasmazones_settings_translations
-        TS_FILES ${SETTINGS_TRANSLATION_TS_FILES}
-        QM_FILES_OUTPUT_VARIABLE SETTINGS_QM_FILES
+        LRELEASE_TARGET plasmazones_control_module_translations
+        TS_FILES ${CONTROL_MODULE_TRANSLATION_TS_FILES}
+        QM_FILES_OUTPUT_VARIABLE CONTROL_MODULE_QM_FILES
     )
-    install(FILES ${SETTINGS_QM_FILES} DESTINATION ${KDE_INSTALL_DATADIR}/${PHOSPHOR_SUITE_DIRECTORY_NAME}/${PLASMAZONES_APP_DIRECTORY_NAME}/translations)
+    install(FILES ${CONTROL_MODULE_QM_FILES} DESTINATION ${KDE_INSTALL_DATADIR}/${PHOSPHOR_SUITE_DIRECTORY_NAME}/${PLASMAZONES_APP_DIRECTORY_NAME}/translations)
 endif()
 
 # The engine runtime's catalog: phosphor-engine-runtime_<lang>.qm, which

@@ -23,20 +23,25 @@
 #include "helpers/IsolatedConfigGuard.h"
 #include "plasmazonesplacementhost.h"
 
+#include <PhosphorConfig/HostDirectory.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include <PhosphorEngineRuntime/ConfigKeys.h>
 #include <PhosphorEngineRuntime/ConfigMigrationHost.h>
 #include <PhosphorEngineRuntime/PlacementSettingsHost.h>
 #include <PhosphorEngineRuntime/Settings.h>
+#include <PhosphorIpc/IpcRouter.h>
 
 #include <cstdio>
 
+#include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileSystemWatcher>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -379,6 +384,112 @@ private Q_SLOTS:
         QVERIFY(!host.supportsDynamicWorkspaces);
         QVERIFY(host.workspacesPrerequisiteMet == nullptr);
 #endif
+    }
+
+    /// shouldInstallPlasmaZonesPlacementHost() allows isolated descriptor-less
+    /// environments, installs when "plasmazones" resolves with a valid
+    /// configPath, and fails closed for foreign, unmatched, ambiguous, or
+    /// unexpandable resolutions.
+    void shouldInstallPlasmaZonesPlacementHost_selectionRules()
+    {
+        const auto makeDescriptor = [](const QString& id, const QString& name, const QString& socketRole,
+                                       const QStringList& desktops) {
+            PhosphorConfig::HostDescriptor desc;
+            desc.id = id;
+            desc.name = name;
+            desc.socketRole = socketRole;
+            desc.backend = QStringLiteral("json");
+            desc.configPath = QStringLiteral("$XDG_CONFIG_HOME/phosphor-works/%1/config.json").arg(id);
+            desc.desktops = desktops;
+            desc.configVersion = 1;
+            return desc;
+        };
+
+        const QList<PhosphorConfig::HostDescriptor> descriptors{
+            makeDescriptor(QStringLiteral("phosphor"), QStringLiteral("Phosphor"), QStringLiteral("phosphor-placement"),
+                           {QStringLiteral("Phosphor")}),
+            makeDescriptor(QStringLiteral("plasmazones"), QStringLiteral("PlasmaZones"),
+                           QStringLiteral("phosphor-placement"), {QStringLiteral("KDE")}),
+        };
+
+        // Empty descriptors (isolated unit tests) install PlasmaZones's host.
+        QVERIFY(shouldInstallPlasmaZonesPlacementHost({}, std::nullopt, 0, {QStringLiteral("GNOME")}));
+
+        // Active desktop "KDE" resolves "plasmazones" -> install.
+        QVERIFY(shouldInstallPlasmaZonesPlacementHost(descriptors, std::nullopt, 0, {QStringLiteral("KDE")}));
+
+        // Foreign desktop "Phosphor" resolves "phosphor" -> skip.
+        QVERIFY(!shouldInstallPlasmaZonesPlacementHost(descriptors, std::nullopt, 0, {QStringLiteral("Phosphor")}));
+
+        // Unmatched desktop "GNOME" resolves no host -> fail closed (skip).
+        QVERIFY(!shouldInstallPlasmaZonesPlacementHost(descriptors, std::nullopt, 0, {QStringLiteral("GNOME")}));
+
+        // Ambiguous desktops with no record resolve no host -> fail closed (skip).
+        QVERIFY(!shouldInstallPlasmaZonesPlacementHost(descriptors, std::nullopt, 0,
+                                                       {QStringLiteral("KDE"), QStringLiteral("Phosphor")}));
+
+        // Unexpandable configPath yields empty resolved path -> fail closed (skip).
+        PhosphorConfig::HostDescriptor badPathDesc =
+            makeDescriptor(QStringLiteral("plasmazones"), QStringLiteral("PlasmaZones"),
+                           QStringLiteral("phosphor-placement"), {QStringLiteral("KDE")});
+        badPathDesc.configPath = QStringLiteral("$UNKNOWN_ROOT/plasmazones/config.json");
+        QVERIFY(!shouldInstallPlasmaZonesPlacementHost({badPathDesc}, std::nullopt, 0, {QStringLiteral("KDE")}));
+
+        // Running foreign host record wins over KDE desktop -> skip.
+        PhosphorConfig::HostRecord phosphorRecord;
+        phosphorRecord.host = QStringLiteral("phosphor");
+        phosphorRecord.configPath = QStringLiteral("/tmp/phosphor-config.json");
+        phosphorRecord.pid = 4242;
+        phosphorRecord.written = QDateTime::currentDateTimeUtc();
+        QVERIFY(!shouldInstallPlasmaZonesPlacementHost(descriptors, phosphorRecord, 4242, {QStringLiteral("KDE")}));
+
+        // Running PlasmaZones host record wins over foreign desktop -> install.
+        PhosphorConfig::HostRecord pzRecord;
+        pzRecord.host = QStringLiteral("plasmazones");
+        pzRecord.configPath = QStringLiteral("/tmp/plasmazones-config.json");
+        pzRecord.pid = 7331;
+        pzRecord.written = QDateTime::currentDateTimeUtc();
+        QVERIFY(shouldInstallPlasmaZonesPlacementHost(descriptors, pzRecord, 7331, {QStringLiteral("Phosphor")}));
+    }
+
+    /// probePlacementSocketPid() returns 0 for non-absolute or absent paths and
+    /// returns the server PID via SO_PEERCRED for a live IpcRouter socket.
+    /// probePlacementHostPid() probes the recorded host's role first.
+    void probePlacementSocketPid_andHostPid()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        QCOMPARE(probePlacementSocketPid(QStringLiteral("relative.sock")), qint64{0});
+        QCOMPARE(probePlacementSocketPid(dir.filePath(QStringLiteral("missing.sock"))), qint64{0});
+
+        const QString socketPath = dir.filePath(QStringLiteral("p.sock"));
+        PhosphorIpc::IpcRouter router;
+        QVERIFY(router.start(socketPath));
+        const auto stopRouter = qScopeGuard([&router] {
+            router.stop();
+        });
+        QCOMPARE(probePlacementSocketPid(socketPath), QCoreApplication::applicationPid());
+
+        PhosphorConfig::HostDescriptor descA;
+        descA.id = QStringLiteral("phosphor");
+        descA.socketRole = QStringLiteral("role-a");
+        PhosphorConfig::HostDescriptor descB;
+        descB.id = QStringLiteral("plasmazones");
+        descB.socketRole = QStringLiteral("role-b");
+        PhosphorConfig::HostRecord record;
+        record.host = QStringLiteral("plasmazones");
+        record.configPath = QStringLiteral("/tmp/pz.json");
+        record.pid = QCoreApplication::applicationPid();
+        record.written = QDateTime::currentDateTimeUtc();
+
+        QStringList probedRoles;
+        const qint64 pid = probePlacementHostPid({descA, descB}, record, [&](const QString& role) {
+            probedRoles.append(role);
+            return role == QLatin1String("role-a") ? socketPath : dir.filePath(QStringLiteral("absent.sock"));
+        });
+        QCOMPARE(probedRoles, (QStringList{QStringLiteral("role-b"), QStringLiteral("role-a")}));
+        QCOMPARE(pid, QCoreApplication::applicationPid());
     }
 };
 

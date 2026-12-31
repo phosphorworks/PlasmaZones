@@ -143,5 +143,7 @@ private Q_SLOTS:
     }
 };
 
-QTEST_MAIN(TestWaylandSessionCheck)
+// No QGuiApplication: Qt reads the variable of the plugin in its constructor,
+// so a call after it is too late and registers nothing.
+QTEST_GUILESS_MAIN(TestWaylandSessionCheck)
 #include "test_wayland_session_check.moc"

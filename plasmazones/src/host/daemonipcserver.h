@@ -9,6 +9,8 @@
 #include <QFuture>
 #include <QMetaObject>
 #include <QObject>
+#include <QPointer>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QtTypes>
@@ -19,13 +21,17 @@
 
 namespace PhosphorEngineRuntime {
 class EngineRuntime;
+class WindowTracker;
 } // namespace PhosphorEngineRuntime
 
 namespace PlasmaZones {
 
+class CompositorWindowScreens;
+
 [[nodiscard]] QString defaultPlacementRoleSocketPath();
 [[nodiscard]] QString defaultPlacementAppSocketPath();
 [[nodiscard]] QString defaultPlacementDescriptorSocketPath();
+[[nodiscard]] QString defaultPlacementWindowScreenSocketPath();
 [[nodiscard]] std::function<bool(qint64 pid)> defaultPlacementCompositorCheck();
 [[nodiscard]] QString defaultPlacementHostVersion();
 
@@ -53,6 +59,8 @@ struct DaemonIpcServerOptions
     QuitCallback quit = {};
     /// Async support report provider for daemon.report(sinceMinutes).
     SupportReportCallback supportReport = {};
+    /// Compositor-private socket for authoritative per-window host screen reports.
+    QString windowScreenSocketPath = defaultPlacementWindowScreenSocketPath();
 };
 
 /**
@@ -93,8 +101,10 @@ public:
     [[nodiscard]] QString roleSocketPath() const;
     [[nodiscard]] QString appSocketPath() const;
     [[nodiscard]] QString descriptorSocketPath() const;
+    [[nodiscard]] QString windowScreenSocketPath() const;
     [[nodiscard]] bool isRoleListening() const;
     [[nodiscard]] bool isAppListening() const;
+    [[nodiscard]] bool isWindowScreenListening() const;
     [[nodiscard]] bool isSessionLocked() const;
     [[nodiscard]] PhosphorPlacementIpc::CompositorBridgeInfo compositorBridge() const;
 
@@ -108,16 +118,22 @@ Q_SIGNALS:
 
 private:
     [[nodiscard]] std::unique_ptr<PhosphorIpc::IpcRouter> startRouter(const QString& label, const QString& socketPath);
+    [[nodiscard]] std::unique_ptr<PhosphorIpc::IpcRouter> startWindowScreenRouter(const QString& socketPath);
 
     Options m_options;
     bool m_locked = true;
     quint64 m_generation = 0;
     QString m_descriptorSocketPath;
+    QPointer<PhosphorEngineRuntime::WindowTracker> m_windowTracker;
     QMetaObject::Connection m_servicesClosingConnection;
     QMetaObject::Connection m_readyConnection;
+    QMetaObject::Connection m_windowDisappearedConnection;
+    std::unique_ptr<CompositorWindowScreens> m_windowScreens;
     std::unique_ptr<PhosphorPlacementIpc::PlacementIpcHost> m_host;
     std::unique_ptr<PhosphorIpc::IpcRouter> m_roleRouter;
     std::unique_ptr<PhosphorIpc::IpcRouter> m_appRouter;
+    std::unique_ptr<PhosphorIpc::IpcRouter> m_windowScreenRouter;
+    QSet<quint64> m_compositorWindowScreenConnections;
 };
 
 } // namespace PlasmaZones

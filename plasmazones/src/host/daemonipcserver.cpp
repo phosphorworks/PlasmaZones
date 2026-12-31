@@ -4,11 +4,14 @@
 #include "host/daemonipcserver.h"
 
 #include "common/engineruntimenamespace.h"
+#include "host/compositorwindowscreens.h"
 #include "version.h"
 
+#include <PhosphorEngine/WindowRegistry.h>
 #include <PhosphorEngineRuntime/EngineRuntime.h>
 #include <PhosphorEngineRuntime/LayoutService.h>
 #include <PhosphorEngineRuntime/Logging.h>
+#include <PhosphorEngineRuntime/WindowTracker.h>
 #include <PhosphorIpc/IpcAccess.h>
 #include <PhosphorIpc/IpcProtocol.h>
 #include <PhosphorIpc/IpcRouter.h>
@@ -34,8 +37,10 @@ namespace {
 
 const QString kAppSocketName = QStringLiteral("plasmazones");
 const QString kDescriptorSocketName = QStringLiteral("plasmazones-fd");
+const QString kWindowScreenSocketName = QStringLiteral("plasmazones-screens");
 const QString kRoleRouterLabel = QStringLiteral("role");
 const QString kAppRouterLabel = QStringLiteral("app");
+const QString kWindowScreenRouterLabel = QStringLiteral("window-screen");
 
 QString normalizeSocketPath(const QString& path)
 {
@@ -91,8 +96,8 @@ bool sameSocketPath(const QString& first, const QString& second)
 
 bool runtimeHasRequiredServices(const PhosphorEngineRuntime::EngineRuntime* runtime)
 {
-    return runtime && runtime->tilingService() && runtime->scrollingService() && runtime->screenManager()
-        && runtime->layoutService() && runtime->layoutManager() && runtime->windowTracker() && runtime->windowRegistry()
+    return runtime && runtime->tilingService() && runtime->screenManager() && runtime->layoutService()
+        && runtime->layoutManager() && runtime->windowTracker() && runtime->windowRegistry()
         && runtime->controlService() && runtime->settings() && runtime->ruleService();
 }
 
@@ -111,6 +116,15 @@ QString defaultPlacementAppSocketPath()
 QString defaultPlacementDescriptorSocketPath()
 {
     return PhosphorIpc::IpcRouter::displaySocketPath(kDescriptorSocketName);
+}
+
+QString defaultPlacementWindowScreenSocketPath()
+{
+    const QString overridePath = qEnvironmentVariable("PLASMAZONES_WINDOW_SCREENS_SOCKET").trimmed();
+    if (!overridePath.isEmpty()) {
+        return overridePath;
+    }
+    return PhosphorIpc::IpcRouter::displaySocketPath(kWindowScreenSocketName);
 }
 
 std::function<bool(qint64 pid)> defaultPlacementCompositorCheck()
@@ -204,12 +218,38 @@ bool DaemonIpcServer::start(PhosphorEngineRuntime::EngineRuntime* runtime)
         hostOptions.supportReport = m_options.supportReport;
     }
 
+    m_windowScreens = std::make_unique<CompositorWindowScreens>();
+    m_windowTracker = runtime->windowTracker();
+    // Clean up closed or pruned window instances automatically so dead windows
+    // never linger in the compositor screen table.
+    m_windowDisappearedConnection =
+        connect(runtime->windowRegistry(), &PhosphorEngine::WindowRegistry::windowDisappeared, m_windowScreens.get(),
+                &CompositorWindowScreens::removeInstance);
+    // Consult compositor-reported authoritative host screens before frame-center
+    // geometry (workspace#290). Cleared explicitly in stop() before m_windowScreens
+    // is destroyed, and QPointer-guarded against any late call.
+    m_windowTracker->setWindowScreenResolver(
+        [screens = QPointer<CompositorWindowScreens>(m_windowScreens.get())](const QString& windowId) -> QString {
+            return screens ? screens->screenForWindow(windowId) : QString();
+        });
+
     m_host = std::make_unique<PhosphorPlacementIpc::PlacementIpcHost>(runtime, std::move(hostOptions));
     connect(m_host.get(), &PhosphorPlacementIpc::PlacementIpcHost::compositorBridgeRegistered, this,
             &DaemonIpcServer::compositorBridgeRegistered);
-    connect(m_host.get(), &PhosphorPlacementIpc::PlacementIpcHost::compositorBridgeDisconnected, this,
-            &DaemonIpcServer::compositorBridgeDisconnected);
+    connect(m_host.get(), &PhosphorPlacementIpc::PlacementIpcHost::compositorBridgeDisconnected, this, [this]() {
+        if (m_windowScreens) {
+            m_windowScreens->clearAll();
+        }
+        Q_EMIT compositorBridgeDisconnected();
+    });
     m_host->setSessionLocked(m_locked);
+
+    // Bind the compositor-private window-screen socket before the role and app
+    // sockets appear so a compositor triggered by roleSocketPath can connect
+    // immediately without racing its bind.
+    if (!m_options.windowScreenSocketPath.isEmpty()) {
+        m_windowScreenRouter = startWindowScreenRouter(m_options.windowScreenSocketPath);
+    }
 
     if (!m_options.roleSocketPath.isEmpty()) {
         m_roleRouter = startRouter(kRoleRouterLabel, m_options.roleSocketPath);
@@ -271,7 +311,20 @@ void DaemonIpcServer::stop(PhosphorIpc::IpcRouter::StopMode mode, int flushTimeo
         QObject::disconnect(m_servicesClosingConnection);
         m_servicesClosingConnection = {};
     }
+    if (m_windowDisappearedConnection) {
+        QObject::disconnect(m_windowDisappearedConnection);
+        m_windowDisappearedConnection = {};
+    }
+    // Clear the WindowTracker screen resolver before tearing down m_windowScreens.
+    if (m_windowTracker) {
+        m_windowTracker->setWindowScreenResolver({});
+        m_windowTracker.clear();
+    }
 
+    if (m_windowScreenRouter) {
+        m_windowScreenRouter->unregisterTarget(QString(CompositorWindowScreens::TargetName), m_windowScreens.get());
+        m_windowScreenRouter->stop(mode, flushTimeoutMs);
+    }
     if (m_host) {
         // Unregister while routers are still open so releaseAll() can write
         // UNAVAILABLE error frames and unregisterTarget() can close subscriptions
@@ -285,6 +338,9 @@ void DaemonIpcServer::stop(PhosphorIpc::IpcRouter::StopMode mode, int flushTimeo
         m_roleRouter->stop(mode, flushTimeoutMs);
     }
 
+    m_windowScreenRouter.reset();
+    m_compositorWindowScreenConnections.clear();
+    m_windowScreens.reset();
     m_appRouter.reset();
     m_roleRouter.reset();
     m_host.reset();
@@ -314,6 +370,11 @@ QString DaemonIpcServer::descriptorSocketPath() const
     return m_host ? m_descriptorSocketPath : QString();
 }
 
+QString DaemonIpcServer::windowScreenSocketPath() const
+{
+    return m_windowScreenRouter ? m_windowScreenRouter->socketPath() : QString();
+}
+
 bool DaemonIpcServer::isRoleListening() const
 {
     return m_roleRouter && !m_roleRouter->socketPath().isEmpty();
@@ -322,6 +383,11 @@ bool DaemonIpcServer::isRoleListening() const
 bool DaemonIpcServer::isAppListening() const
 {
     return m_appRouter && !m_appRouter->socketPath().isEmpty();
+}
+
+bool DaemonIpcServer::isWindowScreenListening() const
+{
+    return m_windowScreenRouter && !m_windowScreenRouter->socketPath().isEmpty();
 }
 
 bool DaemonIpcServer::isSessionLocked() const
@@ -371,6 +437,72 @@ std::unique_ptr<PhosphorIpc::IpcRouter> DaemonIpcServer::startRouter(const QStri
     }
 
     qCInfo(lcDaemon) << "DaemonIpcServer: listening on" << label << "socket" << socketPath;
+    return router;
+}
+
+std::unique_ptr<PhosphorIpc::IpcRouter> DaemonIpcServer::startWindowScreenRouter(const QString& socketPath)
+{
+    const QFileInfo info(socketPath);
+    if (!info.isAbsolute()) {
+        qCWarning(lcDaemon) << "DaemonIpcServer: refusing non-absolute" << kWindowScreenRouterLabel
+                            << "socket path:" << socketPath;
+        return nullptr;
+    }
+    if (!socketPathFitsSunPath(socketPath)) {
+        qCWarning(lcDaemon) << "DaemonIpcServer: refusing overlong" << kWindowScreenRouterLabel
+                            << "socket path:" << socketPath;
+        return nullptr;
+    }
+    if (sameSocketPath(socketPath, m_options.roleSocketPath) || sameSocketPath(socketPath, m_options.appSocketPath)
+        || sameSocketPath(socketPath, m_descriptorSocketPath)) {
+        qCWarning(lcDaemon) << "DaemonIpcServer: refusing" << kWindowScreenRouterLabel
+                            << "socket path colliding with another IPC socket:" << socketPath;
+        return nullptr;
+    }
+    if (!info.dir().mkpath(QStringLiteral("."))) {
+        qCWarning(lcDaemon) << "DaemonIpcServer: failed to create parent directory for" << kWindowScreenRouterLabel
+                            << "socket:" << socketPath;
+        return nullptr;
+    }
+
+    auto router = std::make_unique<PhosphorIpc::IpcRouter>();
+    router->setMaxRequestLineBytes(PhosphorPlacementIpc::BridgeRequestLineBytes);
+    router->setAccessCheck([self = QPointer<DaemonIpcServer>(this), isCompositor = m_options.isCompositor](
+                               const PhosphorIpc::IpcCallInfo& call) -> PhosphorIpc::IpcAccess {
+        if (isCompositor && isCompositor(call.connectionPid)) {
+            if (self && call.connectionId != 0) {
+                self->m_compositorWindowScreenConnections.insert(call.connectionId);
+            }
+            return {};
+        }
+        return {.kind = PhosphorIpc::IpcAccess::Kind::Deny,
+                .code = QString::fromLatin1(PhosphorIpc::ErrorCode::AccessDenied),
+                .message = QStringLiteral("only the compositor can call the target 'windowScreens'")};
+    });
+
+    const QString targetName(CompositorWindowScreens::TargetName);
+    if (!router->registerTarget(targetName, m_windowScreens.get())) {
+        qCWarning(lcDaemon) << "DaemonIpcServer: failed to register" << targetName << "target";
+        return nullptr;
+    }
+    router->setFunctionInfo(targetName, CompositorWindowScreens::functionInfo(), m_windowScreens.get());
+    router->setEventInfo(targetName, CompositorWindowScreens::eventInfo(), m_windowScreens.get());
+
+    PhosphorIpc::IpcRouter* const rawRouter = router.get();
+    connect(rawRouter, &PhosphorIpc::IpcRouter::connectionClosed, this, [this](quint64 connectionId) {
+        if (m_compositorWindowScreenConnections.remove(connectionId) && m_compositorWindowScreenConnections.isEmpty()
+            && m_windowScreens) {
+            m_windowScreens->clearAll();
+        }
+    });
+
+    if (!router->start(socketPath)) {
+        qCWarning(lcDaemon) << "DaemonIpcServer: failed to bind" << kWindowScreenRouterLabel << "socket at"
+                            << socketPath;
+        return nullptr;
+    }
+
+    qCInfo(lcDaemon) << "DaemonIpcServer: listening on" << kWindowScreenRouterLabel << "socket" << socketPath;
     return router;
 }
 

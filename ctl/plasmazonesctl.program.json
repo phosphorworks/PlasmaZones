@@ -1,0 +1,85 @@
+{
+    "name": "plasmazonesctl",
+    "title": "plasmazonesctl reference",
+    "summary": "control a running PlasmaZones daemon",
+    "introduction": "This page lists the commands of `plasmazonesctl` and each function and event of the PlasmaZones daemon. It is for the writers of scripts and of key binds.",
+    "project": "PlasmaZones",
+    "copyright": "2026 Phosphor Works Team",
+    "license": "GPL-3.0-or-later",
+    "description": [
+        "`plasmazonesctl` controls a running `plasmazonesd` through its IPC socket. A key bind can run it, and so can a script.",
+        "The daemon has the functions in groups, which are the targets. `plasmazonesctl list` prints them, and `plasmazonesctl help TARGET` describes one.",
+        "Most functions that change something fail with `SESSION_LOCKED` while the session is locked. The text of a function tells what a locked session changes."
+    ],
+    "environment": [
+        {
+            "name": "PLASMAZONES_SOCKET",
+            "description": "The path of the socket of the daemon. The daemon and `plasmazonesctl` both read it."
+        },
+        {
+            "name": "PHOSPHOR_PLACEMENT_SOCKET",
+            "description": "The path of the socket when `PLASMAZONES_SOCKET` is not set. Each program that places the windows uses this one."
+        },
+        {
+            "name": "XDG_RUNTIME_DIR",
+            "description": "The directory of the socket when no variable gives its path."
+        },
+        {
+            "name": "WAYLAND_DISPLAY",
+            "description": "A part of the name of the socket, `plasmazones-$WAYLAND_DISPLAY.sock`. Without that socket, `plasmazonesctl` takes `phosphor-placement-$WAYLAND_DISPLAY.sock`."
+        }
+    ],
+    "sections": [
+        {
+            "title": "Other targets",
+            "content": [
+                {
+                    "text": "The target `bridge` is only for the compositor. This page does not list its functions. `plasmazonesctl schema bridge` prints them."
+                }
+            ]
+        },
+        {
+            "title": "Examples",
+            "content": [
+                {
+                    "text": "Put the window with the focus into zone 2:"
+                },
+                {
+                    "code": [
+                        "plasmazonesctl placement moveToZone active 2"
+                    ]
+                },
+                {
+                    "text": "Print the ID of the window with the focus:"
+                },
+                {
+                    "code": [
+                        "plasmazonesctl placement status --field focusedWindow"
+                    ]
+                },
+                {
+                    "text": "List the tiling algorithms:"
+                },
+                {
+                    "code": [
+                        "plasmazonesctl layouts list algorithm"
+                    ]
+                },
+                {
+                    "text": "Print each change of the windows, and the current windows first:"
+                },
+                {
+                    "code": [
+                        "plasmazonesctl subscribe placement.windowsChanged --initial"
+                    ]
+                }
+            ]
+        }
+    ],
+    "seeAlso": [
+        {
+            "title": "D-Bus API and the move from PlasmaZones 3",
+            "link": "DBUS.md"
+        }
+    ]
+}

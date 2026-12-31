@@ -15,11 +15,12 @@
 #include <PhosphorEngineRuntime/EngineRuntime.h>
 #include "core/platform/supportreport.h"
 #include "host/daemonipcserver.h"
+#include "host/desktopnotification.h"
 #include "host/kwinsurfacepresentation.h"
 #include "host/kwinworkspacehost.h"
+#include "host/placementplugins.h"
 #include "host/plasmazonesapps.h"
 #include "host/sessionlockmonitor.h"
-#include "host/shellcheatsheetbridge.h"
 #include "host/waylandidlesource.h"
 
 #include <PhosphorEngineRuntime/Logging.h>
@@ -33,6 +34,7 @@
 
 #include <QCoreApplication>
 #include <QDBusConnection>
+#include <QDBusPendingCall>
 #include <QGuiApplication>
 #include <QtConcurrent>
 
@@ -65,6 +67,9 @@ EngineRuntime::Platform kwinSessionPlatform()
     platform.shortcutBackends = [] {
         return PhosphorShortcuts::createBackend(PhosphorShortcuts::BackendHint::Auto, nullptr);
     };
+    platform.hostCapabilities = hostPlacementCapabilities();
+    platform.appPrivatePluginDir = resolvePlacementPluginDir();
+    platform.discoverModePlugins = true;
     return platform;
 }
 } // namespace
@@ -75,8 +80,14 @@ Daemon::Daemon(QObject* parent)
     , m_hostSettings(std::make_unique<HostSettings>(m_runtime->settings()))
     , m_workspaceHost(std::make_unique<KWinWorkspaceHost>(m_runtime->shortcutManager(), m_runtime->settings(),
                                                           m_hostSettings.get()))
-    , m_apps(std::make_unique<PlasmaZonesApps>())
-    , m_shellCheatsheet(std::make_unique<ShellCheatsheetBridge>())
+    , m_apps(
+          std::make_unique<PlasmaZonesApps>(PlasmaZonesApps::ProcessLauncher{}, PlasmaZonesApps::ExecutableResolver{},
+                                            PlasmaZonesApps::NamedExecutableResolver{},
+                                            [this]() {
+                                                if (!isSessionLocked()) {
+                                                    QDBusConnection::sessionBus().asyncCall(missingFacetNotification());
+                                                }
+                                            }))
     , m_ipcServer(std::make_unique<DaemonIpcServer>(DaemonIpcServerOptions{
           .quit =
               [this]() {
@@ -120,7 +131,6 @@ Daemon::Daemon(QObject* parent)
         connect(m_hostSettings.get(), changed, m_runtime.get(), &EngineRuntime::workspaceHostPreferencesChanged);
     }
     m_runtime->setHostApps(m_apps.get());
-    m_runtime->setShellCheatsheet(m_shellCheatsheet.get());
 
     // Direct: the runtime's stop() emits this mid-teardown and relies on the
     // withdrawal having happened by the time the emit returns.
@@ -155,7 +165,6 @@ Daemon::~Daemon()
     // hosts first, which are destroyed before it.
     m_runtime->setWorkspaceHost(nullptr);
     m_runtime->setHostApps(nullptr);
-    m_runtime->setShellCheatsheet(nullptr);
     PhosphorAnimation::QtQuickClockManager::setDefaultManager(nullptr);
 }
 
@@ -253,7 +262,7 @@ QFuture<QString> Daemon::generateSupportReport(int sinceMinutes) const
         return {};
     }
     EngineRuntime* const runtime = m_runtime.get();
-    if (!runtime || !runtime->screenManager() || !runtime->layoutManager() || !runtime->autotileEngine()) {
+    if (!runtime || !runtime->screenManager() || !runtime->layoutManager()) {
         return {};
     }
     auto snapshot =

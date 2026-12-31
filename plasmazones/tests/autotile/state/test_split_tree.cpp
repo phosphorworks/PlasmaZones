@@ -269,14 +269,14 @@ private Q_SLOTS:
 
         QCOMPARE(tree.leafCount(), 4);
 
-        // insertAtPosition splits the leaf at position 1 (win2).
-        // The existing window stays as first child, new window becomes second.
-        // Result: [win1, win2, win4, win3]
+        // insertAtPosition splits the leaf at position 1 (win2) with the new
+        // window as the first child so it lands at index 1 in leafOrder().
+        // Result: [win1, win4, win2, win3]
         auto order = tree.leafOrder();
         QCOMPARE(order.size(), 4);
         QCOMPARE(order[0], QStringLiteral("win1"));
-        QCOMPARE(order[1], QStringLiteral("win2"));
-        QCOMPARE(order[2], QStringLiteral("win4"));
+        QCOMPARE(order[1], QStringLiteral("win4"));
+        QCOMPARE(order[2], QStringLiteral("win2"));
         QCOMPARE(order[3], QStringLiteral("win3"));
     }
 

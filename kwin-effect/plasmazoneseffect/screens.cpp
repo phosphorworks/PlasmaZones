@@ -336,7 +336,7 @@ QString PlasmaZonesEffect::getWindowScreenId(KWin::EffectWindow* w) const
     // preserving the no-scrolling session's pure positional path (no id-cache
     // probe per call). An empty id reaching the overload means "no id
     // available" and skips the override exactly as this short-circuit does.
-    return getWindowScreenId(w, m_tilingHandler->hasScrollingScreens() ? getWindowId(w) : QString());
+    return getWindowScreenId(w, m_tilingHandler->hasScrollingOrRetainedScreens() ? getWindowId(w) : QString());
 }
 
 QString PlasmaZonesEffect::getWindowScreenId(KWin::EffectWindow* w, const QString& windowId) const
@@ -352,14 +352,16 @@ QString PlasmaZonesEffect::getWindowScreenId(KWin::EffectWindow* w, const QStrin
     // record, wrong Mode stamp). A strip member's screen changes through the
     // engine's handoffs, which update the tracked screen first, or through a
     // move KWin makes itself, which the output arm resolves by position (F738).
-    // hasScrollingScreens short-circuit keeps the common no-scrolling
+    // Also consults post-disconnect retained scroll screens until the restarted
+    // daemon places/releases the window or the window moves/resizes/closes.
+    // hasScrollingOrRetainedScreens short-circuit keeps the common no-scrolling
     // session on the pure positional path (no id-cache lookups per call).
     // Both invariant gates (tiled membership AND connected output) live in
-    // scrollTrackedScreenFor itself. m_tilingHandler is constructed first
+    // authoritativeScrollScreenFor itself. m_tilingHandler is constructed first
     // and lives for the effect's lifetime (the VS re-resolve loop below
     // derefs it unguarded for the same reason).
-    if (!windowId.isEmpty() && m_tilingHandler->hasScrollingScreens()) {
-        const QString tracked = m_tilingHandler->scrollTrackedScreenFor(windowId);
+    if (!windowId.isEmpty() && m_tilingHandler->hasScrollingOrRetainedScreens()) {
+        const QString tracked = m_tilingHandler->authoritativeScrollScreenFor(w, windowId);
         if (!tracked.isEmpty()) {
             return tracked;
         }
@@ -386,10 +388,10 @@ QString PlasmaZonesEffect::pendingWindowScreenId(KWin::EffectWindow* w) const
     if (!w) {
         return QString();
     }
-    const QString windowId = m_tilingHandler->hasScrollingScreens() ? getWindowId(w) : QString();
+    const QString windowId = m_tilingHandler->hasScrollingOrRetainedScreens() ? getWindowId(w) : QString();
     // A strip column's screen is the engine's, never its position (see the
     // override in getWindowScreenId), in flight or not.
-    if (!windowId.isEmpty() && !m_tilingHandler->scrollTrackedScreenFor(windowId).isEmpty()) {
+    if (!windowId.isEmpty() && !m_tilingHandler->authoritativeScrollScreenFor(w, windowId).isEmpty()) {
         return getWindowScreenId(w, windowId);
     }
     // A window KWin has been asked to move that has not committed the move
@@ -621,6 +623,7 @@ void PlasmaZonesEffect::fetchVirtualScreenConfig(const QString& physicalScreenId
                     // The monitor's children just stopped existing, so every
                     // window tracked against one of them holds an id that no
                     // longer resolves — same re-resolve the success path runs.
+                    self->m_tilingHandler->pruneRetainedScrollScreensForVirtualScreens();
                     self->reresolveTrackedScreens();
                 }
                 countdownVsGate();
@@ -640,6 +643,7 @@ void PlasmaZonesEffect::fetchVirtualScreenConfig(const QString& physicalScreenId
             const auto dropDefs = [&]() {
                 const bool removed = self->m_virtualScreenDefs.remove(physicalScreenId) > 0;
                 if (removed) {
+                    self->m_tilingHandler->pruneRetainedScrollScreensForVirtualScreens();
                     self->reresolveTrackedScreens();
                 }
                 countdownVsGate();
@@ -756,11 +760,34 @@ void PlasmaZonesEffect::fetchVirtualScreenConfig(const QString& physicalScreenId
                 self->m_virtualScreenDefs.insert(physicalScreenId, defs);
             }
 
+            self->m_tilingHandler->pruneRetainedScrollScreensForVirtualScreens();
             self->reresolveTrackedScreens();
 
             countdownVsGate();
             restoreReadyIfLive(defsMutated);
         });
+}
+
+QHash<QString, QSet<QString>> PlasmaZonesEffect::virtualScreenIdsByPhysical() const
+{
+    QHash<QString, QSet<QString>> result;
+    result.reserve(m_virtualScreenDefs.size());
+    for (auto it = m_virtualScreenDefs.constBegin(); it != m_virtualScreenDefs.constEnd(); ++it) {
+        if (it.value().isEmpty()) {
+            continue;
+        }
+        QSet<QString> ids;
+        ids.reserve(it.value().size());
+        for (const EffectVirtualScreenDef& def : it.value()) {
+            if (!def.id.isEmpty()) {
+                ids.insert(def.id);
+            }
+        }
+        if (!ids.isEmpty()) {
+            result.insert(it.key(), std::move(ids));
+        }
+    }
+    return result;
 }
 
 void PlasmaZonesEffect::reresolveTrackedScreens()
@@ -783,7 +810,7 @@ void PlasmaZonesEffect::reresolveTrackedScreens()
         // with the new effective ids — the daemon, not this loop, is the
         // re-keying authority for strip windows.
         const QString windowId = getWindowId(window);
-        if (!m_tilingHandler->scrollTrackedScreenFor(windowId).isEmpty()) {
+        if (!m_tilingHandler->authoritativeScrollScreenFor(window, windowId).isEmpty()) {
             continue;
         }
         const QString newScreenId = getWindowScreenId(window);
@@ -937,6 +964,7 @@ void PlasmaZonesEffect::onScreenAdded(KWin::LogicalOutput* output)
     m_idCaches.connectedPhysicalIdsValid = false;
     (void)connectedPhysicalIds();
     pruneToLiveScreens(m_lastScreenDesktop, m_idCaches.connectedPhysicalIds);
+    m_tilingHandler->pruneRetainedScrollScreensForConnectedScreens();
     // The windows KWin returns to it wait for the settle's verdict.
     m_screenChangeHandler->noteOutputAdded(output);
     // Its pixel size is news to the rule fields and to the daemon. Outside the
@@ -1157,6 +1185,7 @@ void PlasmaZonesEffect::onScreenRemoved(KWin::LogicalOutput* output)
     // remove-by-id reaches ONE spelling and this map can hold two for the same monitor. It drops
     // the departing screen either way, since the rebuild loop excludes it.
     pruneToLiveScreens(m_lastScreenDesktop, m_idCaches.connectedPhysicalIds);
+    m_tilingHandler->pruneRetainedScrollScreensForConnectedScreens();
 
     // Forget the output's pixel size and clear the one the daemon holds for its
     // connector, unless a live output still carries the connector

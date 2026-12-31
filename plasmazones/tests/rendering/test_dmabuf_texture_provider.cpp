@@ -11,9 +11,12 @@
 #include "rendering/dmabuftextureprovider.h"
 
 #include <QHash>
+#include <QQuickTextureFactory>
 #include <QQuickWindow>
+#include <QSize>
 #include <QTest>
 
+#include <memory>
 #include <optional>
 
 #include <sys/mman.h>
@@ -235,6 +238,225 @@ private Q_SLOTS:
         QVERIFY(!provider.watchesWindow(&after));
         after.create();
         QVERIFY(provider.watchesWindow(&after));
+    }
+
+    /// Device reset clears pending and revealed entries, clears static Vulkan
+    /// capability and proc-address caches, rejects imports during Recovering,
+    /// rejects stale texture factories even after Recreated, and re-probes on
+    /// the new device once Recreated completes.
+    void deviceResetClearsCachesAndRecoversCleanly()
+    {
+        DmabufTextureProvider::clearVulkanCaches();
+
+        DmabufTextureProvider provider;
+        const QString handle = QStringLiteral("{91ce7d30-92a8-48a5-8358-7c46ccc20741}");
+        const DmabufThumbnailDesc desc = descriptor(m_fd, Ar24, ModLinear);
+        const auto gpu = reinterpret_cast<VkPhysicalDevice>(quintptr(0x1000));
+        const auto logicalDevice = reinterpret_cast<VkDevice>(quintptr(0x3000));
+
+        // Populate both static Vulkan caches and verify hits before reset.
+        int physProbeCalls = 0;
+        const auto physProbeTrue = [&physProbeCalls](VkPhysicalDevice) {
+            ++physProbeCalls;
+            return true;
+        };
+        QVERIFY(DmabufTextureProvider::cachedDeviceCanImportFor(gpu, physProbeTrue));
+        QVERIFY(DmabufTextureProvider::cachedDeviceCanImportFor(gpu, physProbeTrue));
+        QCOMPARE(physProbeCalls, 1);
+
+        auto fakeProc1 = reinterpret_cast<PFN_vkGetMemoryFdPropertiesKHR>(quintptr(0x4001));
+        auto fakeProc2 = reinterpret_cast<PFN_vkGetMemoryFdPropertiesKHR>(quintptr(0x4002));
+        int procResolveCalls = 0;
+        QCOMPARE(reinterpret_cast<quintptr>(
+                     DmabufTextureProvider::cachedMemoryFdPropertiesFn(logicalDevice,
+                                                                       [&procResolveCalls, fakeProc1](VkDevice) {
+                                                                           ++procResolveCalls;
+                                                                           return fakeProc1;
+                                                                       })),
+                 reinterpret_cast<quintptr>(fakeProc1));
+        QCOMPARE(reinterpret_cast<quintptr>(
+                     DmabufTextureProvider::cachedMemoryFdPropertiesFn(logicalDevice,
+                                                                       [&procResolveCalls, fakeProc2](VkDevice) {
+                                                                           ++procResolveCalls;
+                                                                           return fakeProc2;
+                                                                       })),
+                 reinterpret_cast<quintptr>(fakeProc1));
+        QCOMPARE(procResolveCalls, 1);
+
+        // Mark device capable, store and reveal an entry, and mint a factory
+        // before device loss so we can test epoch gating on the stale factory.
+        int deviceDecisionCalls = 0;
+        const auto decideCapable = [&deviceDecisionCalls](VkPhysicalDevice) {
+            ++deviceDecisionCalls;
+            return true;
+        };
+        provider.updateImportDevice({gpu}, decideCapable);
+        QVERIFY(provider.importDeviceKnown());
+        QCOMPARE(deviceDecisionCalls, 1);
+
+        const QString urlBefore = provider.insert(handle, desc);
+        QVERIFY(!urlBefore.isEmpty());
+        provider.markRevealed(handle, urlBefore);
+        QCOMPARE(provider.urlFor(handle), urlBefore);
+
+        const QString requestId = urlBefore.mid(QStringLiteral("image://plasmazones-dmabuf-thumbnail/").size());
+        QSize texSize;
+        std::unique_ptr<QQuickTextureFactory> staleFactory(provider.requestTexture(requestId, &texSize, {}));
+        QVERIFY(staleFactory != nullptr);
+        QCOMPARE(texSize, QSize(desc.width, desc.height));
+
+        const quint64 epochBefore = provider.graphicsDeviceEpoch();
+        QCOMPARE(provider.graphicsDeviceState(), DmabufTextureProvider::GraphicsDeviceState::Ready);
+
+        // Begin device reset: all caches, entries, and device decisions clear.
+        provider.onGraphicsDeviceAboutToReset();
+        QCOMPARE(provider.graphicsDeviceState(), DmabufTextureProvider::GraphicsDeviceState::Recovering);
+        QVERIFY(provider.graphicsDeviceEpoch() > epochBefore);
+        QVERIFY(!provider.importDeviceKnown());
+        QVERIFY(provider.urlFor(handle).isEmpty());
+
+        QSize recoveringSize(10, 10);
+        QCOMPARE(provider.requestTexture(requestId, &recoveringSize, {}), nullptr);
+        QCOMPARE(recoveringSize, QSize(0, 0));
+
+        // While Recovering, capability probing and inserts are rejected.
+        provider.updateImportDevice({gpu}, decideCapable);
+        QCOMPARE(deviceDecisionCalls, 1);
+        QVERIFY(!provider.importDeviceKnown());
+        provider.setModifierImportAvailable(true);
+        QVERIFY(provider.insert(handle, desc).isEmpty());
+
+        // Stale factory from the pre-reset epoch must skip import without
+        // touching Vulkan handles.
+        QQuickWindow offscreenWindow;
+        QCOMPARE(staleFactory->createTexture(&offscreenWindow), nullptr);
+
+        // Both static Vulkan caches must have been cleared so the same handle
+        // addresses re-probe cleanly instead of returning stale pointers.
+        QVERIFY(!DmabufTextureProvider::cachedDeviceCanImportFor(gpu, [&physProbeCalls](VkPhysicalDevice) {
+            ++physProbeCalls;
+            return false;
+        }));
+        QCOMPARE(physProbeCalls, 2);
+        QCOMPARE(reinterpret_cast<quintptr>(
+                     DmabufTextureProvider::cachedMemoryFdPropertiesFn(logicalDevice,
+                                                                       [&procResolveCalls, fakeProc2](VkDevice) {
+                                                                           ++procResolveCalls;
+                                                                           return fakeProc2;
+                                                                       })),
+                 reinterpret_cast<quintptr>(fakeProc2));
+        QCOMPARE(procResolveCalls, 2);
+
+        // Device recreated: returns to Ready, epoch advances again, stale
+        // factory stays rejected, and fresh probing + import succeed.
+        const quint64 epochRecovering = provider.graphicsDeviceEpoch();
+        provider.onGraphicsDeviceRecreated();
+        QCOMPARE(provider.graphicsDeviceState(), DmabufTextureProvider::GraphicsDeviceState::Ready);
+        QVERIFY(provider.graphicsDeviceEpoch() > epochRecovering);
+        QVERIFY(!provider.importDeviceKnown());
+        QCOMPARE(staleFactory->createTexture(&offscreenWindow), nullptr);
+
+        // Re-probe the same VkPhysicalDevice handle: must re-run check because
+        // m_decidedDevices was cleared on reset.
+        provider.updateImportDevice({gpu}, decideCapable);
+        QCOMPARE(deviceDecisionCalls, 2);
+        QVERIFY(provider.importDeviceKnown());
+
+        const QString urlAfter = provider.insert(handle, desc);
+        QVERIFY(!urlAfter.isEmpty());
+        QVERIFY(urlAfter != urlBefore);
+        provider.markRevealed(handle, urlAfter);
+        QCOMPARE(provider.urlFor(handle), urlAfter);
+
+        const QString freshRequestId = urlAfter.mid(QStringLiteral("image://plasmazones-dmabuf-thumbnail/").size());
+        QSize freshSize;
+        std::unique_ptr<QQuickTextureFactory> freshFactory(provider.requestTexture(freshRequestId, &freshSize, {}));
+        QVERIFY(freshFactory != nullptr);
+        QCOMPARE(freshSize, QSize(desc.width, desc.height));
+
+        DmabufTextureProvider::clearVulkanCaches();
+    }
+
+    /// Permanent recovery failure clears all caches and stays permanently in
+    /// Failed even if onGraphicsDeviceRecreated is called later.
+    void deviceRecoveryFailedPermanentlyDisablesImports()
+    {
+        DmabufTextureProvider::clearVulkanCaches();
+
+        DmabufTextureProvider provider;
+        const QString handle = QStringLiteral("{91ce7d30-92a8-48a5-8358-7c46ccc20741}");
+        const DmabufThumbnailDesc desc = descriptor(m_fd, Ar24, ModLinear);
+        const auto gpu = reinterpret_cast<VkPhysicalDevice>(quintptr(0x1100));
+        const auto logicalDevice = reinterpret_cast<VkDevice>(quintptr(0x3100));
+
+        int probeCalls = 0;
+        QVERIFY(DmabufTextureProvider::cachedDeviceCanImportFor(gpu, [&probeCalls](VkPhysicalDevice) {
+            ++probeCalls;
+            return true;
+        }));
+        auto fakeProc = reinterpret_cast<PFN_vkGetMemoryFdPropertiesKHR>(quintptr(0x4100));
+        int resolveCalls = 0;
+        QCOMPARE(reinterpret_cast<quintptr>(
+                     DmabufTextureProvider::cachedMemoryFdPropertiesFn(logicalDevice,
+                                                                       [&resolveCalls, fakeProc](VkDevice) {
+                                                                           ++resolveCalls;
+                                                                           return fakeProc;
+                                                                       })),
+                 reinterpret_cast<quintptr>(fakeProc));
+
+        int decideCalls = 0;
+        const auto decide = [&decideCalls](VkPhysicalDevice) {
+            ++decideCalls;
+            return true;
+        };
+        provider.updateImportDevice({gpu}, decide);
+        const QString url = provider.insert(handle, desc);
+        QVERIFY(!url.isEmpty());
+        provider.markRevealed(handle, url);
+        const QString requestId = url.mid(QStringLiteral("image://plasmazones-dmabuf-thumbnail/").size());
+        QSize texSize;
+        std::unique_ptr<QQuickTextureFactory> staleFactory(provider.requestTexture(requestId, &texSize, {}));
+        QVERIFY(staleFactory != nullptr);
+
+        provider.onGraphicsDeviceRecoveryFailed();
+        QCOMPARE(provider.graphicsDeviceState(), DmabufTextureProvider::GraphicsDeviceState::Failed);
+        QVERIFY(!provider.importDeviceKnown());
+        QVERIFY(provider.urlFor(handle).isEmpty());
+        QCOMPARE(provider.requestTexture(requestId, &texSize, {}), nullptr);
+        QCOMPARE(texSize, QSize(0, 0));
+
+        QQuickWindow offscreenWindow;
+        QCOMPARE(staleFactory->createTexture(&offscreenWindow), nullptr);
+
+        // Static Vulkan caches were cleared.
+        QVERIFY(!DmabufTextureProvider::cachedDeviceCanImportFor(gpu, [&probeCalls](VkPhysicalDevice) {
+            ++probeCalls;
+            return false;
+        }));
+        QCOMPARE(probeCalls, 2);
+        QVERIFY(DmabufTextureProvider::cachedMemoryFdPropertiesFn(
+                    logicalDevice,
+                    [&resolveCalls](VkDevice) {
+                        ++resolveCalls;
+                        return static_cast<PFN_vkGetMemoryFdPropertiesKHR>(nullptr);
+                    })
+                == nullptr);
+        QCOMPARE(resolveCalls, 2);
+
+        // Failed state is permanent: probing, enabling, inserting, and even a
+        // later Recreated hook cannot leave Failed.
+        provider.updateImportDevice({gpu}, decide);
+        QCOMPARE(decideCalls, 1);
+        provider.setModifierImportAvailable(true);
+        QVERIFY(provider.insert(handle, desc).isEmpty());
+
+        provider.onGraphicsDeviceRecreated();
+        QCOMPARE(provider.graphicsDeviceState(), DmabufTextureProvider::GraphicsDeviceState::Failed);
+        provider.updateImportDevice({gpu}, decide);
+        QCOMPARE(decideCalls, 1);
+        QVERIFY(provider.insert(handle, desc).isEmpty());
+
+        DmabufTextureProvider::clearVulkanCaches();
     }
 
 private:

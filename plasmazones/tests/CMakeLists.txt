@@ -10,26 +10,20 @@ include(${PLASMAZONES_TEST_SUPPORT_DIR}/cmake/PlasmaZonesTestSupport.cmake)
 plasmazones_test_directory()
 
 # Include paths: this directory, for the helpers/ that only these tests use,
-# the daemon's plasmazones/src, and the sources of the settings app (with its
-# host tier and its build tree), which some contract tests compile or read.
-# Their relative paths do not collide. A target names only the extra roots that
+# and the daemon's plasmazones/src. A target names only the extra roots that
 # it needs (the effect tree, a library's tests directory).
 include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${PROJECT_SOURCE_DIR}/plasmazones/src
-    ${PROJECT_SOURCE_DIR}/settings/src
-    ${PROJECT_SOURCE_DIR}/settings/host/src
-    ${PROJECT_BINARY_DIR}/settings
 )
 
 # Sources several test executables compile, built ONCE as OBJECT libraries.
 #
-# Most of these live in an executable (plasmazones-settings, plasmazonesd) or a
-# test helper directory, so a test cannot link a library for them and used to
-# list the .cpp itself, which compiled it again in every test that did. Linking
-# an OBJECT library puts the same object files into the test, so what the test
-# runs is unchanged, but each is compiled once per build instead of once per
-# test.
+# Most of these live in an executable (plasmazonesd) or a test helper directory,
+# so a test cannot link a library for them and used to list the .cpp itself,
+# which compiled it again in every test that did. Linking an OBJECT library
+# puts the same object files into the test, so what the test runs is unchanged,
+# but each is compiled once per build instead of once per test.
 #
 # Two rules that differ from an ordinary library:
 #   * The objects go only into a target that names the OBJECT library in its
@@ -798,15 +792,11 @@ add_test(NAME test_animation_profile_publication COMMAND test_animation_profile_
 # so an empty/unset WAYLAND_DISPLAY resolves to Qt's default "wayland-0" and
 # the guard exits cleanly instead of letting QGuiApplication qFatal() →
 # SIGABRT → core dump, and that PhosphorWayland::registerLayerShellPlugin()
-# admits the WAYLAND_SOCKET-only session the guard admits. Header-only logic,
-# so links Qt6::Test + Qt6::Core only (no plasmazones_core). The loader header
-# comes in by include path rather than by linking PhosphorWayland, which would
-# bring Qt6::Gui and turn QTEST_MAIN into a QGuiApplication that needs a
-# display.
+# admits the WAYLAND_SOCKET-only session the guard admits. The test needs no
+# display, and it has no QGuiApplication, because the function works only
+# before one.
 add_executable(test_wayland_session_check daemon/test_wayland_session_check.cpp)
-target_include_directories(test_wayland_session_check
-                           PRIVATE ${phosphor-libs_SOURCE_DIR}/libs/phosphor-wayland/include)
-target_link_libraries(test_wayland_session_check PRIVATE Qt6::Test Qt6::Core)
+target_link_libraries(test_wayland_session_check PRIVATE Qt6::Test Qt6::Core PhosphorWayland::PhosphorWayland)
 add_test(NAME test_wayland_session_check COMMAND test_wayland_session_check)
 
 # The daemon's answer to --help and --version (src/earlycommandline.h), and
@@ -931,13 +921,6 @@ target_link_libraries(test_cheatsheet_compression
     PRIVATE Qt6::Test Qt6::Core Qt6::Gui plasmazones_core PhosphorShortcuts::PhosphorShortcuts)
 add_test(NAME test_cheatsheet_compression COMMAND test_cheatsheet_compression)
 
-qt_add_executable(test_shell_cheatsheet_bridge
-    daemon/test_shell_cheatsheet_bridge.cpp
-    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/shellcheatsheetbridge.cpp
-)
-target_link_libraries(test_shell_cheatsheet_bridge PRIVATE Qt6::Test Qt6::Core Qt6::Network plasmazones_core)
-add_test(NAME test_shell_cheatsheet_bridge COMMAND test_shell_cheatsheet_bridge)
-
 # The layout picker shortcut toggles the picker (workspace#181): the close half
 # of the handler (closeLayoutPickerOnPress), a second press, ten presses, and a
 # press after Escape through DragResolver::cancelSnap.
@@ -1043,19 +1026,16 @@ if(TARGET phosphor_engine_runtime_translations)
     add_dependencies(test_runtime_translations phosphor_engine_runtime_translations)
 endif()
 
-# Every program's --help/--version must stay free of phosphorpaths.translations
+# plasmazonesd --help/--version must stay free of phosphorpaths.translations
 # stderr noise and translate when LANGUAGE=de is set.
-if(TARGET plasmazones_translations AND TARGET plasmazones_settings_translations)
+if(TARGET plasmazones_translations)
     add_executable(test_cli_translations daemon/test_cli_translations.cpp)
     target_link_libraries(test_cli_translations PRIVATE Qt6::Test Qt6::Core)
     target_compile_definitions(test_cli_translations PRIVATE
-        PLASMAZONESD_BIN="$<TARGET_FILE:plasmazonesd>"
-        PLASMAZONES_SETTINGS_BIN="$<TARGET_FILE:plasmazones-settings>")
+        PLASMAZONESD_BIN="$<TARGET_FILE:plasmazonesd>")
     add_dependencies(test_cli_translations
         plasmazonesd
-        plasmazones-settings
-        plasmazones_translations
-        plasmazones_settings_translations)
+        plasmazones_translations)
     add_test(NAME test_cli_translations COMMAND test_cli_translations)
 endif()
 
@@ -1106,14 +1086,17 @@ target_compile_definitions(test_whatsnew_data PRIVATE "P_SOURCE_DIR=\"${PROJECT_
 # read through PhosphorConfig::HostDirectory. It repeats by hand the host id the
 # daemon records (PlasmaZones::PlacementHostId), the socket role
 # (PhosphorPlacementIpc::SocketRole), the config file path
-# (ConfigDefaults::configFilePath()) and its version (ConfigSchemaVersion), so this target reads the file straight
-# out of the source tree, runs it through PhosphorConfig::HostDescriptor::parse
-# and compares each. Same shape as the whatsnew test above. PhosphorConfig and
-# PhosphorPlacementIpc are named per this file's convention: the test calls both
-# directly rather than reaching them through plasmazones_core.
+# (ConfigDefaults::configFilePath()), its version (ConfigSchemaVersion) and its
+# capability tokens (PhosphorPlacementControlCore::HostCapability), so this
+# target reads the file straight out of the source tree, runs it through
+# PhosphorConfig::HostDescriptor::parse and compares each. Same shape as the
+# whatsnew test above. PhosphorConfig, PhosphorPlacementIpc and
+# PhosphorPlacementControlCore are named per this file's convention: the test
+# calls them directly rather than reaching them through plasmazones_core.
 p_add_test(test_placement_host_descriptor data/test_placement_host_descriptor.cpp)
 target_link_libraries(test_placement_host_descriptor PRIVATE PhosphorConfig::PhosphorConfig
-                                                             PhosphorPlacementIpc::PhosphorPlacementIpc)
+                                                             PhosphorPlacementIpc::PhosphorPlacementIpc
+                                                             PhosphorPlacementControlCore::PhosphorPlacementControlCore)
 target_compile_definitions(test_placement_host_descriptor PRIVATE "P_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
 
 # tools/ts-update.py, the merge step of update-ts: a catalog takes only real
@@ -1794,6 +1777,15 @@ target_link_libraries(test_placement_record PRIVATE Qt6::Test Qt6::Core)
 target_include_directories(test_placement_record PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 add_test(NAME test_placement_record COMMAND test_placement_record)
 
+# Pure-logic test for post-disconnect retained scroll screens
+# (tilinghandler/retainedscrollscreens.h): keeps unmoved/maximized/fullscreen
+# scrolled columns across daemon restarts and drops on move, resize, close,
+# explicit placement/release, or screen removal/rename/split changes.
+add_executable(test_retained_scroll_screens ui/effect/test_retained_scroll_screens.cpp)
+target_link_libraries(test_retained_scroll_screens PRIVATE Qt6::Test Qt6::Core PhosphorIdentity::PhosphorIdentity)
+target_include_directories(test_retained_scroll_screens PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
+add_test(NAME test_retained_scroll_screens COMMAND test_retained_scroll_screens)
+
 
 # Pure-logic test for the KWin effect's own-overlay and Mullion window-class
 # predicates (plasmazoneseffect/windowclasspredicates.h).
@@ -2459,6 +2451,44 @@ target_link_libraries(test_dmabuf_texture_provider PRIVATE Qt6::Test Qt6::Quick 
     plasmazones_core)
 add_test(NAME test_dmabuf_texture_provider COMMAND test_dmabuf_texture_provider)
 
+# DmabufFenceWaiter cancellation, KWinSurfacePresentation shared graphics device
+# reset/recovery/failure transitions, and end-to-end OverlayService +
+# SurfaceManager recovery over QRhi::Null on CPU with no GPU.
+add_executable(test_kwin_surface_presentation
+    rendering/test_kwin_surface_presentation.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/kwinsurfacepresentation.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/kwinsurfacepresentation.h
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/rendering/dmabuffencewaiter.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/rendering/dmabuffencewaiter.h
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/rendering/dmabuftextureprovider.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/rendering/dmabuftextureprovider.h
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/rendering/vulkansupport.cpp
+)
+target_include_directories(test_kwin_surface_presentation PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
+target_link_libraries(test_kwin_surface_presentation PRIVATE
+    Qt6::Test
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Qml
+    Qt6::Quick
+    Qt6::GuiPrivate
+    Vulkan::Vulkan
+    plasmazones_core
+    PhosphorAnimation::PhosphorAnimation
+    PhosphorAnimationQmlplugin
+    PhosphorComponentsQmlplugin
+    PhosphorDesign::PhosphorDesignQml
+    PhosphorDesignQmlplugin
+    PhosphorEngineRuntime::PhosphorEngineRuntime
+    PhosphorLayer::PhosphorLayer
+    PhosphorProtocol::Types
+    PhosphorScreens::PhosphorScreens
+    PhosphorSurfaceQuickQmlplugin
+    PhosphorSurfaces::PhosphorSurfaces
+    PhosphorZoneRenderingQmlplugin
+)
+add_test(NAME test_kwin_surface_presentation COMMAND test_kwin_surface_presentation)
+
 # The tab-indicator layout and raster half is pure Qt (QRect arithmetic and a
 # QPainter pass), with no KWin type in either entry point, so the raster TU
 # compiles straight into the test the same way StripViewAnimator's does. The
@@ -2489,12 +2519,38 @@ if(PLASMAZONES_USE_KDE_FRAMEWORKS)
 endif()
 
 # PlasmaZonesApps::openEditor launches mullion with EditorCommandLine flags,
-# resolves PATH and applicationDir dynamically without caching missing binaries.
+# and openSettings launches facet with dynamic PATH/applicationDir resolution
+# and XDG_ACTIVATION_TOKEN propagation.
 add_executable(test_plasmazones_apps daemon/test_plasmazones_apps.cpp
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/plasmazonesapps.cpp)
 target_include_directories(test_plasmazones_apps PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
 target_link_libraries(test_plasmazones_apps PRIVATE Qt6::Test Qt6::Core plasmazones_core)
 add_test(NAME test_plasmazones_apps COMMAND test_plasmazones_apps)
+
+# KCM About settings launcher: facet launch, --module/--page arguments,
+# dynamic binary resolution, and XDG_ACTIVATION_TOKEN propagation.
+add_executable(test_kcm_settings_launcher kcm/test_kcm_settings_launcher.cpp
+    ${PROJECT_SOURCE_DIR}/kcm/about/settingslauncher.cpp)
+target_include_directories(test_kcm_settings_launcher PRIVATE ${PROJECT_SOURCE_DIR}/kcm/about)
+target_link_libraries(test_kcm_settings_launcher PRIVATE Qt6::Test Qt6::Core)
+add_test(NAME test_kcm_settings_launcher COMMAND test_kcm_settings_launcher)
+
+if(PLASMAZONES_USE_KDE_FRAMEWORKS)
+    add_executable(test_kcm_about kcm/test_kcm_about.cpp
+        ${PROJECT_SOURCE_DIR}/kcm/about/kcmabout.cpp
+        ${PROJECT_SOURCE_DIR}/kcm/about/kcmabout.h
+        ${PROJECT_SOURCE_DIR}/kcm/about/settingslauncher.cpp)
+    target_include_directories(test_kcm_about PRIVATE ${PROJECT_SOURCE_DIR}/kcm/about)
+    target_compile_definitions(test_kcm_about PRIVATE PLASMAZONES_VERSION="${PROJECT_VERSION}")
+    target_link_libraries(test_kcm_about PRIVATE
+        Qt6::Test
+        Qt6::Core
+        Qt6::Gui
+        KF6::KCMUtils
+        PhosphorPaths::PhosphorPaths
+        PhosphorWayland::PhosphorWayland)
+    add_test(NAME test_kcm_about COMMAND test_kcm_about)
+endif()
 
 # The notification that the KWin effect does not run: its button opens the
 # Desktop Effects page. The test plays the notification server on its private bus.
@@ -2527,11 +2583,15 @@ add_test(NAME test_daemon_instance COMMAND test_daemon_instance)
 
 # Dual-socket placement IPC server exercised through plasmazonesctl.
 add_executable(test_daemon_ipc_server daemon/test_daemon_ipc_server.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/compositorwindowscreens.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/compositorwindowscreens.h
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.cpp
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.h)
 target_include_directories(test_daemon_ipc_server PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
 target_compile_definitions(test_daemon_ipc_server PRIVATE
-    PLASMAZONESCTL_EXECUTABLE="$<TARGET_FILE:plasmazonesctl>")
+    PLASMAZONESCTL_EXECUTABLE="$<TARGET_FILE:plasmazonesctl>"
+    PLASMAZONES_PLACEMENT_PLUGIN_REL_DIR="${PLASMAZONES_PLACEMENT_PLUGIN_REL_DIR}"
+    PLASMAZONES_PLACEMENT_PLUGIN_DIR="${PLASMAZONES_PLACEMENT_PLUGIN_DIR}")
 target_link_libraries(test_daemon_ipc_server PRIVATE
     pz_test_fake_screens
     Qt6::Test
@@ -2550,7 +2610,69 @@ target_link_libraries(test_daemon_ipc_server PRIVATE
     PhosphorRules::PhosphorRules
     PhosphorWorkspaces::PhosphorWorkspaces)
 add_dependencies(test_daemon_ipc_server plasmazonesctl)
+foreach(_mode_plugin PhosphorSnapModePlugin PhosphorAutotileModePlugin PhosphorScrollModePlugin)
+    if(TARGET ${_mode_plugin})
+        add_dependencies(test_daemon_ipc_server ${_mode_plugin})
+    endif()
+endforeach()
 add_test(NAME test_daemon_ipc_server COMMAND test_daemon_ipc_server)
+
+# Compositor window-screen forwarding and WindowTracker::setWindowScreenResolver
+# wiring across daemon restarts, reconnects, real moves, closes, and teardowns.
+add_executable(test_daemon_window_screen_resolver daemon/test_daemon_window_screen_resolver.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/compositorwindowscreens.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/compositorwindowscreens.h
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.h)
+target_include_directories(test_daemon_window_screen_resolver PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
+target_link_libraries(test_daemon_window_screen_resolver PRIVATE
+    pz_test_fake_screens
+    Qt6::Test
+    Qt6::Core
+    Qt6::Gui
+    plasmazones_core
+    PhosphorEngine::PhosphorEngine
+    PhosphorEngineRules::PhosphorEngineRules
+    PhosphorEngineRuntime::PhosphorEngineRuntime
+    PhosphorIpc::PhosphorIpcCore
+    PhosphorLayer::PhosphorLayer
+    PhosphorPlacementIpc::PhosphorPlacementIpc
+    PhosphorPlacementIpcBridge::PhosphorPlacementIpcBridge
+    PhosphorPlacementIpcHost::PhosphorPlacementIpcHost
+    PhosphorProtocol::PhosphorProtocol
+    PhosphorRules::PhosphorRules
+    PhosphorScreens::PhosphorScreens
+    PhosphorWorkspaces::PhosphorWorkspaces
+    PhosphorZones::PhosphorZones)
+add_test(NAME test_daemon_window_screen_resolver COMMAND test_daemon_window_screen_resolver)
+
+# The tables of the targets of the daemon, the schemas of docs/plasmazonesctl.md, and plasmazonesctl with its
+# completion scripts on a socket of the daemon.
+add_executable(test_plasmazonesctl_reference daemon/test_plasmazonesctl_reference.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/compositorwindowscreens.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/compositorwindowscreens.h
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.h)
+target_include_directories(test_plasmazonesctl_reference PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
+target_compile_definitions(test_plasmazonesctl_reference PRIVATE
+    PLASMAZONESCTL_EXECUTABLE="$<TARGET_FILE:plasmazonesctl>"
+    PLASMAZONESCTL_COMPLETIONS_DIR="$<TARGET_PROPERTY:plasmazonesctl,BINARY_DIR>"
+    PLASMAZONESCTL_SCHEMAS_FILE="${PROJECT_SOURCE_DIR}/docs/plasmazonesctl.schemas.json")
+target_link_libraries(test_plasmazonesctl_reference PRIVATE
+    pz_test_fake_screens
+    Qt6::Test
+    Qt6::Core
+    Qt6::Gui
+    plasmazones_core
+    PhosphorEngineRules::PhosphorEngineRules
+    PhosphorEngineRuntime::PhosphorEngineRuntime
+    PhosphorIpc::PhosphorIpcCore
+    PhosphorLayer::PhosphorLayer
+    PhosphorPlacementIpc::PhosphorPlacementIpc
+    PhosphorPlacementIpcHost::PhosphorPlacementIpcHost
+    PhosphorRules::PhosphorRules)
+add_dependencies(test_plasmazonesctl_reference plasmazonesctl plasmazonesctl_completions)
+add_test(NAME test_plasmazonesctl_reference COMMAND test_plasmazonesctl_reference)
 
 # A mistake in config.json, while the engine of the daemon runs and at its start.
 add_executable(test_daemon_settings_file daemon/test_daemon_settings_file.cpp
@@ -2575,6 +2697,8 @@ add_test(NAME test_daemon_settings_file COMMAND test_daemon_settings_file)
 # Hot-path compositor bridge IPC latency benchmark (IpcPlacementTransport ->
 # IpcRouter -> BridgeTarget -> EngineRuntime, including SCM_RIGHTS memfd pass).
 add_executable(bench_bridge_ipc daemon/bench_bridge_ipc.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/compositorwindowscreens.cpp
+    ${PROJECT_SOURCE_DIR}/plasmazones/src/host/compositorwindowscreens.h
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.cpp
     ${PROJECT_SOURCE_DIR}/plasmazones/src/host/daemonipcserver.h)
 target_include_directories(bench_bridge_ipc PRIVATE ${PROJECT_SOURCE_DIR}/plasmazones/src)
@@ -2625,3 +2749,6 @@ phosphor_append_test_environment(test_windowdrag_drop_proxy
 # which the unnamed offscreen screen does not have. Same named config.
 phosphor_append_test_environment(test_layout_adaptor_signals
     "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/helpers/two-screens.json")
+
+# Shared QRhi device-loss recovery runs on the CPU Null RHI backend.
+phosphor_append_test_environment(test_kwin_surface_presentation "QSG_RHI_BACKEND=null")

@@ -6,10 +6,13 @@
 #include <PhosphorControl/ControlModule.h>
 
 #include <QObject>
+#include <QPointer>
 
 #include <cstddef>
 #include <memory>
 #include <vector>
+
+class QTranslator;
 
 namespace PhosphorEngineRuntime {
 class AnimationBootstrap;
@@ -59,6 +62,8 @@ private:
         QMetaObject::Connection applicationGone;
     };
 
+    /// Load the control-module-plasmazones catalog once onto the running application.
+    void loadModuleTranslations();
     /// Remove each composition whose registration the host refused.
     void dropRefused();
     /// Remove @p composition, whose @p application is being destroyed.
@@ -66,6 +71,8 @@ private:
 
     /// Declared before m_compositions so it outlives any composition's Settings bindings.
     std::unique_ptr<PhosphorEngineRuntime::AnimationBootstrap> m_animationBootstrap;
+    QPointer<QTranslator> m_translator;
+    bool m_translationsLoaded = false;
     bool m_placementHostInstalled = false;
     std::vector<Entry> m_compositions;
 };

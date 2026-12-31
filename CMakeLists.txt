@@ -117,6 +117,15 @@ option(BUILD_TESTING "Build the test suite" OFF)
 option(PLASMAZONES_BUILD_TOOLS "Build developer tools (shader-render, etc.)" OFF)
 
 include(KDEInstallDirs)
+# With the prefix /usr, Debian and Ubuntu read share/zsh/vendor-completions,
+# not share/zsh/site-functions. The default is empty so that it follows
+# KDE_INSTALL_DATADIR at each configure.
+set(PLASMAZONES_ZSH_COMPLETION_DIR "" CACHE STRING
+    "Directory for the zsh completions, relative to the prefix or absolute (empty: DATADIR/zsh/site-functions)")
+set(PLASMAZONES_ZSH_COMPLETION_INSTALL_DIR "${PLASMAZONES_ZSH_COMPLETION_DIR}")
+if(PLASMAZONES_ZSH_COMPLETION_INSTALL_DIR STREQUAL "")
+    set(PLASMAZONES_ZSH_COMPLETION_INSTALL_DIR "${KDE_INSTALL_DATADIR}/zsh/site-functions")
+endif()
 set(KDE_SKIP_UNINSTALL_TARGET ON)  # We provide our own uninstall target
 include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
@@ -173,11 +182,10 @@ add_compile_definitions(QT_NO_CAST_FROM_ASCII)
 #               makes the consented PerOutputVirtualDesktops write).
 # OFF: portable build without the KWin effect, the KCM, KGlobalAccel or
 #      dynamic workspaces, which compile out under the PLASMAZONES_USE_KDE_FRAMEWORKS
-#      define below. It is not free of KDE dependencies: ECM is required
-#      in both modes (find_package(ECM) above), the settings app is built in
-#      both and requires KF6 Kirigami (settings/CMakeLists.txt),
-#      and the settings app's QML imports org.kde.kirigami at run
-#      time. Shortcuts use XDG Portal or D-Bus trigger fallback.
+#      define below. ECM is still required in both modes (find_package(ECM)
+#      above). The plasmazones control module builds in both modes and uses
+#      only Phosphor.Design, Phosphor.Settings and Phosphor.Style (no Kirigami).
+#      Shortcuts use XDG Portal or D-Bus trigger fallback.
 # Activity support is not part of this switch: PhosphorWorkspaces looks for
 # PlasmaActivities itself (libs/phosphor-workspaces/CMakeLists.txt in
 # phosphor-libs) and links it in either mode when it is installed.
@@ -274,6 +282,27 @@ endfunction()
 # Every executable from here on: the private directory and no other run path.
 plasmazones_private_rpath(CMAKE_INSTALL_RPATH "${KDE_INSTALL_BINDIR}")
 
+# Installed private placement-engine plugin directory (both relative to bindir
+# for relocatable installs and full prefix path as fallback).
+if(IS_ABSOLUTE "${KDE_INSTALL_BINDIR}")
+    set(_pz_bindir_full "${KDE_INSTALL_BINDIR}")
+else()
+    set(_pz_bindir_full "${CMAKE_INSTALL_PREFIX}/${KDE_INSTALL_BINDIR}")
+endif()
+if(PHOSPHOR_PLACEMENT_ENGINE_PLUGIN_INSTALL_DIR)
+    if(IS_ABSOLUTE "${PHOSPHOR_PLACEMENT_ENGINE_PLUGIN_INSTALL_DIR}")
+        set(_pz_plugin_dir_full "${PHOSPHOR_PLACEMENT_ENGINE_PLUGIN_INSTALL_DIR}")
+    else()
+        set(_pz_plugin_dir_full "${CMAKE_INSTALL_PREFIX}/${PHOSPHOR_PLACEMENT_ENGINE_PLUGIN_INSTALL_DIR}")
+    endif()
+elseif(IS_ABSOLUTE "${PLASMAZONES_PRIVATE_LIBDIR}")
+    set(_pz_plugin_dir_full "${PLASMAZONES_PRIVATE_LIBDIR}/plugins/placement-engine")
+else()
+    set(_pz_plugin_dir_full "${CMAKE_INSTALL_PREFIX}/${PLASMAZONES_PRIVATE_LIBDIR}/plugins/placement-engine")
+endif()
+file(RELATIVE_PATH PLASMAZONES_PLACEMENT_PLUGIN_REL_DIR "${_pz_bindir_full}" "${_pz_plugin_dir_full}")
+set(PLASMAZONES_PLACEMENT_PLUGIN_DIR "${_pz_plugin_dir_full}")
+
 # ---------------------------------------------------------------------------
 # Code formatting (clang-format for C++, qmlformat for QML)
 #   make clang-format  (or ninja clang-format)
@@ -295,11 +324,6 @@ file(GLOB_RECURSE ALL_CLANG_FORMAT_SOURCE_FILES
     ${PROJECT_SOURCE_DIR}/ctl/src/*.hpp
     ${PROJECT_SOURCE_DIR}/ctl/tests/*.cpp
     ${PROJECT_SOURCE_DIR}/ctl/tests/*.h
-    ${PROJECT_SOURCE_DIR}/settings/src/*.cpp
-    ${PROJECT_SOURCE_DIR}/settings/src/*.h
-    ${PROJECT_SOURCE_DIR}/settings/src/*.hpp
-    ${PROJECT_SOURCE_DIR}/settings/host/*.cpp
-    ${PROJECT_SOURCE_DIR}/settings/host/*.h
     ${PROJECT_SOURCE_DIR}/settings/modules/*.cpp
     ${PROJECT_SOURCE_DIR}/settings/modules/*.h
     ${PROJECT_SOURCE_DIR}/settings/tests/*.cpp
@@ -332,7 +356,6 @@ kde_clang_format(${ALL_CLANG_FORMAT_SOURCE_FILES})
 # and two targets of one name stop its configure.
 find_program(QMLFORMAT qmlformat)
 file(GLOB_RECURSE ALL_QML_FILES
-    ${PROJECT_SOURCE_DIR}/settings/qml/*.qml
     ${PROJECT_SOURCE_DIR}/settings/modules/*.qml
     ${PROJECT_SOURCE_DIR}/kcm/*.qml
 )
@@ -375,10 +398,11 @@ include_directories("${PROJECT_BINARY_DIR}/generated")
 # ═══════════════════════════════════════════════════════════════════════════════
 # Each program has a folder of its own, as Afterglow has afterglow/ and mux/:
 # plasmazones/ (plasmazonesd, the daemon, with the test suite), ctl/
-# (plasmazonesctl), settings/ (plasmazones-settings), and, with KDE Frameworks,
-# kwin-effect/ (the KWin effect) and kcm/ (the System Settings module). The code
-# that more than one of them links is a library in libs/. They build on
-# phosphor-libs and phosphor-engine-libs, added above.
+# (plasmazonesctl), settings/ (the `plasmazones` control module plugin for
+# Facet), and, with KDE Frameworks, kwin-effect/ (the KWin effect) and kcm/
+# (the System Settings module). The code that more than one of them links is a
+# library in libs/. They build on phosphor-libs and phosphor-engine-libs, added
+# above.
 
 # The shader packs, fetched above: every PlasmaZones target gets the surface
 # install subdir as PHOSPHOR_SURFACE_PACKS_DATA_SUBDIR, which each process hands
@@ -397,9 +421,20 @@ add_subdirectory(libs/plasmazones-core)
 add_subdirectory(libs/plasmazones-mesh-sim)
 add_subdirectory(plasmazones)
 add_subdirectory(ctl)
-# The settings app runs outside a Plasma session, but it is not free of KDE
-# Frameworks: it needs Kirigami, in the PLASMAZONES_USE_KDE_FRAMEWORKS=OFF build too.
+# The `plasmazones` control module runs in Facet in both Plasma and portable
+# builds, using only Phosphor.Design, Phosphor.Settings and Phosphor.Style.
 add_subdirectory(settings)
+
+if(PROJECT_IS_TOP_LEVEL)
+    # ABI capability manifest for packaging recipes: records the exact
+    # phosphor-libs and phosphor-engine-libs ABI digests that plasmazones.so
+    # is stamped with.
+    phosphor_install_abi_manifest(
+        DESTINATION "${KDE_INSTALL_DATADIR}/${PHOSPHOR_SUITE_DIRECTORY_NAME}/${PLASMAZONES_APP_DIRECTORY_NAME}"
+        FOR plasmazones_control_module
+        FILENAME facet-abi.txt
+    )
+endif()
 
 option(PLASMAZONES_BUILD_KWIN_EFFECT "Build KWin C++ effect plugin (needs KWin 6.7+; 6.7 and 6.8 both supported)" ON)
 if(PLASMAZONES_USE_KDE_FRAMEWORKS)
@@ -443,7 +478,7 @@ endif()
 if(PROJECT_IS_TOP_LEVEL)
     # The uninstall script needs absolute paths, as install() resolves relative
     # DESTINATIONs against the prefix.
-    foreach(_pz_dir PRIVATE_LIBDIR LICENSEDIR)
+    foreach(_pz_dir PRIVATE_LIBDIR LICENSEDIR ZSH_COMPLETION_INSTALL_DIR)
         if(IS_ABSOLUTE "${PLASMAZONES_${_pz_dir}}")
             set(PZ_UNINSTALL_${_pz_dir} "${PLASMAZONES_${_pz_dir}}")
         else()

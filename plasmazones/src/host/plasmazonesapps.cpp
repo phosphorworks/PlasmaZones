@@ -18,9 +18,8 @@
 namespace PlasmaZones {
 
 namespace {
-bool startInScope(const QString& program, const QStringList& arguments)
+bool startInScope(const QString& program, const QStringList& arguments, const QProcessEnvironment& env)
 {
-    const QProcessEnvironment env = childProcessEnvironment();
     // Only route through systemd-run --user --scope when a user systemd
     // instance is reachable in XDG_RUNTIME_DIR. Otherwise startDetached()
     // returns true and systemd-run exits non-zero asynchronously (for example
@@ -28,7 +27,8 @@ bool startInScope(const QString& program, const QStringList& arguments)
     const QString runtimeDir = env.value(QStringLiteral("XDG_RUNTIME_DIR"));
     if (!runtimeDir.isEmpty() && QFileInfo::exists(QDir(runtimeDir).filePath(QStringLiteral("systemd/private")))) {
         // systemd-run --scope runs the command as a child of this call, so the
-        // environment set here is what the application inherits.
+        // environment set here (including XDG_ACTIVATION_TOKEN when present) is
+        // what the application inherits.
         QProcess scoped;
         scoped.setProgram(QStringLiteral("systemd-run"));
         scoped.setArguments(
@@ -47,38 +47,74 @@ bool startInScope(const QString& program, const QStringList& arguments)
 }
 } // namespace
 
-PlasmaZonesApps::PlasmaZonesApps(ProcessLauncher launcher, ExecutableResolver executableResolver)
+PlasmaZonesApps::PlasmaZonesApps(ProcessLauncher launcher, ExecutableResolver executableResolver,
+                                 NamedExecutableResolver settingsExecutableResolver,
+                                 FailureNotifier onSettingsLaunchFailed)
     : m_launcher(std::move(launcher))
     , m_executableResolver(std::move(executableResolver))
+    , m_settingsExecutableResolver(std::move(settingsExecutableResolver))
+    , m_onSettingsLaunchFailed(std::move(onSettingsLaunchFailed))
 {
 }
 
 bool PlasmaZonesApps::openSettings()
 {
-    return startInScope(QStringLiteral("plasmazones-settings"), {});
+    const QProcessEnvironment env = childProcessEnvironment();
+    const auto resolve = [this](const QString& name) {
+        return m_settingsExecutableResolver ? m_settingsExecutableResolver(name) : findExecutable(name);
+    };
+    const auto launch = [this, &env](const QString& program, const QStringList& args) {
+        return m_launcher ? m_launcher(program, args, env) : startInScope(program, args, env);
+    };
+
+    const QString facet = resolve(QStringLiteral("facet"));
+    if (facet.isEmpty()) {
+        qCWarning(lcDaemon) << "Cannot open settings because the facet executable is missing. "
+                               "Install the facet package.";
+    } else {
+        const QStringList args{QStringLiteral("--module"), QStringLiteral("placement")};
+        if (launch(facet, args)) {
+            return true;
+        }
+        qCWarning(lcDaemon) << "Cannot start settings application" << facet << args;
+    }
+
+    if (m_onSettingsLaunchFailed) {
+        m_onSettingsLaunchFailed();
+    }
+    return false;
 }
 
 bool PlasmaZonesApps::openDesktopEffects()
 {
-    return startInScope(QStringLiteral("systemsettings"), {QStringLiteral("kcm_kwin_effects")});
+    return startInScope(QStringLiteral("systemsettings"), {QStringLiteral("kcm_kwin_effects")},
+                        childProcessEnvironment());
 }
 
-QString PlasmaZonesApps::findEditorExecutable(const QString& applicationDir)
+QString PlasmaZonesApps::findExecutable(const QString& name, const QString& applicationDir)
 {
-    // Resolve dynamically on every call so installing Mullion after daemon
-    // start works without restarting plasmazonesd.
-    const QString fromPath = QStandardPaths::findExecutable(QStringLiteral("mullion"));
+    if (name.isEmpty()) {
+        return {};
+    }
+    // Resolve dynamically on every call so installing a companion app after
+    // daemon start works without restarting plasmazonesd.
+    const QString fromPath = QStandardPaths::findExecutable(name);
     if (!fromPath.isEmpty()) {
         return fromPath;
     }
     const QString dir = applicationDir.isEmpty() ? QCoreApplication::applicationDirPath() : applicationDir;
     if (!dir.isEmpty()) {
-        const QFileInfo local(QDir(dir).filePath(QStringLiteral("mullion")));
+        const QFileInfo local(QDir(dir).filePath(name));
         if (local.isFile() && local.isExecutable()) {
             return local.filePath();
         }
     }
     return {};
+}
+
+QString PlasmaZonesApps::findEditorExecutable(const QString& applicationDir)
+{
+    return findExecutable(QStringLiteral("mullion"), applicationDir);
 }
 
 QStringList PlasmaZonesApps::buildEditorArguments(const EditorRequest& request)
@@ -110,16 +146,17 @@ bool PlasmaZonesApps::openEditor(const EditorRequest& request)
     }
 
     const QStringList args = buildEditorArguments(request);
+    const QProcessEnvironment env = childProcessEnvironment();
 
     if (m_launcher) {
-        if (!m_launcher(program, args, childProcessEnvironment())) {
+        if (!m_launcher(program, args, env)) {
             qCWarning(lcDaemon) << "Cannot start layout editor" << program << args;
             return false;
         }
         return true;
     }
 
-    if (!startInScope(program, args)) {
+    if (!startInScope(program, args, env)) {
         qCWarning(lcDaemon) << "Cannot start layout editor" << program << args;
         return false;
     }
