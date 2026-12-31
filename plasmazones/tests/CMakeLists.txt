@@ -792,15 +792,11 @@ add_test(NAME test_animation_profile_publication COMMAND test_animation_profile_
 # so an empty/unset WAYLAND_DISPLAY resolves to Qt's default "wayland-0" and
 # the guard exits cleanly instead of letting QGuiApplication qFatal() →
 # SIGABRT → core dump, and that PhosphorWayland::registerLayerShellPlugin()
-# admits the WAYLAND_SOCKET-only session the guard admits. Header-only logic,
-# so links Qt6::Test + Qt6::Core only (no plasmazones_core). The loader header
-# comes in by include path rather than by linking PhosphorWayland, which would
-# bring Qt6::Gui and turn QTEST_MAIN into a QGuiApplication that needs a
-# display.
+# admits the WAYLAND_SOCKET-only session the guard admits. The test needs no
+# display, and it has no QGuiApplication, because the function works only
+# before one.
 add_executable(test_wayland_session_check daemon/test_wayland_session_check.cpp)
-target_include_directories(test_wayland_session_check
-                           PRIVATE ${phosphor-libs_SOURCE_DIR}/libs/phosphor-wayland/include)
-target_link_libraries(test_wayland_session_check PRIVATE Qt6::Test Qt6::Core)
+target_link_libraries(test_wayland_session_check PRIVATE Qt6::Test Qt6::Core PhosphorWayland::PhosphorWayland)
 add_test(NAME test_wayland_session_check COMMAND test_wayland_session_check)
 
 # The daemon's answer to --help and --version (src/earlycommandline.h), and
