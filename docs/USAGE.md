@@ -72,14 +72,15 @@ facet --module placement                                  # the window placement
 facet -p placement:snapping-layouts                       # the snapping layout library
 facet --page placement:tiling-behavior
 facet --page placement:scrolling-templates
-facet --page plasmazones:about
+facet --page about
 facet --page placement:compatibility --setting plasmazones:gpuDevice
 ```
 
 A page address is `<module>:<page>`. The `placement` module holds the pages of the placement modes. The
-`plasmazones` module holds the About page and the sections that only KWin and Plasma have. An anchor of a section
-that a module adds to a page of another module also starts with its module, such as `plasmazones:gpuDevice`. The
-addresses of earlier versions, such as `snapping-layouts`, `about` or `general#gpuDevice`, open the same pages.
+`plasmazones` module holds the sections that only KWin and Plasma have. The page About belongs to Facet, so its
+address has no module. An anchor of a section that a module adds to a page of another module also starts with its
+module, such as `plasmazones:gpuDevice`. The addresses of earlier versions, such as `snapping-layouts`,
+`plasmazones:about` or `general#gpuDevice`, open the same pages.
 
 The app has a single instance. If you start it again while it runs, the open window comes to the front and shows
 the page that you asked for.

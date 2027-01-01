@@ -2,14 +2,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # The `plasmazones` control module: a plugin of the `control` seam that a
-# phosphor-control ModuleHost loads. It holds what only PlasmaZones has: its
-# About page, the sections that it adds to pages of the `placement` module,
-# the daemon header toggle, 3.x page aliases, shortcut reference, embedded
-# release notes, and its PlacementSettingsHost (wobble lattice, dynamic
-# workspaces prerequisite, KZones importer). It links the static QML module of
-# this directory, so the plugin carries its QML and its types. It does not link
-# the placement library. The two modules meet only through extension slots,
-# host contracts, and the config file.
+# phosphor-control ModuleHost loads. It holds what only PlasmaZones has: the
+# sections that it adds to pages of the `placement` module, the daemon header
+# toggle, 3.x page aliases, shortcut reference, embedded release notes, and its
+# PlacementSettingsHost (wobble lattice, dynamic workspaces prerequisite, KZones
+# importer). It links the static QML module of this directory, so the plugin
+# carries its QML and its types. It does not link the placement library. The two
+# modules meet only through extension slots, host contracts, and the config file.
 
 # phosphor_install_seam_plugin.
 include("${PHOSPHOR_LIBS_CMAKE_DIR}/PhosphorSuite.cmake")
@@ -55,7 +54,6 @@ qt_add_qml_module(plasmazones_control_module_qml
     RESOURCE_PREFIX /qt/qml
     OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml/org/plasmazones/controlmodule
     QML_FILES
-        qml/AboutPage.qml
         qml/DaemonHeaderControl.qml
         qml/FocusedModeSection.qml
         qml/KWinConsentSection.qml
@@ -75,8 +73,6 @@ endforeach()
 target_include_directories(plasmazones_control_module_qml PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 add_library(plasmazones_control_module MODULE
-    aboutpagecontroller.cpp
-    aboutpagecontroller.h
     daemoncontroller.cpp
     daemoncontroller.h
     daemonwatcher.cpp
@@ -128,8 +124,8 @@ set_target_properties(plasmazones_control_module PROPERTIES
     AUTOMOC ON
 )
 
-# The metadata: the page, the sections and their search entries. The
-# function writes the module_metadata.json that Q_PLUGIN_METADATA embeds,
+# The metadata: the facts about PlasmaZones, the sections and their search
+# entries. The function writes the module_metadata.json that Q_PLUGIN_METADATA embeds,
 # with the names translated from the catalogs of the module (context
 # PhosphorControlModule). The English catalog is the source template, with
 # no translations. UNFINISHED: the catalogs ship their unfinished

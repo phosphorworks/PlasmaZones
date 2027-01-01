@@ -59,8 +59,9 @@ struct PlasmaZonesModuleHarness
     QString placementSocketPath;
 
     /// @p initialConfig, when not empty, is the content of the config file
-    /// before the modules load.
-    explicit PlasmaZonesModuleHarness(const QByteArray& initialConfig = {});
+    /// before the modules load. Without @p loadPlacement, the placement module
+    /// is there but not loaded.
+    explicit PlasmaZonesModuleHarness(const QByteArray& initialConfig = {}, bool loadPlacement = true);
     ~PlasmaZonesModuleHarness();
 
 private:

@@ -100,11 +100,10 @@ QHash<QString, QString> plasmaZonesPageAliases()
     QHash<QString, QString> aliases;
     const QStringList& pages = placementPages();
     const QList<QPair<QString, QString>>& extAnchors = plasmaZonesExtensionAnchors();
-    aliases.reserve(pages.size() + extAnchors.size() + 1);
+    aliases.reserve(pages.size() + extAnchors.size());
     for (const QString& page : pages) {
         aliases.insert(page, QStringLiteral("placement:") + page);
     }
-    aliases.insert(QStringLiteral("about"), QStringLiteral("plasmazones:about"));
     for (const auto& [alias, target] : extAnchors) {
         aliases.insert(alias, target);
     }

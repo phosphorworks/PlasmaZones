@@ -101,7 +101,7 @@ loads `plasmazones.so` as a plugin.
 
 The module holds what only PlasmaZones has:
 
-- The About page, daemon header switch, and stopped-daemon notice.
+- The daemon header switch and stopped-daemon notice.
 - The Focused animation choice, 3.x page aliases, shortcut reference provider, and release notes.
 - KWin and Plasma sections: the rendering device, KWin per-output virtual desktop consent, and KWin desktop shortcut
   replacement.

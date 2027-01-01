@@ -29,16 +29,18 @@ class PlasmaZonesComposition;
 ///    ConfigMigration without mutating PhosphorPaths::appDirectoryName(),
 ///    contributes the daemon header switch, stopped-daemon notice, 3.x page
 ///    aliases, shortcut reference provider, and release notes.
-///  - Lazy page and section registration (IControlModule::registerInto): its
-///    About page and the sections that it adds to pages of the `placement`
-///    module.
+///  - Lazy section registration (IControlModule::registerInto): the sections
+///    that it adds to pages of the `placement` module.
 ///
 /// Each registerInto() builds a PlasmaZonesComposition for the application of
 /// the context. The plugin object owns each composition. A composition goes
 /// when its application is destroyed, because the config backend of its
-/// domains goes with the application. A composition whose registration the
-/// host refused goes on the next turn of the event loop, or at the next
-/// registerInto().
+/// domains goes with the application. It also goes when the host loads the
+/// module again for the same application, which the host does only after it
+/// refused the registration. The module has no page, and the application
+/// tracks the domain of a section only while the module of its target page is
+/// loaded and the host accepts the section. So the module cannot ask the
+/// application whether the host kept a registration.
 class PlasmaZonesModule : public QObject,
                           public PhosphorControl::IControlModule,
                           public PhosphorControl::IControlModulePrepare
@@ -58,16 +60,17 @@ private:
     struct Entry
     {
         std::unique_ptr<PlasmaZonesComposition> composition;
+        /// The application of the composition. Only compared, never read.
+        const QObject* application = nullptr;
         /// The connection to the destroyed() of its application.
         QMetaObject::Connection applicationGone;
     };
 
     /// Load the control-module-plasmazones catalog once onto the running application.
     void loadModuleTranslations();
-    /// Remove each composition whose registration the host refused.
-    void dropRefused();
-    /// Remove @p composition, whose @p application is being destroyed.
-    void dropApplication(const PlasmaZonesComposition* composition, QObject* application);
+    /// Remove the composition of @p application, after it cut each connection
+    /// to the application. Does nothing when the application has none.
+    void dropApplication(QObject* application);
 
     /// Declared before m_compositions so it outlives any composition's Settings bindings.
     std::unique_ptr<PhosphorEngineRuntime::AnimationBootstrap> m_animationBootstrap;

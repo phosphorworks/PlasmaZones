@@ -120,7 +120,7 @@ QJsonObject withValue(QJsonObject node, const QStringList& segments, const QStri
 
 } // namespace
 
-PlasmaZonesModuleHarness::PlasmaZonesModuleHarness(const QByteArray& initialConfig)
+PlasmaZonesModuleHarness::PlasmaZonesModuleHarness(const QByteArray& initialConfig, bool loadPlacement)
     : root(stagingTemplate(QStringLiteral("harness")))
 {
     setUpPlasmaZonesHost();
@@ -162,7 +162,7 @@ PlasmaZonesModuleHarness::PlasmaZonesModuleHarness(const QByteArray& initialConf
     host->setLocale(QLocale::c());
     host->setPrimaryModule(QStringLiteral("placement"));
     host->start();
-    loaded = host->loadModule(QStringLiteral("placement"), &error)
+    loaded = (!loadPlacement || host->loadModule(QStringLiteral("placement"), &error))
         && host->loadModule(QStringLiteral("plasmazones"), &error);
 }
 
