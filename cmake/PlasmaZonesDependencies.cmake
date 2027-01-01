@@ -112,10 +112,10 @@ set(PLASMAZONES_DEP_branding_SHA256 "d6ec9261d4391148f5c21dfb02be410214d42ea675f
 # animation, overlay and pointer packs and the animation curves that the apps
 # share, installed from it with its cmake/PhosphorShaderPacks.cmake. A commit,
 # so VERSION is the commit hash.
-set(PLASMAZONES_DEP_phosphor-shader-packs_VERSION "07dcd45834e9e2525b1f7811c009f40ffaa2905e")
-set(PLASMAZONES_DEP_phosphor-shader-packs_URL "${PHOSPHOR_FORGE}/phosphor-shader-packs/archive/07dcd45834e9e2525b1f7811c009f40ffaa2905e.tar.gz")
-set(PLASMAZONES_DEP_phosphor-shader-packs_FILE "phosphor-shader-packs-07dcd45834e9e2525b1f7811c009f40ffaa2905e.tar.gz")
-set(PLASMAZONES_DEP_phosphor-shader-packs_SHA256 "6bf828beb2b10bd8a9b0190af8d3730c5264a3ab59cc8437b486be9310f0a0b3")
+set(PLASMAZONES_DEP_phosphor-shader-packs_VERSION "4be33337bc4cd007be9da19c38648c1defbd80d6")
+set(PLASMAZONES_DEP_phosphor-shader-packs_URL "${PHOSPHOR_FORGE}/phosphor-shader-packs/archive/4be33337bc4cd007be9da19c38648c1defbd80d6.tar.gz")
+set(PLASMAZONES_DEP_phosphor-shader-packs_FILE "phosphor-shader-packs-4be33337bc4cd007be9da19c38648c1defbd80d6.tar.gz")
+set(PLASMAZONES_DEP_phosphor-shader-packs_SHA256 "3396716ea21f80b52599509dbe9bf58011c1ddf388626dd9e2c47ea1c309c9dd")
 
 # glslang's prebuilt tools, a test-time program and not a source dependency, so
 # not in PLASMAZONES_DEPS: no packaging build runs the tests. Khronos publishes

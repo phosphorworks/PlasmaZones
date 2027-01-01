@@ -138,6 +138,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A window keeps its outer pixels during an animation** with Genie, Phosphor Siphon, Flow, Fold, Stretch, Ripple Snap,
+  Phosphor Stream and Window Morph. Before, the outer pixel row of a window without a margin was half transparent.
+- **The edge of a maximized window does not smear when you restore it**, and two sliding tabs leave no gap between them.
+- **The round inner edge of a border is not transparent**, and the grain of Glass is the same with each graphics driver.
 - **Overlays and DMA-BUF window thumbnails recover after a GPU reset**. The daemon cancels pending fence waits and
   clears cached Vulkan device lookups. Thumbnails use raw pixels while the shared graphics device recovers, and switch
   back once the new device is ready. When device recovery fails, thumbnails stay on raw pixels.
