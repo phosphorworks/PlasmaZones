@@ -62,26 +62,6 @@ using ShaderInternal::kUserTextureWrapKeys;
 using ShaderInternal::loadUserTextureImage;
 using ShaderInternal::shaderClockNowMs;
 
-const QString& ShaderInternal::kwinFinalizeColorBlock()
-{
-    // Mirrors KWin's base.frag step for step: encoding → nits, colorimetry
-    // transform, tonemap, destination encoding. Deliberately NOT
-    // sourceEncodingToNitsInDestinationColorspace(), which folds
-    // doTonemapping() in at the end and would tonemap twice — a double
-    // compression on HDR, precisely the case this exists for.
-    static const QString block = QStringLiteral(
-        "#include \"colormanagement.glsl\"\n"
-        "vec4 phosphorFinalizeColor(vec4 c) {\n"
-        "    c = encodingToNits(c, sourceNamedTransferFunction,\n"
-        "                       sourceTransferFunctionParams.x, sourceTransferFunctionParams.y);\n"
-        "    c.rgb = (colorimetryTransform * vec4(c.rgb, 1.0)).rgb;\n"
-        "    c.rgb = doTonemapping(c.rgb);\n"
-        "    return nitsToDestinationEncoding(c);\n"
-        "}\n"
-        "#define PHOSPHOR_FINALIZE_COLOR(c) phosphorFinalizeColor(c)\n");
-    return block;
-}
-
 /// The compositor branch of a stage: PhosphorShaders::kwinCompositorSource,
 /// which splices `#define PHOSPHOR_KWIN` (and the desktop-only extension
 /// guard) after the shader's `#version` and strips the stage's varying
@@ -95,7 +75,7 @@ const QString& ShaderInternal::kwinFinalizeColorBlock()
 /// Every caller hands in source with its phosphor includes expanded, so the
 /// strip reaches the varyings a shared header declares as well as the pack's
 /// own. KWin's own `#include`s (colormanagement.glsl, spliced by
-/// kwinFinalizeColorBlock) stay unexpanded until KWin's preprocess and declare
+/// FinalizeColor::glsl) stay unexpanded until KWin's preprocess and declare
 /// no varyings.
 ///
 /// A source with no `#version` gets `#version 450` synthesized. A core or ES

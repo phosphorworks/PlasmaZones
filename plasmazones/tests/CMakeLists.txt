@@ -1694,6 +1694,16 @@ target_include_directories(test_reveal_mask_glsl PRIVATE ${PROJECT_SOURCE_DIR}/k
 add_test(NAME test_reveal_mask_glsl COMMAND test_reveal_mask_glsl)
 phosphor_put_glslang_on_test_path(test_reveal_mask_glsl)
 
+# The color conversion of the packs (plasmazoneseffect/finalizecolor.h) compiles
+# in the same dialects, and on an HDR output it keeps a glow above white. The
+# second part runs the block in an offscreen OpenGL context and QSKIPs without
+# a desktop GL 3.3 one.
+add_executable(test_finalize_color_glsl ui/effect/test_finalize_color_glsl.cpp)
+target_link_libraries(test_finalize_color_glsl PRIVATE Qt6::Test Qt6::Core Qt6::Gui)
+target_include_directories(test_finalize_color_glsl PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
+add_test(NAME test_finalize_color_glsl COMMAND test_finalize_color_glsl)
+phosphor_put_glslang_on_test_path(test_finalize_color_glsl)
+
 # The absolute rect of a virtual screen (plasmazoneseffect/virtualscreengeometry.h):
 # edges rounded, re-derived when its output moves (F806). Same header-only reach,
 # plus PhosphorScreens::Core for the daemon's VirtualScreenDef::absoluteGeometry,

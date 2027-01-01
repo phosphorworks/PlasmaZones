@@ -15,8 +15,8 @@
 namespace PlasmaZones::RevealMask {
 
 /// The pzCover* uniforms and a PHOSPHOR_FINALIZE_COLOR redefinition. The effect
-/// splices it right after its finalize block (ShaderInternal::
-/// kwinFinalizeColorBlock), on the window-animation path only, because the
+/// splices it right after its finalize block (FinalizeColor::glsl),
+/// on the window-animation path only, because the
 /// macro body names vTexCoord and surfaceColor(), which the pointer shaders do
 /// not have. A pack's main() that writes fragColor through PHOSPHOR_FINALIZE_COLOR
 /// must have both in scope where the macro expands. The generated mains and

@@ -4,6 +4,7 @@
 #include "plasmazoneseffect.h"
 #include "kwincompat.h"
 #include "shader_internal.h"
+#include "finalizecolor.h"
 #include "revealmask.h"
 #include "compositor/effectlogging.h"
 
@@ -363,8 +364,7 @@ PlasmaZonesEffect::compileOrLoadAnimationShader(const QString& effectId,
         // identity default.
         // The reveal mask rides on the same splice, after the finalize block
         // it wraps (revealmask.h).
-        expanded = PhosphorShaders::spliceAfterVersion(expanded,
-                                                       ShaderInternal::kwinFinalizeColorBlock() + RevealMask::glsl());
+        expanded = PhosphorShaders::spliceAfterVersion(expanded, FinalizeColor::glsl() + RevealMask::glsl());
 
         // Selects the default-block branch in `animation_uniforms.glsl`.
         // KWin's `KWin::GLShader` API addresses default-block uniforms only
@@ -483,6 +483,7 @@ PlasmaZonesEffect::compileOrLoadAnimationShader(const QString& effectId,
             shader->uniformLocation(PhosphorAnimationShaders::AnimationShaderContract::kIAnchorPosInFbo);
         cached.iAnchorRectInTextureLoc =
             shader->uniformLocation(PhosphorAnimationShaders::AnimationShaderContract::kIAnchorRectInTexture);
+        cached.pzOutputPeakLoc = shader->uniformLocation(FinalizeColor::PeakUniform);
         cached.pzCoverCountLoc = shader->uniformLocation("pzCoverCount");
         // The GLSL block declares pzCoverRects with MaxRevealCovers entries,
         // and CachedShader keeps one location for each.
@@ -539,6 +540,8 @@ PlasmaZonesEffect::compileOrLoadAnimationShader(const QString& effectId,
         // AnimationShaderContract::kIWindowOpacity.
         cached.iWindowOpacityLoc =
             shader->uniformLocation(PhosphorAnimationShaders::AnimationShaderContract::kIWindowOpacity);
+        cached.iOutputPeakLoc =
+            shader->uniformLocation(PhosphorAnimationShaders::AnimationShaderContract::kIOutputPeak);
         // The old side's own opacity (old_content.glsl's oldColor multiply).
         // Linked only by packs including that module; -1 elsewhere, exactly
         // like iOldWindowLoc.

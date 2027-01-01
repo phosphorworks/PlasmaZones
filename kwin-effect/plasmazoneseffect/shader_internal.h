@@ -110,17 +110,6 @@ private:
 QByteArray injectKwinDefineAfterVersion(const QString& source, PhosphorShaders::ShaderStage stage,
                                         const QString& extraDefines = {});
 
-/// The `phosphorFinalizeColor` splice that converts a shader's sRGB output into the
-/// render target's color description on the compositor: KWin's
-/// colormanagement.glsl plus the `PHOSPHOR_FINALIZE_COLOR` override the shared
-/// uniform headers default to identity. Spliced after `#version` by every
-/// pass that authors NEW sRGB content (window animations, pointer packs), and
-/// deliberately not by the passes whose inputs are captures already in the
-/// blending space. Must be spliced AFTER phosphor include expansion, because
-/// the `#include "colormanagement.glsl"` it carries resolves only in KWin's
-/// own preprocess. Defined beside injectKwinDefineAfterVersion.
-const QString& kwinFinalizeColorBlock();
-
 /// Load a user-texture file into a QImage in `Format_RGBA8888` for GL upload:
 /// PNG/JPG/etc. decode via `QImageReader`, `.svg` / `.svgz` rasterize via
 /// `QSvgRenderer` at @p svgMaxDim max-axis. Both branches are held to a 16 MiB

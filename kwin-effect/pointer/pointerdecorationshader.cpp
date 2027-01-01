@@ -14,6 +14,7 @@
 
 #include "pointerdecorationpass.h"
 
+#include "plasmazoneseffect/finalizecolor.h"
 #include "plasmazoneseffect/shader_internal.h"
 #include "compositor/effectlogging.h"
 
@@ -201,6 +202,8 @@ void PointerDecorationPass::cacheUniformLocations(KWin::GLShader* shader, const 
     out.uCursorRect = shader->uniformLocation(PSC::kUCursorRect);
     out.uPointerFlags = shader->uniformLocation(PSC::kUPointerFlags);
     out.uCursorSprite = shader->uniformLocation(PSC::kUCursorSprite);
+    out.uOutputInfo = shader->uniformLocation(PSC::kUOutputInfo);
+    out.pzOutputPeak = shader->uniformLocation(FinalizeColor::PeakUniform);
     for (int i = 0; i < PSC::kMaxTrailPoints; ++i) {
         out.uPointerTrail[static_cast<size_t>(i)] = shader->uniformLocation(kTrailElementNames[static_cast<size_t>(i)]);
     }
@@ -346,7 +349,7 @@ PointerDecorationPass::CompiledPointerPack* PointerDecorationPass::compiledPack(
     // uniforms it reads. The buffer stages below keep the identity default:
     // their targets are intermediate and stay in the pack's own space. After
     // include expansion, because the block's `#include` is KWin's to resolve.
-    expanded = PhosphorShaders::spliceAfterVersion(expanded, ShaderInternal::kwinFinalizeColorBlock());
+    expanded = PhosphorShaders::spliceAfterVersion(expanded, FinalizeColor::glsl());
     // Select the PHOSPHOR_KWIN branch of pointer_uniforms.glsl (classic-GL
     // default-block uniforms).
     const QByteArray fragWithKwinDefine =

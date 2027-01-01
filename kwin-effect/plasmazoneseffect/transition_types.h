@@ -73,6 +73,8 @@ struct CachedShader
     int iAnchorSizeLoc = -1;
     int iAnchorPosInFboLoc = -1;
     int iAnchorRectInTextureLoc = -1;
+    /// The peak for FinalizeColor::glsl, which each window animation has.
+    int pzOutputPeakLoc = -1;
     /// Reveal mask uniforms (RevealMask::glsl). -1 on a
     /// shader compiled without the mask, or where the linker dropped them.
     int pzCoverCountLoc = -1;
@@ -85,6 +87,8 @@ struct CachedShader
     /// dims the surface throughout the transition; the MapTexture-only shader
     /// can't see `data.opacity()`.
     int iWindowOpacityLoc = -1;
+    /// `iOutputPeak` location, the same value for the pack. -1 in a pack that never calls `outputPeak()`.
+    int iOutputPeakLoc = -1;
     /// `iOldWindowOpacity` location — -1 unless the pack includes
     /// old_content.glsl. The old side's OWN resolved opacity: equal to the
     /// iWindowOpacity push for self-cross-fades, the outgoing tab's value

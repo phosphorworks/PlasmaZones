@@ -615,6 +615,14 @@ void PointerDecorationPass::paintOutput(const KWin::RenderTarget& renderTarget, 
                                             KWin::RenderingIntent::Perceptual);
         pushFrameUniforms(pack->shader.get(), pack->loc, *pack, state, deviceSize, cursorRect, timeSeconds,
                           sprite != nullptr, float(layer.reachLogical * state.scale));
+        // Only here: a buffer stage draws into an 8-bit texture, which holds nothing above white.
+        const float outputPeak = TransitionPass::outputPeakOf(renderTarget, screen);
+        if (pack->loc.pzOutputPeak >= 0) {
+            pack->shader->setUniform(pack->loc.pzOutputPeak, outputPeak);
+        }
+        if (pack->loc.uOutputInfo >= 0) {
+            pack->shader->setUniform(pack->loc.uOutputInfo, QVector4D(0.0f, outputPeak, 0.0f, 0.0f));
+        }
 
         int unit = bindPackTextures(pack->shader.get(), pack->loc, *pack, 0);
         if (sprite) {

@@ -5,6 +5,9 @@
 
 #include <epoxy/gl.h>
 
+#include <algorithm>
+#include <optional>
+
 /// The parts of TransitionPass that are pure data with no KWin type in their
 /// signature, header-only so the unit tests can include them straight from
 /// the effect tree (the same shape as StripMotionSampler). Everything that
@@ -39,6 +42,14 @@ inline GLenum alphaCaptureFormatForInternalFormat(GLenum targetFormat)
     default:
         return GL_RGBA8;
     }
+}
+
+/// The brightest white that a target can show, relative to the white of SDR
+/// content. @p reference and @p maximum are the luminances of its color
+/// description. It is 1.0 unless @p isHdr is set.
+inline float outputPeak(bool isHdr, double reference, std::optional<double> maximum)
+{
+    return isHdr && reference > 0.0 ? static_cast<float>(std::max(1.0, maximum.value_or(reference) / reference)) : 1.0f;
 }
 
 } // namespace TransitionPass

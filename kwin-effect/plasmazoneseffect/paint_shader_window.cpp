@@ -34,6 +34,7 @@
 #include <type_traits>
 
 #include "compositor/windowanimator.h"
+#include "transitions/transitionpasshelpers.h"
 #include "paint_internal.h"
 
 namespace PlasmaZones {
@@ -546,6 +547,14 @@ PlasmaZonesEffect::ShaderBranchOutcome PlasmaZonesEffect::paintShaderTransitionW
             }
             if (cached->iWindowOpacityLoc >= 0) {
                 shader->setUniform(cached->iWindowOpacityLoc, winOpacity);
+            }
+            const float outputPeak =
+                TransitionPass::outputPeakOf(renderTarget, m_currentPassOutput ? m_currentPassOutput : w->screen());
+            if (cached->pzOutputPeakLoc >= 0) {
+                shader->setUniform(cached->pzOutputPeakLoc, outputPeak);
+            }
+            if (cached->iOutputPeakLoc >= 0) {
+                shader->setUniform(cached->iOutputPeakLoc, outputPeak);
             }
             if (cached->iOldWindowOpacityLoc >= 0) {
                 // The OLD side's own opacity (old_content.glsl). For a

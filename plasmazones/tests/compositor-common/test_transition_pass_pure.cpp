@@ -12,6 +12,7 @@
 #include <QTest>
 
 using PlasmaZones::TransitionPass::alphaCaptureFormatForInternalFormat;
+using PlasmaZones::TransitionPass::outputPeak;
 
 class TestTransitionPassPure : public QObject
 {
@@ -54,6 +55,18 @@ private Q_SLOTS:
     {
         QFETCH(GLenum, target);
         QCOMPARE(alphaCaptureFormatForInternalFormat(target), GLenum(GL_RGBA8));
+    }
+
+    void thePeakIsRelativeToTheWhiteOfSdr()
+    {
+        QCOMPARE(outputPeak(true, 200.0, 1000.0), 5.0f);
+        QCOMPARE(outputPeak(true, 200.0, 200.0), 1.0f);
+        // An SDR output can report a maximum above white, for its software brightness.
+        QCOMPARE(outputPeak(false, 200.0, 1000.0), 1.0f);
+        // Without a maximum, or with one below white, a pack has no range above white.
+        QCOMPARE(outputPeak(true, 200.0, std::nullopt), 1.0f);
+        QCOMPARE(outputPeak(true, 200.0, 100.0), 1.0f);
+        QCOMPARE(outputPeak(true, 0.0, 1000.0), 1.0f);
     }
 };
 

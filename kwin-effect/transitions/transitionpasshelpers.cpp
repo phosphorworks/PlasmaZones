@@ -10,6 +10,8 @@
 #include "kwincompat.h"
 #include "plasmazoneseffect/shader_internal.h"
 
+#include <core/backendoutput.h>
+#include <core/output.h>
 #include <core/rendertarget.h>
 #include <core/region.h>
 #include <core/renderviewport.h>
@@ -46,6 +48,16 @@ GLenum captureFormatFor(const KWin::RenderTarget& outputTarget)
 GLenum alphaCaptureFormatFor(const KWin::RenderTarget& outputTarget)
 {
     return alphaCaptureFormatForInternalFormat(captureFormatFor(outputTarget));
+}
+
+float outputPeakOf(const KWin::RenderTarget& target, const KWin::LogicalOutput* output)
+{
+    using Capability = KWin::BackendOutput::Capability;
+    const KWin::BackendOutput* const backend = output ? output->backendOutput() : nullptr;
+    const auto& color = target.colorDescription();
+    return outputPeak(backend && backend->highDynamicRange()
+                          && backend->capabilities().testFlag(Capability::HighDynamicRange),
+                      color->referenceLuminance(), color->maxHdrLuminance());
 }
 
 void clearAlpha(float alpha)

@@ -19,6 +19,7 @@ class QSize;
 
 namespace KWin {
 class GLTexture;
+class LogicalOutput;
 class RenderDevice;
 class RenderTarget;
 class RenderViewport;
@@ -72,6 +73,12 @@ GLenum captureFormatFor(const KWin::RenderTarget& outputTarget);
 /// on alphaCaptureFormatForInternalFormat (transitionpasspure.h), which this
 /// wraps.
 GLenum alphaCaptureFormatFor(const KWin::RenderTarget& outputTarget);
+
+/// The `outputPeak()` of the packs for a draw into @p target on @p output. It is
+/// 1.0 unless the output is in HDR mode. An SDR output can also report a maximum
+/// above white, for its software brightness and for EDR, and nothing that the
+/// effect draws may change there.
+float outputPeakOf(const KWin::RenderTarget& target, const KWin::LogicalOutput* output);
 
 /// Overwrite the CURRENT framebuffer's alpha channel with @p alpha, leaving
 /// its color untouched: a color-masked clear. The strip pass zeroes its

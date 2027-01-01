@@ -95,6 +95,9 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A glow can be brighter than white on an HDR monitor**, in the window animations and pointer effects that support it.
+  Before, the KWin effect cut each glow off at the white of normal content.
+  ([workspace#332](https://github.com/phosphorworks/workspace/issues/332))
 - **`plasmazonesctl` completes its commands in bash, zsh and fish 4**: at Tab, it offers the functions, the events and
   the allowed values of the daemon that runs. The man page `plasmazonesctl(1)` and the page `docs/plasmazonesctl.md`
   list each function and event.

@@ -335,6 +335,8 @@ private:
         int uCursorRect = -1;
         int uPointerFlags = -1;
         int uCursorSprite = -1;
+        int uOutputInfo = -1;
+        int pzOutputPeak = -1; ///< See FinalizeColor::glsl. Only the main stage has it.
         std::array<int, PhosphorPointerShaders::PointerShaderContract::kMaxTrailPoints> uPointerTrail =
             makeUnsetLocations<PhosphorPointerShaders::PointerShaderContract::kMaxTrailPoints>();
         std::array<int, PhosphorPointerShaders::PointerShaderContract::kMaxCustomParams> customParams =
