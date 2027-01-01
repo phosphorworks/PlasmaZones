@@ -17,12 +17,13 @@
 #include <PhosphorEngineRuntime/StripZones.h>
 #include "common/engineruntimenamespace.h"
 
+#include <PhosphorEngine/ScrollContractTypes.h>
 #include <PhosphorProtocol/ServiceConstants.h>
-#include <PhosphorScrollEngine/ScrollEngineTypes.h>
 
 #include <QtTest>
 
-using namespace PhosphorScrollEngine;
+using PhosphorEngine::ScrollVisibleTile;
+using PhosphorEngine::TabIndicatorPosition;
 namespace Keys = PhosphorProtocol::Service::StripPreviewKey;
 
 class TestStripZonesTabKeys : public QObject
@@ -31,9 +32,9 @@ class TestStripZonesTabKeys : public QObject
 
 private:
     /// One screen-filling tile, with the tab fields left to the caller.
-    static ScrollEngine::VisibleTile tile(int zoneNumber, const QRect& rect)
+    static ScrollVisibleTile tile(int zoneNumber, const QRect& rect)
     {
-        ScrollEngine::VisibleTile t;
+        ScrollVisibleTile t;
         t.windowId = QStringLiteral("app|a");
         t.columnIndex = 0;
         t.zoneNumber = zoneNumber;
@@ -68,7 +69,7 @@ private Q_SLOTS:
     /// value rather than a default that happens to look right.
     void tabbedTileCarriesEveryTabKey()
     {
-        ScrollEngine::VisibleTile t = tile(1, QRect(0, 0, 400, 800));
+        ScrollVisibleTile t = tile(1, QRect(0, 0, 400, 800));
         t.tabCount = 3;
         // Not 0: the first tab is also the absent-key coercion value, so a
         // dropped copy would pass as a correct one.
@@ -101,7 +102,7 @@ private Q_SLOTS:
     /// nothing else would notice the loss of.
     void outOfRangeActiveTabIsClampedIntoThePillRow()
     {
-        ScrollEngine::VisibleTile t = tile(1, QRect(0, 0, 400, 800));
+        ScrollVisibleTile t = tile(1, QRect(0, 0, 400, 800));
         t.tabCount = 3;
         t.activeTabIndex = 9;
 
@@ -117,7 +118,7 @@ private Q_SLOTS:
     /// an absent key and a daemon predating this payload mean the same thing.
     void untabbedTileCarriesNoTabKeyAtAll()
     {
-        const ScrollEngine::VisibleTile t = tile(1, QRect(0, 0, 400, 800));
+        const ScrollVisibleTile t = tile(1, QRect(0, 0, 400, 800));
         QCOMPARE(t.tabCount, 0);
 
         const QVariantList zones =
@@ -171,7 +172,7 @@ private Q_SLOTS:
     /// A degenerate screen rect yields nothing rather than dividing by zero.
     void emptyScreenGeometryYieldsNoZones()
     {
-        const ScrollEngine::VisibleTile t = tile(1, QRect(0, 0, 400, 800));
+        const ScrollVisibleTile t = tile(1, QRect(0, 0, 400, 800));
         QVERIFY(PlasmaZones::StripZones::zoneMapsForTiles(QStringLiteral("DP-1"), {t}, QRect(0, 0, 0, 800)).isEmpty());
         QVERIFY(PlasmaZones::StripZones::zoneMapsForTiles(QStringLiteral("DP-1"), {t}, QRect()).isEmpty());
     }

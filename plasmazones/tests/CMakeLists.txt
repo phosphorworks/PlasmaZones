@@ -828,7 +828,7 @@ add_test(NAME test_stripcard_serialize COMMAND test_stripcard_serialize)
 # two producers cannot drift into drawing a tabbed column differently.
 add_executable(test_stripzones_tabkeys daemon/test_stripzones_tabkeys.cpp)
 target_link_libraries(test_stripzones_tabkeys
-    PRIVATE Qt6::Test Qt6::Core plasmazones_core PhosphorScrollEngine::PhosphorScrollEngine
+    PRIVATE Qt6::Test Qt6::Core plasmazones_core PhosphorEngine::PhosphorEngine
             PhosphorProtocol::PhosphorProtocol)
 add_test(NAME test_stripzones_tabkeys COMMAND test_stripzones_tabkeys)
 
