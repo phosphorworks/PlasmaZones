@@ -445,7 +445,8 @@ bool PointerDecorationPass::runBufferPasses(CompiledPointerPack& pack, const Eng
 // ── The pass ────────────────────────────────────────────────────────────────
 
 void PointerDecorationPass::paintOutput(const KWin::RenderTarget& renderTarget, const KWin::RenderViewport& viewport,
-                                        KWin::LogicalOutput* screen, KWin::RenderDevice* device)
+                                        KWin::LogicalOutput* screen, KWin::RenderDevice* device,
+                                        const KWin::BackendOutput* backend)
 {
     // Cost rule: an unengaged chain, the wrong output, or an output the
     // fullscreen gate covers costs one pointer comparison per output per frame
@@ -616,7 +617,7 @@ void PointerDecorationPass::paintOutput(const KWin::RenderTarget& renderTarget, 
         pushFrameUniforms(pack->shader.get(), pack->loc, *pack, state, deviceSize, cursorRect, timeSeconds,
                           sprite != nullptr, float(layer.reachLogical * state.scale));
         // Only here: a buffer stage draws into an 8-bit texture, which holds nothing above white.
-        const float outputPeak = TransitionPass::outputPeakOf(renderTarget, screen);
+        const float outputPeak = TransitionPass::outputPeakOf(renderTarget, backend);
         if (pack->loc.pzOutputPeak >= 0) {
             pack->shader->setUniform(pack->loc.pzOutputPeak, outputPeak);
         }

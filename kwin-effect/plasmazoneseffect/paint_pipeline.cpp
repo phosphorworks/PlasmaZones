@@ -142,6 +142,15 @@ KWin::RenderDevice* PlasmaZonesEffect::currentPassRenderDevice() const
     return KWinCompat::renderDeviceOf(m_currentPassView);
 }
 
+KWin::BackendOutput* PlasmaZonesEffect::currentPassBackendOutput(const KWin::LogicalOutput* fallback) const
+{
+    if (m_currentPassView && m_currentPassView->backendOutput()) {
+        return m_currentPassView->backendOutput();
+    }
+    const KWin::LogicalOutput* const logical = m_currentPassOutput ? m_currentPassOutput : fallback;
+    return logical ? logical->backendOutput() : nullptr;
+}
+
 void PlasmaZonesEffect::prePaintScreen(KWin::ScreenPrePaintData& data)
 {
     // No presentTime is sampled or pushed to a clock here. KWin 6.7 stopped
@@ -640,7 +649,8 @@ bool PlasmaZonesEffect::paintScreenImpl(const KWin::RenderTarget& renderTarget, 
     if (!m_capturingSnapshot && m_currentPassPaintFailed) {
         m_pointerPass.releaseCursorHide(screen); // else nobody draws the sprite
     } else if (!m_capturingSnapshot) {
-        m_pointerPass.paintOutput(renderTarget, viewport, screen, currentPassRenderDevice());
+        m_pointerPass.paintOutput(renderTarget, viewport, screen, currentPassRenderDevice(),
+                                  currentPassBackendOutput(screen));
     }
     // A latch set mid-walk skipped both raw-GL consumers above, so this cannot answer true past it.
     return !m_currentPassPaintFailed;

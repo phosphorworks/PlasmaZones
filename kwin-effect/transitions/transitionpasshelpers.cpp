@@ -50,10 +50,9 @@ GLenum alphaCaptureFormatFor(const KWin::RenderTarget& outputTarget)
     return alphaCaptureFormatForInternalFormat(captureFormatFor(outputTarget));
 }
 
-float outputPeakOf(const KWin::RenderTarget& target, const KWin::LogicalOutput* output)
+float outputPeakOf(const KWin::RenderTarget& target, const KWin::BackendOutput* backend)
 {
     using Capability = KWin::BackendOutput::Capability;
-    const KWin::BackendOutput* const backend = output ? output->backendOutput() : nullptr;
     const auto& color = target.colorDescription();
     return outputPeak(backend && backend->highDynamicRange()
                           && backend->capabilities().testFlag(Capability::HighDynamicRange),

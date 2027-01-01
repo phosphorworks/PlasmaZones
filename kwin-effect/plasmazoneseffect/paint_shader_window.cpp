@@ -548,8 +548,7 @@ PlasmaZonesEffect::ShaderBranchOutcome PlasmaZonesEffect::paintShaderTransitionW
             if (cached->iWindowOpacityLoc >= 0) {
                 shader->setUniform(cached->iWindowOpacityLoc, winOpacity);
             }
-            const float outputPeak =
-                TransitionPass::outputPeakOf(renderTarget, m_currentPassOutput ? m_currentPassOutput : w->screen());
+            const float outputPeak = TransitionPass::outputPeakOf(renderTarget, currentPassBackendOutput(w->screen()));
             if (cached->pzOutputPeakLoc >= 0) {
                 shader->setUniform(cached->pzOutputPeakLoc, outputPeak);
             }

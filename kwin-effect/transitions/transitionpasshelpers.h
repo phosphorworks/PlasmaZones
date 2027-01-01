@@ -18,6 +18,7 @@
 class QSize;
 
 namespace KWin {
+class BackendOutput;
 class GLTexture;
 class LogicalOutput;
 class RenderDevice;
@@ -74,11 +75,13 @@ GLenum captureFormatFor(const KWin::RenderTarget& outputTarget);
 /// wraps.
 GLenum alphaCaptureFormatFor(const KWin::RenderTarget& outputTarget);
 
-/// The `outputPeak()` of the packs for a draw into @p target on @p output. It is
-/// 1.0 unless the output is in HDR mode. An SDR output can also report a maximum
+/// The `outputPeak()` of the packs for a draw into @p target on @p backend. It is
+/// 1.0 unless the output is in HDR mode. @p backend is the output that the pass
+/// presents on. A mirror has the LogicalOutput of its source, so
+/// LogicalOutput::backendOutput() names the wrong output there. An SDR output can also report a maximum
 /// above white, for its software brightness and for EDR, and nothing that the
 /// effect draws may change there.
-float outputPeakOf(const KWin::RenderTarget& target, const KWin::LogicalOutput* output);
+float outputPeakOf(const KWin::RenderTarget& target, const KWin::BackendOutput* backend);
 
 /// Overwrite the CURRENT framebuffer's alpha channel with @p alpha, leaving
 /// its color untouched: a color-masked clear. The strip pass zeroes its

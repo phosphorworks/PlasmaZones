@@ -30,6 +30,7 @@
 #include <vector>
 
 namespace KWin {
+class BackendOutput;
 class GLFramebuffer;
 class GLShader;
 class GLTexture;
@@ -220,8 +221,10 @@ public:
     /// the `above`-layer cursor re-draw at the tail (KWin 6.8 keys ItemRenderers
     /// by device). Passed in rather than looked up because this class holds no
     /// back-pointer to the effect, per the note on the constructor above.
+    /// @p backend is the output that the pass presents on, for its peak. It is
+    /// not @p screen's own one when the pass paints a mirror.
     void paintOutput(const KWin::RenderTarget& renderTarget, const KWin::RenderViewport& viewport,
-                     KWin::LogicalOutput* screen, KWin::RenderDevice* device);
+                     KWin::LogicalOutput* screen, KWin::RenderDevice* device, const KWin::BackendOutput* backend);
 
     /// Keep a live chain ticking: one repaint of the damage rect on the
     /// pointer's output per frame. Called from postPaintScreen. When the

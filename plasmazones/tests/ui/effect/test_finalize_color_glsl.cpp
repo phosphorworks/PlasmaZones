@@ -9,8 +9,8 @@
  *
  * A stand-in with the functions of KWin's colormanagement.glsl that the block
  * calls takes the place of the include. It knows an sRGB source with white at
- * 200 nits, and a target that holds nits. As in KWin, its doTonemapping() clips
- * to the peak of the source.
+ * 200 nits and the gamma of 2.2 that KWin gives sRGB, and a target that holds nits. As in KWin, its doTonemapping()
+ * clips to the peak of the source.
  */
 
 #include "plasmazoneseffect/finalizecolor.h"
@@ -49,33 +49,81 @@ QString blockWithoutKWin()
                        "uniform float maxTonemappingLuminance;\n"
                        "vec4 encodingToNits(vec4 c, int transfer, float offset, float scale) {\n"
                        "    vec3 v = c.rgb / max(c.a, 0.001);\n"
-                       "    vec3 high = pow((v + 0.055) / 1.055, vec3(2.4));\n"
-                       "    vec3 linear = mix(high, v / 12.92, vec3(lessThanEqual(v, vec3(0.04045))));\n"
+                       "    vec3 linear = pow(max(v, vec3(0.0)), vec3(2.2));\n"
                        "    return vec4((linear * scale + vec3(offset)) * c.a, c.a);\n"
                        "}\n"
                        "vec3 doTonemapping(vec3 c) { return clamp(c, vec3(0.0), vec3(maxTonemappingLuminance)); }\n"
                        "vec4 nitsToDestinationEncoding(vec4 c) { return c; }\n"));
 }
 
+/// The function of the shared pack header @p path that starts with @p head.
+QString packFunction(const QString& path, const QString& head)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        return {};
+    }
+    const QString text = QString::fromUtf8(file.readAll());
+    const qsizetype start = text.indexOf(head);
+    const qsizetype end = start < 0 ? -1 : text.indexOf(QLatin1String("\n}\n"), start);
+    return end < 0 ? QString() : text.mid(start, end + 3 - start);
+}
+
+/// outputPeak() of the packs of @p path, under the name @p name.
+QString packPeak(const QString& path, const QString& name)
+{
+    const QString encode = packFunction(path, QStringLiteral("float phosphorEncodeLight("));
+    const QString peak = packFunction(path, QStringLiteral("float outputPeak("));
+    if (encode.isEmpty() || peak.isEmpty()) {
+        return {};
+    }
+    return QString(encode + peak)
+        .replace(QLatin1String("phosphorEncodeLight"), name + QLatin1String("Encode"))
+        .replace(QLatin1String("outputPeak"), name);
+}
+
+QString packPeaks()
+{
+    const QString animation = packPeak(QStringLiteral(PHOSPHOR_ANIMATION_PACKS_DIR "/shared/animation_uniforms.glsl"),
+                                       QStringLiteral("animationPeak"));
+    const QString pointer = packPeak(QStringLiteral(PHOSPHOR_POINTER_PACKS_DIR "/shared/pointer_uniforms.glsl"),
+                                     QStringLiteral("pointerPeak"));
+    if (animation.isEmpty() || pointer.isEmpty()) {
+        return {};
+    }
+    return QStringLiteral(
+               "#define PHOSPHOR_KWIN\n"
+               "uniform float iOutputPeak;\n"
+               "uniform vec4 uOutputInfo;\n")
+        + animation + pointer;
+}
+
+/// @p glow picks the color: 0 is packColor, 1 and 2 are the brightest glow of an
+/// animation pack and of a pointer pack.
 QString shaderFor(const QString& versionLines)
 {
-    return versionLines + blockWithoutKWin()
+    return versionLines + blockWithoutKWin() + packPeaks()
         + QStringLiteral(
                "uniform vec4 packColor;\n"
                "out vec4 fragColor;\n"
-               "void main() { fragColor = PHOSPHOR_FINALIZE_COLOR(packColor); }\n");
+               "uniform int glow;\n"
+               "void main() {\n"
+               "    vec4 color = packColor;\n"
+               "    if (glow != 0) { color = vec4(vec3(glow == 1 ? animationPeak() : pointerPeak()), 1.0); }\n"
+               "    fragColor = PHOSPHOR_FINALIZE_COLOR(color);\n"
+               "}\n");
 }
 
-/// The nits of an sRGB value.
+/// The nits of an sRGB value. KWin decodes sRGB with a gamma of 2.2 (ColorDescription::sRGB).
 float nitsOf(float srgb)
 {
-    return White * (srgb <= 0.04045f ? srgb / 12.92f : std::pow((srgb + 0.055f) / 1.055f, 2.4f));
+    return White * std::pow(srgb, 2.2f);
 }
 
 /// The sRGB value of light that is @p light times white.
 float srgbOf(float light)
 {
-    return light <= 0.0031308f ? light * 12.92f : 1.055f * std::pow(light, 1.0f / 2.4f) - 0.055f;
+    return std::pow(light, 1.0f / 2.2f);
 }
 
 } // namespace
@@ -107,7 +155,7 @@ class TestFinalizeColorGlsl : public QObject
     }
 
     /// What the target gets for the premultiplied color @p color of a pack.
-    QVector4D finalized(const QVector4D& color, float peak)
+    QVector4D finalized(const QVector4D& color, float peak, int glow = 0, float packPeak = 1.0f)
     {
         QOpenGLExtraFunctions* const f = m_context->extraFunctions();
         f->glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);
@@ -115,6 +163,9 @@ class TestFinalizeColorGlsl : public QObject
         f->glUseProgram(m_program);
         f->glUniform4f(f->glGetUniformLocation(m_program, "packColor"), color.x(), color.y(), color.z(), color.w());
         f->glUniform1f(f->glGetUniformLocation(m_program, PlasmaZones::FinalizeColor::PeakUniform), peak);
+        f->glUniform1f(f->glGetUniformLocation(m_program, "iOutputPeak"), packPeak);
+        f->glUniform4f(f->glGetUniformLocation(m_program, "uOutputInfo"), 0.0f, packPeak, 0.0f, 0.0f);
+        f->glUniform1i(f->glGetUniformLocation(m_program, "glow"), glow);
         f->glDrawArrays(GL_TRIANGLES, 0, 3);
         QVector4D result;
         f->glReadPixels(0, 0, 1, 1, GL_RGBA, GL_FLOAT, &result);
@@ -205,6 +256,7 @@ private Q_SLOTS:
         }
         QVERIFY2(!glslang.isEmpty(), "glslangValidator or glslang is not on PATH");
         QVERIFY(!blockWithoutKWin().isEmpty());
+        QVERIFY(!packPeaks().isEmpty());
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         const QString path = dir.filePath(QStringLiteral("finalize.frag"));
@@ -251,10 +303,30 @@ private Q_SLOTS:
         const QVector4D translucent = finalized({0.25f, 0.5f, 0.0f, 0.5f}, peak);
         QVERIFY(isNear(translucent.x(), 0.5f * nitsOf(0.5f)) && isNear(translucent.y(), 0.5f * White));
         QCOMPARE(translucent.w(), 0.5f);
-        // The brightest glow of a pack, outputPeak(), is exactly as bright as the output can show.
-        const float brightest = 1.0f + srgbOf(peak - 1.0f);
-        QVERIFY(isNear(finalized({brightest, brightest, brightest, 1.0f}, peak).x(), peak * White));
+        // Less than the brightest glow is not cut off, and more than it is.
+        const float glow = 1.0f + srgbOf(2.0f);
+        QVERIFY(isNear(finalized({glow, glow, glow, 1.0f}, peak).x(), 3.0f * White));
         QVERIFY(isNear(finalized({9.0f, 9.0f, 9.0f, 1.0f}, peak).x(), peak * White));
+    }
+
+    void theBrightestGlowOfAPackIsThePeakOfTheOutput_data()
+    {
+        QTest::addColumn<int>("glow");
+        QTest::newRow("animation") << 1;
+        QTest::newRow("pointer") << 2;
+    }
+
+    void theBrightestGlowOfAPackIsThePeakOfTheOutput()
+    {
+        if (!m_context) {
+            QSKIP("no desktop OpenGL 3.3 context");
+        }
+        QFETCH(const int, glow);
+        for (const float peak : {1.0f, 1.5f, 4.0f, 10.0f}) {
+            // The conversion would hide a glow that is too bright, so its limit here is twice the peak.
+            const float nits = finalized({}, 2.0f * peak, glow, peak).x();
+            QVERIFY2(isNear(nits, peak * White), qPrintable(QStringLiteral("%1 nits for peak %2").arg(nits).arg(peak)));
+        }
     }
 
     void aGlowHasNoBrightEdge()

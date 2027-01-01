@@ -1226,6 +1226,12 @@ private:
     /// KWinCompat::sceneRenderer and let that decide. See m_currentPassView.
     KWin::RenderDevice* currentPassRenderDevice() const;
 
+    /// The output that the pass currently executing presents on. Each output has
+    /// a view of its own, but a mirror has the LogicalOutput of its source, so
+    /// only the view names the right one. Outside a pass, this is the backend
+    /// output of @p fallback, which can be null.
+    KWin::BackendOutput* currentPassBackendOutput(const KWin::LogicalOutput* fallback) const;
+
     TilingHandler* tilingHandler() const
     {
         return m_tilingHandler.get();
