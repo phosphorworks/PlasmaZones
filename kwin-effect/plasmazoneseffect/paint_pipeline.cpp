@@ -671,6 +671,11 @@ QList<QRect> PlasmaZonesEffect::gridLegRectsOnOtherOutputs(KWin::EffectWindow* w
     if (transition.toGeometry.isValid()) {
         reach |= transition.toGeometry;
     }
+    // A minimize pack such as Genie pulls the grid to the task-manager icon, which can be on
+    // another output. Each leg has the icon rect, and only a pack that reads it goes there.
+    if (transition.iconRect.isValid() && transition.cached && transition.cached->iIconRectLoc >= 0) {
+        reach |= transition.iconRect;
+    }
     // The vertex stage of a pack can move the grid past these rects, for a glow
     // or an overshoot. How far is not known here, so this is a margin in logical
     // pixels and not a limit.
