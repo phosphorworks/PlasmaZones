@@ -31,7 +31,6 @@
 #include <PhosphorIdentity/WindowId.h>
 #include <PhosphorPlacement/WindowTrackingService.h>
 #include <PhosphorZones/LayoutRegistry.h>
-#include <PhosphorScrollEngine/ScrollEngine.h>
 #include <PhosphorSnapEngine/SnapState.h>
 #include <PhosphorEngineRuntime/WindowTrackerInternal.h>
 #include <PhosphorScreens/Manager.h>

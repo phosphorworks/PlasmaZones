@@ -46,8 +46,8 @@
 #include <PhosphorEngineRuntime/SettingsInterfaces.h>
 #include "helpers/IsolatedConfigGuard.h"
 
+#include <PhosphorEngine/ScrollContractTypes.h>
 #include <PhosphorIdentity/VirtualScreenId.h>
-#include <PhosphorScrollEngine/ScrollTypes.h>
 
 using namespace PlasmaZones;
 using PlasmaZones::TestHelpers::IsolatedConfigGuard;
@@ -107,7 +107,7 @@ private Q_SLOTS:
     /// this test — the one TU that legitimately sees both — is the pin.
     void stripAxisKeySpellingsAgreeAcrossTheSeam()
     {
-        QCOMPARE(PhosphorScrollEngine::ScrollPerScreenKeys::stripAxis(),
+        QCOMPARE(PhosphorEngine::ScrollPerScreenKeys::stripAxis(),
                  QString(QLatin1String(PerScreenScrollingKey::StripAxis)));
     }
 

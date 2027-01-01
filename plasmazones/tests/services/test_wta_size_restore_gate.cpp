@@ -9,6 +9,7 @@
 #include "wta_convenience_fixture.h"
 #include "helpers/AutotileTestHelpers.h"
 
+#include <PhosphorScrollEngine/ScrollEngine.h>
 #include <PhosphorTileEngine/AutotileEngine.h>
 
 #include <QScopeGuard>

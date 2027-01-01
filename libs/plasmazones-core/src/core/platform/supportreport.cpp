@@ -13,8 +13,8 @@
 #include <PhosphorEngineRuntime/ConfigKeys.h>
 #include <PhosphorEngineRuntime/ScreenModeRouter.h>
 #include <PhosphorEngine/IPlacementEngine.h>
+#include <PhosphorEngine/ScrollEngineBase.h>
 #include <PhosphorLayoutApi/ModeId.h>
-#include <PhosphorScrollEngine/ScrollEngine.h>
 #include <PhosphorZones/AssignmentEntry.h>
 
 #include <QCoreApplication>
@@ -205,7 +205,7 @@ SupportReport::Snapshot SupportReport::collectSnapshot(PhosphorScreens::ScreenMa
         const auto screens = scrollEngine->activeScreens();
         snap.scrollingScreens = QStringList(screens.begin(), screens.end());
         std::sort(snap.scrollingScreens.begin(), snap.scrollingScreens.end());
-        if (const auto* concreteScroll = dynamic_cast<const PhosphorScrollEngine::ScrollEngine*>(scrollEngine)) {
+        if (const auto* concreteScroll = dynamic_cast<const PhosphorEngine::ScrollEngineBase*>(scrollEngine)) {
             snap.scrollingLinkedGroups.reserve(snap.scrollingScreens.size());
             for (const QString& screenId : std::as_const(snap.scrollingScreens)) {
                 snap.scrollingLinkedGroups.emplaceBack(screenId, concreteScroll->linkedGroupCount(screenId));

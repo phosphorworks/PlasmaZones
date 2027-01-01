@@ -21,6 +21,7 @@
 #include <PhosphorRules/Rule.h>
 #include <PhosphorEngineRules/ActionParams.h>
 #include <PhosphorEngineRules/ActionTypes.h>
+#include <PhosphorScrollEngine/ScrollEngine.h>
 #include <QScopeGuard>
 
 /// Two outputs side by side, a local adaptor on a real ScreenManager, a snap
