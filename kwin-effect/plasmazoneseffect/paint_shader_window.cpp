@@ -588,7 +588,7 @@ PlasmaZonesEffect::ShaderBranchOutcome PlasmaZonesEffect::paintShaderTransitionW
                 // and surfaceColor() is an identity passthrough.
                 shader->setUniform(cached->iAnchorRectInTextureLoc, anchorRectInTexture);
             }
-            if (cached->pzCoverCountLoc >= 0) {
+            if (cached->pzCoverCountLoc >= 0 || cached->iCoverCountLoc >= 0) {
                 // Reveal mask. Pushed on EVERY draw, 0 included: the program
                 // is shared by every window on this pack, so a count left over
                 // from a Revealed leg would mask the next window too. The
@@ -596,6 +596,7 @@ PlasmaZonesEffect::ShaderBranchOutcome PlasmaZonesEffect::paintShaderTransitionW
                 // pixel space of the rect vTexCoord spans (textureGeo, Y-down,
                 // logical px) at the frame's place now, so the mask moves
                 // with the window.
+                const bool packHandlesCovers = cached->iCoverCountLoc >= 0;
                 int coverCount = 0;
                 if (transition.coverMask && !textureGeo.isEmpty()) {
                     for (const QRectF& rect : std::as_const(transition.coverRects)) {
@@ -603,9 +604,11 @@ PlasmaZonesEffect::ShaderBranchOutcome PlasmaZonesEffect::paintShaderTransitionW
                             break;
                         }
                         const QRectF local = RaiseDecisions::revealRectInTexture(rect, geo, textureGeo);
-                        if (cached->pzCoverRectLoc[coverCount] >= 0) {
+                        const int rectLoc =
+                            packHandlesCovers ? cached->iCoverRectLoc[coverCount] : cached->pzCoverRectLoc[coverCount];
+                        if (rectLoc >= 0) {
                             shader->setUniform(
-                                cached->pzCoverRectLoc[coverCount],
+                                rectLoc,
                                 QVector4D(static_cast<float>(local.left()), static_cast<float>(local.top()),
                                           static_cast<float>(local.right()), static_cast<float>(local.bottom())));
                         }
@@ -621,7 +624,12 @@ PlasmaZonesEffect::ShaderBranchOutcome PlasmaZonesEffect::paintShaderTransitionW
                                            static_cast<float>(RaiseDecisions::RevealFeatherPx));
                     }
                 }
-                shader->setUniform(cached->pzCoverCountLoc, coverCount);
+                if (cached->pzCoverCountLoc >= 0) {
+                    shader->setUniform(cached->pzCoverCountLoc, packHandlesCovers ? 0 : coverCount);
+                }
+                if (packHandlesCovers) {
+                    shader->setUniform(cached->iCoverCountLoc, coverCount);
+                }
             }
             for (int slot = 0; slot < PhosphorAnimationShaders::AnimationShaderContract::kMaxCustomParams; ++slot) {
                 const int loc = cached->customParamsLoc[slot];

@@ -81,6 +81,10 @@ struct CachedShader
     int pzCoverRectLoc[RaiseDecisions::MaxRevealCovers] = {-1, -1, -1, -1};
     int pzCoverSizeLoc = -1;
     int pzCoverFeatherLoc = -1;
+    /// Cover uniforms for a pack that handles the covers itself. -1 on every
+    /// pack that does not read them, which gets the mask instead.
+    int iCoverCountLoc = -1;
+    int iCoverRectLoc[RaiseDecisions::MaxRevealCovers] = {-1, -1, -1, -1};
     /// `iWindowOpacity` location — -1 when the shader never reads
     /// `surfaceColor()` (so the GLSL linker dropped the uniform). paintWindow
     /// pushes the rule-resolved opacity here every frame so a SetOpacity rule
@@ -452,7 +456,8 @@ struct ShaderTransition
     /// RaiseDecisions::revealRects, so they move with the window). Outside
     /// them its output is laid over the plain window and fades out over
     /// RaiseDecisions::RevealFeatherPx, so the part that was already visible
-    /// never thins. See RevealMask::glsl.
+    /// never thins. See RevealMask::glsl. A pack that reads iCoverCount gets
+    /// coverRects in iCoverRects instead, and its output is not masked.
     bool coverMask = false;
     QList<QRectF> coverRects;
     /// This leg IS the scrolling tab swap (`scrolling.tabSwitch`).

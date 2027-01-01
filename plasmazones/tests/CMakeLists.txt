@@ -1687,9 +1687,10 @@ add_test(NAME test_raise_decisions COMMAND test_raise_decisions)
 
 # The reveal mask of the Revealed Focused mode (plasmazoneseffect/revealmask.h)
 # compiles in KWin's GLSL ES 3.00 and GLSL 1.40 dialects, through glslang, with
-# no OpenGL context.
+# no OpenGL context. covers.glsl of the packs compiles there too, and with the
+# uniform block.
 add_executable(test_reveal_mask_glsl ui/effect/test_reveal_mask_glsl.cpp)
-target_link_libraries(test_reveal_mask_glsl PRIVATE Qt6::Test Qt6::Core)
+target_link_libraries(test_reveal_mask_glsl PRIVATE Qt6::Test Qt6::Core PhosphorAnimation::PhosphorAnimation)
 target_include_directories(test_reveal_mask_glsl PRIVATE ${PROJECT_SOURCE_DIR}/kwin-effect)
 add_test(NAME test_reveal_mask_glsl COMMAND test_reveal_mask_glsl)
 phosphor_put_glslang_on_test_path(test_reveal_mask_glsl)

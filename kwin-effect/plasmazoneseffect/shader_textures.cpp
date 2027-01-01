@@ -489,7 +489,10 @@ PlasmaZonesEffect::compileOrLoadAnimationShader(const QString& effectId,
         // and CachedShader keeps one location for each.
         for (int i = 0; i < RaiseDecisions::MaxRevealCovers; ++i) {
             cached.pzCoverRectLoc[i] = shader->uniformLocation(RevealMask::rectUniformName(i).constData());
+            cached.iCoverRectLoc[i] = shader->uniformLocation(RevealMask::packRectUniformName(i).constData());
         }
+        cached.iCoverCountLoc =
+            shader->uniformLocation(PhosphorAnimationShaders::AnimationShaderContract::kICoverCount);
         cached.pzCoverSizeLoc = shader->uniformLocation("pzCoverSize");
         cached.pzCoverFeatherLoc = shader->uniformLocation("pzCoverFeather");
         // Geometry-morph uniforms (snap / maximize / layout-switch

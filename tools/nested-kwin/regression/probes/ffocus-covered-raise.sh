@@ -19,35 +19,77 @@
 #   window without a focus change, a script keeps it below.
 # Asserts: in a fresh session the mode is always, the default. At covered, after the effect loads
 #   again while b covers a, raising a over b starts one leg on a, with no later mode change from the
-#   daemon. So the effect takes its first stack when it learns the mode. Control, at always, swapping focus between the side-by-side
-#   windows starts a leg per swap. The daemon refuses a mode it does not know. At covered, the same
-#   swaps start none, raising a over b while b covers it starts one on a, raising b back over a
-#   starts one, and focusing a first and raising it after starts one on a. Lowering b under a while
-#   b keeps the focus starts none. Focusing a window p whose dialog stays above it, while b covers
-#   both, starts one on p and none on the dialog. At revealed, each raise of a and b installs one
-#   leg with the reveal mask, and a surface-extent pack plays the whole window with no mask. None
-#   start for a restored from minimized and raised over b in one script, and one starts when the
-#   raise comes a second after the restore. None start for a minimized a that is activated, as the
-#   taskbar does, and one starts when b is raised over a after it. None start for a switch to
-#   another desktop and back, for focus swaps between a and b snapped into neighboring zones of
-#   COLS3, or for a window that opens on top of the others. The same rule holds on the other
-#   placement modes: in an autotiling monocle stack each focus change starts one, between bsp
-#   tiles none, and between scrolling columns none. On each of these scenes always starts a leg
-#   per focus change with no covered raise, and revealed gives the mask only to a covered raise.
-#   Raising a column over a floating window starts one, and at revealed its leg gets the reveal
-#   mask. When the effect loads while no window has the focus, the load starts none and the next
-#   raise of a over c starts one.
+#   daemon. So the effect takes its first stack when it learns the mode. Control, at always,
+#   swapping focus between the side-by-side windows starts a leg per swap. The daemon refuses a mode
+#   it does not know. At covered, the same swaps start none, raising a over b while b covers it
+#   starts one on a, raising b back over a starts one, and focusing a first and raising it after
+#   starts one on a. Lowering b under a while b keeps the focus starts none. Focusing a window p
+#   whose dialog stays above it, while b covers both, starts one on p and none on the dialog. At
+#   revealed, each raise of a and b installs one leg with the reveal mask, and a surface-extent pack
+#   plays the whole window with no mask. A surface-extent pack that reads iCoverCount (covers.glsl)
+#   gets the covers instead, and a capture during its leg shows them where b covered a and not
+#   beside it. None start for a restored from minimized and raised over b in one script, and one
+#   starts when the raise comes a second after the restore. None start for a minimized a that is
+#   activated, as the taskbar does, and one starts when b is raised over a after it. None start for
+#   a switch to another desktop and back, for focus swaps between a and b snapped into neighboring
+#   zones of COLS3, or for a window that opens on top of the others. The same rule holds on the
+#   other placement modes: in an autotiling monocle stack each focus change starts one, between bsp
+#   tiles none, and between scrolling columns none. On each of these scenes always starts a leg per
+#   focus change with no covered raise, and revealed gives the mask only to a covered raise. Raising
+#   a column over a floating window starts one, and at revealed its leg gets the reveal mask. When
+#   the effect loads while no window has the focus, the load starts none and the next raise of a
+#   over c starts one.
 set -u
 NEST="$1"
 LOG="$2"
 . "$(dirname "$0")/../lib.sh"
 kwjs_ok
+python3 -I -c 'import dbus, PIL' 2>/dev/null || stage_fail "the probe needs dbus-python and Pillow"
 FOCUSLEG='tryBeginShader\[ "window\.appearance\.focus" \]'
 focuslegs() { elog "$FOCUSLEG" | wc -l; }
 reveals() { elog 'focused reveal:' | wc -l; }
 unmasked() { elog 'focused unmasked:' | wc -l; }
 # raised CAPTION: the legs of the covered and revealed modes that played on the window CAPTION
 raised() { elog "focused raise: \"$1\"\$" | wc -l; }
+
+# A pack that handles the covers itself: it paints each 50 px tile that a cover touches red, and
+# shows the rest of the window as it is. The effect finds it when it loads again below.
+PACK="$XDG_DATA_HOME/phosphor-works/shaders/animations/probe-covers"
+mkdir -p "$PACK"
+cat >"$PACK/metadata.json" <<'EOF'
+{
+    "id": "probe-covers",
+    "name": "Probe Covers",
+    "description": "Paints the covered tiles of the window red.",
+    "author": "Phosphor Works",
+    "version": "1.0",
+    "category": "Fade",
+    "fragmentShader": "effect.frag",
+    "fboExtent": "surface"
+}
+EOF
+cat >"$PACK/effect.frag" <<'EOF'
+#include <anchor_remap.glsl>
+#include <covers.glsl>
+
+vec4 pTransition(vec2 uv, float t) {
+    vec2 auv = anchorRemap(uv);
+    bool inWindow = all(greaterThanEqual(auv, vec2(0.0))) && all(lessThanEqual(auv, vec2(1.0)));
+    vec4 c = inWindow ? surfaceColor(auv) : vec4(0.0);
+    vec2 tile = floor(uv * iResolution / 50.0) * 50.0;
+    vec2 v[12];
+    for (int i = 0; i < 12; ++i) {
+        v[i] = tile;
+    }
+    v[1] = tile + vec2(50.0, 0.0);
+    v[2] = tile + vec2(50.0, 50.0);
+    v[3] = tile + vec2(0.0, 50.0);
+    if (iCoverCount > 0 && coverTouchesPolygon(v, 4)) {
+        c = vec4(c.a, 0.0, 0.0, c.a);
+    }
+    return c;
+}
+EOF
 
 open a 600 400
 open b 600 400
@@ -160,6 +202,47 @@ emark
 activate a 1
 check "reveal masks given to a surface-extent leg" "$(reveals)" -eq 0
 check "surface-extent legs that play the whole window" "$(unmasked)" -eq 1
+activate b 1
+
+# The same extent, in a pack that reads iCoverCount through covers.glsl. It handles the covers, so
+# its leg gets them and does not play the whole window.
+echo "== revealed, with a surface-extent pack that handles the covers on the focus event"
+gsetting_ok shaderProfileTree "<'$(focus_tree probe-covers)'>"
+sleep 1
+emark
+activate a 1
+check "legs that get the covers, with a pack that handles them" "$(reveals)" -eq 1
+check "surface-extent legs that play the whole window" "$(unmasked)" -eq 0
+activate b 1
+
+# The same raise in slow motion, with a capture while the leg runs. The pack paints what a cover
+# touches, so the pixels show that the covers reach the shader and sit in the right place.
+echo "== the same pack, captured during its leg"
+DURATION0=$(getsetting animationDuration)
+gsetting_ok animationDuration "<2000>"
+sleep 1
+read -r AX AY AW AH <<< "$(rect "$(geo a)")"
+read -r BX BY _ _ <<< "$(rect "$(geo b)")"
+SHOT="$NEST/ffocus-covers.png"
+# No pause here: the activation itself takes about a second of the two that the leg runs.
+activate a 0
+python3 "$PZR_REPO/tools/nested-kwin/capture-output.py" Virtual-0 "$SHOT" >/dev/null \
+    || stage_fail "the capture of Virtual-0 failed"
+# redat X Y: yes when the pixel at X Y is the red of the pack
+redat() {
+    python3 -I -c '
+import sys
+from PIL import Image
+r, g, b = Image.open(sys.argv[1]).getpixel((int(sys.argv[2]), int(sys.argv[3])))
+print("yes" if r > 200 and g < 40 and b < 40 else "no")' "$SHOT" "$1" "$2"
+}
+check "the part of a that b covered is red" "$(redat $(((BX + AX + AW) / 2)) $(((BY + AY + AH) / 2)))" = yes
+check "the covered part is red near the corner of b" "$(redat $((BX + 20)) $((BY + 20)))" = yes
+check "a is red left of b" "$(redat $((BX - 70)) $((BY + 60)))" = no
+check "a is red above b" "$(redat $((BX + 60)) $((BY - 70)))" = no
+check "the screen is red below a, in the extent of the pack" "$(redat $((BX - 70)) $((AY + AH + 30)))" = no
+gsetting_ok animationDuration "<$DURATION0>"
+sleep 2
 activate b 1
 gsetting_ok shaderProfileTree "<'$TREE0'>"
 gsetting_ok animationFocusedMode "<'covered'>"

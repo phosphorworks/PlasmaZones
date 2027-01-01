@@ -5,6 +5,8 @@
 
 #include "raisedecisions.h"
 
+#include <PhosphorAnimation/AnimationShaderContract.h>
+
 #include <QByteArray>
 #include <QString>
 
@@ -39,9 +41,15 @@ namespace PlasmaZones::RevealMask {
 /// shows the moved window over the still one in the band. That is the cost of
 /// the overlay, which keeps the visible part from thinning.
 ///
+/// A pack that includes covers.glsl and reads iCoverCount handles the covers
+/// itself. The effect then fills iCoverCount and iCoverRects, and leaves
+/// pzCoverCount at 0, so the output of that pack stands unmasked. This also
+/// works for a surface-extent pack, which the mask cannot serve.
+///
 /// The rects are x0, y0, x1, y1 in pixels of the rect that vTexCoord spans
-/// (Y-down). With pzCoverCount 0, which every other leg pushes, the macro is
-/// the pack's color unchanged and samples nothing extra.
+/// (Y-down). iCoverRects has the same space. With pzCoverCount 0, which every
+/// other leg pushes, the macro is the pack's color unchanged and samples
+/// nothing extra.
 inline const QString& glsl()
 {
     static const QString block =
@@ -79,6 +87,17 @@ inline const QString& glsl()
 inline QByteArray rectUniformName(int index)
 {
     return QByteArrayLiteral("pzCoverRects[") + QByteArray::number(index) + QByteArrayLiteral("]");
+}
+
+/// The effect keeps at most MaxRevealCovers rects, and covers.glsl declares kMaxCovers.
+static_assert(RaiseDecisions::MaxRevealCovers == PhosphorAnimationShaders::AnimationShaderContract::kMaxCovers,
+              "the effect must upload as many covers as covers.glsl declares");
+
+/// The same for iCoverRects, which a pack that handles the covers itself reads.
+inline QByteArray packRectUniformName(int index)
+{
+    return QByteArray(PhosphorAnimationShaders::AnimationShaderContract::kICoverRects) + QByteArrayLiteral("[")
+        + QByteArray::number(index) + QByteArrayLiteral("]");
 }
 
 } // namespace PlasmaZones::RevealMask

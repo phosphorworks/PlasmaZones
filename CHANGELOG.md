@@ -101,6 +101,9 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`plasmazonesctl` completes its commands in bash, zsh and fish 4**: at Tab, it offers the functions, the events and
   the allowed values of the daemon that runs. The man page `plasmazonesctl(1)` and the page `docs/plasmazonesctl.md`
   list each function and event.
+- **An animation pack can handle the covered part of a window itself**, for "On the part that was covered". A pack that
+  includes `covers.glsl` gets the places of the covers, and PlasmaZones does not fade its output at their edges.
+  This also works for a pack that draws past the window. The other packs play as before.
 - **A notification tells about a mistake in `config.json` or `rules.json`**: it names the file and the reason, for example
   "config.json, line 12: a comma is missing. Keeping the current settings.". It comes when you save the file, or when
   the daemon starts. While the session is locked, it waits for the unlock. A wrong rule has the name of the rule in it:

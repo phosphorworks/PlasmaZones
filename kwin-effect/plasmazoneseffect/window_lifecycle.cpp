@@ -841,8 +841,11 @@ void PlasmaZonesEffect::playFocusRaise(KWin::EffectWindow* raised, const QList<Q
     ShaderTransition* const installed = m_shaderManager.findTransition(raised);
     const bool freshLeg =
         installed && installed->durationMs > 0 && !(priorGeneration && installed->generation == *priorGeneration);
-    switch (
-        RaiseDecisions::revealVerdict(m_focusedMode, freshLeg, installed && installed->surfaceExtent, covers.size())) {
+    // A pack that reads the covers itself does its own masking, so its extent
+    // does not matter.
+    const bool unmaskable =
+        installed && installed->surfaceExtent && !(installed->cached && installed->cached->iCoverCountLoc >= 0);
+    switch (RaiseDecisions::revealVerdict(m_focusedMode, freshLeg, unmaskable, covers.size())) {
     case RaiseDecisions::RevealVerdict::WholeWindow:
         return;
     case RaiseDecisions::RevealVerdict::SurfaceExtent:

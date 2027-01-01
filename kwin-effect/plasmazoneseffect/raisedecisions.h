@@ -266,24 +266,27 @@ enum class RevealVerdict {
     WholeWindow,
     /// The pack draws past the window's edges (bounce, fly-in, genie): its
     /// quad spans the output, so the mask's plain-window sample would stretch
-    /// the window over the whole output. The leg plays on the whole window.
+    /// the window over the whole output. The leg plays on the whole window. A
+    /// pack that handles the covers itself needs no mask and never gets this.
     SurfaceExtent,
-    /// The leg runs only on the part that the covers hid.
+    /// The leg runs only on the part that the covers hid, through the mask or
+    /// in a pack that handles the covers itself.
     Mask,
 };
 
 /// The verdict for a leg of @p mode. @p freshLeg is false when the install
 /// kept a leg running from an earlier event, or when the leg has no time to
-/// run. The same verdict on every placement mode: the covers are kept
+/// run. @p unmaskable is true for a surface-extent pack that does not read
+/// iCoverCount. The same verdict on every placement mode: the covers are kept
 /// relative to the raised window (revealRects), so a window that moves during
 /// its leg, a scrolling strip that slides it into view among them, keeps the
 /// mask on the part that was hidden.
-inline RevealVerdict revealVerdict(FocusedMode mode, bool freshLeg, bool surfaceExtent, qsizetype coverCount)
+inline RevealVerdict revealVerdict(FocusedMode mode, bool freshLeg, bool unmaskable, qsizetype coverCount)
 {
     if (mode != FocusedMode::Revealed || !freshLeg || coverCount <= 0) {
         return RevealVerdict::WholeWindow;
     }
-    return surfaceExtent ? RevealVerdict::SurfaceExtent : RevealVerdict::Mask;
+    return unmaskable ? RevealVerdict::SurfaceExtent : RevealVerdict::Mask;
 }
 
 /// @p covers relative to the top left of @p frame, the raised window's frame
