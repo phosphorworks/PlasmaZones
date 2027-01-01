@@ -2054,6 +2054,7 @@ add_test(NAME test_wta_desktop_arrival COMMAND test_wta_desktop_arrival)
 add_executable(test_wta_drop_on_leave services/test_wta_drop_on_leave.cpp)
 target_link_libraries(test_wta_drop_on_leave PRIVATE pz_test_fake_screens)
 target_link_libraries(test_wta_drop_on_leave PRIVATE Qt6::Test Qt6::Core plasmazones_core
+                      PhosphorScrollEngine::PhosphorScrollEngine
                       PhosphorSnapEngine::PhosphorSnapEngine PhosphorRules::PhosphorRules
                       PhosphorEngine::PhosphorEngine PhosphorZones::PhosphorZones
                       PhosphorWorkspaces::PhosphorWorkspaces)
