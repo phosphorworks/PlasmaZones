@@ -904,13 +904,13 @@ void PlasmaZonesEffect::endShaderTransition(KWin::EffectWindow* window)
     // handler has already erased our bookkeeping and the redirected FBO is
     // gone — so skipping the repaint is correct.
     QRect surfaceExtentRepaint;
-    QList<KWin::LogicalOutput*> otherOutputs;
+    QList<QRect> otherOutputRects;
     if (!window->isDeleted()) {
         if (st->surfaceExtent) {
             if (const auto* output = window->screen()) {
                 surfaceExtentRepaint = output->geometry();
             }
-            otherOutputs = otherOutputsOfGridLeg(window, *st);
+            otherOutputRects = gridLegRectsOnOtherOutputs(window, *st);
         }
         // Border-vs-animation slot handover: if the window still has a border,
         // the border shader — not "no shader" — is the correct resting state.
@@ -982,8 +982,8 @@ void PlasmaZonesEffect::endShaderTransition(KWin::EffectWindow* window)
     if (!surfaceExtentRepaint.isEmpty() && KWin::effects) {
         KWin::effects->addRepaint(KWin::Rect(surfaceExtentRepaint));
     }
-    for (const KWin::LogicalOutput* output : std::as_const(otherOutputs)) {
-        KWin::effects->addRepaint(KWin::Rect(output->geometry()));
+    for (const QRect& rect : std::as_const(otherOutputRects)) {
+        KWin::effects->addRepaint(KWin::Rect(rect));
     }
     if (releaseAddedGrab && !window->isDeleted()) {
         // Clear WindowAddedGrabRole now that the open transition is

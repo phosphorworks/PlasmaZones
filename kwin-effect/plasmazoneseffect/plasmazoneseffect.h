@@ -319,11 +319,10 @@ protected:
     /// the definition). Arms the lazy raw-capture fallback when no usable
     /// composite exists.
     void seedTabSwapSnapshot(ShaderTransition& transition, KWin::EffectWindow* src, KWin::EffectWindow* window);
-    /// The outputs other than the window's own that a window-grid leg draws on.
-    /// KWin draws the grid on each output that it reaches, so each one needs the
-    /// damage that the window's own output gets.
-    static QList<KWin::LogicalOutput*> otherOutputsOfGridLeg(KWin::EffectWindow* window,
-                                                             const ShaderTransition& transition);
+    /// The rects that a window-grid leg can draw on outputs other than the window's
+    /// own. KWin draws the grid on each output that it reaches, so these need damage
+    /// in each frame, as the window's own output does.
+    static QList<QRect> gridLegRectsOnOtherOutputs(KWin::EffectWindow* window, const ShaderTransition& transition);
 
     /// Outcome of the shader-transition branch extracted from paintWindow.
     /// Handled: the branch painted (or captured / suppressed / queued its own

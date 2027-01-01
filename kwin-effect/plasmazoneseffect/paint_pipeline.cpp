@@ -656,10 +656,10 @@ bool PlasmaZonesEffect::paintScreenImpl(const KWin::RenderTarget& renderTarget, 
     return !m_currentPassPaintFailed;
 }
 
-QList<KWin::LogicalOutput*> PlasmaZonesEffect::otherOutputsOfGridLeg(KWin::EffectWindow* window,
-                                                                     const ShaderTransition& transition)
+QList<QRect> PlasmaZonesEffect::gridLegRectsOnOtherOutputs(KWin::EffectWindow* window,
+                                                           const ShaderTransition& transition)
 {
-    QList<KWin::LogicalOutput*> out;
+    QList<QRect> out;
     // Without a grid, a surface-extent quad spans the window's own output only.
     if (!window || !KWin::effects || !transition.surfaceExtent || transition.gridSubdivisions <= 0) {
         return out;
@@ -678,8 +678,13 @@ QList<KWin::LogicalOutput*> PlasmaZonesEffect::otherOutputsOfGridLeg(KWin::Effec
     reach.adjust(-GridMargin, -GridMargin, GridMargin, GridMargin);
     const KWin::LogicalOutput* const own = window->screen();
     for (KWin::LogicalOutput* output : KWin::effects->screens()) {
-        if (output != own && QRectF(output->geometry()).intersects(reach)) {
-            out.append(output);
+        if (output == own) {
+            continue;
+        }
+        // Only the part that the grid reaches. The rest of that output does not change.
+        const QRect part = QRect(output->geometry()) & reach.toAlignedRect();
+        if (!part.isEmpty()) {
+            out.append(part);
         }
     }
     return out;
@@ -860,8 +865,9 @@ void PlasmaZonesEffect::postPaintScreen()
                     // A window that hangs over the edge of its output draws its
                     // grid on the next output too. Without damage there, the
                     // pixels stay in some buffers of that output and blink.
-                    for (KWin::LogicalOutput* output : otherOutputsOfGridLeg(w, transition)) {
-                        damageOutputOnce(output);
+                    const QList<QRect> otherRects = gridLegRectsOnOtherOutputs(w, transition);
+                    for (const QRect& rect : otherRects) {
+                        KWin::effects->addRepaint(KWin::Rect(rect));
                     }
                 }
             } else if (timeBasedActive || heldActive) {
