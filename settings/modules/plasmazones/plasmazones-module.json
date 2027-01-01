@@ -12,13 +12,13 @@
         {"Id": "about", "Name": "About", "Icon": "info", "Keywords": ["about", "version", "license", "credits"]}
     ],
     "Extensions": [
-        {"Id": "rendering", "Target": "placement:general", "Slot": "after:onScreenDisplay", "Name": "Rendering", "Anchors": ["gpuDevice"]},
-        {"Id": "workspacesKWinConsent", "Target": "placement:workspaces-behavior", "Slot": "before:workspacesBehavior", "Name": "KWin per-output virtual desktops", "Keywords": ["kwin", "virtual desktop", "per-output", "monitor"]},
-        {"Id": "focusedMode", "Target": "placement:animations-windows", "Slot": "focused-event", "Name": "Focused animation", "Anchors": ["animationFocusedMode"]},
-        {"Id": "workspacesRebindKWinShortcuts", "Target": "placement:workspaces-behavior", "Slot": "after:workspacesBehavior", "Name": "Replace KWin desktop shortcuts", "Keywords": ["shortcut", "kwin", "switch desktop", "rebind"]}
+        {"Id": "rendering", "Target": "placement:compatibility", "Slot": "tabs", "TargetVersion": 1, "Name": "Graphics", "Order": 30, "Anchors": ["gpuDevice"]},
+        {"Id": "workspacesKWinConsent", "Target": "placement:workspaces", "Slot": "before:workspacesBehavior", "Name": "KWin setting for dynamic workspaces", "Keywords": ["kwin", "virtual desktop", "per-output", "monitor"]},
+        {"Id": "focusedMode", "Target": "placement:animations-transitions", "Slot": "focused-event", "TargetVersion": 1, "Name": "Focused animation", "Anchors": ["animationFocusedMode"]},
+        {"Id": "workspacesRebindKWinShortcuts", "Target": "placement:workspaces", "Slot": "after:workspacesBehavior", "Name": "Replace KWin workspace shortcuts", "Keywords": ["shortcut", "kwin", "switch desktop", "rebind"]}
     ],
     "Search": [
-        {"Extension": "rendering", "Anchor": "gpuDevice", "Title": "Rendering device", "Keywords": ["gpu", "graphics card", "device", "vulkan", "graphics"]},
+        {"Extension": "rendering", "Anchor": "gpuDevice", "Title": "Graphics card", "Keywords": ["gpu", "graphics card", "device", "vulkan", "graphics"]},
         {"Extension": "focusedMode", "Anchor": "animationFocusedMode", "Title": "Focused animation", "Keywords": ["focus", "raise", "covered", "overlap", "front"]}
     ]
 }

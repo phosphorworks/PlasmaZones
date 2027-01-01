@@ -8,7 +8,7 @@ import org.plasmazones.controlmodule
 
 /**
  * The Focused animation row of the plasmazones module, in the Focused card of
- * the Windows animations page of the placement module (extension
+ * the page Transitions of the placement module (extension
  * "focusedMode", at the extension point "focused-event"). The KWin effect
  * reads it to pick when the Focused animation plays, and on which part of the
  * window.

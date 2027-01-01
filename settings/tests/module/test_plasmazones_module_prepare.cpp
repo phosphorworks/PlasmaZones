@@ -37,6 +37,7 @@
 #include <PhosphorConfig/JsonBackend.h>
 #include <PhosphorControl/ApplicationController.h>
 #include <PhosphorControl/ModuleHost.h>
+#include <PhosphorControl/ModuleMetadata.h>
 #include <PhosphorControl/ModuleReleaseNotes.h>
 #include <PhosphorControl/Notice.h>
 #include <PhosphorControl/PageController.h>
@@ -80,6 +81,7 @@
 
 #include <cstdio>
 #include <memory>
+#include <utility>
 
 #include <sys/stat.h>
 #include <unistd.h>
@@ -542,26 +544,44 @@ private Q_SLOTS:
         QCOMPARE(modules.resolvePageAlias(QStringLiteral("overlays-shaders")),
                  QStringLiteral("placement:overlays-shaders"));
         QCOMPARE(modules.resolvePageAlias(QStringLiteral("about")), QStringLiteral("plasmazones:about"));
-        QCOMPARE(modules.resolvePageAlias(QStringLiteral("general#gpuDevice")),
-                 QStringLiteral("placement:general#plasmazones:gpuDevice"));
-        QCOMPARE(modules.resolvePageAlias(QStringLiteral("general#rendering")),
-                 QStringLiteral("placement:general#plasmazones:rendering"));
-        QCOMPARE(modules.resolvePageAlias(QStringLiteral("workspaces-behavior#workspacesKWinConsent")),
-                 QStringLiteral("placement:workspaces-behavior#plasmazones:workspacesKWinConsent"));
-        QCOMPARE(modules.resolvePageAlias(QStringLiteral("workspaces-behavior#workspacesRebindKWinShortcuts")),
-                 QStringLiteral("placement:workspaces-behavior#plasmazones:workspacesRebindKWinShortcuts"));
-        QCOMPARE(modules.resolvePageAlias(QStringLiteral("animations-windows#animationFocusedMode")),
-                 QStringLiteral("placement:animations-windows#plasmazones:animationFocusedMode"));
-        QCOMPARE(modules.resolvePageAlias(QStringLiteral("workspaces-behavior#workspacesSnapBackOsdHint")),
-                 QStringLiteral("placement:workspaces-behavior#workspacesSnapBackOsdHint"));
-        QCOMPARE(modules.resolvePageAlias(QStringLiteral("placement:general#plasmazones:gpuDevice")),
-                 QStringLiteral("placement:general#plasmazones:gpuDevice"));
+        // The old places of the sections of this module, with and without the
+        // name of the module in front.
+        const QList<std::pair<QString, QString>> moved{
+            {QStringLiteral("general#gpuDevice"), QStringLiteral("placement:compatibility#plasmazones:gpuDevice")},
+            {QStringLiteral("general#rendering"), QStringLiteral("placement:compatibility#plasmazones:rendering")},
+            {QStringLiteral("placement:general#plasmazones:gpuDevice"),
+             QStringLiteral("placement:compatibility#plasmazones:gpuDevice")},
+            {QStringLiteral("placement:general#plasmazones:rendering"),
+             QStringLiteral("placement:compatibility#plasmazones:rendering")},
+            {QStringLiteral("workspaces-behavior#workspacesKWinConsent"),
+             QStringLiteral("placement:workspaces#plasmazones:workspacesKWinConsent")},
+            {QStringLiteral("placement:workspaces-behavior#plasmazones:workspacesKWinConsent"),
+             QStringLiteral("placement:workspaces#plasmazones:workspacesKWinConsent")},
+            {QStringLiteral("workspaces-behavior#workspacesRebindKWinShortcuts"),
+             QStringLiteral("placement:workspaces#plasmazones:workspacesRebindKWinShortcuts")},
+            {QStringLiteral("placement:workspaces-behavior#plasmazones:workspacesRebindKWinShortcuts"),
+             QStringLiteral("placement:workspaces#plasmazones:workspacesRebindKWinShortcuts")},
+            {QStringLiteral("workspaces-behavior#workspacesSnapBackOsdHint"),
+             QStringLiteral("placement:workspaces#workspacesSnapBackOsdHint")},
+            {QStringLiteral("animations-windows#focusedMode"),
+             QStringLiteral("placement:animations-transitions#plasmazones:focusedMode")},
+            {QStringLiteral("animations-windows#animationFocusedMode"),
+             QStringLiteral("placement:animations-transitions#plasmazones:animationFocusedMode")},
+            {QStringLiteral("placement:animations-windows#plasmazones:focusedMode"),
+             QStringLiteral("placement:animations-transitions#plasmazones:focusedMode")},
+            {QStringLiteral("placement:animations-windows#plasmazones:animationFocusedMode"),
+             QStringLiteral("placement:animations-transitions#plasmazones:animationFocusedMode")},
+        };
+        for (const auto& [address, target] : moved) {
+            QCOMPARE(modules.resolvePageAlias(address), target);
+        }
         QCOMPARE(modules.resolvePageAlias(QStringLiteral("plasmazones:about")), QStringLiteral("plasmazones:about"));
         QCOMPARE(modules.resolvePageAlias(QStringLiteral("general#")), QStringLiteral("placement:general"));
         QCOMPARE(modules.resolvePageAlias(QStringLiteral("@category/system")), QStringLiteral("@category/system"));
         QCOMPARE(modules.resolvePageAlias(QStringLiteral("nowhere#x")), QStringLiteral("nowhere#x"));
 
-        // Verify all 76 recorded 3.x placement pages match placement-module.json.
+        // Each of the 76 recorded 3.x placement pages opens a page of
+        // placement-module.json.
         const QStringList lines =
             readSource("settings/tests/data/old-placement-pages.txt").split(QLatin1Char('\n'), Qt::SkipEmptyParts);
         QStringList pages;
@@ -580,29 +600,24 @@ private Q_SLOTS:
             modulePages.insert(value.toObject().value(QLatin1String("Id")).toString());
         }
         for (const QString& page : pages) {
-            QCOMPARE(modules.resolvePageAlias(page), QStringLiteral("placement:") + page);
-            QVERIFY2(modulePages.contains(page), qPrintable(page));
+            const QString target = modules.resolvePageAlias(page);
+            QVERIFY2(target.startsWith(QLatin1String("placement:")), qPrintable(page + QStringLiteral(": ") + target));
+            const QString targetPage = target.section(QLatin1Char(':'), 1).section(QLatin1Char('#'), 0, 0);
+            QVERIFY2(modulePages.contains(targetPage), qPrintable(page + QStringLiteral(": ") + target));
         }
 
-        // Verify every extension and anchor in plasmazones-module.json resolves.
-        const QJsonObject pzMeta =
-            QJsonDocument::fromJson(readSource("settings/modules/plasmazones/plasmazones-module.json").toUtf8())
-                .object();
-        const QJsonArray extensions = pzMeta.value(QLatin1String("Extensions")).toArray();
-        QVERIFY(!extensions.isEmpty());
-        for (const QJsonValue& value : extensions) {
-            const QJsonObject extension = value.toObject();
-            const QString target = extension.value(QLatin1String("Target")).toString();
-            QVERIFY(target.startsWith(QLatin1String("placement:")));
-            const QString page = target.mid(QLatin1String("placement:").size());
-            QStringList anchors{extension.value(QLatin1String("Id")).toString()};
-            for (const QJsonValue& anchor : extension.value(QLatin1String("Anchors")).toArray()) {
-                anchors.append(anchor.toString());
-            }
-            for (const QString& anchor : std::as_const(anchors)) {
-                QCOMPARE(modules.resolvePageAlias(page + QLatin1Char('#') + anchor),
-                         target + QStringLiteral("#plasmazones:") + anchor);
-            }
+        // Each section of plasmazones-module.json has its page and its slot.
+        QStringList refused;
+        for (const PhosphorControl::ModuleHost::RefusedExtension& extension : modules.refusedExtensions()) {
+            refused.append(extension.id + QStringLiteral(": ") + extension.reason);
+        }
+        QVERIFY2(refused.isEmpty(), qPrintable(refused.join(QLatin1Char('\n'))));
+        const auto metadata = modules.metadata(QStringLiteral("plasmazones"));
+        QVERIFY(metadata.has_value());
+        QVERIFY(!metadata->extensions.isEmpty());
+        for (const PhosphorControl::ModuleExtensionMetadata& extension : metadata->extensions) {
+            QVERIFY2(modules.extensionsOn(extension.target).contains(QStringLiteral("plasmazones:") + extension.id),
+                     qPrintable(extension.id));
         }
     }
 

@@ -19,7 +19,7 @@ namespace PlasmaZones {
 class DaemonWatcher;
 
 /**
- * The domain of the Rendering section on the General page of the placement
+ * The domain of the tab Graphics on the Compatibility page of the placement
  * module. It holds the GPU that plasmazonesd draws its overlays on (the key
  * `gpuDevice`).
  *
@@ -75,8 +75,8 @@ private:
 };
 
 /**
- * The domain of the KWin consent message on the workspace behavior page of
- * the placement module. It holds the consent for PlasmaZones to turn on KWin's
+ * The domain of the KWin consent message on the Workspaces page of the
+ * placement module. It holds the consent for PlasmaZones to turn on KWin's
  * per-output virtual desktops (the key `manageKWinPerOutput`).
  *
  * The message shows while dynamic workspaces are on and cannot run. They
@@ -138,8 +138,8 @@ private:
     bool m_consent = false;
 };
 
-/// The domain of the KWin desktop shortcuts row on the workspace behavior
-/// page of the placement module. It says whether PlasmaZones takes over KWin's
+/// The domain of the KWin section on the Workspaces page of the placement
+/// module. It says whether PlasmaZones takes over KWin's
 /// desktop switch shortcuts while dynamic workspaces run (the key
 /// `rebindKWinShortcuts`).
 HostKeyDomain* createRebindShortcutsDomain(PhosphorConfig::IBackend& backend, const QString& configPath,
@@ -150,7 +150,7 @@ QString rebindShortcutsName();
 
 /**
  * The domain of the Focused animation row, at the extension point
- * "focused-event" of the Windows animations page of the placement module. It
+ * "focused-event" of the page Transitions of the placement module. It
  * says when the Focused animation of the KWin effect plays, and on which part
  * of the window (the key `focusedMode`).
  */

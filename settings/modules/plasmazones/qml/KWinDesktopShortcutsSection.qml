@@ -7,13 +7,10 @@ import Phosphor.Style as Style
 import org.plasmazones.controlmodule
 
 /**
- * The KWin desktop shortcuts row of the plasmazones module on the workspace
- * behavior page of the placement module (extension
- * "workspacesRebindKWinShortcuts").
- *
- * The six actions are the daemon's kwinDesktopActions()
- * (daemon/workspaces.cpp). The text names them, because the user has to
- * find them in System Settings to check or undo the change.
+ * The section KWin of the plasmazones module on the Workspaces page of the
+ * placement module (extension "workspacesRebindKWinShortcuts"). While dynamic
+ * workspaces run, the daemon takes the shortcuts of the six actions of
+ * kwinDesktopActions() (host/kwinworkspacehost.cpp).
  */
 SettingSection {
     id: root
@@ -24,20 +21,21 @@ SettingSection {
     readonly property bool _rebindEnabled: root.domain !== null && root.domain.values !== undefined && Boolean(root.domain.values.rebindKWinShortcuts)
 
     objectName: "kwinDesktopShortcutsSection"
-    text: PlasmaZonesI18n.i18n("KWin desktop shortcuts")
+    text: "KWin"
+    source: "PlasmaZones"
 
     SettingGroup {
         width: parent.width
 
         SettingRow {
             objectName: "rowRebindKWinShortcuts"
-            text: PlasmaZonesI18n.i18n("Replace KWin desktop shortcuts")
+            text: PlasmaZonesI18n.i18n("Replace KWin workspace shortcuts")
 
             Style.Switch {
                 id: rebindSwitch
 
                 objectName: "rebindKWinShortcutsSwitch"
-                Accessible.name: PlasmaZonesI18n.i18n("Replace KWin desktop shortcuts")
+                Accessible.name: PlasmaZonesI18n.i18n("Replace KWin workspace shortcuts")
                 onToggled: {
                     if (!root.domain) {
                         rebindSwitch.checked = false;
@@ -55,21 +53,5 @@ SettingSection {
                 }
             }
         }
-    }
-
-    Text {
-        objectName: "kwinDesktopShortcutsNote"
-        width: parent.width
-        leftPadding: Metrics.padCard
-        rightPadding: Metrics.padCard
-        text: PlasmaZonesI18n.i18n("While dynamic workspaces are on, clear the shortcuts of six KWin actions that step through every monitor's desktops at once: Switch One Desktop Up, Switch One Desktop Down, Switch One Desktop to the Left, Switch One Desktop to the Right, Walk Through Desktops and Walk Through Desktops (Reverse). The workspace focus shortcuts use the Up and Down chords instead. KWin gets its shortcuts back when the feature is turned off.")
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        color: Theme.muted
-        font.family: Metrics.fontUi
-        font.pixelSize: Metrics.textLabel
-        font.weight: Metrics.weightBody
-        lineHeight: Metrics.lineLabel
-        lineHeightMode: Text.FixedHeight
     }
 }

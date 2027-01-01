@@ -3,7 +3,7 @@
 #
 # The pages of placement-module.json before the settings app loaded its pages
 # from control modules, one id on each line. test_plasmazones_module_prepare
-# checks that ModuleHost::resolvePageAlias() maps each one to placement:<id>.
+# checks that ModuleHost::resolvePageAlias() maps each one to a page of placement.
 overview
 profiles
 general
