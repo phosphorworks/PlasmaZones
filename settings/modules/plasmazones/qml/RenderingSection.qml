@@ -7,7 +7,7 @@ import Phosphor.Style as Style
 import org.plasmazones.controlmodule
 
 /**
- * The Rendering section of the plasmazones module on the General page of the
+ * The tab Graphics of the plasmazones module on the Compatibility page of the
  * placement module (extension "rendering"): the GPU that plasmazonesd draws
  * its overlays on. The daemon always draws through Vulkan, and reads the
  * setting when it starts.
@@ -35,7 +35,7 @@ SettingSection {
     }
 
     objectName: "renderingSection"
-    text: PlasmaZonesI18n.i18n("Rendering")
+    text: PlasmaZonesI18n.i18n("Graphics")
 
     SettingGroup {
         width: parent.width
@@ -67,7 +67,7 @@ SettingSection {
             }
 
             objectName: "rowGpuDevice"
-            text: PlasmaZonesI18n.i18n("Rendering device")
+            text: PlasmaZonesI18n.i18n("Graphics card")
 
             Component.onCompleted: Qt.callLater(gpuDeviceRow._registerSearchAnchor)
             Component.onDestruction: gpuDeviceRow._unregisterSearchAnchor()
@@ -81,7 +81,7 @@ SettingSection {
                 // field has a fixed width and elides long names. The popup
                 // grows wider so options stay readable.
                 width: 240
-                Accessible.name: PlasmaZonesI18n.i18n("Rendering device")
+                Accessible.name: PlasmaZonesI18n.i18n("Graphics card")
                 model: root._gpus.map(g => String(g.text ?? ""))
 
                 Binding {

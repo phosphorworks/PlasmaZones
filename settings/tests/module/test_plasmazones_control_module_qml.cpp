@@ -1464,6 +1464,128 @@ private Q_SLOTS:
         }
         renderSections(false, QStringLiteral("sections-light.png"));
     }
+
+    void theFocusedAnimationIsOnThePageTransitions_data()
+    {
+        QTest::addColumn<bool>("dark");
+        QTest::newRow("dark") << true;
+        QTest::newRow("light") << false;
+    }
+
+    /// The real page Transitions of placement shows the section of this module
+    /// in the card of the Focused event, and a search result opens it there.
+    /// PHASE57_PZ_SHOT_DIR gets a picture of each tab of Transitions and Motion.
+    void theFocusedAnimationIsOnThePageTransitions()
+    {
+        QFETCH(bool, dark);
+        PlasmaZonesModuleHarness harness;
+        QVERIFY2(harness.loaded, qPrintable(harness.error));
+        QQmlEngine engine;
+        engine.addImportPath(QStringLiteral(P_QML_IMPORT_DIR));
+        const QString shotDir = qEnvironmentVariable("PHASE57_PZ_SHOT_DIR");
+
+        const auto openPage = [&](const QString& pageId) {
+            QQmlComponent component(&engine);
+            component.setData(R"(
+                import QtQuick
+                import Phosphor.Design
+                import Phosphor.Style as Style
+                Style.ApplicationWindow {
+                    id: win
+                    required property bool darkMode
+                    required property QtObject pageController
+                    required property QtObject settingsApp
+                    required property url pageSource
+                    property alias pageItem: loader.item
+
+                    width: 1040
+                    height: 900
+                    visible: true
+                    color: Theme.surface
+
+                    Component.onCompleted: {
+                        Motion.reduced = true;
+                        Theme.followDesktop = false;
+                        Theme.scheme = darkMode ? "dark" : "light";
+                    }
+
+                    Loader {
+                        id: loader
+                        anchors.fill: parent
+                        Component.onCompleted: setSource(win.pageSource, {
+                            "controller": win.pageController,
+                            "settingsApp": win.settingsApp
+                        })
+                    }
+                }
+            )",
+                              QUrl(QStringLiteral("qrc:/test/AnimationsPageHost.qml")));
+            std::unique_ptr<QObject> window(component.createWithInitialProperties(
+                {{QStringLiteral("darkMode"), dark},
+                 {QStringLiteral("pageController"),
+                  QVariant::fromValue<QObject*>(harness.app.registry()->controller(pageId))},
+                 {QStringLiteral("settingsApp"), QVariant::fromValue<QObject*>(&harness.app)},
+                 {QStringLiteral("pageSource"), harness.app.registry()->entry(pageId).qmlSource}}));
+            if (!window) {
+                qWarning().noquote() << component.errorString();
+            }
+            return window;
+        };
+        const auto shoot = [&](QObject* window, const QString& name) {
+            QTest::qWait(80);
+            const QImage image = qobject_cast<QQuickWindow*>(window)->grabWindow();
+            QVERIFY2(imageHasVisualVariance(image), qPrintable(name));
+            if (!shotDir.isEmpty()) {
+                QVERIFY(QDir().mkpath(shotDir));
+                const QString path =
+                    QStringLiteral("%1/%2-%3.png").arg(shotDir, name, QLatin1String(dark ? "dark" : "light"));
+                QVERIFY2(image.save(path), qPrintable(path));
+            }
+        };
+
+        const QList<std::pair<QString, QStringList>> pages{
+            {QStringLiteral("animations-transitions"),
+             {QStringLiteral("windows"), QStringLiteral("osds"), QStringLiteral("overlays"),
+              QStringLiteral("workspaces"), QStringLiteral("shell")}},
+            {QStringLiteral("animations-motion"),
+             {QStringLiteral("windows"), QStringLiteral("dragging"), QStringLiteral("scrolling"),
+              QStringLiteral("side-panels"), QStringLiteral("controls"), QStringLiteral("layout-editor")}},
+        };
+        for (const auto& [name, tabs] : pages) {
+            const std::unique_ptr<QObject> window = openPage(QStringLiteral("placement:") + name);
+            QVERIFY2(window != nullptr, qPrintable(name));
+            QVERIFY(QTest::qWaitForWindowExposed(qobject_cast<QQuickWindow*>(window.get())));
+            QQuickItem* page = nullptr;
+            QTRY_VERIFY2((page = window->property("pageItem").value<QQuickItem*>()) != nullptr, qPrintable(name));
+            for (const QString& tab : tabs) {
+                bool selected = false;
+                QVERIFY(
+                    QMetaObject::invokeMethod(page, "selectTab", Q_RETURN_ARG(bool, selected), Q_ARG(QString, tab)));
+                QVERIFY2(selected, qPrintable(tab));
+                shoot(window.get(), name + QLatin1Char('-') + tab);
+                if (QTest::currentTestFailed()) {
+                    return;
+                }
+            }
+            if (name != QLatin1String("animations-transitions")) {
+                continue;
+            }
+            // The last tab shows. The address of the section opens its tab.
+            const QString anchor = QStringLiteral("plasmazones:animationFocusedMode");
+            QTRY_VERIFY(page->property("_searchAnchors").toMap().contains(anchor));
+            QVERIFY(QMetaObject::invokeMethod(page, "revealAnchor", Q_ARG(QVariant, QVariant(anchor))));
+            QQuickItem* card = nullptr;
+            QTRY_VERIFY((card = findVisualChild(page, QStringLiteral("animationEventCard_window.appearance.focus")))
+                        != nullptr);
+            QQuickItem* section = nullptr;
+            QTRY_VERIFY((section = findVisualChild(card, QStringLiteral("focusedModeGroup"))) != nullptr);
+            QTRY_VERIFY(section->isVisible() && section->height() > 0);
+            shoot(window.get(), name + QStringLiteral("-focused"));
+            if (QTest::currentTestFailed()) {
+                return;
+            }
+        }
+    }
 };
 
 QTEST_MAIN(TestPlasmaZonesControlModuleQml)

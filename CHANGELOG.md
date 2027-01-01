@@ -19,6 +19,9 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   layouts, decorations, animations, overlays and shaders. The rule editor and the dialog for a new rule have it too. On
   the Rules page, only the list of the rules keeps the old design. A page scrolls to the control that gets the focus
   from the `Tab` key.
+- **The sections of PlasmaZones have new places in the settings app**: "Rendering device" is now "Graphics card" on the
+  page Compatibility, tab Graphics. The settings for KWin are on the page Workspaces, tab Behavior. The old page
+  addresses open the new places.
 - **The text fields of the settings app have a menu** with Undo, Redo, Cut, Copy, Paste, Delete and Select all.
 - **The mode is -1 where you turned the placement off**: `getScreenStates` and `getModeForScreenDesktop` of
   `LayoutRegistry` give it. Before, they gave the mode of the assignment. `getScreenStates` has that one in the new

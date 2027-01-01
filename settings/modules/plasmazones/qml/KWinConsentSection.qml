@@ -7,8 +7,8 @@ import Phosphor.Style as Style
 import org.plasmazones.controlmodule
 
 /**
- * The KWin consent message of the plasmazones module on the workspace
- * behavior page of the placement module (extension "workspacesKWinConsent").
+ * The KWin consent message of the plasmazones module on the Workspaces
+ * page of the placement module (extension "workspacesKWinConsent").
  * It shows while dynamic workspaces are on, KWin's per-output virtual
  * desktops setting is off and no consent to turn it on is staged
  * (KWinConsentDomain::shown). The consent is saved with the other settings,
@@ -25,13 +25,12 @@ InlineMessage {
     readonly property bool sectionShown: root.domain !== null && root.domain.shown === true
 
     objectName: "kwinConsentBanner"
-    kind: "warning"
-    text: PlasmaZonesI18n.i18n("Dynamic workspaces need KWin to switch virtual desktops independently on each monitor. PlasmaZones can turn on KWin's per-output virtual desktops setting when you save. It never turns the setting back off.")
+    kind: "info"
+    text: PlasmaZonesI18n.i18n("Dynamic workspaces need a setting of KWin that gives each screen its own workspaces.")
 
     Style.Button {
         objectName: "kwinConsentButton"
-        text: PlasmaZonesI18n.i18n("Turn On KWin Setting")
-        icon.name: "check"
+        text: PlasmaZonesI18n.i18n("Change it")
         Accessible.name: text
         onClicked: {
             if (root.domain)

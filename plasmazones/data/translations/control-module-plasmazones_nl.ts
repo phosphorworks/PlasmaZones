@@ -5,13 +5,13 @@
     <name>PhosphorControlModule</name>
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="36"/>
-        <source>Rendering</source>
+        <source>Graphics</source>
         <extracomment>control module metadata: name of extension &quot;rendering&quot;</extracomment>
-        <translation>Weergave</translation>
+        <translation type="unfinished">Grafisch</translation>
     </message>
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="38"/>
-        <source>Replace KWin desktop shortcuts</source>
+        <source>Replace KWin workspace shortcuts</source>
         <extracomment>control module metadata: name of extension &quot;workspacesRebindKWinShortcuts&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
@@ -41,9 +41,9 @@
     </message>
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="48"/>
-        <source>Rendering device</source>
+        <source>Graphics card</source>
         <extracomment>control module metadata: title of search entry &quot;extension rendering#gpuDevice&quot;</extracomment>
-        <translation>Renderapparaat</translation>
+        <translation type="unfinished">Grafische kaart</translation>
     </message>
     <message>
         <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="50"/>
@@ -114,7 +114,7 @@
     </message>
     <message>
         <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="18"/>
-        <source>KWin per-output virtual desktops</source>
+        <source>KWin setting for dynamic workspaces</source>
         <extracomment>control module metadata: name of extension &quot;workspacesKWinConsent&quot;</extracomment>
         <translation type="unfinished"></translation>
     </message>
@@ -259,14 +259,14 @@
     </message>
     <message>
         <location filename=".qml-stubs/settings/qml/RenderingCard.qml.cpp" line="26"/>
-        <source>Rendering</source>
-        <translation>Weergave</translation>
+        <source>Graphics</source>
+        <translation type="unfinished">Grafisch</translation>
     </message>
     <message>
         <location filename=".qml-stubs/settings/qml/RenderingCard.qml.cpp" line="34"/>
         <location filename=".qml-stubs/settings/qml/RenderingCard.qml.cpp" line="46"/>
-        <source>Rendering device</source>
-        <translation>Renderapparaat</translation>
+        <source>Graphics card</source>
+        <translation type="unfinished">Grafische kaart</translation>
     </message>
     <message>
         <location filename=".qml-stubs/settings/qml/RenderingCard.qml.cpp" line="103"/>
@@ -306,22 +306,17 @@
     <message>
         <location filename=".qml-stubs/settings/qml/pages/workspaces/KWinDesktopShortcutsRow.qml.cpp" line="18"/>
         <location filename=".qml-stubs/settings/qml/pages/workspaces/KWinDesktopShortcutsRow.qml.cpp" line="23"/>
-        <source>Replace KWin desktop shortcuts</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/qml/pages/workspaces/KWinDesktopShortcutsRow.qml.cpp" line="20"/>
-        <source>While dynamic workspaces are on, clear the shortcuts of six KWin actions that step through every monitor&apos;s desktops at once: Switch One Desktop Up, Switch One Desktop Down, Switch One Desktop to the Left, Switch One Desktop to the Right, Walk Through Desktops and Walk Through Desktops (Reverse). The workspace focus shortcuts use the Up and Down chords instead. KWin gets its shortcuts back when the feature is turned off.</source>
+        <source>Replace KWin workspace shortcuts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename=".qml-stubs/settings/qml/pages/workspaces/KWinPerOutputConsentMessage.qml.cpp" line="22"/>
-        <source>Dynamic workspaces need KWin to switch virtual desktops independently on each monitor. PlasmaZones can turn on KWin&apos;s per-output virtual desktops setting when you save. It never turns the setting back off.</source>
+        <source>Dynamic workspaces need a setting of KWin that gives each screen its own workspaces.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename=".qml-stubs/settings/qml/pages/workspaces/KWinPerOutputConsentMessage.qml.cpp" line="27"/>
-        <source>Turn On KWin Setting</source>
+        <source>Change it</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -522,11 +517,6 @@
         <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/DaemonHeaderControl.qml.cpp" line="100"/>
         <source>Stop daemon</source>
         <translation>Daemon stoppen</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/KWinDesktopShortcutsSection.qml.cpp" line="27"/>
-        <source>KWin desktop shortcuts</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="173"/>

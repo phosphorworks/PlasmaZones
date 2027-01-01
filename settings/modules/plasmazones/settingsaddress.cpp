@@ -11,21 +11,14 @@ namespace PlasmaZones {
 
 namespace {
 
-/// The pages of the app before the module loader: the pages of the placement
-/// module have the same ids in that module.
+/// The pages of the app before the module loader that have the same ids in the
+/// placement module. That module knows the new places of its other old pages.
 const QStringList& placementPages()
 {
     static const QStringList pages{
-        QStringLiteral("overview"),
         QStringLiteral("profiles"),
         QStringLiteral("general"),
-        QStringLiteral("virtualscreens"),
         QStringLiteral("workspaces"),
-        QStringLiteral("workspaces-behavior"),
-        QStringLiteral("workspaces-named"),
-        QStringLiteral("workspaces-shortcuts"),
-        QStringLiteral("placement"),
-        QStringLiteral("appearance"),
         QStringLiteral("decorations"),
         QStringLiteral("animations"),
         QStringLiteral("rules"),
@@ -39,41 +32,21 @@ const QStringList& placementPages()
         QStringLiteral("snapping-overlay-behavior"),
         QStringLiteral("snapping-zoneselector"),
         QStringLiteral("snapping-window-behavior"),
-        QStringLiteral("snapping-config-cat"),
-        QStringLiteral("snapping-ordering"),
-        QStringLiteral("snapping-shortcuts"),
         QStringLiteral("tiling-simple"),
         QStringLiteral("tiling-library"),
         QStringLiteral("tiling-behavior"),
         QStringLiteral("tiling-algorithm"),
-        QStringLiteral("tiling-config-cat"),
-        QStringLiteral("tiling-ordering"),
-        QStringLiteral("tiling-shortcuts"),
         QStringLiteral("scrolling-simple"),
         QStringLiteral("scrolling-templates"),
         QStringLiteral("scrolling-columns"),
         QStringLiteral("scrolling-tabs"),
         QStringLiteral("scrolling-window"),
         QStringLiteral("scrolling-zoneselector"),
-        QStringLiteral("scrolling-config-cat"),
-        QStringLiteral("scrolling-ordering"),
-        QStringLiteral("scrolling-shortcuts"),
         QStringLiteral("animations-simple"),
         QStringLiteral("animations-general"),
         QStringLiteral("animations-transitions"),
         QStringLiteral("animations-motion"),
         QStringLiteral("animations-library"),
-        QStringLiteral("animations-windows"),
-        QStringLiteral("animations-osds"),
-        QStringLiteral("animations-overlays"),
-        QStringLiteral("animations-desktops"),
-        QStringLiteral("animations-shell"),
-        QStringLiteral("animations-scrolling"),
-        QStringLiteral("animations-window-motion"),
-        QStringLiteral("animations-window-dragging"),
-        QStringLiteral("animations-side-panels"),
-        QStringLiteral("animations-widgets"),
-        QStringLiteral("animations-editor"),
         QStringLiteral("animations-presets"),
         QStringLiteral("animations-motionsets"),
         QStringLiteral("animations-shaders"),
@@ -102,16 +75,20 @@ const QStringList& placementPages()
 const QList<QPair<QString, QString>>& plasmaZonesExtensionAnchors()
 {
     static const QList<QPair<QString, QString>> anchors{
-        {QStringLiteral("general#rendering"), QStringLiteral("placement:general#plasmazones:rendering")},
-        {QStringLiteral("general#gpuDevice"), QStringLiteral("placement:general#plasmazones:gpuDevice")},
+        {QStringLiteral("general#rendering"), QStringLiteral("placement:compatibility#plasmazones:rendering")},
+        {QStringLiteral("general#gpuDevice"), QStringLiteral("placement:compatibility#plasmazones:gpuDevice")},
+        {QStringLiteral("placement:general#plasmazones:rendering"),
+         QStringLiteral("placement:compatibility#plasmazones:rendering")},
+        {QStringLiteral("placement:general#plasmazones:gpuDevice"),
+         QStringLiteral("placement:compatibility#plasmazones:gpuDevice")},
         {QStringLiteral("workspaces-behavior#workspacesKWinConsent"),
-         QStringLiteral("placement:workspaces-behavior#plasmazones:workspacesKWinConsent")},
+         QStringLiteral("placement:workspaces#plasmazones:workspacesKWinConsent")},
         {QStringLiteral("workspaces-behavior#workspacesRebindKWinShortcuts"),
-         QStringLiteral("placement:workspaces-behavior#plasmazones:workspacesRebindKWinShortcuts")},
+         QStringLiteral("placement:workspaces#plasmazones:workspacesRebindKWinShortcuts")},
         {QStringLiteral("animations-windows#focusedMode"),
-         QStringLiteral("placement:animations-windows#plasmazones:focusedMode")},
+         QStringLiteral("placement:animations-transitions#plasmazones:focusedMode")},
         {QStringLiteral("animations-windows#animationFocusedMode"),
-         QStringLiteral("placement:animations-windows#plasmazones:animationFocusedMode")},
+         QStringLiteral("placement:animations-transitions#plasmazones:animationFocusedMode")},
     };
     return anchors;
 }

@@ -841,8 +841,8 @@ private Q_SLOTS:
     {
         PlasmaZonesModuleHarness harness;
         QVERIFY2(harness.loaded, qPrintable(harness.error));
-        // A build with no dynamic workspaces omits the workspace behavior
-        // page, so the host refuses the two sections on it. It refuses no
+        // A build with no dynamic workspaces omits the page Workspaces,
+        // so the host refuses the two sections on it. It refuses no
         // other extension.
         const QStringList omitted = hasDynamicWorkspaces()
             ? QStringList()
@@ -878,12 +878,12 @@ private Q_SLOTS:
         }
     }
 
-    /// A Reset of the workspace behavior page keeps the consent that the user
+    /// A Reset of the Workspaces page keeps the consent that the user
     /// saved. Only a factory reset clears it. The other sections reset.
     void pageReset_keepsTheConsent()
     {
         if (!hasDynamicWorkspaces()) {
-            QSKIP("The build has no dynamic workspaces, so the placement module has no workspace behavior page.");
+            QSKIP("The build has no dynamic workspaces, so the placement module has no page Workspaces.");
         }
         PlasmaZonesModuleHarness harness;
         QVERIFY2(harness.loaded, qPrintable(harness.error));
@@ -899,22 +899,22 @@ private Q_SLOTS:
 
         QVERIFY(!consent->supportsReset());
         QVERIFY(rebind->supportsReset());
-        harness.app.setCurrentPageId(QStringLiteral("placement:workspaces-behavior"));
-        QVERIFY(harness.app.canResetPage(QStringLiteral("placement:workspaces-behavior")));
+        harness.app.setCurrentPageId(QStringLiteral("placement:workspaces"));
+        QVERIFY(harness.app.canResetPage(QStringLiteral("placement:workspaces")));
         harness.app.resetCurrentPage();
         QVERIFY(!consent->isDirty());
         QCOMPARE(valueOf(consent, QStringLiteral("manageKWinPerOutput")).toBool(), true);
         QVERIFY(rebind->isDirty());
     }
 
-    /// The Reset and the Discard of the windows animations page reach the
+    /// The Reset and the Discard of the page Transitions reach the
     /// Focused animation section, and so do those of the condensed animations
     /// page that covers it in the simple mode.
     void pageResetAndDiscard_reachTheFocusedMode_data()
     {
         QTest::addColumn<bool>("simpleMode");
         QTest::addColumn<QString>("pageId");
-        QTest::newRow("windows page") << false << QStringLiteral("placement:animations-windows");
+        QTest::newRow("transitions page") << false << QStringLiteral("placement:animations-transitions");
         QTest::newRow("condensed page") << true << QStringLiteral("placement:animations-simple");
     }
 
@@ -1038,7 +1038,7 @@ private Q_SLOTS:
         if (discard == QLatin1String("section")) {
             focused->discard();
         } else if (discard == QLatin1String("page")) {
-            const QString pageId = QStringLiteral("placement:animations-windows");
+            const QString pageId = QStringLiteral("placement:animations-transitions");
             harness->app.registry()->setShowAdvanced(true);
             harness->app.setCurrentPageId(pageId);
             QCOMPARE(harness->app.currentPageId(), pageId);
@@ -1079,7 +1079,7 @@ private Q_SLOTS:
         QVERIFY(valueOf(reopenedFocused, QStringLiteral("focusedMode")).toString() != QLatin1String("covered"));
     }
 
-    /// The picker of the rendering section lists Automatic first. A
+    /// The picker of the tab Graphics lists Automatic first. A
     /// stored value that names no GPU of the machine gets a row of its own.
     void rendering_listsAnUnknownStoredDevice()
     {

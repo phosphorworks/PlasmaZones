@@ -31,7 +31,7 @@ class TestSettingsCatalogs : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
-    /// The Rendering section of the General page, a section of the
+    /// The tab Graphics of the Compatibility page, a section of the
     /// plasmazones control module.
     void plasmazones_translatesItsSections()
     {

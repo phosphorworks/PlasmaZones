@@ -68,12 +68,12 @@ PlasmaZones keeps its data in these locations:
 You change all settings in Facet:
 
 ```bash
-facet --module placement                                  # overview
+facet --module placement                                  # the window placement
 facet -p placement:snapping-layouts                       # the snapping layout library
 facet --page placement:tiling-behavior
 facet --page placement:scrolling-templates
 facet --page plasmazones:about
-facet --page placement:general --setting plasmazones:gpuDevice
+facet --page placement:compatibility --setting plasmazones:gpuDevice
 ```
 
 A page address is `<module>:<page>`. The `placement` module holds the pages of the placement modes. The

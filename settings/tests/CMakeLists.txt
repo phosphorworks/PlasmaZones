@@ -152,9 +152,12 @@ target_link_libraries(test_plasmazones_control_module_qml PRIVATE Qt6::Test Qt6:
     PhosphorPlacementIpc::PhosphorPlacementIpc
     PhosphorRegistry::PhosphorRegistry)
 add_dependencies(test_plasmazones_control_module_qml plasmazones_control_module PhosphorPlacementSettingsModule)
+# The pages of `placement` that the test opens import org.phosphor.surface and
+# org.phosphor.zonerendering too.
 foreach(_pz_qml_shared IN ITEMS PhosphorControlQmlSharedplugin PhosphorAnimationQmlSharedplugin
                                 PhosphorDesignQmlSharedplugin PhosphorSettingsQmlSharedplugin
-                                PhosphorStyleQmlSharedplugin)
+                                PhosphorStyleQmlSharedplugin PhosphorSurfaceQuickQmlSharedplugin
+                                PhosphorZoneRenderingQmlSharedplugin)
     if(TARGET ${_pz_qml_shared})
         add_dependencies(test_plasmazones_control_module_qml ${_pz_qml_shared})
     endif()
