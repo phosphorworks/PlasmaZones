@@ -27,6 +27,7 @@
 using PlasmaZones::ShaderInternal::AnchorUniforms;
 using PlasmaZones::ShaderInternal::computeAnchorUniforms;
 using PlasmaZones::ShaderInternal::computeTextureSubRect;
+using PlasmaZones::ShaderInternal::gridLegReach;
 
 class TestAnchorUniforms : public QObject
 {
@@ -207,6 +208,79 @@ private Q_SLOTS:
     {
         const QVector4D r = computeTextureSubRect(QRectF(0.0, 0.0, 2000.0, 1500.0), QRectF(0.0, 0.0, 1000.0, 1000.0));
         QCOMPARE(r, QVector4D(0.0f, 0.0f, 2.0f, 1.5f));
+    }
+
+    // A dragged window reaches past its decoration margin by the deflection of
+    // the lattice, also at the highest strength of Wobble (3).
+    void testGridLegReachFollowsTheMoveLattice()
+    {
+        const QRectF frame(1500.0, 200.0, 400.0, 300.0);
+        const QRectF canvas = frame.adjusted(-128.0, -128.0, 128.0, 128.0);
+        const QRectF none;
+        QVERIFY(gridLegReach(frame, canvas, none, none, none, 1.0, 0.0).contains(canvas));
+        QVERIFY(gridLegReach(frame, canvas, none, none, none, 1.0, 250.0)
+                    .contains(canvas.adjusted(-750.0, -750.0, 750.0, 750.0)));
+        // The anchor of a held drag has no destination, so it is no morph.
+        QCOMPARE(gridLegReach(frame, canvas, frame, none, none, 1.0, 0.0),
+                 gridLegReach(frame, canvas, none, none, none, 1.0, 0.0));
+    }
+
+    // Stretch at its largest overshoot (1.5): the same back-ease as in its
+    // vertex stage, for a narrow window that travels over two outputs.
+    void testGridLegReachCoversTheOvershootOfStretch()
+    {
+        const QRectF from(0.0, 0.0, 400.0, 1000.0);
+        const QRectF to(7280.0, 0.0, 400.0, 1000.0);
+        const double c1 = 1.70158 * 1.5;
+        double peak = 0.0;
+        for (int i = 0; i <= 1000; ++i) {
+            const double xm = i / 1000.0 - 1.0;
+            peak = qMax(peak, (c1 + 1.0) * xm * xm * xm + c1 * xm * xm);
+        }
+        QVERIFY(peak > 0.19);
+        const QRectF reach = gridLegReach(to, to, from, to, QRectF(), 0.5, 0.0);
+        QVERIFY(reach.right() >= to.right() + peak * (to.x() - from.x()));
+    }
+
+    // The margin of a decoration has the scale of the old frame at the start of
+    // a morph: a maximized window that becomes a narrow column.
+    void testGridLegReachScalesTheDecorationMargin()
+    {
+        const QRectF from(0.0, 0.0, 3840.0, 2160.0);
+        const QRectF to(0.0, 0.0, 400.0, 2160.0);
+        const QRectF reach = gridLegReach(to, to.adjusted(-128.0, -128.0, 128.0, 128.0), from, to, QRectF(), 0.0, 0.0);
+        const double halo = 128.0 * 3840.0 / 400.0;
+        QVERIFY(reach.left() <= -halo);
+        QVERIFY(reach.right() >= 3840.0 + halo);
+    }
+
+    // The bow of Phosphor Stream (80) goes on top of the decoration margin.
+    void testGridLegReachCoversTheBowOfAShortMove()
+    {
+        const QRectF from(100.0, 100.0, 300.0, 200.0);
+        const QRectF to = from.translated(100.0, 0.0);
+        const QRectF canvas = to.adjusted(-128.0, -128.0, 128.0, 128.0);
+        QVERIFY(gridLegReach(to, canvas, from, to, QRectF(), 0.5, 0.0)
+                    .contains((canvas | canvas.translated(-100.0, 0.0)).adjusted(-80.0, -80.0, 80.0, 80.0)));
+    }
+
+    // The overshoot of a spring moves the rect of Fold past both ends.
+    void testGridLegReachCoversTheOvershootOfASpring()
+    {
+        const QRectF from(200.0, 200.0, 400.0, 400.0);
+        const QRectF to(3000.0, 200.0, 400.0, 400.0);
+        QVERIFY(gridLegReach(to, to, from, to, QRectF(), 1.5, 0.0).right() >= to.right() + 0.5 * 2800.0);
+        QVERIFY(gridLegReach(to, to, from, to, QRectF(), -0.5, 0.0).left() <= from.left() - 0.5 * 2800.0);
+    }
+
+    // A minimize reaches the task-manager icon, also on another output.
+    void testGridLegReachCoversTheIcon()
+    {
+        const QRectF frame(100.0, 100.0, 400.0, 300.0);
+        const QRectF icon(2500.0, 1400.0, 40.0, 40.0);
+        const QRectF none;
+        QVERIFY(gridLegReach(frame, frame, none, none, icon, 0.0, 0.0).contains(icon));
+        QVERIFY(!gridLegReach(frame, frame, none, none, none, 0.0, 0.0).intersects(icon));
     }
 };
 

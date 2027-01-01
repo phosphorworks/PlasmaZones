@@ -400,6 +400,10 @@ struct ShaderTransition
     /// skip the morph uniforms.
     QRectF fromGeometry;
     QRectF toGeometry;
+    /// The progress of the last paint, before the `reverse` flip. An
+    /// underdamped spring goes past 1, and a pack then draws past
+    /// `toGeometry`. See ShaderInternal::gridLegReach.
+    qreal paintedProgress = 0.0;
     /// True when `fromGeometry` is a SYNTHETIC departure rect (an
     /// originOverride from the scroll batch's origin/edge arms) rather than a
     /// rect the window actually occupied. The old-snapshot SEED path maps the

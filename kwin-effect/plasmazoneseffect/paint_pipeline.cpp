@@ -38,6 +38,7 @@
 #include <QVector2D>
 #include <QVector4D>
 
+#include <cmath>
 #include <type_traits>
 
 #include "compositor/resizefollow.h"
@@ -657,30 +658,39 @@ bool PlasmaZonesEffect::paintScreenImpl(const KWin::RenderTarget& renderTarget, 
 }
 
 QList<QRect> PlasmaZonesEffect::gridLegRectsOnOtherOutputs(KWin::EffectWindow* window,
-                                                           const ShaderTransition& transition)
+                                                           const ShaderTransition& transition) const
 {
     QList<QRect> out;
     // Without a grid, a surface-extent quad spans the window's own output only.
     if (!window || !KWin::effects || !transition.surfaceExtent || transition.gridSubdivisions <= 0) {
         return out;
     }
-    QRectF reach = QRectF(window->expandedGeometry()) | QRectF(window->frameGeometry());
-    if (transition.fromGeometry.isValid()) {
-        reach |= transition.fromGeometry;
-    }
-    if (transition.toGeometry.isValid()) {
-        reach |= transition.toGeometry;
-    }
     // A minimize pack such as Genie pulls the grid to the task-manager icon, which can be on
     // another output. Each leg has the icon rect, and only a pack that reads it goes there.
-    if (transition.iconRect.isValid() && transition.cached && transition.cached->iIconRectLoc >= 0) {
-        reach |= transition.iconRect;
+    const bool readsIcon = transition.cached && transition.cached->iIconRectLoc >= 0;
+    qreal meshDeflection = 0.0;
+    if (transition.meshSim.initialized) {
+        for (int n = 0; n < MeshSim::kCount; ++n) {
+            const QPointF d = transition.meshSim.position[n] - transition.meshSim.origin[n];
+            meshDeflection = qMax(meshDeflection, std::hypot(d.x(), d.y()));
+        }
     }
-    // The vertex stage of a pack can move the grid past these rects, for a glow
-    // or an overshoot. How far is not known here, so this is a margin in logical
-    // pixels and not a limit.
-    constexpr qreal GridMargin = 100.0;
-    reach.adjust(-GridMargin, -GridMargin, GridMargin, GridMargin);
+    // The grid covers the decoration canvas and not only the frame (see apply()). The id comes
+    // from the cache, because a closing window cannot derive it again.
+    const QRectF frame = window->frameGeometry();
+    // surfaceWindowRect and not expandedGeometry, which can still be the old rect after a resize.
+    QRectF canvas = surfaceWindowRect(window);
+    const QString windowId = m_idCaches.windowIdCache.value(window);
+    if (const auto it = m_windowDecorations.constFind(windowId); it != m_windowDecorations.constEnd()) {
+        const qreal pad = it->outerPadding;
+        canvas.adjust(-pad, -pad, pad, pad);
+    }
+    // A closed column of a scrolling strip is drawn where it was on the strip.
+    const QPointF frozenOffset = m_scrollCorpseFreeze.value(window);
+    const QRectF reach = ShaderInternal::gridLegReach(frame, canvas, transition.fromGeometry, transition.toGeometry,
+                                                      readsIcon ? transition.iconRect : QRectF(),
+                                                      transition.paintedProgress, meshDeflection)
+                             .translated(frozenOffset);
     const KWin::LogicalOutput* const own = window->screen();
     for (KWin::LogicalOutput* output : KWin::effects->screens()) {
         if (output == own) {

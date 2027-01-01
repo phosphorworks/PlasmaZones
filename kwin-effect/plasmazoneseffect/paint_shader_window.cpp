@@ -127,6 +127,7 @@ PlasmaZonesEffect::ShaderBranchOutcome PlasmaZonesEffect::paintShaderTransitionW
             active = true;
         }
     }
+    transition.paintedProgress = progress;
     // Flip the timeline for `going-away` events so a single user-
     // assigned shader covers both directions of a paired event:
     // window.open plays 0→1, window.close plays the same shader 1→0;

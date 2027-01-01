@@ -322,7 +322,7 @@ protected:
     /// The rects that a window-grid leg can draw on outputs other than the window's
     /// own. KWin draws the grid on each output that it reaches, so these need damage
     /// in each frame, as the window's own output does.
-    static QList<QRect> gridLegRectsOnOtherOutputs(KWin::EffectWindow* window, const ShaderTransition& transition);
+    QList<QRect> gridLegRectsOnOtherOutputs(KWin::EffectWindow* window, const ShaderTransition& transition) const;
 
     /// Outcome of the shader-transition branch extracted from paintWindow.
     /// Handled: the branch painted (or captured / suppressed / queued its own

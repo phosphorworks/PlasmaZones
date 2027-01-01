@@ -897,21 +897,21 @@ void PlasmaZonesEffect::endShaderTransition(KWin::EffectWindow* window)
     // KWin::effects connection erases m_shaderManager.m_shaderTransitions for the same
     // window, so this is a defense-in-depth against ordering races.
     //
-    // The surface-extent post-teardown repaint capture lives INSIDE this
+    // The surface-extent post-teardown repaint capture has the same
     // guard for the same reason: `window->screen()` on a deleted
     // EffectWindow is the same UB class as `setShader`/`unredirect`. A
-    // deleted window can't sweep off-frame pixels anyway — the windowDeleted
-    // handler has already erased our bookkeeping and the redirected FBO is
-    // gone — so skipping the repaint is correct.
+    // CLOSING window is the exception: it is isDeleted() for its whole leg, but
+    // our close grab keeps it valid, and its last frame can also leave pixels
+    // past the frame. postPaintScreen reads its screen in the same state.
     QRect surfaceExtentRepaint;
     QList<QRect> otherOutputRects;
-    if (!window->isDeleted()) {
-        if (st->surfaceExtent) {
-            if (const auto* output = window->screen()) {
-                surfaceExtentRepaint = output->geometry();
-            }
-            otherOutputRects = gridLegRectsOnOtherOutputs(window, *st);
+    if (st->surfaceExtent && (!window->isDeleted() || releaseCloseGrab)) {
+        if (const auto* output = window->screen()) {
+            surfaceExtentRepaint = output->geometry();
         }
+        otherOutputRects = gridLegRectsOnOtherOutputs(window, *st);
+    }
+    if (!window->isDeleted()) {
         // Border-vs-animation slot handover: if the window still has a border,
         // the border shader — not "no shader" — is the correct resting state.
         // The animation transition borrowed the OffscreenEffect setShader slot

@@ -227,6 +227,55 @@ inline QVector4D computeTextureSubRect(const QRectF& inner, const QRectF& outer)
                      static_cast<float>(inner.height()) / outerH);
 }
 
+/// The area that the window grid of a leg can draw on, in screen pixels. A host
+/// needs it for the damage on the outputs beside the window's own.
+///
+/// @p canvas is the rect that the grid covers: @p frame with its decoration
+/// margin. The endpoints do not bound a pack, because its vertex stage can move
+/// the grid past them. The area grows by what the packs do there:
+///
+///   • a fixed part for the bow of Phosphor Stream and Phosphor Siphon (80 at
+///     most) and for the motion of one frame.
+///   • a part of the size of a geometry morph (@p from and @p to are valid).
+///     Stretch goes up to 0.195 of the travel past the destination, and Fold and
+///     Ripple Snap move the sheet by up to 0.15 of a side.
+///   • the overshoot of @p progress outside 0 to 1, which an underdamped spring
+///     gives to a pack that does not clamp it.
+///   • the largest deflection of the move lattice, @p meshDeflection. A point of
+///     the sheet never moves more than that, times the strength of Wobble, which
+///     is 3 at most.
+///
+/// The packs place the margin relative to the destination frame, so at the start
+/// of a morph it has the scale of @p from. An invalid rect is left out.
+inline QRectF gridLegReach(const QRectF& frame, const QRectF& canvas, const QRectF& from, const QRectF& to,
+                           const QRectF& icon, qreal progress, qreal meshDeflection)
+{
+    constexpr qreal FixedMargin = 150.0;
+    constexpr qreal MorphShare = 0.2;
+    constexpr qreal MaxMeshStrength = 3.0;
+    const QRectF destination = to.isValid() ? to : frame;
+    const auto withMargin = [&](const QRectF& rect) {
+        const qreal sx = qMax(1.0, rect.width() / qMax(destination.width(), 1.0));
+        const qreal sy = qMax(1.0, rect.height() / qMax(destination.height(), 1.0));
+        return rect.adjusted(-qMax(0.0, frame.left() - canvas.left()) * sx, -qMax(0.0, frame.top() - canvas.top()) * sy,
+                             qMax(0.0, canvas.right() - frame.right()) * sx,
+                             qMax(0.0, canvas.bottom() - frame.bottom()) * sy);
+    };
+    QRectF reach = frame | canvas;
+    for (const QRectF& rect : {from, to, icon}) {
+        if (rect.isValid()) {
+            reach |= withMargin(rect);
+        }
+    }
+    qreal margin = FixedMargin + MaxMeshStrength * qMax(meshDeflection, 0.0);
+    if (from.isValid() && to.isValid()) {
+        const QRectF morph = withMargin(from) | withMargin(to);
+        const qreal overshoot = qMax(0.0, qMax(progress - 1.0, -progress));
+        margin += (MorphShare + overshoot) * qMax(morph.width(), morph.height());
+    }
+    return reach.adjusted(-margin, -margin, margin, margin);
+}
+
 /// The lifetime (ms) a shader transition should run for, given the motion
 /// cascade's resolved @p nominalMs and its timing @p curve.
 ///
