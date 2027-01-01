@@ -76,41 +76,10 @@
         <translation>გრაფიკა</translation>
     </message>
     <message>
-        <location filename="../../../build/settings/plasmazones_settings_module_plasmazones_module/module_strings.cpp" line="6"/>
-        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="6"/>
-        <source>About</source>
-        <extracomment>control module metadata: name of page &quot;about&quot;</extracomment>
-        <translation>შესახებ</translation>
-    </message>
-    <message>
         <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="4"/>
         <source>PlasmaZones</source>
         <extracomment>control module metadata: name of module</extracomment>
         <translation>PlasmaZones</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="8"/>
-        <source>about</source>
-        <extracomment>control module metadata: a search keyword of page &quot;about&quot;</extracomment>
-        <translation>შესახებ</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="10"/>
-        <source>version</source>
-        <extracomment>control module metadata: a search keyword of page &quot;about&quot;</extracomment>
-        <translation>ვერსია</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="12"/>
-        <source>license</source>
-        <extracomment>control module metadata: a search keyword of page &quot;about&quot;</extracomment>
-        <translation>ლიცენზია</translation>
-    </message>
-    <message>
-        <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="14"/>
-        <source>credits</source>
-        <extracomment>control module metadata: a search keyword of page &quot;about&quot;</extracomment>
-        <translation>მადლობები</translation>
     </message>
     <message>
         <location filename="../../../build/settings/modules/plasmazones/plasmazones_control_module_module/module_strings.cpp" line="18"/>
@@ -345,121 +314,14 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="22"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="16"/>
-        <source>PlasmaZones</source>
-        <translation>PlasmaZones</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="24"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="18"/>
-        <source>Version %1</source>
-        <translation>ვერსია %1</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="24"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="18"/>
-        <source>Version unknown</source>
-        <translation>ვერსია უცნობია</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="25"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="19"/>
-        <source>Window snapping, tiling and scrolling for Wayland compositors. Snap windows into zones you draw, let an algorithm tile them for you, or scroll them along an endless strip. Every monitor picks its own mode.</source>
-        <translation>ფანჯრების მიმაგრება, ფილებად დაწყობა და გადახვევა Wayland-კომპოზიტორებისთვის. მიამაგრეთ ფანჯრები თქვენ მიერ დახატულ ზონებში, მიანდეთ ალგორითმს მათი ფილებად დაწყობა ან გადააადგილეთ ისინი უსასრულო ზოლზე. თითოეული მონიტორი თავის რეჟიმს ირჩევს.</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="28"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="22"/>
-        <source>PlasmaZones is free software licensed under the GNU General Public License version 3 or later (GPL-3.0-or-later).</source>
-        <translation>PlasmaZones თავისუფალი პროგრამული უზრუნველყოფაა, ლიცენზირებული GNU საერთო საზოგადოებრივი ლიცენზიის მე-3 ან უფრო ახალი ვერსიით (GPL-3.0-or-later).</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="34"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="28"/>
-        <source>Links</source>
-        <translation>ბმულები</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="40"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="34"/>
-        <source>GitHub Repository</source>
-        <translation>GitHub რეპოზიტორია</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="46"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="40"/>
-        <source>Report a Bug</source>
-        <translation>შეცდომის შეტყობინება</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="52"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="46"/>
-        <source>Discord Community</source>
-        <translation>Discord საზოგადოება</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="58"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="52"/>
-        <source>Documentation</source>
-        <translation>დოკუმენტაცია</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="64"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="58"/>
-        <source>Releases</source>
-        <translation>გამოშვებები</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="110"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="111"/>
-        <source>Credits</source>
-        <translation>მადლობები</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="128"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="129"/>
-        <source>Created by the Phosphor Works Team</source>
-        <translation>შეიქმნა Phosphor Works Team-ის მიერ</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="138"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="139"/>
-        <source>Snapping is inspired by FancyZones and scrolling by the niri compositor.</source>
-        <translation>მიმაგრება შთაგონებულია FancyZones-ით, ხოლო გადახვევა კომპოზიტორ niri-ით.</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="183"/>
-        <location filename=".qml-stubs/settings/qml/AboutPage.qml.cpp" line="187"/>
-        <source>Cannot open this link</source>
-        <translation>ამ ბმულის გახსნა ვერ ხერხდება</translation>
-    </message>
-    <message>
         <location filename="../../../settings/modules/plasmazones/hostkeydomain.cpp" line="157"/>
         <source>The settings file cannot be read. Repair it, then open the settings again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename=".qml-stubs/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="173"/>
-        <source>Opens %1 in a web browser</source>
-        <translation type="unfinished">%1-ს ხსნის ვებ ბრაუზერში</translation>
-    </message>
-    <message>
         <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/FocusedModeSection.qml.cpp" line="21"/>
         <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/FocusedModeSection.qml.cpp" line="27"/>
         <source>Focused animation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="83"/>
-        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="100"/>
-        <source>What is new</source>
-        <comment>@action:button opens the release history</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="84"/>
-        <source>Unseen release notes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -517,17 +379,6 @@
         <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/DaemonHeaderControl.qml.cpp" line="100"/>
         <source>Stop daemon</source>
         <translation>დემონის შეჩერება</translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="173"/>
-        <source>Built with Qt and KDE Frameworks.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="116"/>
-        <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/AboutPage.qml.cpp" line="206"/>
-        <source>Open</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename=".qml-stubs/plasmazones/settings/modules/plasmazones/qml/DaemonHeaderControl.qml.cpp" line="176"/>

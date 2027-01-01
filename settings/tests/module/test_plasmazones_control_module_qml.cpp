@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// End-to-end offscreen verification for all 6 ported QML files of the
+// End-to-end offscreen verification for the 5 QML files of the
 // `plasmazones.so` control module (Phosphor.Design + Phosphor.Settings +
 // Phosphor.Style, zero Kirigami, zero QtQuick.Controls, zero
 // PhosphorMotionAnimation, zero %n plural forms):
-//   * Static source import purity across all 6 QML files
-//   * Zero-warning loading of all 6 QML files over real module controllers and
+//   * Static source import purity across the 5 QML files
+//   * Zero-warning loading of the 5 QML files over real module controllers and
 //     domains under QTest::failOnWarning (including Binding loop)
 //   * DaemonHeaderControl: running/stopped dot Theme.success/Theme.danger,
 //     start toggle, stop confirmation T.Popup + DialogCard on root._overlay,
@@ -19,11 +19,8 @@
 //   * KWinDesktopShortcutsSection: rebindKWinShortcuts switch toggle + refusal
 //   * FocusedModeSection: focusedMode combo binding, selection, refusal revert,
 //     and search anchor `plasmazones:animationFocusedMode`
-//   * AboutPage: version, license, credits, all 5 external links, invalid URL
-//     toast guard, What's New row + unseen badge + showWhatsNew()
 //   * Offscreen software renders (`PHASE57_PZ_SHOT_DIR`) for dark and light
-//     themes (`about-dark.png`, `about-light.png`, `sections-dark.png`,
-//     `sections-light.png`)
+//     themes (`sections-dark.png`, `sections-light.png`)
 
 #include "PlasmaZonesModuleHarness.h"
 
@@ -46,7 +43,6 @@
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QRegularExpression>
-#include <QSignalSpy>
 #include <QTest>
 #include <QUrl>
 #include <QVariantList>
@@ -441,43 +437,6 @@ private:
     bool m_refuseChanges = false;
 };
 
-class MockWhatsNew : public QObject
-{
-    Q_OBJECT
-    Q_PROPERTY(bool hasUnseen READ hasUnseen WRITE setHasUnseen NOTIFY unseenChanged)
-
-public:
-    explicit MockWhatsNew(QObject* parent = nullptr)
-        : QObject(parent)
-    {
-    }
-
-    bool hasUnseen() const
-    {
-        return m_hasUnseen;
-    }
-
-    void setHasUnseen(bool value)
-    {
-        if (m_hasUnseen == value) {
-            return;
-        }
-        m_hasUnseen = value;
-        Q_EMIT unseenChanged();
-    }
-
-    Q_INVOKABLE bool isModuleUnseen(const QString& id) const
-    {
-        return m_hasUnseen && id == QLatin1String("plasmazones");
-    }
-
-Q_SIGNALS:
-    void unseenChanged();
-
-private:
-    bool m_hasUnseen = true;
-};
-
 class TestPlasmaZonesControlModuleQml : public QObject
 {
     Q_OBJECT
@@ -494,9 +453,8 @@ private Q_SLOTS:
         QFile file(QStringLiteral(P_SOURCE_DIR "/settings/modules/plasmazones/plasmazones-module.json"));
         QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(file.errorString()));
         const QJsonObject metadata = QJsonDocument::fromJson(file.readAll()).object();
-        QJsonArray entries = metadata.value(QLatin1String("Pages")).toArray();
-        QVERIFY(!entries.isEmpty());
-        entries.append(metadata);
+        QVERIFY(!metadata.isEmpty());
+        QJsonArray entries{metadata};
         for (const QString& list : {QStringLiteral("Categories"), QStringLiteral("Extensions")}) {
             const QJsonArray optional = metadata.value(list).toArray();
             for (const QJsonValue& entry : optional) {
@@ -528,16 +486,13 @@ private Q_SLOTS:
             QRegularExpression(QStringLiteral("(\\.(qml|js)|<Unknown File>):\\d+|should be coerced|Binding loop")));
     }
 
-    /// All 6 QML files of `plasmazones.so` must have zero Kirigami, zero
+    /// The 5 QML files of `plasmazones.so` must have zero Kirigami, zero
     /// QtQuick.Controls, zero PhosphorMotionAnimation, and zero %n plurals.
     void qmlSources_haveZeroKirigamiZeroControlsZeroMotionAndZeroPercentN()
     {
         const QStringList files{
-            QStringLiteral("AboutPage.qml"),
-            QStringLiteral("DaemonHeaderControl.qml"),
-            QStringLiteral("FocusedModeSection.qml"),
-            QStringLiteral("KWinConsentSection.qml"),
-            QStringLiteral("KWinDesktopShortcutsSection.qml"),
+            QStringLiteral("DaemonHeaderControl.qml"), QStringLiteral("FocusedModeSection.qml"),
+            QStringLiteral("KWinConsentSection.qml"),  QStringLiteral("KWinDesktopShortcutsSection.qml"),
             QStringLiteral("RenderingSection.qml"),
         };
         const QRegularExpression controlsRe(QStringLiteral(R"(\bimport\s+QtQuick\.Controls\b)"));
@@ -555,9 +510,9 @@ private Q_SLOTS:
         }
     }
 
-    /// All 6 QML files load cleanly over the real controllers and domains of
+    /// The 5 QML files load cleanly over the real controllers and domains of
     /// the built `plasmazones.so` plugin with zero QML warnings.
-    void allSixQmlFiles_loadOverRealModuleObjectsWithZeroWarnings()
+    void allQmlFiles_loadOverRealModuleObjectsWithZeroWarnings()
     {
         PlasmaZonesModuleHarness harness;
         QVERIFY2(harness.loaded, qPrintable(harness.error));
@@ -595,17 +550,6 @@ private Q_SLOTS:
             item->setWidth(640.0);
             QTRY_VERIFY2(item->implicitHeight() > 0.0, qPrintable(url.toString()));
         };
-
-        // AboutPage
-        const QString aboutPageId = QStringLiteral("plasmazones:about");
-        QObject* aboutController = harness.app.registry()->controller(aboutPageId);
-        QVERIFY(aboutController != nullptr);
-        loadAndVerify(harness.app.registry()->entry(aboutPageId).qmlSource,
-                      {{QStringLiteral("controller"), QVariant::fromValue(aboutController)},
-                       {QStringLiteral("settingsApp"), QVariant::fromValue<QObject*>(&harness.app)}});
-        if (QTest::currentTestFailed()) {
-            return;
-        }
 
         // DaemonHeaderControl
         const auto controls = harness.host->headerControls(QStringLiteral("plasmazones"));
@@ -1077,146 +1021,13 @@ private Q_SLOTS:
         QCOMPARE(focusedCombo->property("currentIndex").toInt(), 2);
     }
 
-    /// AboutPage: version, license, Kirigami-free credits, all 5 external links
-    /// via linkActivated, What's New unseen badge + button, and non-http(s) guard.
-    void aboutPage_linksVersionCreditsAndWhatsNew()
-    {
-        PlasmaZonesModuleHarness harness;
-        QVERIFY2(harness.loaded, qPrintable(harness.error));
-
-        const QString aboutPageId = QStringLiteral("plasmazones:about");
-        QObject* aboutController = harness.app.registry()->controller(aboutPageId);
-        QVERIFY(aboutController != nullptr);
-        const QString expectedVersion = aboutController->property("version").toString();
-        QVERIFY(!expectedVersion.isEmpty());
-
-        MockWhatsNew whatsNew;
-        QQmlEngine engine;
-        engine.addImportPath(QStringLiteral(P_QML_IMPORT_DIR));
-
-        QQmlComponent hostComp(&engine);
-        const QByteArray hostQml = QByteArrayLiteral(R"(
-            import QtQuick
-            import Phosphor.Design
-            import Phosphor.Style as Style
-            Style.ApplicationWindow {
-                id: win
-                required property QtObject pageController
-                required property QtObject settingsApp
-                required property QtObject whatsNew
-                required property url pageSource
-                property int whatsNewCalls: 0
-                property string lastToast: ""
-                property alias pageItem: loader.item
-
-                function showWhatsNew() { whatsNewCalls += 1; }
-                function showToast(msg) { lastToast = msg; }
-
-                width: 760
-                height: 920
-                visible: true
-                color: Theme.surface
-
-                Component.onCompleted: {
-                    Motion.reduced = true;
-                    Theme.followDesktop = false;
-                    Theme.scheme = "dark";
-                }
-
-                Loader {
-                    id: loader
-                    anchors.fill: parent
-                    anchors.margins: Metrics.space24
-                    Component.onCompleted: {
-                        setSource(win.pageSource, {
-                            "controller": win.pageController,
-                            "settingsApp": win.settingsApp,
-                            "openLinksExternally": false
-                        });
-                    }
-                }
-            }
-        )");
-        hostComp.setData(hostQml, QUrl(QStringLiteral("qrc:/test/AboutPageHost.qml")));
-        QVERIFY2(hostComp.isReady(), qPrintable(hostComp.errorString()));
-
-        std::unique_ptr<QObject> winObj(hostComp.createWithInitialProperties(
-            {{QStringLiteral("pageController"), QVariant::fromValue(aboutController)},
-             {QStringLiteral("settingsApp"), QVariant::fromValue<QObject*>(&harness.app)},
-             {QStringLiteral("whatsNew"), QVariant::fromValue<QObject*>(&whatsNew)},
-             {QStringLiteral("pageSource"), harness.app.registry()->entry(aboutPageId).qmlSource}}));
-        QVERIFY2(winObj != nullptr, qPrintable(hostComp.errorString()));
-
-        auto* window = qobject_cast<QQuickWindow*>(winObj.get());
-        QVERIFY(window != nullptr);
-        QVERIFY(QTest::qWaitForWindowExposed(window));
-
-        QQuickItem* page = nullptr;
-        QTRY_VERIFY((page = winObj->property("pageItem").value<QQuickItem*>()) != nullptr);
-
-        QCOMPARE(page->property("appVersion").toString(), QStringLiteral("Version ") + expectedVersion);
-        QCOMPARE(page->property("license").toString(), QStringLiteral("GPL-3.0-or-later"));
-
-        auto* creditsStack = findVisualChild(page, QStringLiteral("creditsStack"));
-        QVERIFY(creditsStack != nullptr);
-        QVERIFY(!creditsStack->property("text").toString().contains(QLatin1String("Kirigami")));
-
-        // Verify all 5 external link buttons emit linkActivated with exact URLs.
-        QSignalSpy linkSpy(page, SIGNAL(linkActivated(QString, QString)));
-        QVERIFY(linkSpy.isValid());
-
-        const QList<QPair<QString, QString>> expectedLinks{
-            {QStringLiteral("linkRowGithubButton"), QStringLiteral("https://github.com/phosphorworks/PlasmaZones")},
-            {QStringLiteral("linkRowIssuesButton"),
-             QStringLiteral("https://github.com/phosphorworks/PlasmaZones/issues/new")},
-            {QStringLiteral("linkRowDiscordButton"), QStringLiteral("https://discord.gg/9CQzAptdJ5")},
-            {QStringLiteral("linkRowDocsButton"), QStringLiteral("https://phosphor-works.org/plasmazones/")},
-            {QStringLiteral("linkRowReleasesButton"),
-             QStringLiteral("https://github.com/phosphorworks/PlasmaZones/releases")},
-        };
-        for (const auto& [btnName, url] : expectedLinks) {
-            auto* btn = findVisualChild(page, btnName);
-            QVERIFY2(btn != nullptr, qPrintable(btnName));
-            QVERIFY2(QMetaObject::invokeMethod(btn, "clicked"), qPrintable(btnName));
-        }
-        QCOMPARE(linkSpy.count(), expectedLinks.size());
-        for (int i = 0; i < expectedLinks.size(); ++i) {
-            QCOMPARE(linkSpy.at(i).at(1).toString(), expectedLinks.at(i).second);
-        }
-
-        // Non-http(s) URL is refused and reports a toast.
-        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("refusing to open non-http\\(s\\) URL")));
-        QVERIFY(QMetaObject::invokeMethod(page, "_openSafeLink", Q_ARG(QString, QStringLiteral("bad")),
-                                          Q_ARG(QString, QStringLiteral("file:///etc/passwd"))));
-        QCOMPARE(linkSpy.count(), expectedLinks.size());
-        QCOMPARE(winObj->property("lastToast").toString(), QStringLiteral("Cannot open this link"));
-
-        // What's New row, unseen badge, and showWhatsNew().
-        auto* badge = findVisualChild(page, QStringLiteral("whatsNewUnseenBadge"));
-        auto* whatsNewBtn = findVisualChild(page, QStringLiteral("whatsNewButton"));
-        QVERIFY(badge != nullptr);
-        QVERIFY(whatsNewBtn != nullptr);
-        QCOMPARE(badge->isVisible(), true);
-        QVERIFY(QMetaObject::invokeMethod(whatsNewBtn, "clicked"));
-        QCOMPARE(winObj->property("whatsNewCalls").toInt(), 1);
-
-        whatsNew.setHasUnseen(false);
-        QCOMPARE(badge->isVisible(), false);
-    }
-
     /// Offscreen software renders for dark and light themes:
-    ///   - about-dark.png, about-light.png
-    ///   - sections-dark.png, sections-light.png
-    void offscreenSoftwareRender_aboutAndSectionsDarkAndLight()
+    /// sections-dark.png and sections-light.png.
+    void offscreenSoftwareRender_sectionsDarkAndLight()
     {
         PlasmaZonesModuleHarness harness;
         QVERIFY2(harness.loaded, qPrintable(harness.error));
 
-        const QString aboutPageId = QStringLiteral("plasmazones:about");
-        QObject* aboutController = harness.app.registry()->controller(aboutPageId);
-        QVERIFY(aboutController != nullptr);
-
-        MockWhatsNew whatsNew;
         MockDaemonController daemon;
         daemon.setRunning(true);
         MockRenderingDomain renderingDomain;
@@ -1234,77 +1045,6 @@ private Q_SLOTS:
         if (!shotDir.isEmpty()) {
             QDir().mkpath(shotDir);
         }
-
-        const auto renderAbout = [&](bool dark, const QString& fileName) {
-            QQmlComponent comp(&engine);
-            const QByteArray qml = QByteArrayLiteral(R"(
-                import QtQuick
-                import Phosphor.Design
-                import Phosphor.Style as Style
-                Style.ApplicationWindow {
-                    id: win
-                    required property bool darkMode
-                    required property QtObject pageController
-                    required property QtObject settingsApp
-                    required property QtObject whatsNew
-                    required property url pageSource
-                    property alias pageItem: loader.item
-
-                    function showWhatsNew() {}
-                    function showToast(msg) {}
-
-                    width: 720
-                    height: 980
-                    visible: true
-                    color: Theme.surface
-
-                    Component.onCompleted: {
-                        Motion.reduced = true;
-                        Theme.followDesktop = false;
-                        Theme.scheme = darkMode ? "dark" : "light";
-                    }
-
-                    Loader {
-                        id: loader
-                        x: Math.round((parent.width - width) / 2)
-                        y: Metrics.space24
-                        width: Math.min(parent.width - 2 * Metrics.pageMargin, Metrics.pageWidth)
-                        height: parent.height - 2 * Metrics.space24
-                        Component.onCompleted: {
-                            setSource(win.pageSource, {
-                                "controller": win.pageController,
-                                "settingsApp": win.settingsApp,
-                                "openLinksExternally": false
-                            });
-                        }
-                    }
-                }
-            )");
-            comp.setData(qml, QUrl(QStringLiteral("qrc:/test/AboutShotHost.qml")));
-            QVERIFY2(comp.isReady(), qPrintable(comp.errorString()));
-
-            std::unique_ptr<QObject> winObj(comp.createWithInitialProperties(
-                {{QStringLiteral("darkMode"), dark},
-                 {QStringLiteral("pageController"), QVariant::fromValue(aboutController)},
-                 {QStringLiteral("settingsApp"), QVariant::fromValue<QObject*>(&harness.app)},
-                 {QStringLiteral("whatsNew"), QVariant::fromValue<QObject*>(&whatsNew)},
-                 {QStringLiteral("pageSource"), harness.app.registry()->entry(aboutPageId).qmlSource}}));
-            QVERIFY2(winObj != nullptr, qPrintable(fileName));
-
-            auto* window = qobject_cast<QQuickWindow*>(winObj.get());
-            QVERIFY2(window != nullptr, qPrintable(fileName));
-            QVERIFY2(QTest::qWaitForWindowExposed(window), qPrintable(fileName));
-            QTRY_VERIFY2(winObj->property("pageItem").value<QQuickItem*>() != nullptr, qPrintable(fileName));
-            QCoreApplication::processEvents();
-
-            const QImage img = window->grabWindow();
-            QVERIFY2(!img.isNull(), qPrintable(fileName));
-            QVERIFY2(imageHasVisualVariance(img), qPrintable(QStringLiteral("Blank render: ") + fileName));
-            if (!shotDir.isEmpty()) {
-                const QString outPath = shotDir + QLatin1Char('/') + fileName;
-                QVERIFY2(img.save(outPath), qPrintable(outPath));
-            }
-        };
 
         const auto renderSections = [&](bool dark, const QString& fileName) {
             QQmlComponent comp(&engine);
@@ -1450,14 +1190,6 @@ private Q_SLOTS:
             }
         };
 
-        renderAbout(true, QStringLiteral("about-dark.png"));
-        if (QTest::currentTestFailed()) {
-            return;
-        }
-        renderAbout(false, QStringLiteral("about-light.png"));
-        if (QTest::currentTestFailed()) {
-            return;
-        }
         renderSections(true, QStringLiteral("sections-dark.png"));
         if (QTest::currentTestFailed()) {
             return;

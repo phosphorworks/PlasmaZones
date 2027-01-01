@@ -25,7 +25,6 @@
 #include "common/hostsettings.h"
 
 #include <PhosphorControl/Notice.h>
-#include <PhosphorControl/PageController.h>
 #include <PhosphorControl/PageRegistry.h>
 #include <PhosphorControl/PageToggle.h>
 #include <PhosphorControl/StagingDomain.h>
@@ -1107,42 +1106,64 @@ private Q_SLOTS:
         QVERIFY(!values().contains(QStringLiteral("ffff:0001")));
     }
 
-    /// The QML of the About page and of each section loads over its
-    /// controller or domain, with no warning from the QML of the module.
+    /// The facts that the page About of the settings app shows.
+    void metadata_hasTheFactsForThePageAbout()
+    {
+        PlasmaZonesModuleHarness harness;
+        QVERIFY2(harness.loaded, qPrintable(harness.error));
+        const auto metadata = harness.host->metadata(QStringLiteral("plasmazones"));
+        QVERIFY(metadata.has_value());
+        QVERIFY(!metadata->version.isEmpty());
+        QCOMPARE(metadata->license, QStringLiteral("GPL-3.0-or-later"));
+        QCOMPARE(metadata->sourceUrl, QStringLiteral("https://github.com/phosphorworks/PlasmaZones"));
+        QCOMPARE(metadata->documentationUrl, QStringLiteral("https://phosphor-works.org/plasmazones/"));
+    }
+
+    /// The sections stay when the event loop runs while the placement module is
+    /// not loaded. The application does not track their domains then, so this
+    /// does not tell the module that the host refused it.
+    void sections_stayWhileThePlacementModuleIsNotLoaded()
+    {
+        PlasmaZonesModuleHarness harness({}, false);
+        QVERIFY2(harness.loaded, qPrintable(harness.error));
+        const auto sections = [&harness] {
+            return harness.host->moduleExtensions(QStringLiteral("plasmazones"));
+        };
+        QCOMPARE(sections().size(), 4);
+        for (const PhosphorControl::ModuleHost::ModuleExtension& section : sections()) {
+            QVERIFY2(!harness.app.isTrackedDomain(section.domain), qPrintable(section.id));
+        }
+        for (int turn = 0; turn < 3; ++turn) {
+            QCoreApplication::processEvents();
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        }
+        for (const PhosphorControl::ModuleHost::ModuleExtension& section : sections()) {
+            QVERIFY2(section.domain != nullptr, qPrintable(section.id));
+        }
+    }
+
+    /// The QML of each section loads over its domain, with no warning from the
+    /// QML of the module.
     void qml_loadsOverItsDomain_data()
     {
         QTest::addColumn<QString>("localId");
-        QTest::addColumn<bool>("isPage");
-        QTest::newRow("about") << QStringLiteral("about") << true;
-        QTest::newRow("rendering") << QStringLiteral("rendering") << false;
-        QTest::newRow("workspacesKWinConsent") << QStringLiteral("workspacesKWinConsent") << false;
-        QTest::newRow("workspacesRebindKWinShortcuts") << QStringLiteral("workspacesRebindKWinShortcuts") << false;
+        QTest::newRow("rendering") << QStringLiteral("rendering");
+        QTest::newRow("workspacesKWinConsent") << QStringLiteral("workspacesKWinConsent");
+        QTest::newRow("workspacesRebindKWinShortcuts") << QStringLiteral("workspacesRebindKWinShortcuts");
     }
 
     void qml_loadsOverItsDomain()
     {
         QFETCH(QString, localId);
-        QFETCH(bool, isPage);
         PlasmaZonesModuleHarness harness;
         QVERIFY2(harness.loaded, qPrintable(harness.error));
         QUrl source;
         QVariantMap properties;
-        QObject* controller = nullptr;
-        if (isPage) {
-            const QString pageId = QStringLiteral("plasmazones:") + localId;
-            source = harness.app.registry()->entry(pageId).qmlSource;
-            // What PageHost gives a page that it loads.
-            controller = harness.app.registry()->controller(pageId);
-            QVERIFY(controller != nullptr);
-            properties.insert(QStringLiteral("controller"), QVariant::fromValue(controller));
-            properties.insert(QStringLiteral("settingsApp"), QVariant::fromValue<QObject*>(&harness.app));
-        } else {
-            for (const PhosphorControl::ModuleHost::ModuleExtension& section :
-                 harness.host->moduleExtensions(QStringLiteral("plasmazones"))) {
-                if (section.id == localId) {
-                    source = section.qmlSource;
-                    properties.insert(QStringLiteral("domain"), QVariant::fromValue<QObject*>(section.domain));
-                }
+        for (const PhosphorControl::ModuleHost::ModuleExtension& section :
+             harness.host->moduleExtensions(QStringLiteral("plasmazones"))) {
+            if (section.id == localId) {
+                source = section.qmlSource;
+                properties.insert(QStringLiteral("domain"), QVariant::fromValue<QObject*>(section.domain));
             }
         }
         QVERIFY(source.isValid());
@@ -1154,13 +1175,6 @@ private Q_SLOTS:
         QVERIFY2(component.isReady(), qPrintable(component.errorString()));
         const std::unique_ptr<QObject> object(component.createWithInitialProperties(properties));
         QVERIFY2(object != nullptr, qPrintable(component.errorString()));
-        if (isPage) {
-            // The About page shows the version of PlasmaZones from its
-            // controller, not the version of the host program.
-            const QString version = controller->property("version").toString();
-            QVERIFY(!version.isEmpty());
-            QCOMPARE(object->property("appVersion").toString(), QStringLiteral("Version ") + version);
-        }
     }
 };
 

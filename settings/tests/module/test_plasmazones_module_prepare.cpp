@@ -512,8 +512,9 @@ private Q_SLOTS:
         QVERIFY(QFile::exists(iniPath));
     }
 
-    /// All 76 legacy 3.x placement page ids, `about`, and every PlasmaZones
-    /// extension and anchor resolve through ModuleHost::resolvePageAlias().
+    /// All 76 legacy 3.x placement page ids and every PlasmaZones extension and
+    /// anchor resolve through ModuleHost::resolvePageAlias(). `about` stays as
+    /// it is, because the host has the page About.
     void pageAliases_coverEveryOldPageAndExtensionAnchor()
     {
         const QString pluginDir = stagedPluginsDir();
@@ -543,7 +544,7 @@ private Q_SLOTS:
                  QStringLiteral("placement:tiling-behavior#gaps"));
         QCOMPARE(modules.resolvePageAlias(QStringLiteral("overlays-shaders")),
                  QStringLiteral("placement:overlays-shaders"));
-        QCOMPARE(modules.resolvePageAlias(QStringLiteral("about")), QStringLiteral("plasmazones:about"));
+        QCOMPARE(modules.resolvePageAlias(QStringLiteral("about")), QStringLiteral("about"));
         // The old places of the sections of this module, with and without the
         // name of the module in front.
         const QList<std::pair<QString, QString>> moved{
@@ -575,7 +576,6 @@ private Q_SLOTS:
         for (const auto& [address, target] : moved) {
             QCOMPARE(modules.resolvePageAlias(address), target);
         }
-        QCOMPARE(modules.resolvePageAlias(QStringLiteral("plasmazones:about")), QStringLiteral("plasmazones:about"));
         QCOMPARE(modules.resolvePageAlias(QStringLiteral("general#")), QStringLiteral("placement:general"));
         QCOMPARE(modules.resolvePageAlias(QStringLiteral("@category/system")), QStringLiteral("@category/system"));
         QCOMPARE(modules.resolvePageAlias(QStringLiteral("nowhere#x")), QStringLiteral("nowhere#x"));

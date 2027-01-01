@@ -3,7 +3,7 @@
 #
 # PlasmaZones' control module for Facet (modules/plasmazones/) and its tests
 # (tests/). The standalone Facet app hosts the window shell and placement
-# module. PlasmaZones provides its About page, KWin/Plasma sections, daemon
+# module. PlasmaZones provides its KWin/Plasma sections, daemon
 # header toggle, legacy page aliases, shortcut reference, release notes, and
 # PlacementSettingsHost bridge as the `plasmazones` control module plugin.
 

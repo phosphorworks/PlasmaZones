@@ -6,11 +6,11 @@
     "AppDirectory": "plasmazones",
     "ReleaseNotes": "phosphor-works/plasmazones/whatsnew.json",
     "IssuesUrl": "https://github.com/phosphorworks/PlasmaZones/issues",
+    "License": "GPL-3.0-or-later",
+    "SourceUrl": "https://github.com/phosphorworks/PlasmaZones",
+    "DocumentationUrl": "https://phosphor-works.org/plasmazones/",
     "Prepare": true,
     "PrepareOrder": 0,
-    "Pages": [
-        {"Id": "about", "Name": "About", "Icon": "info", "Keywords": ["about", "version", "license", "credits"]}
-    ],
     "Extensions": [
         {"Id": "rendering", "Target": "placement:compatibility", "Slot": "tabs", "TargetVersion": 1, "Name": "Graphics", "Order": 30, "Anchors": ["gpuDevice"]},
         {"Id": "workspacesKWinConsent", "Target": "placement:workspaces", "Slot": "before:workspacesBehavior", "Name": "KWin setting for dynamic workspaces", "Keywords": ["kwin", "virtual desktop", "per-output", "monitor"]},

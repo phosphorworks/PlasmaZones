@@ -14,7 +14,6 @@ namespace PlasmaZones {
 /// | Old address | Target |
 /// | --- | --- |
 /// | `<page>`, a page that the placement module still has | `placement:<page>` |
-/// | `about` | `plasmazones:about` |
 /// | `<page>#<section>`, a PlasmaZones extension or anchor | `placement:<new page>#plasmazones:<section>` |
 /// | `placement:general#plasmazones:<section>` | `placement:compatibility#plasmazones:<section>` |
 ///

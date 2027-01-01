@@ -3,7 +3,6 @@
 
 #include "plasmazonescomposition.h"
 
-#include "aboutpagecontroller.h"
 #include "common/engineruntimenamespace.h"
 #include "common/hostsettings.h"
 #include "daemonwatcher.h"
@@ -13,7 +12,6 @@
 #include <PhosphorConfig/JsonBackend.h>
 #include <PhosphorControl/ApplicationController.h>
 #include <PhosphorControl/ModuleContext.h>
-#include <PhosphorControl/PageRegistry.h>
 #include <PhosphorEngineRuntime/ConfigBackends.h>
 
 #include <QUrl>
@@ -30,15 +28,9 @@ QUrl qmlSource(const char* file)
 
 } // namespace
 
-QString PlasmaZonesComposition::aboutPageId()
-{
-    return QStringLiteral("about");
-}
-
 PlasmaZonesComposition::PlasmaZonesComposition(PhosphorControl::ModuleContext& context, QObject* parent)
     : QObject(parent)
     , m_app(context.application())
-    , m_aboutScopedId(context.pageId(aboutPageId()))
 {
     // The config file that the module shares with the placement module, so
     // one Apply writes the keys of both. PlasmaZonesModule::prepare() runs the
@@ -56,13 +48,11 @@ PlasmaZonesComposition::PlasmaZonesComposition(PhosphorControl::ModuleContext& c
     const QString configFile = json->filePath();
 
     m_daemon = new DaemonWatcher(this);
-    m_about = new AboutPageController(m_aboutScopedId, this);
     m_rendering = new RenderingDomain(*backend, configFile, *m_daemon, m_app, this);
     m_consent = new KWinConsentDomain(*backend, configFile, m_app, this);
     m_rebind = createRebindShortcutsDomain(*backend, configFile, m_app, this);
     m_focusedMode = new FocusedModeDomain(*backend, configFile, m_app, this);
 
-    context.registerPage(aboutPageId(), m_about, qmlSource("AboutPage.qml"));
     context.registerExtension(QStringLiteral("rendering"), m_rendering, qmlSource("RenderingSection.qml"));
     context.registerExtension(QStringLiteral("workspacesKWinConsent"), m_consent, qmlSource("KWinConsentSection.qml"));
     context.registerExtension(QStringLiteral("workspacesRebindKWinShortcuts"), m_rebind,
@@ -72,9 +62,9 @@ PlasmaZonesComposition::PlasmaZonesComposition(PhosphorControl::ModuleContext& c
 
 PlasmaZonesComposition::~PlasmaZonesComposition() = default;
 
-bool PlasmaZonesComposition::isBound() const
+bool PlasmaZonesComposition::hasRegistered() const
 {
-    return m_app && m_about != nullptr && m_app->registry()->controller(m_aboutScopedId) == m_about;
+    return m_rendering != nullptr;
 }
 
 void PlasmaZonesComposition::detachFrom(QObject* application)
