@@ -1205,7 +1205,7 @@ private Q_SLOTS:
     }
 
     /// The real page Transitions of placement shows the section of this module
-    /// in the card of the Focused event, and a search result opens it there.
+    /// on the Windows tab of Transitions, and a search result opens it there.
     /// PHASE57_PZ_SHOT_DIR gets a picture of each tab of Transitions and Motion.
     void theFocusedAnimationIsOnThePageTransitions()
     {
@@ -1314,19 +1314,18 @@ private Q_SLOTS:
             const QString anchor = QStringLiteral("plasmazones:animationFocusedMode");
             QTRY_VERIFY(page->property("_searchAnchors").toMap().contains(anchor));
             QVERIFY(QMetaObject::invokeMethod(page, "revealAnchor", Q_ARG(QVariant, QVariant(anchor))));
-            QQuickItem* card = nullptr;
-            QTRY_VERIFY((card = findVisualChild(page, QStringLiteral("animationEventCard_window.appearance.focus")))
-                        != nullptr);
+            QQuickItem* tab = nullptr;
+            QTRY_VERIFY((tab = findVisualChild(page, QStringLiteral("transitionsWindowsTab"))) != nullptr);
             QQuickItem* section = nullptr;
-            QTRY_VERIFY((section = findVisualChild(card, QStringLiteral("focusedModeSection"))) != nullptr);
+            QTRY_VERIFY((section = findVisualChild(tab, QStringLiteral("focusedModeSection"))) != nullptr);
             QTRY_VERIFY(section->isVisible() && section->height() > 0);
-            // The row has the same two ends as the other rows of the card.
+            // The card aligns with the group section above it on the Windows tab.
             const QQuickItem* row = findVisualChild(section, QStringLiteral("rowAnimationFocusedMode"));
-            const QQuickItem* group = findVisualChild(card, QStringLiteral("eventCardGroup"));
-            QVERIFY(row && group);
-            const QQuickItem* rows = group->childItems().constFirst();
-            QTRY_COMPARE(row->mapRectToItem(rows, row->boundingRect()).left(), 0.0);
-            QTRY_COMPARE(row->width(), rows->width());
+            const QQuickItem* groupSection =
+                findVisualChild(tab, QStringLiteral("animationEventGroup_window.appearance"));
+            QVERIFY(row && groupSection);
+            QTRY_COMPARE(section->mapRectToItem(groupSection, section->boundingRect()).left(), 0.0);
+            QTRY_COMPARE(section->width(), groupSection->width());
             shoot(window.get(), name + QStringLiteral("-focused"));
             if (QTest::currentTestFailed()) {
                 return;

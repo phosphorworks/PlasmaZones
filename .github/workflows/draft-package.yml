@@ -272,6 +272,7 @@ jobs:
                     "$pkgdir/usr/lib/qt6/plugins/phosphor-works/control/placement-tiling.so" \
                     "$pkgdir/usr/lib/qt6/plugins/phosphor-works/control/placement-scrolling.so" \
                     "$pkgdir"/usr/share/phosphor-works/translations/phosphor-components_*.qm \
+                    "$pkgdir"/usr/share/phosphor-works/translations/phosphor-design_*.qm \
                     "$pkgdir"/usr/share/phosphor-works/translations/phosphor-settings_*.qm
               install -Dm644 "$startdir/kbuildsycoca.hook" \
                   "$pkgdir/usr/share/libalpm/hooks/plasmazones-kbuildsycoca.hook"
@@ -392,6 +393,7 @@ jobs:
                     "\$pkgdir/usr/lib/qt6/plugins/phosphor-works/control/placement-tiling.so" \\
                     "\$pkgdir/usr/lib/qt6/plugins/phosphor-works/control/placement-scrolling.so" \\
                     "\$pkgdir"/usr/share/phosphor-works/translations/phosphor-components_*.qm \\
+                    "\$pkgdir"/usr/share/phosphor-works/translations/phosphor-design_*.qm \\
                     "\$pkgdir"/usr/share/phosphor-works/translations/phosphor-settings_*.qm
               install -Dm644 "\$srcdir/kbuildsycoca.hook" \\
                   "\$pkgdir/usr/share/libalpm/hooks/plasmazones-kbuildsycoca.hook"

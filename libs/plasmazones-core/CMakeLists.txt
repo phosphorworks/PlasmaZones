@@ -75,7 +75,7 @@ set(plasmazones_core_SRCS
     # TilingAlgorithm, TilingState, SplitTree, AlgorithmRegistry, scripted-algo
     # machinery live in phosphor-engine-libs/libs/phosphor-tiles/. Consumers include canonical
     # <PhosphorTiles/...> headers directly; no forwarding shims remain.
-    # AutotileEngine + supporting files moved to phosphor-engine-libs/libs/phosphor-tile-engine/.
+    # AutotileEngine + supporting files moved to phosphor-mode-tiling/libs/phosphor-tile-engine/.
     # SnapEngine + SnapState + supporting files moved to phosphor-engine-libs/libs/phosphor-snap-engine/.
 )
 

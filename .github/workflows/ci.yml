@@ -83,7 +83,7 @@ jobs:
         ls "$plugins"/wayland-shell-integration/*phosphorwayland* || { echo "::error::$plugins has no layer-shell plugin"; exit 1; }
         # The plasmazones control module loads into Facet from the Qt plugin
         # directory of the package. The placement control modules and shared
-        # phosphor-components/phosphor-settings translation catalogs belong to
+        # phosphor-components/phosphor-design/phosphor-settings translation catalogs belong to
         # Facet and must not be installed by PlasmaZones. A module loads
         # Phosphor and PlasmaZones libraries directly or through each other.
         # Each one must be in a directory of the run path of the file that links
@@ -96,8 +96,9 @@ jobs:
                 { echo "::error::the package must not install $plugin"; exit 1; }
         done
         if compgen -G "$out/share/phosphor-works/translations/phosphor-components_*.qm" >/dev/null ||
+           compgen -G "$out/share/phosphor-works/translations/phosphor-design_*.qm" >/dev/null ||
            compgen -G "$out/share/phosphor-works/translations/phosphor-settings_*.qm" >/dev/null; then
-            echo "::error::the package must not install phosphor-components or phosphor-settings translation catalogs (owned by Facet)"
+            echo "::error::the package must not install phosphor-components, phosphor-design or phosphor-settings translation catalogs (owned by Facet)"
             exit 1
         fi
         own_libs() { readelf -d "$1" | sed -n 's/.*Shared library: \[\(lib\(Phosphor\|plasmazones\)[^]]*\)\]$/\1/p'; }
@@ -109,7 +110,10 @@ jobs:
         scroll_so="$out/lib/phosphor-works/plasmazones/plugins/placement-engine/scrolling.so"
         test -f "$scroll_so" || { echo "::error::the package has no $scroll_so"; exit 1; }
         test -n "$(own_libs "$scroll_so")" || { echo "::error::readelf finds no Phosphor library in $scroll_so"; exit 1; }
-        queue=("$so" "$scroll_so")
+        autotile_so="$out/lib/phosphor-works/plasmazones/plugins/placement-engine/autotile.so"
+        test -f "$autotile_so" || { echo "::error::the package has no $autotile_so"; exit 1; }
+        test -n "$(own_libs "$autotile_so")" || { echo "::error::readelf finds no Phosphor library in $autotile_so"; exit 1; }
+        queue=("$so" "$scroll_so" "$autotile_so")
         while ((${#queue[@]})); do
             file=${queue[0]}
             queue=("${queue[@]:1}")

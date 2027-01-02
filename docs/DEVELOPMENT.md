@@ -41,10 +41,11 @@ python3 tools/check-conventions.py --selftest
 
 ## Pinned sibling repositories
 
-PlasmaZones pins `phosphor-libs`, `phosphor-engine-libs`, `phosphor-mode-scrolling`, `phosphor-components`,
-`phosphor-shader-packs`, the branding release and glslang in `cmake/PlasmaZonesDependencies.cmake`. CPM fetches them
-into `.cache/cpm` and adds the C++ libraries as subprojects (`plasmazones_add_phosphor_libs()`,
-`plasmazones_add_phosphor_engine_libs()`, then `plasmazones_add_phosphor_mode_scrolling()`). PlasmaZones installs its
+PlasmaZones pins `phosphor-libs`, `phosphor-engine-libs`, `phosphor-mode-scrolling`, `phosphor-mode-tiling`,
+`phosphor-components`, `phosphor-shader-packs`, the branding release and glslang in
+`cmake/PlasmaZonesDependencies.cmake`. CPM fetches them into `.cache/cpm` and adds the C++ libraries as subprojects
+(`plasmazones_add_phosphor_libs()`, `plasmazones_add_phosphor_engine_libs()`,
+`plasmazones_add_phosphor_mode_scrolling()`, then `plasmazones_add_phosphor_mode_tiling()`). PlasmaZones installs its
 embedded library copy under `lib/phosphor-works/plasmazones` (`PHOSPHOR_EMBED_APP`).
 
 ### Local checkouts and pin bumps
@@ -54,6 +55,7 @@ embedded library copy under `lib/phosphor-works/plasmazones` (`PHOSPHOR_EMBED_AP
 | `phosphor-libs` | `-DCPM_phosphor-libs_SOURCE=<abs path>` or `-DPHOSPHOR_LIBS_GIT_REF=<ref>` | `PHOSPHOR_LIBS_DIR=<checkout>` | `${phosphor-libs_SOURCE_DIR}`, `${phosphor-libs_BINARY_DIR}`, `${PHOSPHOR_LIBS_CMAKE_DIR}` |
 | `phosphor-engine-libs` | `-DCPM_phosphor-engine-libs_SOURCE=<abs path>` or `-DPHOSPHOR_ENGINE_LIBS_GIT_REF=<ref>` | `PHOSPHOR_ENGINE_LIBS_DIR=<checkout>` | `${phosphor-engine-libs_SOURCE_DIR}`, `${phosphor-engine-libs_BINARY_DIR}` |
 | `phosphor-mode-scrolling` | `-DCPM_phosphor-mode-scrolling_SOURCE=<abs path>` or `-DPHOSPHOR_MODE_SCROLLING_GIT_REF=<ref>` | none | `${phosphor-mode-scrolling_SOURCE_DIR}`, `${phosphor-mode-scrolling_BINARY_DIR}` |
+| `phosphor-mode-tiling` | `-DCPM_phosphor-mode-tiling_SOURCE=<abs path>` or `-DPHOSPHOR_MODE_TILING_GIT_REF=<ref>` | none | `${phosphor-mode-tiling_SOURCE_DIR}`, `${phosphor-mode-tiling_BINARY_DIR}` |
 | `phosphor-shader-packs` | Pin move in `cmake/PlasmaZonesDependencies.cmake` | `PHOSPHOR_SHADER_PACKS_DIR=<checkout>` | `${PHOSPHOR_<FAMILY>_PACKS_DIR}`, `${PHOSPHOR_CURVES_DIR}` |
 
 - After a library or pack pull request merges, move its commit, URL, file name and SHA-256 together in
@@ -74,8 +76,8 @@ embedded library copy under `lib/phosphor-works/plasmazones` (`PHOSPHOR_EMBED_AP
 
 - The Nix package builds the pinned `phosphor-libs` as its own derivation (`nix/phosphor-libs.nix`) and links it with
   `-DPHOSPHOR_LIBS_INSTALLED=ON`, so Qt loads the layer-shell plugin from Qt's plugin path with no embedded copy.
-  `phosphor-engine-libs`, `phosphor-mode-scrolling` and `phosphor-components` still build in-tree. Add any new
-  `phosphor-libs` package that PlasmaZones links to `PLASMAZONES_PHOSPHOR_PACKAGES` in
+  `phosphor-engine-libs`, `phosphor-mode-scrolling`, `phosphor-mode-tiling` and `phosphor-components` still build
+  in-tree. Add any new `phosphor-libs` package that PlasmaZones links to `PLASMAZONES_PHOSPHOR_PACKAGES` in
   `cmake/PlasmaZonesDependencies.cmake`.
 - `PLASMAZONES_USE_KDE_FRAMEWORKS=OFF` is the portable build. It disables the KWin effect, the KCM and dynamic
   workspaces while keeping KF6 `Kirigami` for the `plasmazones` control module. With `ON`, the build also needs

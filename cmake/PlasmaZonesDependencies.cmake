@@ -5,7 +5,8 @@
 # one archive by version, URL and SHA-256: the phosphor-libs commit it builds
 # against, the phosphor-engine-libs commit whose core placement engines and
 # runtime it runs, the phosphor-mode-scrolling commit whose scrolling engine
-# and mode plugin it embeds, the phosphor-components commit whose QML
+# and mode plugin it embeds, the phosphor-mode-tiling commit whose tiling
+# engine and mode plugin it embeds, the phosphor-components commit whose QML
 # components it draws with, the suite's branding release and the surface
 # decoration packs commit. This file is the only place these pins live. The
 # phosphor-libs tree pins its own third-party sources (Luau, jsoncons) in its
@@ -25,9 +26,10 @@
 #      SHA-256 and extracted into the build tree. Nothing is downloaded and CPM
 #      is never loaded, so this is the path every offline packaging build takes
 #      (makepkg, rpmbuild, OBS, dpkg-buildpackage, Nix).
-#   2. PHOSPHOR_LIBS_GIT_REF or PHOSPHOR_MODE_SCROLLING_GIT_REF names a branch,
-#      tag or commit. CPM clones that repository at that ref instead of the
-#      pinned archive, for building against a library change before it is pinned
+#   2. PHOSPHOR_LIBS_GIT_REF, PHOSPHOR_MODE_SCROLLING_GIT_REF or
+#      PHOSPHOR_MODE_TILING_GIT_REF names a branch, tag or commit. CPM clones
+#      that repository at that ref instead of the pinned archive, for building
+#      against a library change before it is pinned
 #      (-DPHOSPHOR_LIBS_GIT_REF=main).
 #   3. Otherwise CPM.cmake (https://github.com/cpm-cmake/CPM.cmake, itself pinned
 #      by hash) downloads the pinned archive once into CPM_SOURCE_CACHE, which is
@@ -38,10 +40,11 @@
 # CPM's own override applies to 2 and 3: -DCPM_phosphor-libs_SOURCE=<dir> builds
 # a local checkout, such as the sibling ../phosphor-libs, in place of either.
 # That is how a change spanning both repositories is developed.
-# phosphor-engine-libs, phosphor-mode-scrolling and phosphor-components come
-# from their pinned archives the same way, with
+# phosphor-engine-libs, phosphor-mode-scrolling, phosphor-mode-tiling and
+# phosphor-components come from their pinned archives the same way, with
 # -DCPM_phosphor-engine-libs_SOURCE=<dir>,
-# -DCPM_phosphor-mode-scrolling_SOURCE=<dir> and
+# -DCPM_phosphor-mode-scrolling_SOURCE=<dir>,
+# -DCPM_phosphor-mode-tiling_SOURCE=<dir> and
 # -DCPM_phosphor-components_SOURCE=<dir> for local checkouts.
 #
 # Script mode, for packagers and CI:
@@ -73,15 +76,15 @@ endif()
 # ─── Pins ────────────────────────────────────────────────────────────────────
 # PLASMAZONES_DEPS lists them all, for the fetch script and for the dep-pins
 # rule.
-set(PLASMAZONES_DEPS phosphor-libs phosphor-engine-libs phosphor-mode-scrolling phosphor-components branding phosphor-shader-packs)
+set(PLASMAZONES_DEPS phosphor-libs phosphor-engine-libs phosphor-mode-scrolling phosphor-mode-tiling phosphor-components branding phosphor-shader-packs)
 
 # The phosphor-libs commit PlasmaZones builds against (LGPL-2.1-or-later,
 # phosphorworks/phosphor-libs): its rendering, layer-shell, config, screen and
 # rule libraries. A commit, not a release, so VERSION is the commit hash.
-set(PLASMAZONES_DEP_phosphor-libs_VERSION "85bf7c428dbd424fa32dc7ab6123ae662d93b9ae")
-set(PLASMAZONES_DEP_phosphor-libs_URL "${PHOSPHOR_FORGE}/phosphor-libs/archive/85bf7c428dbd424fa32dc7ab6123ae662d93b9ae.tar.gz")
-set(PLASMAZONES_DEP_phosphor-libs_FILE "phosphor-libs-85bf7c428dbd424fa32dc7ab6123ae662d93b9ae.tar.gz")
-set(PLASMAZONES_DEP_phosphor-libs_SHA256 "7594934f61f3f002ea8ee2f7402eee2cf1ae92fecbc95cc5db189463da43af32")
+set(PLASMAZONES_DEP_phosphor-libs_VERSION "072cf53ac473a0bd7dd8164e7fa6a011f42a196c")
+set(PLASMAZONES_DEP_phosphor-libs_URL "${PHOSPHOR_FORGE}/phosphor-libs/archive/072cf53ac473a0bd7dd8164e7fa6a011f42a196c.tar.gz")
+set(PLASMAZONES_DEP_phosphor-libs_FILE "phosphor-libs-072cf53ac473a0bd7dd8164e7fa6a011f42a196c.tar.gz")
+set(PLASMAZONES_DEP_phosphor-libs_SHA256 "285b6f095c7ae1cf9ee4abac9dadc100cac35cea3cc1bc75f71c12516932c8ce")
 
 # The phosphor-engine-libs commit (LGPL-2.1-or-later,
 # phosphorworks/phosphor-engine-libs): the placement engines PlasmaZones runs,
@@ -89,10 +92,10 @@ set(PLASMAZONES_DEP_phosphor-libs_SHA256 "7594934f61f3f002ea8ee2f7402eee2cf1ae92
 # engine runtime the daemon embeds. Added as a subproject after phosphor-libs, so
 # it builds on this tree's phosphor-libs and its own pin is not used. A commit, so
 # VERSION is the commit hash.
-set(PLASMAZONES_DEP_phosphor-engine-libs_VERSION "ea17677a164db0e78291e3b2d72880de11dfcade")
-set(PLASMAZONES_DEP_phosphor-engine-libs_URL "${PHOSPHOR_FORGE}/phosphor-engine-libs/archive/ea17677a164db0e78291e3b2d72880de11dfcade.tar.gz")
-set(PLASMAZONES_DEP_phosphor-engine-libs_FILE "phosphor-engine-libs-ea17677a164db0e78291e3b2d72880de11dfcade.tar.gz")
-set(PLASMAZONES_DEP_phosphor-engine-libs_SHA256 "caacf6e6bdaf16d09241051817aa3206edf1a293e2c2a93dae742220e67c8bcf")
+set(PLASMAZONES_DEP_phosphor-engine-libs_VERSION "8e0c30942249d03965f07f57960e26e51de44a92")
+set(PLASMAZONES_DEP_phosphor-engine-libs_URL "${PHOSPHOR_FORGE}/phosphor-engine-libs/archive/8e0c30942249d03965f07f57960e26e51de44a92.tar.gz")
+set(PLASMAZONES_DEP_phosphor-engine-libs_FILE "phosphor-engine-libs-8e0c30942249d03965f07f57960e26e51de44a92.tar.gz")
+set(PLASMAZONES_DEP_phosphor-engine-libs_SHA256 "717d20c80aa32ac81c3e0acfa05f630490f13fc856ee82d523ff11dd0e38383c")
 
 # The phosphor-mode-scrolling commit (LGPL-2.1-or-later,
 # phosphorworks/phosphor-mode-scrolling): the scrolling placement engine
@@ -100,10 +103,21 @@ set(PLASMAZONES_DEP_phosphor-engine-libs_SHA256 "caacf6e6bdaf16d09241051817aa320
 # as a subproject after phosphor-engine-libs, so it builds on this tree's
 # phosphor-libs and phosphor-engine-libs and its own pins are not used. A
 # commit, so VERSION is the commit hash.
-set(PLASMAZONES_DEP_phosphor-mode-scrolling_VERSION "bb526f126deca9345030d98c07560c1ecb063cda")
-set(PLASMAZONES_DEP_phosphor-mode-scrolling_URL "${PHOSPHOR_FORGE}/phosphor-mode-scrolling/archive/bb526f126deca9345030d98c07560c1ecb063cda.tar.gz")
-set(PLASMAZONES_DEP_phosphor-mode-scrolling_FILE "phosphor-mode-scrolling-bb526f126deca9345030d98c07560c1ecb063cda.tar.gz")
-set(PLASMAZONES_DEP_phosphor-mode-scrolling_SHA256 "5fc281cf3c5dfad5955d441f47e15dc130b3383b5f5ca88dfa578a1919f28850")
+set(PLASMAZONES_DEP_phosphor-mode-scrolling_VERSION "8466db98f3362b282402957b76ec11b4118b380f")
+set(PLASMAZONES_DEP_phosphor-mode-scrolling_URL "${PHOSPHOR_FORGE}/phosphor-mode-scrolling/archive/8466db98f3362b282402957b76ec11b4118b380f.tar.gz")
+set(PLASMAZONES_DEP_phosphor-mode-scrolling_FILE "phosphor-mode-scrolling-8466db98f3362b282402957b76ec11b4118b380f.tar.gz")
+set(PLASMAZONES_DEP_phosphor-mode-scrolling_SHA256 "eccac9df62b6b4b5e9979ab87ade3b8377b9e778b412f7f1e9a2e689e05ac789")
+
+# The phosphor-mode-tiling commit (LGPL-2.1-or-later,
+# phosphorworks/phosphor-mode-tiling): the tiling placement engine
+# (PhosphorTileEngine) and placement-engine mode plugin (autotile.so). Added as
+# a subproject after phosphor-engine-libs, so it builds on this tree's
+# phosphor-libs and phosphor-engine-libs and its own pins are not used. A
+# commit, so VERSION is the commit hash.
+set(PLASMAZONES_DEP_phosphor-mode-tiling_VERSION "2b82d26e4ed8dee9f978bed6dd501d5b594da63f")
+set(PLASMAZONES_DEP_phosphor-mode-tiling_URL "${PHOSPHOR_FORGE}/phosphor-mode-tiling/archive/2b82d26e4ed8dee9f978bed6dd501d5b594da63f.tar.gz")
+set(PLASMAZONES_DEP_phosphor-mode-tiling_FILE "phosphor-mode-tiling-2b82d26e4ed8dee9f978bed6dd501d5b594da63f.tar.gz")
+set(PLASMAZONES_DEP_phosphor-mode-tiling_SHA256 "b7c55b71ac2906380d47c7f931888b0611af8e6cfdf85b946fc0112b0a57aa3e")
 
 # The phosphor-components commit (LGPL-2.1-or-later,
 # phosphorworks/phosphor-components): the Phosphor.Components QML module the
@@ -111,10 +125,10 @@ set(PLASMAZONES_DEP_phosphor-mode-scrolling_SHA256 "5fc281cf3c5dfad5955d441f47e1
 # badges and the shader parameter editor with, and its catalog. Added as a
 # subproject after phosphor-libs, so it builds on this tree's phosphor-libs. A
 # commit, so VERSION is the commit hash.
-set(PLASMAZONES_DEP_phosphor-components_VERSION "e16404114ebede0bd3c76417db72257eda41451a")
-set(PLASMAZONES_DEP_phosphor-components_URL "${PHOSPHOR_FORGE}/phosphor-components/archive/e16404114ebede0bd3c76417db72257eda41451a.tar.gz")
-set(PLASMAZONES_DEP_phosphor-components_FILE "phosphor-components-e16404114ebede0bd3c76417db72257eda41451a.tar.gz")
-set(PLASMAZONES_DEP_phosphor-components_SHA256 "e7c1e2f1cfd567c3bcc3e855ceca933ed628138cbaed60647c948c90f3fe8c2d")
+set(PLASMAZONES_DEP_phosphor-components_VERSION "7de49d94aeb0e34bdfa95fa5a8123073c1cd41ab")
+set(PLASMAZONES_DEP_phosphor-components_URL "${PHOSPHOR_FORGE}/phosphor-components/archive/7de49d94aeb0e34bdfa95fa5a8123073c1cd41ab.tar.gz")
+set(PLASMAZONES_DEP_phosphor-components_FILE "phosphor-components-7de49d94aeb0e34bdfa95fa5a8123073c1cd41ab.tar.gz")
+set(PLASMAZONES_DEP_phosphor-components_SHA256 "ad9f4f770f7d8dc20e05965b8c7ffd2f854b0946579ced879d35b437d92cb290")
 
 # The suite's branding release (CC-BY-SA-4.0, phosphorworks/branding): the app
 # icons, installed from it with its cmake/PhosphorBranding.cmake. No app keeps
@@ -253,6 +267,8 @@ set(PHOSPHOR_LIBS_GIT_REF "" CACHE STRING
     "Build phosphor-libs from this git branch, tag or commit instead of the pinned archive. Empty: the pin")
 set(PHOSPHOR_MODE_SCROLLING_GIT_REF "" CACHE STRING
     "Build phosphor-mode-scrolling from this git branch, tag or commit instead of the pinned archive. Empty: the pin")
+set(PHOSPHOR_MODE_TILING_GIT_REF "" CACHE STRING
+    "Build phosphor-mode-tiling from this git branch, tag or commit instead of the pinned archive. Empty: the pin")
 
 # CPM.cmake, loaded here at the including directory's scope rather than from
 # inside a function: CPM keeps part of its state in ordinary variables of the
@@ -473,6 +489,45 @@ macro(plasmazones_add_phosphor_mode_scrolling)
     if(NOT TARGET PhosphorScrollEngine::PhosphorScrollEngine OR NOT TARGET PhosphorScrollModePlugin)
         message(FATAL_ERROR "phosphor-mode-scrolling at ${phosphor-mode-scrolling_SOURCE_DIR} defines no "
                             "PhosphorScrollEngine::PhosphorScrollEngine or PhosphorScrollModePlugin")
+    endif()
+endmacro()
+
+# plasmazones_add_phosphor_mode_tiling()
+#
+# Adds the phosphor-mode-tiling tree as a subproject, after
+# phosphor-engine-libs, which it then builds on rather than fetching its own:
+# its pins are not used here. Leaves phosphor-mode-tiling_SOURCE_DIR and
+# phosphor-mode-tiling_BINARY_DIR set in the caller's scope for the tests
+# that reach into the tree. A macro, like plasmazones_add_phosphor_engine_libs.
+macro(plasmazones_add_phosphor_mode_tiling)
+    if(NOT TARGET PhosphorEngine::PhosphorEngine)
+        message(FATAL_ERROR "plasmazones_add_phosphor_mode_tiling() needs phosphor-engine-libs added first "
+                            "(plasmazones_add_phosphor_engine_libs)")
+    endif()
+    # PlasmaZones does not ship or test the placement-tiling settings control
+    # module (the phosphor-mode-tiling package owns it). Disable it for
+    # standalone PlasmaZones builds, while leaving the default ON inside a
+    # superbuild.
+    if(PROJECT_IS_TOP_LEVEL AND NOT DEFINED PHOSPHOR_MODE_TILING_BUILD_SETTINGS)
+        set(PHOSPHOR_MODE_TILING_BUILD_SETTINGS OFF)
+    endif()
+    if(PHOSPHOR_DEPS_ARCHIVES)
+        plasmazones_fetch_dependency(phosphor-mode-tiling)
+        set(phosphor-mode-tiling_BINARY_DIR "${CMAKE_BINARY_DIR}/_deps/phosphor-mode-tiling-build")
+        add_subdirectory("${phosphor-mode-tiling_SOURCE_DIR}" "${phosphor-mode-tiling_BINARY_DIR}")
+    elseif(PHOSPHOR_MODE_TILING_GIT_REF)
+        CPMAddPackage(NAME phosphor-mode-tiling
+                      GIT_REPOSITORY "${PHOSPHOR_FORGE}/phosphor-mode-tiling.git"
+                      GIT_TAG "${PHOSPHOR_MODE_TILING_GIT_REF}"
+                      GIT_SHALLOW NO)
+    else()
+        CPMAddPackage(NAME phosphor-mode-tiling
+                      URL "${PLASMAZONES_DEP_phosphor-mode-tiling_URL}"
+                      URL_HASH SHA256=${PLASMAZONES_DEP_phosphor-mode-tiling_SHA256})
+    endif()
+    if(NOT TARGET PhosphorTileEngine::PhosphorTileEngine OR NOT TARGET PhosphorAutotileModePlugin)
+        message(FATAL_ERROR "phosphor-mode-tiling at ${phosphor-mode-tiling_SOURCE_DIR} defines no "
+                            "PhosphorTileEngine::PhosphorTileEngine or PhosphorAutotileModePlugin")
     endif()
 endmacro()
 
