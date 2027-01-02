@@ -146,6 +146,9 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A scrolling desktop keeps its place when the screen changes its size, its scale or its rotation**: before, the strip
+  could move, and a rotation centered the active column. The strip also keeps its place and its focus when its windows
+  return in parts, and windows that open before the screen is ready no longer leave empty space.
 - **A window keeps its outer pixels during an animation** with Genie, Phosphor Siphon, Flow, Fold, Stretch, Ripple Snap,
   Phosphor Stream and Window Morph. Before, the outer pixel row of a window without a margin was half transparent.
 - **The edge of a maximized window does not smear when you restore it**, and two sliding tabs leave no gap between them.
