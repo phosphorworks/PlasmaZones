@@ -88,14 +88,15 @@
 
 let
   # ── Source archives ──────────────────────────────────────────────────────
-  # The phosphor-libs, phosphor-engine-libs and phosphor-components commits,
-  # the branding release and the shader packs commit pinned (version, URL and
-  # SHA-256) in cmake/PlasmaZonesDependencies.cmake. The build runs in the
-  # sandbox with no network, so they are fetched here as fixed-output
-  # derivations and handed to CMake as one directory (PHOSPHOR_DEPS_ARCHIVES in
-  # cmakeFlags), holding each under the FILE name the pin gives it. CMake
-  # checks each archive against the pin's hash again before unpacking it. The
-  # phosphor-libs archive is also the source of the Phosphor libraries below.
+  # The phosphor-libs, phosphor-engine-libs, phosphor-mode-scrolling and
+  # phosphor-components commits, the branding release and the shader packs
+  # commit pinned (version, URL and SHA-256) in
+  # cmake/PlasmaZonesDependencies.cmake. The build runs in the sandbox with no
+  # network, so they are fetched here as fixed-output derivations and handed to
+  # CMake as one directory (PHOSPHOR_DEPS_ARCHIVES in cmakeFlags), holding each
+  # under the FILE name the pin gives it. CMake checks each archive against the
+  # pin's hash again before unpacking it. The phosphor-libs archive is also the
+  # source of the Phosphor libraries below.
   #
   # fetchurl, not fetchFromGitHub: the pin hashes the archive file itself, and
   # fetchurl's flat hash is that same SHA-256, where fetchFromGitHub would hash
@@ -138,11 +139,19 @@ let
       };
     }
     {
-      name = "phosphor-engine-libs-e990e94732a0e318527a10d0875e5ac85e0f8381.tar.gz";
+      name = "phosphor-engine-libs-ea17677a164db0e78291e3b2d72880de11dfcade.tar.gz";
       path = fetchurl {
-        url = "https://github.com/phosphorworks/phosphor-engine-libs/archive/e990e94732a0e318527a10d0875e5ac85e0f8381.tar.gz";
-        # sha256 888dcf78d9143e4df984130fbd1c7e12c00250f5ace87004ca9d35d395e7a5d1
-        hash = "sha256-iI3PeNkUPk35hBMPvRx+EsACUPWs6HAEyp0105XnpdE=";
+        url = "https://github.com/phosphorworks/phosphor-engine-libs/archive/ea17677a164db0e78291e3b2d72880de11dfcade.tar.gz";
+        # sha256 caacf6e6bdaf16d09241051817aa3206edf1a293e2c2a93dae742220e67c8bcf
+        hash = "sha256-yqz25r2vFtCSQQUYF6oyBu3xopPiwqk9rnQiIOZ8i88=";
+      };
+    }
+    {
+      name = "phosphor-mode-scrolling-ae3ddda23df30a8a01d379bbe877ce99eacd26f9.tar.gz";
+      path = fetchurl {
+        url = "https://github.com/phosphorworks/phosphor-mode-scrolling/archive/ae3ddda23df30a8a01d379bbe877ce99eacd26f9.tar.gz";
+        # sha256 4687e81ae83ea3a186445672feba5e1592f70e6fe2d142a4a1850b951d9953c8
+        hash = "sha256-RofoGug+o6GGRFZy/rpeFZL3Dm/i0UKkoYULlR2ZU8g=";
       };
     }
   ];

@@ -277,7 +277,7 @@ add_executable(test_placement_engine_base core/test_placement_engine_base.cpp)
 # The scroll engine's tracker stub (header-only over PhosphorEngine) drives the
 # shared free-size restore without any engine fixture; PhosphorIdentity for the
 # builders' probe helper.
-target_include_directories(test_placement_engine_base PRIVATE ${phosphor-engine-libs_SOURCE_DIR}/libs/phosphor-scroll-engine/tests)
+target_include_directories(test_placement_engine_base PRIVATE ${phosphor-mode-scrolling_SOURCE_DIR}/libs/phosphor-scroll-engine/tests)
 target_link_libraries(test_placement_engine_base PRIVATE Qt6::Test Qt6::Core PhosphorEngine::PhosphorEngine
                                                          PhosphorIdentity::PhosphorIdentity)
 add_test(NAME test_placement_engine_base COMMAND test_placement_engine_base)
