@@ -568,6 +568,10 @@ private Q_SLOTS:
              QStringLiteral("placement:animations-transitions#plasmazones:focusedMode")},
             {QStringLiteral("animations-windows#animationFocusedMode"),
              QStringLiteral("placement:animations-transitions#plasmazones:animationFocusedMode")},
+            // The pages that the page Library replaced.
+            {QStringLiteral("animations-presets#springPresets"), QStringLiteral("placement:library#springs")},
+            {QStringLiteral("animations-motionsets"), QStringLiteral("placement:library#sets")},
+            {QStringLiteral("decorations-shaders"), QStringLiteral("placement:library#decorationPacks")},
             {QStringLiteral("placement:animations-windows#plasmazones:focusedMode"),
              QStringLiteral("placement:animations-transitions#plasmazones:focusedMode")},
             {QStringLiteral("placement:animations-windows#plasmazones:animationFocusedMode"),
