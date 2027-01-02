@@ -543,7 +543,7 @@ private Q_SLOTS:
         QCOMPARE(modules.resolvePageAlias(QStringLiteral("tiling-behavior#gaps")),
                  QStringLiteral("placement:tiling-behavior#gaps"));
         QCOMPARE(modules.resolvePageAlias(QStringLiteral("overlays-shaders")),
-                 QStringLiteral("placement:overlays-shaders"));
+                 QStringLiteral("placement:library#overlayPacks"));
         QCOMPARE(modules.resolvePageAlias(QStringLiteral("about")), QStringLiteral("about"));
         // The old places of the sections of this module, with and without the
         // name of the module in front.

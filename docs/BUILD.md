@@ -18,10 +18,11 @@ This command configures into `build/`, builds and runs the tests. The `dev` pres
 it gives better error messages, and a failed assert stops the program. The `release`, `relwithdebinfo` and `asan`
 presets build into `build-<preset>/`. Every preset turns on the tests and the developer tools.
 
-The first configure downloads the archives that `cmake/PlasmaZonesDependencies.cmake` pins: phosphor-libs,
-phosphor-engine-libs, phosphor-mode-scrolling, phosphor-components, the branding release, the shader packs and, on
-x86-64 Linux, glslang. CPM keeps them in `.cache/cpm`, which every build directory shares. For a build with no network,
-fill a directory with `cmake -DPHOSPHOR_DEPS_FETCH=<dir> -P cmake/PlasmaZonesDependencies.cmake`, then configure with
+The first configure downloads the archives pinned in `cmake/PlasmaZonesDependencies.cmake`: phosphor-libs,
+phosphor-engine-libs, phosphor-mode-scrolling, phosphor-mode-tiling, phosphor-components, the branding release, the
+shader packs and, on x86-64 Linux, glslang. CPM keeps them in `.cache/cpm`, which every build directory shares. For a
+build with no network, fill a directory with
+`cmake -DPHOSPHOR_DEPS_FETCH=<dir> -P cmake/PlasmaZonesDependencies.cmake`, then configure with
 `-DPHOSPHOR_DEPS_ARCHIVES=<dir>`.
 
 ## Build options

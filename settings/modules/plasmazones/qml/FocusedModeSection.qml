@@ -7,13 +7,13 @@ import Phosphor.Style as Style
 import org.plasmazones.controlmodule
 
 /**
- * The Focused animation row of the plasmazones module, in the Focused card of
- * the page Transitions of the placement module (extension
+ * The Focused animation card of the plasmazones module, below the events of
+ * the Windows tab on the page Transitions of the placement module (extension
  * "focusedMode", at the extension point "focused-event"). The KWin effect
  * reads it to pick when the Focused animation plays, and on which part of the
- * window. The card of the event is the group, so the section has none of its own.
+ * window.
  */
-Column {
+SettingGroup {
     id: root
 
     /// The FocusedModeDomain of the section.

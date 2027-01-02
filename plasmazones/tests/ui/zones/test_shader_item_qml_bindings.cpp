@@ -296,7 +296,7 @@ private Q_SLOTS:
                 QStringLiteral("the phosphor-surface-quick root contributed no files; swept %1").arg(files.size())));
         QVERIFY2(std::any_of(files.cbegin(), files.cend(),
                              [](const QString& p) {
-                                 return p.endsWith(QLatin1String("/ShaderBrowserDetailDialog.qml"));
+                                 return p.endsWith(QLatin1String("/ZonePackPreview.qml"));
                              }),
                  qPrintable(QStringLiteral("the phosphor-placement-settings root contributed no files; swept %1")
                                 .arg(files.size())));
