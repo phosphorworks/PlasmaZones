@@ -19,6 +19,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   layouts, decorations, animations, overlays and shaders. The rule editor and the dialog for a new rule have it too. On
   the Rules page, only the list of the rules keeps the old design. A page scrolls to the control that gets the focus
   from the `Tab` key.
+- **The settings app has one page Library for packs, curves and sets**. It replaces the pages for the sets and the shaders
+  of animations, decorations and overlays, and the page for the animation presets. Its tabs are Effects, Decorations,
+  Overlays, Curves and Sets. The button "Add pack" installs a pack from a folder. The old page addresses open the tab
+  with the same content.
 - **The sections of PlasmaZones have new places in the settings app**: "Rendering device" is now "Graphics card" on the
   page Compatibility, tab Graphics. The settings for KWin are on the page Workspaces, tab Behavior. The old page
   addresses open the new places.
@@ -143,6 +147,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`Shaders.Audio/InputMethod` (`audioInputMethod`) setting**: the CAVA audio backend picker and missing-CAVA warning
   banner are gone because audio capture always uses PipeWire. Existing config files that still hold `InputMethod` load
   cleanly and ignore the key.
+- **The button that opens the folder of your shader packs**: the page Library does not have it. To install a pack, use
+  "Add pack".
+- **The field for the description of a set**: the page Library does not show a description, and you cannot write one
+  there. A description in a set file stays when you rename, replace, export or import the set.
 
 ### Fixed
 
