@@ -11,9 +11,9 @@ import org.plasmazones.controlmodule
  * the page Transitions of the placement module (extension
  * "focusedMode", at the extension point "focused-event"). The KWin effect
  * reads it to pick when the Focused animation plays, and on which part of the
- * window.
+ * window. The card of the event is the group, so the section has none of its own.
  */
-SettingGroup {
+Column {
     id: root
 
     /// The FocusedModeDomain of the section.
@@ -33,7 +33,7 @@ SettingGroup {
         return -1;
     }
 
-    objectName: "focusedModeGroup"
+    objectName: "focusedModeSection"
 
     SettingRow {
         id: focusedModeRow

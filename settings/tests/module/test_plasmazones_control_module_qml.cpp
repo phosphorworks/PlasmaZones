@@ -1532,10 +1532,18 @@ private Q_SLOTS:
             return window;
         };
         const auto shoot = [&](QObject* window, const QString& name) {
+            auto* const quickWindow = qobject_cast<QQuickWindow*>(window);
             QTest::qWait(80);
-            const QImage image = qobject_cast<QQuickWindow*>(window)->grabWindow();
+            QImage image = quickWindow->grabWindow();
             QVERIFY2(imageHasVisualVariance(image), qPrintable(name));
             if (!shotDir.isEmpty()) {
+                // The cards load one after the other, and the preview of a curve runs. Wait until nothing moves.
+                for (int same = 0, step = 0; same < 20 && step < 200; ++step) {
+                    QTest::qWait(50);
+                    const QImage next = quickWindow->grabWindow();
+                    same = next == image ? same + 1 : 0;
+                    image = next;
+                }
                 QVERIFY(QDir().mkpath(shotDir));
                 const QString path =
                     QStringLiteral("%1/%2-%3.png").arg(shotDir, name, QLatin1String(dark ? "dark" : "light"));
@@ -1578,8 +1586,15 @@ private Q_SLOTS:
             QTRY_VERIFY((card = findVisualChild(page, QStringLiteral("animationEventCard_window.appearance.focus")))
                         != nullptr);
             QQuickItem* section = nullptr;
-            QTRY_VERIFY((section = findVisualChild(card, QStringLiteral("focusedModeGroup"))) != nullptr);
+            QTRY_VERIFY((section = findVisualChild(card, QStringLiteral("focusedModeSection"))) != nullptr);
             QTRY_VERIFY(section->isVisible() && section->height() > 0);
+            // The row has the same two ends as the other rows of the card.
+            const QQuickItem* row = findVisualChild(section, QStringLiteral("rowAnimationFocusedMode"));
+            const QQuickItem* group = findVisualChild(card, QStringLiteral("eventCardGroup"));
+            QVERIFY(row && group);
+            const QQuickItem* rows = group->childItems().constFirst();
+            QTRY_COMPARE(row->mapRectToItem(rows, row->boundingRect()).left(), 0.0);
+            QTRY_COMPARE(row->width(), rows->width());
             shoot(window.get(), name + QStringLiteral("-focused"));
             if (QTest::currentTestFailed()) {
                 return;
