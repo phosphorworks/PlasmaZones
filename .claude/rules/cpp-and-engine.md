@@ -32,7 +32,7 @@ paths:
   `modifierutils`, `settingsvaluelabels`, config migration and `version.h`). The single-instance
   service and the translation loader are in phosphor-libs (`PhosphorIpc::SingleInstanceSocket`,
   `PhosphorPaths::loadTranslations`).
-  `common/translationcatalogs.h` installs their catalogs: plasmazones, then phosphor-components.
+  `common/translationcatalogs.h` installs their catalogs: plasmazones, then phosphor-components and phosphor-design.
 - Include headers relative to each program's `src/` root (`"host/x.h"` in daemon) and
   `"core/..."`, `"common/..."`, `"config/..."` for `plasmazones_core`.
 - Forward-declare in headers. Order includes: own header, project, KDE, Qt.
