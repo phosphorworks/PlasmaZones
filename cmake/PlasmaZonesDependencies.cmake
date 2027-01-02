@@ -3,10 +3,13 @@
 #
 # What PlasmaZones builds from that is not in this repository, each pinned to
 # one archive by version, URL and SHA-256: the phosphor-libs commit it builds
-# against, the phosphor-engine-libs commit whose placement engines it runs, the
-# phosphor-components commit whose QML components it draws with,
-# the suite's branding release and the surface decoration packs commit. This file is the only place these pins live. The phosphor-libs tree pins its own third-party sources (Luau,
-# jsoncons) in its cmake/PhosphorDependencies.cmake, at the commit pinned here.
+# against, the phosphor-engine-libs commit whose core placement engines and
+# runtime it runs, the phosphor-mode-scrolling commit whose scrolling engine
+# and mode plugin it embeds, the phosphor-components commit whose QML
+# components it draws with, the suite's branding release and the surface
+# decoration packs commit. This file is the only place these pins live. The
+# phosphor-libs tree pins its own third-party sources (Luau, jsoncons) in its
+# cmake/PhosphorDependencies.cmake, at the commit pinned here.
 # The release recipes in plasmazones/ of the phosphorworks/packaging repository
 # hold no copy of these pins: its release workflow reads this file of the tree
 # that it builds, and the pin file of its phosphor-libs commit, and writes the
@@ -22,9 +25,10 @@
 #      SHA-256 and extracted into the build tree. Nothing is downloaded and CPM
 #      is never loaded, so this is the path every offline packaging build takes
 #      (makepkg, rpmbuild, OBS, dpkg-buildpackage, Nix).
-#   2. PHOSPHOR_LIBS_GIT_REF names a branch, tag or commit. CPM clones
-#      phosphor-libs at that ref instead of the pinned archive, for building
-#      against a library change before it is pinned (-DPHOSPHOR_LIBS_GIT_REF=main).
+#   2. PHOSPHOR_LIBS_GIT_REF or PHOSPHOR_MODE_SCROLLING_GIT_REF names a branch,
+#      tag or commit. CPM clones that repository at that ref instead of the
+#      pinned archive, for building against a library change before it is pinned
+#      (-DPHOSPHOR_LIBS_GIT_REF=main).
 #   3. Otherwise CPM.cmake (https://github.com/cpm-cmake/CPM.cmake, itself pinned
 #      by hash) downloads the pinned archive once into CPM_SOURCE_CACHE, which is
 #      .cache/cpm at the repository root unless the cache variable or the
@@ -33,10 +37,12 @@
 #
 # CPM's own override applies to 2 and 3: -DCPM_phosphor-libs_SOURCE=<dir> builds
 # a local checkout, such as the sibling ../phosphor-libs, in place of either.
-# That is how a change spanning both repositories is developed. phosphor-engine-libs
-# and phosphor-components come from their pinned archives the same way, with
-# -DCPM_phosphor-engine-libs_SOURCE=<dir> (and its phosphor-components twin) for
-# a local checkout.
+# That is how a change spanning both repositories is developed.
+# phosphor-engine-libs, phosphor-mode-scrolling and phosphor-components come
+# from their pinned archives the same way, with
+# -DCPM_phosphor-engine-libs_SOURCE=<dir>,
+# -DCPM_phosphor-mode-scrolling_SOURCE=<dir> and
+# -DCPM_phosphor-components_SOURCE=<dir> for local checkouts.
 #
 # Script mode, for packagers and CI:
 #
@@ -67,7 +73,7 @@ endif()
 # ─── Pins ────────────────────────────────────────────────────────────────────
 # PLASMAZONES_DEPS lists them all, for the fetch script and for the dep-pins
 # rule.
-set(PLASMAZONES_DEPS phosphor-libs phosphor-engine-libs phosphor-components branding phosphor-shader-packs)
+set(PLASMAZONES_DEPS phosphor-libs phosphor-engine-libs phosphor-mode-scrolling phosphor-components branding phosphor-shader-packs)
 
 # The phosphor-libs commit PlasmaZones builds against (LGPL-2.1-or-later,
 # phosphorworks/phosphor-libs): its rendering, layer-shell, config, screen and
@@ -83,10 +89,21 @@ set(PLASMAZONES_DEP_phosphor-libs_SHA256 "7594934f61f3f002ea8ee2f7402eee2cf1ae92
 # engine runtime the daemon embeds. Added as a subproject after phosphor-libs, so
 # it builds on this tree's phosphor-libs and its own pin is not used. A commit, so
 # VERSION is the commit hash.
-set(PLASMAZONES_DEP_phosphor-engine-libs_VERSION "e990e94732a0e318527a10d0875e5ac85e0f8381")
-set(PLASMAZONES_DEP_phosphor-engine-libs_URL "${PHOSPHOR_FORGE}/phosphor-engine-libs/archive/e990e94732a0e318527a10d0875e5ac85e0f8381.tar.gz")
-set(PLASMAZONES_DEP_phosphor-engine-libs_FILE "phosphor-engine-libs-e990e94732a0e318527a10d0875e5ac85e0f8381.tar.gz")
-set(PLASMAZONES_DEP_phosphor-engine-libs_SHA256 "888dcf78d9143e4df984130fbd1c7e12c00250f5ace87004ca9d35d395e7a5d1")
+set(PLASMAZONES_DEP_phosphor-engine-libs_VERSION "ea17677a164db0e78291e3b2d72880de11dfcade")
+set(PLASMAZONES_DEP_phosphor-engine-libs_URL "${PHOSPHOR_FORGE}/phosphor-engine-libs/archive/ea17677a164db0e78291e3b2d72880de11dfcade.tar.gz")
+set(PLASMAZONES_DEP_phosphor-engine-libs_FILE "phosphor-engine-libs-ea17677a164db0e78291e3b2d72880de11dfcade.tar.gz")
+set(PLASMAZONES_DEP_phosphor-engine-libs_SHA256 "caacf6e6bdaf16d09241051817aa3206edf1a293e2c2a93dae742220e67c8bcf")
+
+# The phosphor-mode-scrolling commit (LGPL-2.1-or-later,
+# phosphorworks/phosphor-mode-scrolling): the scrolling placement engine
+# (PhosphorScrollEngine) and placement-engine mode plugin (scrolling.so). Added
+# as a subproject after phosphor-engine-libs, so it builds on this tree's
+# phosphor-libs and phosphor-engine-libs and its own pins are not used. A
+# commit, so VERSION is the commit hash.
+set(PLASMAZONES_DEP_phosphor-mode-scrolling_VERSION "ae3ddda23df30a8a01d379bbe877ce99eacd26f9")
+set(PLASMAZONES_DEP_phosphor-mode-scrolling_URL "${PHOSPHOR_FORGE}/phosphor-mode-scrolling/archive/ae3ddda23df30a8a01d379bbe877ce99eacd26f9.tar.gz")
+set(PLASMAZONES_DEP_phosphor-mode-scrolling_FILE "phosphor-mode-scrolling-ae3ddda23df30a8a01d379bbe877ce99eacd26f9.tar.gz")
+set(PLASMAZONES_DEP_phosphor-mode-scrolling_SHA256 "4687e81ae83ea3a186445672feba5e1592f70e6fe2d142a4a1850b951d9953c8")
 
 # The phosphor-components commit (LGPL-2.1-or-later,
 # phosphorworks/phosphor-components): the Phosphor.Components QML module the
@@ -234,6 +251,8 @@ set(PHOSPHOR_DEPS_ARCHIVES "" CACHE PATH
     "Directory holding the pinned dependency archives (cmake/PlasmaZonesDependencies.cmake), for an offline build. Empty: download them with CPM")
 set(PHOSPHOR_LIBS_GIT_REF "" CACHE STRING
     "Build phosphor-libs from this git branch, tag or commit instead of the pinned archive. Empty: the pin")
+set(PHOSPHOR_MODE_SCROLLING_GIT_REF "" CACHE STRING
+    "Build phosphor-mode-scrolling from this git branch, tag or commit instead of the pinned archive. Empty: the pin")
 
 # CPM.cmake, loaded here at the including directory's scope rather than from
 # inside a function: CPM keeps part of its state in ordinary variables of the
@@ -415,6 +434,45 @@ macro(plasmazones_add_phosphor_engine_libs)
                             "PhosphorPlacementIpc::PhosphorPlacementIpc, "
                             "PhosphorPlacementIpcBridge::PhosphorPlacementIpcBridge, "
                             "or PhosphorPlacementIpcHost::PhosphorPlacementIpcHost")
+    endif()
+endmacro()
+
+# plasmazones_add_phosphor_mode_scrolling()
+#
+# Adds the phosphor-mode-scrolling tree as a subproject, after
+# phosphor-engine-libs, which it then builds on rather than fetching its own:
+# its pins are not used here. Leaves phosphor-mode-scrolling_SOURCE_DIR and
+# phosphor-mode-scrolling_BINARY_DIR set in the caller's scope for the tests
+# that reach into the tree. A macro, like plasmazones_add_phosphor_engine_libs.
+macro(plasmazones_add_phosphor_mode_scrolling)
+    if(NOT TARGET PhosphorEngine::PhosphorEngine)
+        message(FATAL_ERROR "plasmazones_add_phosphor_mode_scrolling() needs phosphor-engine-libs added first "
+                            "(plasmazones_add_phosphor_engine_libs)")
+    endif()
+    # PlasmaZones does not ship or test the placement-scrolling settings control
+    # module (the phosphor-mode-scrolling package owns it). Disable it for
+    # standalone PlasmaZones builds, while leaving the default ON inside a
+    # superbuild.
+    if(PROJECT_IS_TOP_LEVEL AND NOT DEFINED PHOSPHOR_MODE_SCROLLING_BUILD_SETTINGS)
+        set(PHOSPHOR_MODE_SCROLLING_BUILD_SETTINGS OFF)
+    endif()
+    if(PHOSPHOR_DEPS_ARCHIVES)
+        plasmazones_fetch_dependency(phosphor-mode-scrolling)
+        set(phosphor-mode-scrolling_BINARY_DIR "${CMAKE_BINARY_DIR}/_deps/phosphor-mode-scrolling-build")
+        add_subdirectory("${phosphor-mode-scrolling_SOURCE_DIR}" "${phosphor-mode-scrolling_BINARY_DIR}")
+    elseif(PHOSPHOR_MODE_SCROLLING_GIT_REF)
+        CPMAddPackage(NAME phosphor-mode-scrolling
+                      GIT_REPOSITORY "${PHOSPHOR_FORGE}/phosphor-mode-scrolling.git"
+                      GIT_TAG "${PHOSPHOR_MODE_SCROLLING_GIT_REF}"
+                      GIT_SHALLOW NO)
+    else()
+        CPMAddPackage(NAME phosphor-mode-scrolling
+                      URL "${PLASMAZONES_DEP_phosphor-mode-scrolling_URL}"
+                      URL_HASH SHA256=${PLASMAZONES_DEP_phosphor-mode-scrolling_SHA256})
+    endif()
+    if(NOT TARGET PhosphorScrollEngine::PhosphorScrollEngine OR NOT TARGET PhosphorScrollModePlugin)
+        message(FATAL_ERROR "phosphor-mode-scrolling at ${phosphor-mode-scrolling_SOURCE_DIR} defines no "
+                            "PhosphorScrollEngine::PhosphorScrollEngine or PhosphorScrollModePlugin")
     endif()
 endmacro()
 

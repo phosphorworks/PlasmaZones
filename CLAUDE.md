@@ -20,8 +20,8 @@ fit each prompt.
 ## Overview
 
 PlasmaZones is the window placement app of the phosphor-works suite. It snaps, tiles and scrolls windows in KDE
-Plasma on Wayland. It uses Qt 6, KDE Frameworks 6, Kirigami and C++23, and it builds on phosphor-libs and
-phosphor-engine-libs (see Other repositories).
+Plasma on Wayland. It uses Qt 6, KDE Frameworks 6, Kirigami and C++23, and it builds on phosphor-libs,
+phosphor-engine-libs and phosphor-mode-scrolling (see Other repositories).
 
 | App ID | Program |
 | --- | --- |
@@ -39,11 +39,11 @@ issues are in [the PlasmaZones repository](https://github.com/phosphorworks/Plas
 
 Each screen, desktop and activity runs one of three placement modes:
 
-| Mode | User action | Engine in phosphor-engine-libs | Bundled data in phosphor-engine-libs |
+| Mode | User action | Engine | Bundled data in phosphor-engine-libs |
 | --- | --- | --- | --- |
-| Snapping | Drags a window with a modifier held into a drawn zone | `libs/phosphor-snap-engine` | `data/layouts` (user copies in `~/.local/share/phosphor-works/layouts/`) |
-| Tiling | Automatic placement by a Luau algorithm (`phosphor-tiles`, `phosphor-scripting`) | `libs/phosphor-tile-engine` | `data/algorithms/*.luau` |
-| Scrolling | Automatic columns on an endless strip | `libs/phosphor-scroll-engine` | `data/scrolling-templates` |
+| Snapping | Drags a window with a modifier held into a drawn zone | `phosphor-engine-libs/libs/phosphor-snap-engine` | `data/layouts` (user copies in `~/.local/share/phosphor-works/layouts/`) |
+| Tiling | Automatic placement by a Luau algorithm (`phosphor-tiles`, `phosphor-scripting`) | `phosphor-engine-libs/libs/phosphor-tile-engine` | `data/algorithms/*.luau` |
+| Scrolling | Automatic columns on an endless strip | `phosphor-mode-scrolling/libs/phosphor-scroll-engine` | `data/scrolling-templates` |
 
 - Bundled layouts, algorithms and templates live in `phosphor-engine-libs`. Change them there, then move the pin here.
 - Shared placement policy lives in `libs/phosphor-engine` of `phosphor-engine-libs`. A decision in one mode never
@@ -126,7 +126,8 @@ python3 tools/check-conventions.py                                              
 | Repository | Sibling path | Role |
 | --- | --- | --- |
 | [phosphorworks/phosphor-libs](https://github.com/phosphorworks/phosphor-libs) | `../phosphor-libs` | Rendering, layer-shell, animation, config, screens, rules and IPC |
-| [phosphorworks/phosphor-engine-libs](https://github.com/phosphorworks/phosphor-engine-libs) | `../phosphor-engine-libs` | Placement engines, `EngineRuntime`, bundled data and `phosphor-pack-validate` |
+| [phosphorworks/phosphor-engine-libs](https://github.com/phosphorworks/phosphor-engine-libs) | `../phosphor-engine-libs` | Snapping and tiling engines, `EngineRuntime`, bundled data and `phosphor-pack-validate` |
+| [phosphorworks/phosphor-mode-scrolling](https://github.com/phosphorworks/phosphor-mode-scrolling) | `../phosphor-mode-scrolling` | Scrolling engine (`PhosphorScrollEngine`) and `scrolling.so` placement-engine mode plugin |
 | [phosphorworks/phosphor-shader-packs](https://github.com/phosphorworks/phosphor-shader-packs) | `../phosphor-shader-packs` | Surface, animation, overlay and pointer shader packs and curves |
 | [phosphorworks/packaging](https://github.com/phosphorworks/packaging) | `../packaging` | Arch, Debian, RPM, OBS recipes, release and KWin rebuild-watch workflows |
 

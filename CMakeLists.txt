@@ -250,6 +250,9 @@ plasmazones_add_phosphor_libs()
 # The placement engines, their models and the engine runtime, on the phosphor-libs
 # tree just added (cmake/PlasmaZonesDependencies.cmake pins the commit).
 plasmazones_add_phosphor_engine_libs()
+# The scrolling placement engine and mode plugin, on the phosphor-engine-libs
+# tree just added (cmake/PlasmaZonesDependencies.cmake pins the commit).
+plasmazones_add_phosphor_mode_scrolling()
 # Where PlasmaZones' files live: its own folder inside the suite folder every
 # Phosphor app shares, in each XDG root. phosphor-libs names the suite folder
 # (PHOSPHOR_SUITE_DIRECTORY_NAME); PlasmaZones' own name is set here once and

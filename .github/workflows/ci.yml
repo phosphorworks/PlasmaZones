@@ -93,7 +93,7 @@ jobs:
             { echo "::error::the package still installs bin/plasmazones-settings"; exit 1; }
         for plugin in placement.so placement-snapping.so placement-tiling.so placement-scrolling.so; do
             test ! -e "$out/lib/qt-6/plugins/phosphor-works/control/$plugin" ||
-                { echo "::error::the package must not install $plugin (owned by Facet)"; exit 1; }
+                { echo "::error::the package must not install $plugin"; exit 1; }
         done
         if compgen -G "$out/share/phosphor-works/translations/phosphor-components_*.qm" >/dev/null ||
            compgen -G "$out/share/phosphor-works/translations/phosphor-settings_*.qm" >/dev/null; then
@@ -106,7 +106,10 @@ jobs:
         so="$out/lib/qt-6/plugins/phosphor-works/control/plasmazones.so"
         test -f "$so" || { echo "::error::the package has no $so"; exit 1; }
         test -n "$(own_libs "$so")" || { echo "::error::readelf finds no Phosphor library in $so"; exit 1; }
-        queue=("$so")
+        scroll_so="$out/lib/phosphor-works/plasmazones/plugins/placement-engine/scrolling.so"
+        test -f "$scroll_so" || { echo "::error::the package has no $scroll_so"; exit 1; }
+        test -n "$(own_libs "$scroll_so")" || { echo "::error::readelf finds no Phosphor library in $scroll_so"; exit 1; }
+        queue=("$so" "$scroll_so")
         while ((${#queue[@]})); do
             file=${queue[0]}
             queue=("${queue[@]:1}")
