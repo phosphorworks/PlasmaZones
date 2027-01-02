@@ -95,6 +95,11 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the settings window, such as Ctrl+PgDown, ran while the field recorded. Now the field records both.
 - **No crash when the daemon closes**: a layout file or a shader file that changed at that moment, or a timer that was
   due, could reach the overlays while they closed.
+- **Update preset keeps the values that you did not change**: when you selected a shader preset after **None** and then
+  changed one value, **Update preset** and **Save as new preset** kept only the changed value. Now they keep all values of
+  the preset. ([workspace#315](https://github.com/phosphorworks/workspace/issues/315))
+- **The preview of an animation pack shows when it has little room**: in a narrow window, the preview of a pack such as
+  Apparition or Ripple stayed empty. ([workspace#464](https://github.com/phosphorworks/workspace/issues/464))
 - **A build from source gets past a short network fault**: the configure tries the download of CPM.cmake again, and the
   fetch script (`-DPHOSPHOR_DEPS_FETCH=<dir>`) does the same for each archive. Each makes three tries at most. A 404 or
   a wrong hash still stops it at once.
