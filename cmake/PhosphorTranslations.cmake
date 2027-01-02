@@ -285,3 +285,11 @@ if(Qt6LinguistTools_FOUND AND RUNTIME_TRANSLATION_TS_FILES)
     )
     install(FILES ${RUNTIME_QM_FILES} DESTINATION ${KDE_INSTALL_DATADIR}/${PHOSPHOR_SUITE_DIRECTORY_NAME}/translations)
 endif()
+
+# The catalogs of the shared controls: phosphor-design_<lang>.qm. phosphor-design
+# does not install them into an app that embeds it. The packages leave them out,
+# because Facet owns them.
+if(TARGET phosphor_design_translations)
+    get_property(_design_qm_files GLOBAL PROPERTY PHOSPHOR_DESIGN_QM_FILES)
+    install(FILES ${_design_qm_files} DESTINATION ${KDE_INSTALL_DATADIR}/${PHOSPHOR_SUITE_DIRECTORY_NAME}/translations)
+endif()
