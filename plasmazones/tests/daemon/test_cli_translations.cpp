@@ -101,6 +101,11 @@ private Q_SLOTS:
         QCOMPARE(debugHelp.exitCode, 0);
         QVERIFY2(debugHelp.stderrText.contains(QLatin1String("phosphorpaths.translations")),
                  qPrintable(debugHelp.stderrText));
+
+        // The daemon asks for the catalog of each shared library whose controls it shows.
+        for (const QLatin1String catalog : {QLatin1String("phosphor-components"), QLatin1String("phosphor-design")}) {
+            QVERIFY2(debugHelp.stderrText.contains(catalog), qPrintable(debugHelp.stderrText));
+        }
     }
 };
 
